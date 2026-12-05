@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Fish ×2 with dots: every small ball now gets its two little escort fish.
+- "Love rain" (dots + heart) keeps the other drawings' effects and only charms monsters that are already hurt.
+- "Love bomb" deals damage and charms only hurt monsters.
+- Dark egg breaks into fragments as well as spiders, so "Caviar" and the other drawings work with the dark mage.
+- Tree variants (Christmas tree, money tree, dead tree) combine instead of replacing each other.
+- Trampoline + rampart builds both; walls step aside from a pyramid.
+- Dots level 3: the second volley keeps the hearts.
+
 ## [1.1.0]
 
 ### Added
