@@ -1,6 +1,8 @@
 /* Scribble Wizards — spells.js
    Turns a circle (list of drawings) into a spell description, and fish species. */
 /* ---------- spell compile ---------- */
+const BODIES = ['square', 'fish', 'coin'],
+  SHAPES = ['egg', 'cushion', 'ghost', 'bite', 'star', 'note', 'bomb', 'potion'];
 function compile(ls, sw, dk) {
   const n = {};
   ls.forEach(k => (n[k] = (n[k] || 0) + 1));
@@ -11,16 +13,18 @@ function compile(ls, sw, dk) {
   for (let i = 0; i < seq.length - 1; i++)
     for (const s of SYN) if (!s.any && s.a === seq[i] && s.b === seq[i + 1]) syn.add(s.id);
   if (sw && n.fish) syn.add('sawfish');
-  let body = 'orb';
-  for (const k of ls) if (k === 'square' || k === 'fish' || k === 'coin') body = k;
-  if (sw && body === 'orb') body = 'saw';
+  // the outermost look-defining drawing gives the look; the others are shown as small orbiting symbols
+  const looks = [];
+  for (const k of ls)
+    if ((BODIES.includes(k) || SHAPES.includes(k) || (dk && k === 'zigzag')) && !looks.includes(k))
+      looks.push(k);
+  const look = looks[0] || null;
+  let body = look && BODIES.includes(look) ? look : 'orb';
+  if (sw && !look) body = 'saw';
   let shape = 'orb';
-  for (const k of ls) {
-    if (['egg', 'cushion', 'ghost', 'bite', 'star', 'note', 'bomb', 'potion'].includes(k))
-      shape = dk && k === 'bite' ? 'skull' : k;
-    if (dk && k === 'zigzag') shape = 'bat';
-  }
-  return { n, syn, saw: sw, body, shape, layers: ls.slice(), dark: !!dk };
+  if (look && !BODIES.includes(look))
+    shape = dk && look === 'bite' ? 'skull' : look === 'zigzag' ? 'bat' : look;
+  return { n, syn, saw: sw, body, shape, extras: looks.slice(1), layers: ls.slice(), dark: !!dk };
 }
 const compW = w => compile(w.layers, w.saw, w.dark);
 function spellCol(k) {

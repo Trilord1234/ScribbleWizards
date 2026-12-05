@@ -60,6 +60,7 @@ const G = {
   over: false,
   time: 0,
   steal: 0,
+  minions: [],
   blood: 0,
   budget: store.get('sw_budget', 10),
   duelMap: 0,

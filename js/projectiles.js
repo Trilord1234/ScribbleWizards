@@ -8,9 +8,10 @@ function projSpeed(spec, o = {}) {
 }
 function projGrav(spec) {
   let g = 0;
-  if (spec.body === 'square') g += 650;
-  if (spec.body === 'coin') g += 520;
-  if (spec.body === 'fish') g += 300;
+  const n = spec.n;
+  if (n.square) g += 650;
+  else if (n.coin) g += 520;
+  else if (n.fish) g += 300;
   return g + 1500 * (spec.n.gravity || 0);
 }
 function makeProj(spec, x, y, a, o = {}) {
@@ -19,33 +20,30 @@ function makeProj(spec, x, y, a, o = {}) {
     dk = spec.dark;
   const spd = projSpeed(spec, o);
   let r = (o.r || 11) * Math.pow(1.65, c('mountain'));
-  if (spec.body === 'square') r *= Math.pow(1.15, c('square') - 1);
-  if (spec.body === 'fish') r *= Math.pow(1.25, c('fish') - 1);
+  if (c('square')) r *= Math.pow(1.15, c('square') - 1);
+  if (c('fish')) r *= Math.pow(1.25, c('fish') - 1);
   if (o.pellet) r *= 0.62;
   r = Math.min(r, 95);
   const g = o.g != null ? o.g : projGrav(spec);
   let dmg =
-    ((o.pellet ? 11 : 20) * (spec.body === 'square' ? 1 + c('square') : 1) +
-      (spec.body === 'fish' ? 6 * (c('fish') - 1) : 0) +
-      (spec.body === 'coin' ? 4 * (c('coin') - 1) : 0)) *
+    ((o.pellet ? 11 : 20) * (c('square') ? 1 + c('square') : 1) +
+      (c('fish') ? 6 * (c('fish') - 1) : 0) +
+      (c('coin') ? 4 * (c('coin') - 1) : 0)) *
     Math.pow(1.35, c('mountain')) *
     (o.dm || 1);
+  if (dk) dmg *= 0.75;
   let pierce =
-    8 * (spec.saw | 0) +
-    2 * c('bite') +
-    (S.has('ram') ? 4 : 0) +
-    (c('ghost') > 1 ? 3 * (c('ghost') - 1) : 0);
-  if (dk && spec.body === 'fish') {
-    pierce += 3;
-    dmg += 8;
-  }
+    8 * (spec.saw | 0) + (S.has('ram') ? 4 : 0) + (c('ghost') > 1 ? 3 * (c('ghost') - 1) : 0);
+  if (dk && c('fish')) pierce += 1;
   let fish = FISH[(Math.random() * FISH.length) | 0];
   if (S.has('sawfish')) fish = SAWFISH;
   else if (dk) fish = PIRANHA;
   else if (c('fish') >= 3) fish = WHALE;
   if (S.has('puffer')) fish = FISH[3];
   if (LV(spec, 'arrow') >= 2) pierce += 2;
-  if (fish === WHALE && spec.body === 'fish') r = Math.min(r * 1.6, 110);
+  if (fish === WHALE) r = Math.min(r * 1.6, 110);
+  if (fish === PIRANHA && c('fish') >= 3) r = Math.min(r * 1.4, 100);
+  if (LV(spec, 'arrow') >= 3) pierce = 99;
   return {
     spec,
     owner: o.owner || null,
@@ -140,6 +138,21 @@ function aimInfo(w) {
   } else a = w.aim;
   return { sx, sy, a };
 }
+function shoot(spec, x, y, a, o) {
+  const nh = spec.n.heart || 0;
+  if (!nh) return [makeProj(spec, x, y, a, o)];
+  const n = Math.min(o.pellet ? 2 : 8, 2 ** nh),
+    grp = [];
+  for (let i = 0; i < n; i++) {
+    const p = makeProj(spec, x, y, a, Object.assign({}, o));
+    p.r *= 0.8;
+    p.dmg *= 0.7;
+    p.helix = { phase: (i / n) * TAU, R: p.r * 1.7 + 10, grp, i, n };
+    if (i > 0) p.frag = true;
+    grp.push(p);
+  }
+  return grp;
+}
 function fire(w, ang) {
   const spec = compW(w),
     { sx, sy, a: a0 } = aimInfo(w),
@@ -163,7 +176,7 @@ function fire(w, ang) {
       spread = 0.45 + 0.1 * nd;
     for (let i = 0; i < cnt; i++)
       G.projs.push(
-        makeProj(
+        ...shoot(
           spec,
           tx,
           ty,
@@ -178,26 +191,15 @@ function fire(w, ang) {
           )
         )
       );
-  } else if (spec.dark && spec.n.zigzag) {
-    const nb = Math.min(2 + spec.n.zigzag, 7);
-    for (let i = 0; i < nb; i++)
-      G.projs.push(
-        makeProj(
-          spec,
-          tx,
-          ty,
-          a + (i - (nb - 1) / 2) * 0.22,
-          Object.assign({ r: 8, spd: rnd(0.9, 1.1) }, o)
-        )
-      );
   } else {
-    const p = makeProj(spec, tx, ty, a, o);
-    G.projs.push(p);
-    if (spec.body === 'fish')
+    const ps = shoot(spec, tx, ty, a, o),
+      p = ps[0];
+    G.projs.push(...ps);
+    if (spec.n.fish)
       txt(tx + 40 * w.side, ty - 30, p.fish.n + ' !', spec.dark ? '#ff8a8a' : '#9fe3ff', 22);
     if (LV(spec, 'triangle') >= 3)
-      for (const d of [-0.22, 0.22]) G.projs.push(makeProj(spec, tx, ty, a + d, o));
-    if (spec.body === 'fish' && LV(spec, 'fish') === 2)
+      for (const d of [-0.22, 0.22]) G.projs.push(...shoot(spec, tx, ty, a + d, o));
+    if (spec.n.fish && LV(spec, 'fish') === 2)
       for (const d of [-0.09, 0.09])
         G.projs.push(
           makeProj(spec, tx, ty, a + d, Object.assign({ r: 6, spd: 0.95, frag: true }, o))
@@ -308,9 +310,9 @@ function trail(p, dt) {
       r * 0.7,
       dk ? 'rgba(150,255,150,.25)' : 'rgba(220,230,255,.25)'
     );
-  if (k.body === 'fish' && Math.random() < 0.4)
+  if (c('fish') && Math.random() < 0.4)
     part('drop', x, y, rnd(-80, 80), rnd(-120, 0), 1, 3, dk ? '#ff6b6b' : '#7fd6ff', { g: 900 });
-  if (k.body === 'coin' || c('star'))
+  if (c('coin') || c('star'))
     part(
       'star',
       x + rnd(-r, r),
@@ -363,6 +365,8 @@ function trail(p, dt) {
       3,
       ['#7cf27c', '#ff9de2', '#8fe3ff'][(Math.random() * 3) | 0]
     );
+  if (p.helix && p.helix.i === 0 && Math.random() < 0.15)
+    part('heart', x, y, rnd(-30, 30), rnd(-60, -20), 0.8, 9, dk ? '#8a1d4a' : '#ff6fae');
   if (c('tree') && !dk) {
     p.drop += 0.016;
     if (p.drop > 0.14) {
@@ -378,6 +382,10 @@ function upProj(p, dt) {
     S = k.syn;
   p.t += dt;
   p.sq = Math.max(0, p.sq - dt * 4);
+  if (p.latch) {
+    chew(p, dt);
+    return;
+  }
   if (p.g) p.vy += p.g * dt;
   if (c('zigzag')) {
     p.wa += rnd(-1, 1) * 40 * dt * c('zigzag');
@@ -476,6 +484,21 @@ function upProj(p, dt) {
       part('sring', p.x, p.y, 0, 0, 0.4, p.r * 3, '#bfe9ff');
     }
   }
+  if (p.rolling && LV(k, 'mountain') >= 3) {
+    p.peb = (p.peb || 0) + dt;
+    if (p.peb > 0.25) {
+      p.peb = 0;
+      G.projs.push(
+        makeProj(
+          ROCKSPEC,
+          p.x,
+          GROUND - p.r * 1.5,
+          -Math.PI / 2 - Math.sign(p.vx) * rnd(0.3, 0.9),
+          { speed: rnd(300, 450), g: 1300, r: 8, owner: p.owner, frag: true, life: 2.5, dm: 0.6 }
+        )
+      );
+    }
+  }
   if (c('portal') && !p.ported && p.t > 0.3) {
     p.ported = true;
     const L = LV(k, 'portal') || 1,
@@ -512,19 +535,18 @@ function upProj(p, dt) {
     ox = tx * ca - ty * sa;
     oy = tx * sa + ty * ca;
   }
+  if (p.helix) {
+    const sp = Math.hypot(p.vx, p.vy) || 1,
+      ph = p.t * 8 + p.helix.phase,
+      sn = Math.sin(ph);
+    ox += (-p.vy / sp) * sn * p.helix.R;
+    oy += (p.vx / sp) * sn * p.helix.R;
+    p.depth = Math.cos(ph);
+  }
   p.x = p.bx + ox;
   p.y = p.by + oy;
-  const nb = Math.min(8, 2 ** c('heart'));
   p.bodies.length = 0;
-  if (nb > 1) {
-    const R = p.r * 1.5 + 12;
-    for (let i = 0; i < nb; i++) {
-      const a = p.t * 5 + (i / nb) * TAU;
-      p.bodies.push([p.x + Math.cos(a) * R, p.y + Math.sin(a) * R]);
-    }
-    if (Math.random() < 0.2)
-      part('heart', p.x, p.y, rnd(-30, 30), rnd(-60, -20), 0.8, 10, k.dark ? '#8a1d4a' : '#ff6fae');
-  } else p.bodies.push([p.x, p.y]);
+  p.bodies.push([p.x, p.y]);
   trail(p, dt);
   for (const b of p.bodies) {
     if (collide(p, b)) break;
@@ -575,23 +597,19 @@ function collide(p, b) {
       }
       continue;
     }
-    if (ghost) {
-      if (S.has('ghosteater') && !p.hit.has(q)) {
+    if (ghost || p.pierce >= 99) {
+      if (!p.hit.has(q)) {
         p.hit.set(q, 1);
-        hitProp(q, 40, p, x, y);
-        txt(x, y - 20, 'CROC !', '#ffd84d');
-        sfx('croc');
+        if (S.has('ghosteater')) {
+          hitProp(q, 40, p, x, y);
+          txt(x, y - 20, 'CROC !', '#ffd84d');
+          sfx('croc');
+        } else if (!ghost) hitProp(q, p.dmg, p, x, y);
       }
       continue;
     }
     if (p.hit.has(q)) continue;
     p.hit.set(q, 1);
-    if (LV(k, 'bite') >= 2) {
-      hitProp(q, p.dmg * 2.2, p, x, y);
-      txt(x, y - 20, 'CROC !', '#ffd84d');
-      sfx('croc');
-      continue;
-    }
     hitProp(q, p.dmg * (1 + 0.4 * (k.saw | 0)), p, x, y);
     if (p.pierce > 0) {
       p.pierce--;
@@ -630,6 +648,10 @@ function collide(p, b) {
     if (dx * dx + dy * dy > rr * rr || p.hit.has(e)) continue;
     p.hit.set(e, 1);
     hitEnemy(e, p, x, y);
+    if (k.n.bite && !p.latch && !e.dead && !e.ko) {
+      startLatch(p, e, 'e');
+      return true;
+    }
     if (p.pierce > 0) {
       p.pierce--;
       continue;
@@ -647,6 +669,84 @@ function collide(p, b) {
   return false;
 }
 
+function startLatch(p, t, type) {
+  p.latch = t;
+  p.latchType = type;
+  p.lt = 0;
+  p.bites = LV(p.spec, 'bite') >= 2 ? 6 : 4;
+  const tx = type === 'e' ? t.x : t.x + t.w / 2,
+    ty = type === 'e' ? t.y - t.h / 2 : t.y + t.h / 2;
+  p.lox = clamp(p.x - tx, -20, 20);
+  p.loy = clamp(p.y - ty, -20, 20);
+  sfx('croc');
+}
+function chew(p, dt) {
+  const t = p.latch,
+    k = p.spec,
+    isE = p.latchType === 'e',
+    gone = isE ? t.dead || t.ko : t.dead;
+  if (gone) return releaseLatch(p);
+  const tx = isE ? t.x : t.x + t.w / 2,
+    ty = isE ? t.y - t.h / 2 : t.y + t.h / 2;
+  p.x = p.bx = tx + p.lox;
+  p.y = p.by = ty + p.loy;
+  p.bodies.length = 0;
+  p.bodies.push([p.x, p.y]);
+  p.lt += dt;
+  if (p.lt < 0.22) return;
+  p.lt = 0;
+  p.bites--;
+  p.sq = 1;
+  const d =
+    8 * Math.pow(1.35, k.n.mountain || 0) * (k.dark ? 0.75 : 1) * (LV(k, 'bite') >= 2 ? 1.2 : 1);
+  if (isE) {
+    dmgEnemy(t, d, t.x);
+    if (k.dark) steal(p, d * 0.3, p.x, p.y);
+  } else hitProp(t, d * 1.5, null, p.x, p.y);
+  txt(p.x + rnd(-12, 12), p.y - p.r - 16, 'croc', k.dark ? '#e8e2d0' : '#ffd84d', 18);
+  sfx('croc');
+  for (let i = 0; i < 4; i++)
+    part(
+      'chunk',
+      p.x,
+      p.y,
+      rnd(-120, 120),
+      rnd(-200, -60),
+      0.6,
+      0,
+      isE ? (k.dark ? '#c34dff' : '#ffe08a') : PROPCOL[t.kind],
+      { g: 1200, w: 4, h: 4 }
+    );
+  if (p.bites <= 0) releaseLatch(p);
+}
+function releaseLatch(p) {
+  p.latch = null;
+  if (LV(p.spec, 'bite') >= 2 && !p.jumped) {
+    p.jumped = true;
+    let best = null,
+      bd = 380;
+    for (const e of G.enemies) {
+      if (!isFoe(e, p.owner) || p.hit.has(e)) continue;
+      const d = Math.hypot(e.x - p.x, e.y - e.h / 2 - p.y);
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    if (best) {
+      const a = Math.atan2(best.y - best.h / 2 - p.y, best.x - p.x);
+      p.vx = Math.cos(a) * 650;
+      p.vy = Math.sin(a) * 650;
+      p.g = 0;
+      p.bx = p.x;
+      p.by = p.y;
+      p.a0 = a;
+      txt(p.x, p.y - 30, 'Miam, au suivant !', '#ffd84d', 20);
+      return;
+    }
+  }
+  end(p, p.x, p.y, 'enemy');
+}
 function bounceFx(p, x, y) {
   const S = p.spec.syn;
   p.sq = 1;
@@ -710,7 +810,8 @@ function hitEnemy(e, p, x, y) {
     burst(x, y, '#9fe3ff', 14, 260);
     const atk = p.owner && p.owner.ent;
     if (atk && !atk.ko) {
-      if (w.shieldLv >= 3 || w.shieldDark) dmgEnemy(atk, p.dmg * 0.5, atk.x);
+      if (w.shieldLv >= 3) dmgEnemy(atk, p.dmg * 0.5, atk.x);
+      else if (w.shieldDark) dmgEnemy(atk, p.dmg * 0.2, atk.x);
       if (w.shieldIce) atk.freeze = Math.max(atk.freeze || 0, 0.8);
     }
     return;
@@ -720,23 +821,22 @@ function hitEnemy(e, p, x, y) {
     return;
   }
   let d = p.dmg;
-  if (c('bite')) {
-    d += 12 * c('bite');
-    txt(x, y - 30, 'CROC !', dk ? '#e8e2d0' : '#ffd84d');
-    sfx('croc');
-  }
   if (k.saw) {
     d *= 1.3;
     burst(x, y, '#ffe9a8', 10, 320);
   }
   dmgEnemy(e, d, x);
-  if (dk && (c('heart') || c('bite')))
-    steal(p, d * (0.6 + 0.4 * (c('heart') + c('bite') - 1)), x, y);
+  if (dk && c('heart')) steal(p, d * 0.25, x, y);
+  if (k.shape === 'hail') e.stun = Math.max(e.stun || 0, 0.3);
+  if (dk && c('ghost') && !p.summoned) {
+    p.summoned = true;
+    summon('ghost', x, y, p.owner);
+  }
   if (!mage && e.kind !== 'golem' && !EK[e.kind].fly) {
     e.vx +=
       Math.sign(p.vx || 1) *
       120 *
-      (k.body === 'square' ? 1.5 + c('square') : 1) *
+      (c('square') ? 1.5 + c('square') : 1) *
       (S.has('ram') ? 3 : 1) *
       Math.pow(1.3, c('mountain'));
   }
@@ -753,58 +853,44 @@ function hitEnemy(e, p, x, y) {
     sfx('freeze');
     burst(x, y, dk ? '#9dffd6' : '#dff8ff', 10, 200, 'snow', 5);
   }
-  if (c('ghost') && dk) {
-    if (mage) {
-      e.stun = Math.max(e.stun || 0, 1.5);
-      txt(e.x, e.y - e.h - 20, 'Paralysé !', '#9dff9d', 26);
-    } else if (e.kind !== 'golem') {
-      e.poss = 7 * c('ghost');
-      e.burn = 0;
-      txt(e.x, e.y - e.h - 20, 'Possédé !', '#9dff9d', 26);
-      sfx('evil');
-    }
-  }
-  if (c('bubble')) {
+  if (c('bubble') && e.kind !== 'golem') {
+    e.bubble = Math.min(mage ? 4 : 9, (e.bubble > 0 ? e.bubble : 0) + 2 + c('bubble'));
+    e.air = false;
+    sfx('pop');
     if (dk) {
-      if (!p.zoned) {
-        p.zoned = true;
-        poison(x, y, p.owner, c('bubble'));
-      }
-    } else if (e.kind !== 'golem') {
-      e.bubble = Math.min(mage ? 4 : 9, (e.bubble > 0 ? e.bubble : 0) + 2 + c('bubble'));
-      e.air = false;
-      sfx('pop');
-    }
+      e.pois = Math.max(e.pois || 0, e.bubble);
+      e.greenBubble = true;
+    } else e.greenBubble = false;
   }
   if (c('hourglass') && !p.zoned) {
     p.zoned = true;
-    if (dk) haste(p.owner, c('hourglass'));
-    else
-      G.zones.push({
-        t: 'slow',
-        x,
-        y,
-        r: 150 * (1 + 0.35 * (c('hourglass') - 1)),
-        l: 5,
-        ml: 5,
-        own: p.owner,
-        pow: c('hourglass'),
-      });
+    G.zones.push({
+      t: 'slow',
+      x,
+      y,
+      r: 150 * (1 + 0.35 * (c('hourglass') - 1)),
+      l: 5,
+      ml: 5,
+      own: p.owner,
+      pow: c('hourglass'),
+      dark: dk,
+    });
   }
   if (c('bolt')) chain(e, c('bolt') + (dk ? 1 : 0), p.owner, dk, 14 + 6 * (c('bolt') - 1));
   const lv = n => LV(k, n);
   if (c('note') && !e.dead && !e.ko) {
-    if (dk) {
-      if (mage) e.stun = Math.max(e.stun || 0, 1);
-      else if (e.kind !== 'golem') {
-        e.poss = 3 * c('note');
-        txt(e.x, e.y - e.h - 20, 'Chant maudit !', '#c34dff', 24);
-        sfx('evil');
-      }
-    } else {
+    {
       dance(e, mage ? 1.2 : 2);
       sfx('note');
-      if (S.has('serenade')) charm(e);
+      if (dk) {
+        e.pois = Math.max(e.pois || 0, mage ? 1.2 : 2);
+        txt(e.x, e.y - e.h - 20, 'Danse macabre !', '#c34dff', 22);
+      }
+      if (S.has('serenade') && !mage) {
+        e.moonwalk = 3;
+        e.stun = 0;
+        txt(e.x, e.y - e.h - 30, 'Moonwalk !', '#ff9de2', 26);
+      }
       if (lv('note') === 2 || S.has('rock'))
         for (const o of G.enemies)
           if (o !== e && isFoe(o, p.owner) && Math.hypot(o.x - e.x, o.y - e.y) < 190) {
@@ -834,11 +920,15 @@ function hitEnemy(e, p, x, y) {
     sfx('web');
   }
   if (lv('heart') === 2 && !e.dead) {
-    e.stun = Math.max(e.stun || 0, 0.8);
+    e.stun = Math.max(e.stun || 0, 0.5);
     for (let i = 0; i < 4; i++)
-      part('heart', x, y, rnd(-80, 80), rnd(-120, -30), 0.8, 9, '#ff6fae');
+      part('heart', x, y, rnd(-80, 80), rnd(-120, -30), 0.8, 9, dk ? '#8a1d4a' : '#ff6fae');
   }
-  if (lv('heart') >= 3 && !e.dead && !e.ko) charm(e);
+  if (lv('heart') >= 3 && !e.dead && !e.ko && !(e.hug > 0)) {
+    e.hug = mage ? 1 : 2;
+    e.stun = Math.max(e.stun || 0, e.hug);
+    txt(e.x, e.y - e.h - 20, 'Câlin !', '#ff6fae', 26);
+  }
   if (lv('bite') >= 3 && !e.dead && !e.ko) {
     if (!mage && e.kind !== 'golem') {
       txt(e.x, e.y - e.h - 20, 'GLOUPS !', '#ffd84d', 36);
@@ -849,8 +939,10 @@ function hitEnemy(e, p, x, y) {
   if (lv('ghost') >= 3 && !e.dead && !e.ko) {
     if (mage) e.stun = Math.max(e.stun || 0, 1);
     else if (e.kind !== 'golem') {
-      e.fear = 3;
-      txt(e.x, e.y - e.h - 20, 'Hiiii !', '#dfe7ff', 26);
+      e.poss = 5;
+      e.burn = 0;
+      txt(e.x, e.y - e.h - 20, 'Possédé !', '#9dff9d', 26);
+      sfx('evil');
     }
   }
   if (lv('cushion') === 2 && !e.dead) {
@@ -881,7 +973,7 @@ function hitEnemy(e, p, x, y) {
     p.stopped = true;
     timeStop(p.owner);
   }
-  if (k.body === 'fish') {
+  if (c('fish')) {
     sfx('splash');
     for (let i = 0; i < 10; i++)
       part('drop', x, y, rnd(-200, 200), rnd(-350, -80), 1, rnd(3, 6), dk ? '#ff6b6b' : '#7fd6ff', {
@@ -909,7 +1001,8 @@ function addBurn(e, n, dk, blue, quiet) {
   const was = e.burn > 0 ? e.burnS || 1 : 0;
   if (!was && !quiet) sfx('fireup');
   e.burnS = Math.min(10, was + n);
-  e.burn = Math.max(e.burn || 0, dk ? 6 : 3.2);
+  e.burn = Math.max(e.burn || 0, 3.2);
+  if (dk && !was) e.spread = false;
   e.blue = blue;
   e.curse = dk;
   if (e.burnS > 1 && !quiet)
@@ -943,8 +1036,9 @@ function poison(x, y, own, n = 1) {
 function dmgEnemy(e, d, x, silent) {
   if (e.dead || e.ko) return;
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
+  if (e.shrink > 0) d *= 1.5;
   if (e.freeze > 0 && e.brittle) {
-    d *= 2;
+    d *= 1.3;
     if (!silent && Math.random() < 0.5) txt(e.x, e.y - e.h - 40, 'CRAC !', '#9dffd6', 22);
   }
   e.hp -= d;
@@ -1106,26 +1200,32 @@ function end(p, x, y, why) {
     });
     fs.shape =
       fs.layers.filter(l => ['cushion', 'ghost', 'bite', 'star'].includes(l)).pop() || 'orb';
-    if (dk) {
-      fs.n.magnet = (fs.n.magnet || 0) + 1;
-      if (!S.has('caviar')) fs.shape = 'spider';
-    }
     const chick = !dk && LV(k, 'egg') >= 2 && !S.has('caviar');
     if (chick) fs.shape = 'chick';
     const n = Math.min(6 + 2 * (c('egg') - 1), 12);
-    for (let i = 0; i < n; i++)
-      G.projs.push(
-        makeProj(fs, x, y - p.r - 8, -Math.PI / 2 + rnd(-1.3, 1.3), {
-          r: S.has('caviar') ? 9 : dk || chick ? 8 : 6,
-          speed: rnd(320, 560),
-          g: 900,
-          frag: true,
-          life: dk || chick ? 4 : 2.5,
-          dm: 0.6,
-          owner: own,
-          bounces: dk || chick ? 3 : undefined,
-        })
-      );
+    if (dk)
+      for (let i = 0; i < Math.min(2 + c('egg'), 5); i++)
+        summon('spider', x + rnd(-40, 40), GROUND, own);
+    else
+      for (let i = 0; i < n; i++) {
+        let f2 = fs;
+        if (LV(k, 'egg') >= 3) {
+          const ex = ['flame', 'snow', 'bubble'][(Math.random() * 3) | 0];
+          f2 = Object.assign({}, fs, { n: Object.assign({}, fs.n, { [ex]: (fs.n[ex] || 0) + 1 }) });
+        }
+        G.projs.push(
+          makeProj(f2, x, y - p.r - 8, -Math.PI / 2 + rnd(-1.3, 1.3), {
+            r: S.has('caviar') ? 9 : chick ? 8 : 6,
+            speed: rnd(320, 560),
+            g: 900,
+            frag: true,
+            life: chick ? 4 : 2.5,
+            dm: 0.6,
+            owner: own,
+            bounces: chick ? 3 : undefined,
+          })
+        );
+      }
     for (let i = 0; i < 10; i++)
       part(
         'chunk',
@@ -1144,45 +1244,31 @@ function end(p, x, y, why) {
   if (S.has('blackhole'))
     G.zones.push({ t: 'hole', x, y: Math.min(y, GROUND - 60), r: 220, l: 3.5, ml: 3.5, own });
   if (c('star')) {
-    if (dk) {
-      G.zones.push({
-        t: 'hole',
+    const R = 90 + 25 * c('star'),
+      pal = dk
+        ? ['#c39bff', '#7a3cff', '#ff3b6b', '#8dff6a', '#3a1660']
+        : S.has('starlove')
+          ? ['#ff6fae']
+          : ['#fff07a', '#ff6fae', '#62f0dd', '#b48cff', '#ff8a3d'];
+    for (let i = 0; i < 50; i++) {
+      const a = Math.random() * TAU,
+        v = rnd(150, 420);
+      part(
+        'spark',
         x,
-        y: Math.min(y, GROUND - 40),
-        r: 190 * (1 + 0.25 * (c('star') - 1)),
-        l: 1.3,
-        ml: 1.3,
-        own,
-        boom: c('star'),
-      });
-      txt(x, y - 40, 'SHHHLURP', '#c39bff', 30);
-      sfx('evil');
-    } else {
-      const R = 90 + 25 * c('star');
-      for (let i = 0; i < 50; i++) {
-        const a = Math.random() * TAU,
-          v = rnd(150, 420);
-        part(
-          'spark',
-          x,
-          y,
-          Math.cos(a) * v,
-          Math.sin(a) * v,
-          rnd(0.6, 1.1),
-          rnd(3, 6),
-          S.has('starlove')
-            ? '#ff6fae'
-            : ['#fff07a', '#ff6fae', '#62f0dd', '#b48cff', '#ff8a3d'][i % 5],
-          { g: 200, drag: 1.5 }
-        );
-      }
-      if (S.has('starlove')) {
-        for (const e of G.enemies)
-          if (isFoe(e, own) && Math.hypot(e.x - x, e.y - e.h / 2 - y) < R + 60) charm(e);
-      } else aoe(x, y, R, 18 * c('star'), 0, own);
-      sfx('boom');
-      txt(x, y - 40, 'PAF !', '#fff07a', 34);
+        y,
+        Math.cos(a) * v,
+        Math.sin(a) * v,
+        rnd(0.6, 1.1),
+        rnd(3, 6),
+        pal[i % pal.length],
+        { g: 200, drag: 1.5 }
+      );
     }
+    aoe(x, y, R, 18 * c('star') * (dk ? 0.75 : 1), 0, own);
+    if (S.has('starlove')) healOwner(own, 25, 1);
+    sfx('boom');
+    txt(x, y - 40, 'PAF !', dk ? '#c39bff' : '#fff07a', 34);
   }
   if (c('gravity') && why === 'ground') {
     const R = 90 + 40 * c('gravity');
@@ -1193,15 +1279,7 @@ function end(p, x, y, why) {
     sfx('boom');
     chips(x, GROUND, '#5a7b3a', 12);
     if (dk && !S.has('blackhole'))
-      G.zones.push({
-        t: 'hole',
-        x,
-        y: GROUND - 60,
-        r: 180,
-        l: 2 * c('gravity'),
-        ml: 2 * c('gravity'),
-        own,
-      });
+      G.zones.push({ t: 'pull', x, y: GROUND - 60, r: 180, l: 0.9, ml: 0.9, own });
   }
   if (S.has('steam')) {
     for (let i = 0; i < 30; i++)
@@ -1247,23 +1325,21 @@ function end(p, x, y, why) {
       S2 = new Set(S);
     if (LV(k, 'wall') >= 3) S2.add('rampart');
     for (let i = 0; i < n; i++)
-      spawnWall(x + (i - (n - 1) / 2) * (LV(k, 'wall') >= 3 ? 95 : 75), S2, dk);
+      spawnWall(x + (i - (n - 1) / 2) * (LV(k, 'wall') >= 3 ? 95 : 75), S2, dk, own);
   }
   if (S.has('pyramid') && !p.frag) spawnPyramid(x);
   if (c('tree')) {
     const n = c('tree');
     if (dk) thorns(x, own, n);
-    if (!dk || S.has('xmas') || S.has('money')) {
-      const ty = S.has('xmas') ? 'xmas' : S.has('money') ? 'money' : null;
-      if (n >= 3 && !p.frag) {
-        spawnBigTree(x);
-      } else if (n >= 3) addPlant(x, ty || 'tree', 1.9);
-      else
-        for (let i = 0; i < n; i++)
-          addPlant(x + (i - (n - 1) / 2) * 70, ty || (Math.random() < 0.35 ? 'pine' : 'tree'));
-    }
+    const ty = S.has('xmas') ? 'xmas' : S.has('money') ? 'money' : dk ? 'dead' : null;
+    if (n >= 3 && !p.frag) {
+      spawnBigTree(x);
+    } else if (n >= 3) addPlant(x, ty || 'tree', 1.9);
+    else
+      for (let i = 0; i < n; i++)
+        addPlant(x + (i - (n - 1) / 2) * 70, ty || (Math.random() < 0.35 ? 'pine' : 'tree'));
   }
-  if (k.body === 'coin' && !p.love)
+  if (c('coin') && !p.love)
     for (let i = 0; i < c('coin'); i++)
       addCoin(
         x,
@@ -1273,8 +1349,9 @@ function end(p, x, y, why) {
         dk,
         own
       );
-  if (c('bubble') && dk && !p.zoned) poison(x, y, own, c('bubble'));
-  if (c('hourglass') && dk && !p.zoned) haste(own, c('hourglass'));
+  if (dk && c('zigzag') && !p.frag)
+    for (let i = 0; i < Math.min(2 * c('zigzag'), 4); i++)
+      summon('bat', x + rnd(-30, 30), y - 20, own);
   if (c('flame'))
     for (let i = 0; i < 10; i++)
       part(
@@ -1298,37 +1375,49 @@ function applyStackLevels(p, x, y, why) {
     lv = n => LV(k, n),
     own = p.owner,
     big = !p.frag;
-  if (lv('square') >= 2) {
-    aoe(x, y, 85, 15, 320, own);
-    part('ring', x, Math.min(y, GROUND), 0, 0, 0.45, 90, '#c3c9d3');
-    txt(x, y - 40, 'BOUM', '#e0e4ea', 30);
-    sfx('boom');
-    if (lv('square') >= 3 && big) spawnWall(x, new Set(), false);
-  }
-  if (lv('triangle') >= 2 && big)
-    for (const d of [-1, 0, 1])
+  if (lv('square') >= 2 && big) {
+    const bs = {
+      n: { square: 1 },
+      syn: new Set(),
+      layers: ['square'],
+      body: 'square',
+      shape: 'orb',
+      extras: [],
+      saw: 0,
+      dark: k.dark,
+    };
+    for (const d of [-0.6, 0.6])
       G.projs.push(
-        makeProj(k, x, Math.min(y, GROUND - 20), -Math.PI / 2 + d * 0.8, {
+        makeProj(bs, x, Math.min(y, GROUND - 20), -Math.PI / 2 + d, {
           owner: own,
           frag: true,
-          r: 7,
-          speed: 480,
-          g: 600,
-          life: 2,
+          r: 8,
+          speed: 420,
+          life: 3,
+          bounces: 2,
+          dm: 0.6,
         })
       );
-  if (lv('mountain') >= 3) {
-    aoe(x, y, 150, 40, 450, own);
-    for (let i = 0; i < 24; i++)
-      part('fire', x, y, rnd(-300, 300), rnd(-350, 0), rnd(0.4, 0.9), rnd(10, 22), 'orange', {
-        drag: 2,
-      });
-    chips(x, GROUND, '#5a4a3a', 20, true);
-    G.shake = Math.max(G.shake, 18);
-    txt(x, y - 60, 'MÉTÉORE !', '#ffb36b', 40);
-    sfx('boom');
+    txt(x, y - 40, 'CRAC', '#e0e4ea', 26);
+    sfx('break');
+  }
+  if (lv('square') >= 3 && big) {
+    G.zones.push({
+      t: 'dozer',
+      x: clamp(x, 60, W - 60),
+      y: GROUND,
+      r: 30,
+      vx: Math.sign(p.vx || (own ? own.side : 1)) * 210,
+      l: 3,
+      ml: 3,
+      own,
+      hitSet: new Set(),
+      pt: 0,
+    });
+    txt(x, GROUND - 150, 'BULLDOZER !', '#e0e4ea', 34);
     sfx('rumble');
   }
+  if (lv('triangle') >= 2 && big) G.zones.push({ t: 'tri', x, y: GROUND, r: 95, l: 5, ml: 5, own });
   if (lv('gravity') >= 2 && why === 'ground' && big) {
     const rock = {
       n: { flame: 1 },
@@ -1336,6 +1425,7 @@ function applyStackLevels(p, x, y, why) {
       layers: ['flame'],
       body: 'orb',
       shape: 'rock',
+      extras: [],
       saw: 0,
       dark: false,
     };
@@ -1376,20 +1466,22 @@ function applyStackLevels(p, x, y, why) {
     txt(x, GROUND - 120, 'SÉISME !', '#d9cfa0', 44);
     sfx('rumble');
   }
-  if (lv('flame') >= 2) G.zones.push({ t: 'fire', x, y: GROUND, r: 70, l: 3.5, ml: 3.5, own });
-  if (lv('flame') >= 3) {
-    for (const e of G.enemies)
-      if (isFoe(e, own) && Math.hypot(e.x - x, e.y - e.h / 2 - y) < 140) {
-        dmgEnemy(e, 25, e.x);
-        addBurn(e, 2, false, false, true);
-      }
-    for (let i = 0; i < 40; i++)
-      part('fire', x, y, rnd(-360, 360), rnd(-360, 200), rnd(0.4, 0.9), rnd(12, 26), 'orange', {
-        drag: 2,
-      });
-    G.shake = Math.max(G.shake, 14);
-    txt(x, y - 50, 'FWOOOSH !', '#ffb36b', 38);
-    sfx('boom');
+  if (lv('flame') >= 2)
+    G.zones.push({ t: 'fire', x, y: GROUND, r: 70, l: 3.5, ml: 3.5, own, dk: k.dark });
+  if (lv('flame') >= 3 && big) {
+    G.zones.push({
+      t: 'firewall',
+      x: clamp(x, 60, W - 60),
+      y: GROUND,
+      r: 28,
+      l: 4.5,
+      ml: 4.5,
+      own,
+      dk: k.dark,
+    });
+    txt(x, GROUND - 200, 'MUR DE FEU !', '#ffb36b', 36);
+    sfx('fireup');
+    sfx('whoosh');
   }
   if (lv('snow') === 2) G.zones.push({ t: 'ice', x, y: GROUND, r: 120, l: 5, ml: 5, own });
   if (lv('snow') >= 3) {
@@ -1401,14 +1493,7 @@ function applyStackLevels(p, x, y, why) {
     sfx('freeze');
     sfx('whoosh');
   }
-  if (lv('arrow') >= 3) {
-    aoe(x, y, 140, 10, 600, own);
-    part('sring', x, y, 0, 0, 0.6, 200, '#ffffff');
-    G.shake = Math.max(G.shake, 10);
-    txt(x, y - 40, 'BANG !', '#bfe9ff', 40);
-    sfx('boom');
-  }
-  if (k.body === 'fish' && lv('fish') >= 3) {
+  if (lv('fish') >= 3 && big) {
     aoe(x, GROUND - 30, 200, 15, 520, own);
     for (let i = 0; i < 40; i++)
       part(
@@ -1425,10 +1510,7 @@ function applyStackLevels(p, x, y, why) {
     txt(x, GROUND - 150, 'VAGUE !', '#7fd6ff', 40);
     sfx('splash');
   }
-  if (lv('egg') >= 3)
-    for (let i = 0; i < 4; i++)
-      addCoin(x, Math.min(y, GROUND - 12), rnd(-220, 220), rnd(-500, -250));
-  if (lv('coin') >= 2 && k.body === 'coin' && big) {
+  if (lv('coin') >= 2 && big) {
     for (let i = 0; i < 5; i++) later(i * 0.12, () => addCoin(x + rnd(-250, 250), -20, 0, 0));
     if (lv('coin') >= 3) addChest(x);
   }
@@ -1499,6 +1581,26 @@ function applyStackLevels(p, x, y, why) {
     timeStop(own);
   }
 }
+const ROCKSPEC = {
+  n: {},
+  syn: new Set(),
+  layers: [],
+  body: 'orb',
+  shape: 'rock',
+  extras: [],
+  saw: 0,
+  dark: false,
+};
+const HAILSPEC = {
+  n: {},
+  syn: new Set(),
+  layers: [],
+  body: 'orb',
+  shape: 'hail',
+  extras: [],
+  saw: 0,
+  dark: false,
+};
 const SHARKSPEC = {
   n: { fish: 1 },
   syn: new Set(),
@@ -1572,27 +1674,13 @@ function extraEnd(p, x, y, why) {
       snow: S.has('snowstorm'),
       storm: S.has('thundercloud'),
       garden: S.has('garden'),
+      hail: (lv('cloud') || 1) >= 3,
+      ht: 0,
       st: 1,
       gt: 0,
     });
     sfx('rain');
-    if (L >= 3) {
-      aoe(x, GROUND - 30, 320, 10, 650, own);
-      for (let i = 0; i < 50; i++)
-        part(
-          'drop',
-          x + rnd(-200, 200),
-          GROUND - 10,
-          rnd(-400, 400),
-          rnd(-600, -200),
-          1.4,
-          rnd(4, 8),
-          '#7fd6ff',
-          { g: 1100 }
-        );
-      txt(x, GROUND - 160, 'DÉLUGE !', '#7fd6ff', 40);
-      sfx('splash');
-    }
+    if (L >= 3) txt(x, 200, 'GRÊLE !', '#dff8ff', 40);
   }
   if (c('tornado') && !p.frag) {
     const L = lv('tornado') || 1,
@@ -1646,73 +1734,163 @@ function extraEnd(p, x, y, why) {
     sfx('web');
   }
   if (c('potion')) {
-    if (dk) poison(x, y, own, c('potion'));
-    else {
-      const n = lv('potion'),
-        fx = ['freeze', 'burn', 'bubble', 'sleep', 'dance'],
-        pick = n >= 3 ? fx : fx.sort(() => Math.random() - 0.5).slice(0, n >= 2 ? 2 : 1),
-        cols = {
-          freeze: '#8fe3ff',
-          burn: '#ff8a3d',
-          bubble: '#a6f6ff',
-          sleep: '#c8d8ff',
-          dance: '#ff9de2',
-        },
-        names = { freeze: 'gel', burn: 'feu', bubble: 'bulle', sleep: 'dodo', dance: 'danse' };
-      for (const e of G.enemies) {
-        if (!isFoe(e, own) || Math.hypot(e.x - x, e.y - e.h / 2 - y) > 115) continue;
-        const mg = e.kind === 'mage';
-        for (const f of pick) {
-          if (f === 'freeze') e.freeze = Math.max(e.freeze || 0, mg ? 1 : 2);
-          if (f === 'burn') addBurn(e, 1, false, false, true);
-          if (f === 'bubble' && e.kind !== 'golem') {
-            e.bubble = Math.max(e.bubble || 0, mg ? 1.5 : 2.5);
-            e.air = false;
-          }
-          if (f === 'sleep') {
-            e.stun = Math.max(e.stun || 0, mg ? 1 : 2.5);
-            e.sleep = e.stun;
-          }
-          if (f === 'dance') dance(e, mg ? 1 : 2);
-        }
-      }
-      for (let i = 0; i < 20; i++)
-        part(
-          'drop',
-          x,
-          Math.min(y, GROUND - 5),
-          rnd(-220, 220),
-          rnd(-380, -80),
-          1,
-          rnd(3, 6),
-          cols[pick[i % pick.length]],
-          { g: 1000 }
-        );
-      txt(
+    const L = lv('potion'),
+      R = L >= 3 ? 9999 : L >= 2 ? 210 : 115,
+      dur = 4 + c('potion');
+    let hit = 0;
+    for (const e of G.enemies) {
+      if (!isFoe(e, own) || Math.hypot(e.x - x, e.y - e.h / 2 - y) > R) continue;
+      shrinkE(e, e.kind === 'mage' ? 2 : dur);
+      if (dk) e.pois = Math.max(e.pois || 0, 3);
+      hit++;
+    }
+    for (let i = 0; i < 24; i++)
+      part(
+        'drop',
         x,
-        Math.min(y, GROUND) - 50,
-        'Potion : ' + pick.map(f => names[f]).join(' + ') + ' !',
-        '#9dff9d',
-        24
+        Math.min(y, GROUND - 5),
+        rnd(-240, 240),
+        rnd(-380, -80),
+        1,
+        rnd(3, 6),
+        dk ? '#8dff6a' : ['#7cf27c', '#ff9de2', '#8fe3ff'][i % 3],
+        { g: 1000 }
       );
-      sfx('potion');
-      if (own) {
-        if (G.mode === 'duel' && own.ent) {
-          if (!own.ent.ko) {
-            own.ent.hp = Math.min(own.ent.max, own.ent.hp + 8 * c('potion'));
-            txt(own.x, GROUND - 200, '+' + 8 * c('potion'), '#9dff9d', 24);
-          }
-        } else {
-          G.potion = (G.potion || 0) + c('potion');
-          if (G.potion >= 4) {
-            G.potion = 0;
-            if (G.hearts < G.maxHearts) {
-              G.hearts++;
-              txt(own.x, GROUND - 200, '+1 ♥', '#9dff9d', 30);
-            }
-          }
-        }
+    if (L >= 3) {
+      G.flash = Math.max(G.flash, 0.3);
+      txt(W / 2, H / 2 - 120, 'TOUT RÉTRÉCIT !', '#9dff9d', 44);
+    } else if (hit) txt(x, Math.min(y, GROUND) - 50, 'Rétréci !', '#9dff9d', 26);
+    sfx('potion');
+    if (!dk) healOwner(own, 8 * c('potion'), c('potion') >= 2 ? 1 : 0.34);
+  }
+}
+function healOwner(own, hp, heartFrac) {
+  if (!own) return;
+  if (G.mode === 'duel' && own.ent) {
+    if (own.ent.ko) return;
+    const h = Math.min(own.ent.max - own.ent.hp, hp);
+    if (h > 0) {
+      own.ent.hp += h;
+      txt(own.x, GROUND - 200, '+' + Math.round(h), '#9dff9d', 24);
+    }
+  } else {
+    G.potion = (G.potion || 0) + heartFrac;
+    if (G.potion >= 1) {
+      G.potion = 0;
+      if (G.hearts < G.maxHearts) {
+        G.hearts++;
+        txt(own.x, GROUND - 200, '+1 ♥', '#9dff9d', 30);
       }
+    }
+  }
+}
+function shrinkE(e, t) {
+  const f = e.kind === 'mage' ? 0.7 : 0.5;
+  if (!(e.shrink > 0)) {
+    e.bw = e.w;
+    e.bh = e.h;
+    e.brad = e.rad;
+    e.w *= f;
+    e.h *= f;
+    e.rad *= f;
+  }
+  e.shrink = Math.max(e.shrink || 0, t);
+  for (let i = 0; i < 8; i++)
+    part('spark', e.x, e.y - e.h / 2, rnd(-120, 120), rnd(-120, 120), 0.5, 4, '#9dff9d');
+}
+function unshrink(e) {
+  e.shrink = 0;
+  if (e.bw) {
+    e.w = e.bw;
+    e.h = e.bh;
+    e.rad = e.brad;
+  }
+}
+const MK = {
+  skeleton: { spd: 70, dmg: 8, rate: 0.7, life: 8, fly: 0 },
+  bat: { spd: 160, dmg: 5, rate: 0.5, life: 6, fly: 1 },
+  spider: { spd: 120, dmg: 4, rate: 0.5, life: 6, fly: 0 },
+  ghost: { spd: 95, dmg: 4, rate: 0.6, life: 6, fly: 1 },
+};
+function summon(kind, x, y, own) {
+  if (!own) return;
+  const mine = G.minions.filter(m => m.own === own && m.life > 0);
+  if (mine.length >= 6) mine[0].life = 0;
+  G.minions.push({
+    kind,
+    x: clamp(x, 20, W - 20),
+    y: MK[kind].fly ? Math.min(y, GROUND - 110) : GROUND,
+    own,
+    life: MK[kind].life,
+    atk: 0,
+    t: Math.random() * 5,
+    dir: own.side || 1,
+    swing: 0,
+  });
+  for (let i = 0; i < 12; i++)
+    part(
+      'smoke',
+      x + rnd(-20, 20),
+      (MK[kind].fly ? y : GROUND - 20) + rnd(-15, 15),
+      rnd(-60, 60),
+      rnd(-80, -10),
+      0.8,
+      rnd(10, 18),
+      'rgba(120,60,180,.5)'
+    );
+  sfx('evil');
+}
+function upMinion(m, dt) {
+  const D = MK[m.kind];
+  m.t += dt;
+  m.life -= dt;
+  m.swing = Math.max(0, m.swing - dt * 4);
+  if (m.life <= 0) {
+    for (let i = 0; i < 10; i++)
+      part(
+        'smoke',
+        m.x,
+        m.y - 15,
+        rnd(-50, 50),
+        rnd(-70, -10),
+        0.7,
+        rnd(8, 14),
+        'rgba(150,120,200,.45)'
+      );
+    return;
+  }
+  const e = nearestEnemy(m.x, m.y - 20, 2000, m.own);
+  if (!e) {
+    if (D.fly) m.y += Math.sin(m.t * 3) * 20 * dt;
+    return;
+  }
+  const tx = e.x,
+    ty = e.y - e.h / 2,
+    dx = tx - m.x,
+    reach = e.rad + 16;
+  m.dir = Math.sign(dx) || m.dir;
+  let close = false;
+  if (D.fly) {
+    const dy = ty - m.y,
+      d = Math.hypot(dx, dy) || 1;
+    if (d > reach) {
+      m.x += (dx / d) * D.spd * dt;
+      m.y += (dy / d) * D.spd * dt + Math.sin(m.t * 9) * 30 * dt;
+    } else close = true;
+  } else {
+    if (Math.abs(dx) > reach) m.x += Math.sign(dx) * D.spd * dt;
+    else close = e.y > GROUND - e.h - 40 || !EK[e.kind]?.fly;
+  }
+  m.x = clamp(m.x, 10, W - 10);
+  if (close) {
+    m.atk -= dt;
+    if (m.atk <= 0) {
+      m.atk = D.rate;
+      m.swing = 1;
+      dmgEnemy(e, D.dmg, e.x, true);
+      part('spark', tx - m.dir * e.rad * 0.5, ty, rnd(-60, 60), rnd(-60, 60), 0.3, 4, '#c27bff');
+      if (m.kind === 'ghost') e.slowT = 1.2;
+      if (m.kind === 'spider') e.pois = Math.max(e.pois || 0, 1.5);
     }
   }
 }
@@ -1831,6 +2009,23 @@ function upZone(z, dt) {
         }
       }
     }
+    if (z.hail) {
+      z.ht -= dt;
+      if (z.ht <= 0) {
+        z.ht = 0.18;
+        G.projs.push(
+          makeProj(HAILSPEC, z.x + rnd(-z.r, z.r) * 0.9, z.y + 30, Math.PI / 2 + rnd(-0.1, 0.1), {
+            speed: 450,
+            g: 900,
+            r: 6,
+            owner: z.own,
+            frag: true,
+            life: 2,
+            dm: 0.4,
+          })
+        );
+      }
+    }
     if (z.garden) {
       z.gt -= dt;
       if (z.gt <= 0) {
@@ -1877,6 +2072,39 @@ function upZone(z, dt) {
         sfx('splash');
       }
     }
+  } else if (z.t === 'dozer') {
+    z.x += z.vx * dt;
+    if (z.x < 20 || z.x > W - 20) z.l = 0;
+    z.pt -= dt;
+    if (z.pt <= 0) {
+      z.pt = 0.3;
+      for (const q of G.props)
+        if (!q.dead && q.kind !== 'tramp' && Math.abs(q.x + q.w / 2 - z.x) < z.r + q.w / 2)
+          hitProp(q, 15, null, q.x + q.w / 2, q.y + q.h / 2);
+    }
+    if (Math.random() < 0.5)
+      part(
+        'smoke',
+        z.x - Math.sign(z.vx) * 30,
+        GROUND - 5,
+        -z.vx * 0.3,
+        rnd(-60, -10),
+        0.6,
+        rnd(10, 16),
+        'rgba(200,190,170,.5)'
+      );
+  } else if (z.t === 'firewall') {
+    if (Math.random() < 0.9)
+      part(
+        'fire',
+        z.x + rnd(-z.r, z.r),
+        GROUND - rnd(0, 40),
+        rnd(-15, 15),
+        rnd(-260, -140),
+        0.6,
+        rnd(10, 18),
+        z.dk ? 'purple' : 'orange'
+      );
   } else if (z.t === 'web' && z.nid) {
     z.spT -= dt;
     if (z.spT <= 0) {
@@ -1973,9 +2201,9 @@ function thorns(x, own, n = 1) {
     t: 'thorns',
     x: clamp(x, 80, W - 80),
     y: GROUND,
-    r: 90 * (1 + 0.5 * (n - 1)),
-    l: 7,
-    ml: 7,
+    r: 70 * (1 + 0.4 * (n - 1)),
+    l: 5,
+    ml: 5,
     own,
     seed: (Math.random() * 1e9) | 0,
   });

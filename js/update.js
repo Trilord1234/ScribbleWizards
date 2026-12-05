@@ -98,6 +98,8 @@ function update(dt) {
       updUI();
     }
   }
+  for (const m of G.minions) upMinion(m, dt);
+  G.minions = G.minions.filter(m => m.life > 0);
   for (const e of G.enemies) if (!e.dead) upEnemy(e, dt);
   G.enemies = G.enemies.filter(e => !e.dead);
   for (const c of G.pickups) {

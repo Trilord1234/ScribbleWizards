@@ -3,7 +3,25 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0]
+
+### Added
+- Dark mage is now a summoner: skeletons, bats, spiders and ghosts fight for the dark wizard.
+- Moon with teeth latches onto a monster and nibbles it instead of piercing.
+- New level effects: Quadruple helix and Giant hug (heart), Broken brick and Bulldozer (square), Triangle trap, Rockslide (mountain), Fire wall, Big appetite (moon with teeth), Possession (ghost ×3), Supersonic (arrow), Surprise egg, Hail (cloud), Shrinking potions.
+- Duel sudden death after 75 seconds.
+
+### Changed
+- Heart: two real balls in a DNA-like double helix, each hitting on its own.
+- Combined drawings never override each other: every drawing keeps its effect, the outermost one gives the look and the others orbit the ball as small symbols.
+- Dark variants now stay close to the normal effects, with 25 % less direct damage.
+- Stack levels also work for the dark mage.
+- Potion now shrinks monsters and heals the caster.
+- Synergies: "Firework of love" heals the wizard, "Moonwalk" makes monsters dance backwards.
+- Spawned walls in duel are limited to 2 per wizard.
+
+### Removed
+- Duplicate effects (several charms, explosions, coin rains and copies of other drawings).
 
 ### Fixed
 - Grimoire opening animation: the left page no longer appears before the cover is fully open.

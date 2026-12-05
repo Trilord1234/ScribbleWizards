@@ -512,6 +512,7 @@ function updUI() {
 }
 function setMode(m) {
   G.mode = m;
+  G.minions = [];
   G.later = [];
   G.timeStop = 0;
   G.projs = [];
