@@ -601,13 +601,14 @@ function openBook(i) {
       openAnim = null;
       if (!bookOpen) return;
       void tome.offsetWidth;
-      tome.classList.add('anim');
+      tome.classList.add('anim', 'opening');
       tome.classList.remove('closed');
       sfx('page');
       setTimeout(() => {
-        if (!tome.classList.contains('closed')) cover.hidden = true;
-        tome.classList.remove('anim');
-      }, 850);
+        if (!bookOpen || tome.classList.contains('closed')) return;
+        cover.hidden = true;
+        tome.classList.remove('anim', 'opening');
+      }, 820);
     };
   } else {
     cover.hidden = true;
@@ -626,7 +627,7 @@ function closeBook() {
   const tome = $('#tome'),
     done = () => {
       bookov.hidden = true;
-      tome.classList.remove('closed', 'anim');
+      tome.classList.remove('closed', 'anim', 'opening');
       $('#cover').hidden = true;
     };
   if (!reduceMo.matches && tome.animate) {
