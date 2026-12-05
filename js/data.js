@@ -14,7 +14,7 @@ const SYMS = [
     k: 'heart',
     n: 'Cœur',
     c: '#ff6fae',
-    d: "Double la balle : deux balles qui tournent l'une autour de l'autre en double hélice, comme l'ADN.",
+    d: "Double la balle : deux balles qui tournent l'une autour de l'autre et touchent chacune de leur côté.",
   },
   {
     k: 'square',
@@ -22,7 +22,12 @@ const SYMS = [
     c: '#c3c9d3',
     d: 'Transforme la balle en parpaing. Lourd, ça cogne fort !',
   },
-  { k: 'triangle', n: 'Triangle', c: '#7cf2c8', d: 'La balle vole en dessinant des triangles.' },
+  {
+    k: 'triangle',
+    n: 'Triangle',
+    c: '#7cf2c8',
+    d: 'La balle fait des boucles en triangle pendant son vol.',
+  },
   {
     k: 'saw',
     n: 'Dents de scie',
@@ -80,7 +85,13 @@ const SYMS = [
     c: '#d2cdc0',
     d: 'Fait sortir un petit mur de béton du sol, là où la balle tombe.',
   },
-  { k: 'star', n: 'Étoile', c: '#fff07a', d: "Explose en feu d'artifice.", bonus: 1 },
+  {
+    k: 'star',
+    n: 'Étoile',
+    c: '#fff07a',
+    d: 'Lâche des étoiles filantes qui foncent sur les monstres et les étourdissent.',
+    bonus: 1,
+  },
   { k: 'bolt', n: 'Éclair', c: '#fff59a', d: "L'éclair saute d'une cible à l'autre.", bonus: 1 },
   {
     k: 'magnet',
@@ -163,7 +174,7 @@ const SYMS = [
 const SM = {};
 SYMS.forEach(s => (SM[s.k] = s));
 const STK = {
-  heart: "chaque cœur en plus double encore les balles (jusqu'à 8)",
+  heart: "chaque cœur en plus double encore les balles, qui tournent en roue (jusqu'à 8)",
   square: 'parpaing plus gros et plus lourd, il cogne encore plus fort',
   triangle: 'triangles plus grands',
   saw: "jusqu'à 3 rangées de dents : traverse et coupe encore plus",
@@ -182,7 +193,7 @@ const STK = {
   tree: "plus d'arbres… à 3, un arbre géant !",
   coin: 'plus de pièces',
   wall: 'une rangée de murs',
-  star: "feu d'artifice plus grand et plus fort",
+  star: "plus d'étoiles filantes",
   bolt: "l'éclair saute sur plus de cibles",
   magnet: 'tourne plus vite vers la cible',
   bubble: 'bulle qui dure plus longtemps',
@@ -210,7 +221,7 @@ const DSTK = {
 };
 const STACK_LEVELS = {
   heart: [
-    ['Quadruple hélice', '4 balles en hélice, qui collent un instant les monstres'],
+    ['Roue de cœurs', '4 balles qui tournent en roue et collent un instant les monstres'],
     ['Câlin géant', 'les balles enlacent le monstre et le bloquent'],
   ],
   square: [
@@ -286,7 +297,7 @@ const STACK_LEVELS = {
     ['Forteresse', 'des remparts de château'],
   ],
   star: [
-    ["Double feu d'artifice", 'explose deux fois'],
+    ["Pluie d'étoiles", '8 étoiles filantes au lieu de 5'],
     ['Supernova', "éclair blanc qui touche tout l'écran"],
   ],
   bolt: [
@@ -388,7 +399,7 @@ const DARK = {
   heart: {
     n: 'Cœur noir',
     c: '#d1337a',
-    d: 'Deux balles en hélice rouge sombre qui volent un peu de vie.',
+    d: 'Deux balles rouge sombre qui tournent ensemble et volent un peu de vie.',
   },
   flame: {
     n: 'Feu maudit',
@@ -441,7 +452,7 @@ const DARK = {
     c: '#a9a3b8',
     d: 'Une tombe sort du sol avec un squelette, et une main de zombie attrape les monstres.',
   },
-  star: { n: 'Étoile noire', c: '#c39bff', d: "Un feu d'artifice violet et sombre." },
+  star: { n: 'Étoile noire', c: '#c39bff', d: 'Des étoiles filantes violettes qui empoisonnent.' },
   bubble: {
     n: 'Bulle de poison',
     c: '#8dff6a',
@@ -547,7 +558,7 @@ const SYN = [
     a: 'wall',
     b: 'cushion',
     n: 'Trampoline',
-    d: 'Un trampoline qui renvoie les monstres en arrière.',
+    d: 'Un trampoline qui renvoie les monstres en arrière et fait rebondir tes boules.',
   },
   {
     id: 'ram',
@@ -595,8 +606,8 @@ const SYN = [
     id: 'starlove',
     a: 'star',
     b: 'heart',
-    n: "Feu d'artifice d'amour",
-    d: "Les étincelles du feu d'artifice soignent ton sorcier.",
+    n: "Étoiles d'amour",
+    d: 'Chaque étoile filante qui touche soigne ton sorcier.',
   },
   {
     id: 'sawfish',

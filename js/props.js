@@ -36,13 +36,6 @@ function spawnWall(x, S, dk, own) {
   } else q = newProp('concrete', x - 25, 50, 120, 140);
   q.own = own;
   G.props.push(q);
-  if (G.mode === 'duel' && own) {
-    const mine = G.props.filter(o => o.spawned && !o.dead && o.own === own);
-    if (mine.length > 2) {
-      mine[0].dead = true;
-      chips(mine[0].x + mine[0].w / 2, mine[0].y + mine[0].h / 2, PROPCOL[mine[0].kind], 12, true);
-    }
-  }
   for (let i = 0; i < 16; i++)
     part(
       'smoke',
