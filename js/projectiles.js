@@ -12,7 +12,7 @@ function projGrav(spec) {
   if (n.square) g += 650;
   else if (n.coin) g += 520;
   else if (n.fish) g += 300;
-  return g + 1500 * (spec.n.gravity || 0);
+  return g + 550 * (spec.n.gravity || 0);
 }
 function makeProj(spec, x, y, a, o = {}) {
   const c = k => spec.n[k] || 0,
@@ -519,29 +519,82 @@ function upProj(p, dt) {
       return;
     }
   }
-  p.bx += p.vx * dt;
-  p.by += p.vy * dt;
+  if (c('triangle') && !p.rolling && !p.latch) {
+    const T = p.tri || (p.tri = { st: 0, u: 0, ox: 0, oy: 0, run: 0.22 });
+    if (T.st === 0) {
+      T.run -= dt;
+      if (T.run <= 0) {
+        T.st = 1;
+        T.u = 0;
+        const sp = Math.hypot(p.vx, p.vy) || 1;
+        T.A = Math.min(70 + 35 * (c('triangle') - 1), 150) * (p.r > 30 ? 1.4 : 1);
+        T.dur = (3 * T.A) / Math.max(sp, 500);
+        T.vx = p.vx;
+        T.vy = p.vy;
+        const fx = p.vx / sp,
+          fy = p.vy / sp,
+          sg = fx < 0 ? -1 : 1;
+        T.f = [fx, fy];
+        T.n = [fy * sg, -fx * sg];
+        part('sring', p.x, p.y, 0, 0, 0.3, 18, '#7cf2c8');
+      }
+    } else {
+      T.u += dt / T.dur;
+      p.vx = T.vx;
+      p.vy = T.vy;
+      const u = Math.min(T.u, 1) * 3,
+        sgi = Math.min(2, u | 0),
+        f = u - sgi,
+        A = T.A,
+        V = [
+          [0, 0],
+          [A, 0],
+          [A * 0.5, A * 0.87],
+          [0, 0],
+        ],
+        a = V[sgi],
+        b = V[sgi + 1],
+        lx = a[0] + (b[0] - a[0]) * f,
+        ly = a[1] + (b[1] - a[1]) * f;
+      T.ox = T.f[0] * lx + T.n[0] * ly;
+      T.oy = T.f[1] * lx + T.n[1] * ly;
+      if (T.u >= 1) {
+        T.st = 0;
+        T.run = 0.3;
+        T.ox = T.oy = 0;
+      }
+      if (Math.random() < 0.5) part('spark', p.x, p.y, 0, 0, 0.5, 3, '#7cf2c8');
+    }
+  }
+  if (!(p.tri && p.tri.st === 1)) {
+    p.bx += p.vx * dt;
+    p.by += p.vy * dt;
+  }
   let ox = 0,
     oy = 0;
-  if (c('triangle')) {
-    const A = 40 * c('triangle'),
-      u = (p.t * 1.4) % 1,
-      q = triPt(u),
-      q0 = triPt(0),
-      ca = Math.cos(p.a0),
-      sa = Math.sin(p.a0),
-      tx = (q[0] - q0[0]) * A,
-      ty = (q[1] - q0[1]) * A;
-    ox = tx * ca - ty * sa;
-    oy = tx * sa + ty * ca;
+  if (p.tri) {
+    const T = p.tri;
+    ox = T.ox;
+    oy = T.oy;
   }
   if (p.helix) {
     const sp = Math.hypot(p.vx, p.vy) || 1,
-      ph = p.t * 8 + p.helix.phase,
-      sn = Math.sin(ph);
-    ox += (-p.vy / sp) * sn * p.helix.R;
-    oy += (p.vx / sp) * sn * p.helix.R;
-    p.depth = Math.cos(ph);
+      fx = p.vx / sp,
+      fy = p.vy / sp,
+      h = p.helix;
+    if (h.n > 2) {
+      const ph = p.t * 7 * (p.vx < 0 ? -1 : 1) + h.phase,
+        R = h.R * 1.35;
+      ox += (Math.cos(ph) * fx - Math.sin(ph) * fy) * R;
+      oy += (Math.cos(ph) * fy + Math.sin(ph) * fx) * R;
+      p.depth = 0;
+    } else {
+      const ph = p.t * 8 + h.phase,
+        sn = Math.sin(ph);
+      ox += -fy * sn * h.R;
+      oy += fx * sn * h.R;
+      p.depth = Math.cos(ph);
+    }
   }
   p.x = p.bx + ox;
   p.y = p.by + oy;
@@ -554,7 +607,11 @@ function upProj(p, dt) {
   }
   if (p.dead) return;
   if (p.t > p.life) end(p, p.x, p.y, 'air');
-  if (p.x > W + 250 || p.x < -250 || p.y > H + 200 || p.y < -900) p.dead = true;
+  if (p.x > W + 60 || p.x < -60 || p.y > H + 200 || p.y < -900) {
+    if (!p.dead)
+      end(p, clamp(p.x, 10, W - 10), clamp(p.y, 40, GROUND), p.y >= GROUND - 5 ? 'ground' : 'air');
+    p.dead = true;
+  }
 }
 
 function collide(p, b) {
@@ -577,7 +634,7 @@ function collide(p, b) {
       txt(x, GROUND - 60, 'Ça roule !', '#d9cfa0', 24);
       return true;
     }
-    if (p.bounces > 0) {
+    if (p.bounces > 0 && !(S.has('tramp') && !p.frag)) {
       p.bounces--;
       p.vy = -Math.abs(p.vy) * 0.82 - 140;
       p.vx *= 0.95;
@@ -591,12 +648,15 @@ function collide(p, b) {
     if (q.dead || !circRect(x, y, r, q)) continue;
     if (q.kind === 'tramp') {
       if (p.vy > 0) {
-        p.vy = -Math.abs(p.vy) - 650;
+        p.vy = -clamp(Math.abs(p.vy) * 0.6 + 380, 480, 760);
+        p.by = Math.min(p.by, q.y - r - 1);
+        if (Math.abs(p.vx) < 120) p.vx = Math.sign(p.vx || (p.owner && p.owner.side) || 1) * 220;
         sfx('boing');
         txt(x, y - 30, 'BOING', '#ff9ad0', 24);
       }
       continue;
     }
+    if (q.own && q.own === p.owner) continue;
     if (ghost || p.pierce >= 99) {
       if (!p.hit.has(q)) {
         p.hit.set(q, 1);
@@ -747,7 +807,19 @@ function releaseLatch(p) {
   }
   end(p, p.x, p.y, 'enemy');
 }
+const IMPACT = ['star', 'web', 'potion', 'bomb', 'cloud', 'tornado', 'egg', 'wall', 'gravity'];
+function firstImpact(p, x, y) {
+  const k = p.spec;
+  if (p.impacted || !IMPACT.some(q => k.n[q])) return;
+  p.impacted = true;
+  end(p, x, y, 'bounce');
+  p.dead = false;
+  const n2 = Object.assign({}, k.n);
+  for (const q of IMPACT) delete n2[q];
+  p.spec = Object.assign({}, k, { n: n2, syn: new Set() });
+}
 function bounceFx(p, x, y) {
+  firstImpact(p, x, y);
   const S = p.spec.syn;
   p.sq = 1;
   sfx('boing');
@@ -1034,6 +1106,7 @@ function poison(x, y, own, n = 1) {
   sfx('pop');
 }
 function dmgEnemy(e, d, x, silent) {
+  if (e.kind === 'mage' && G.duel && G.duel.state === 'end') return;
   if (e.dead || e.ko) return;
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
   if (e.shrink > 0) d *= 1.5;
@@ -1170,7 +1243,7 @@ function aoe(x, y, R, d, kb, own, props = true) {
   }
   if (props)
     for (const q of G.props) {
-      if (q.dead || q.kind === 'tramp') continue;
+      if (q.dead || q.kind === 'tramp' || (own && q.own === own)) continue;
       const cx = clamp(x, q.x, q.x + q.w),
         cy = clamp(y, q.y, q.y + q.h);
       if (Math.hypot(cx - x, cy - y) < R) hitProp(q, d * 0.8, null, cx, cy);
@@ -1243,34 +1316,43 @@ function end(p, x, y, why) {
   }
   if (S.has('blackhole'))
     G.zones.push({ t: 'hole', x, y: Math.min(y, GROUND - 60), r: 220, l: 3.5, ml: 3.5, own });
-  if (c('star')) {
-    const R = 90 + 25 * c('star'),
-      pal = dk
-        ? ['#c39bff', '#7a3cff', '#ff3b6b', '#8dff6a', '#3a1660']
-        : S.has('starlove')
-          ? ['#ff6fae']
-          : ['#fff07a', '#ff6fae', '#62f0dd', '#b48cff', '#ff8a3d'];
-    for (let i = 0; i < 50; i++) {
-      const a = Math.random() * TAU,
-        v = rnd(150, 420);
-      part(
-        'spark',
+  if (c('star') && !p.frag) {
+    const L = LV(k, 'star'),
+      n = L >= 2 ? 8 : 5,
+      foes = nearestFoes(x, y, n, own),
+      col = dk ? '#c39bff' : S.has('starlove') ? '#ff9ad0' : '#fff07a';
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.45;
+      G.zones.push({
+        t: 'seek',
         x,
         y,
-        Math.cos(a) * v,
-        Math.sin(a) * v,
-        rnd(0.6, 1.1),
-        rnd(3, 6),
-        pal[i % pal.length],
-        { g: 200, drag: 1.5 }
-      );
+        vx: Math.cos(a) * 420,
+        vy: Math.sin(a) * 420,
+        tgt: foes.length ? foes[i % foes.length] : null,
+        l: 2.4,
+        ml: 2.4,
+        r: 12,
+        own,
+        dk,
+        love: S.has('starlove'),
+        dmg: (9 + 3 * c('star')) * (dk ? 0.75 : 1),
+        col,
+        wait: 0.25,
+      });
     }
-    aoe(x, y, R, 18 * c('star') * (dk ? 0.75 : 1), 0, own);
-    if (S.has('starlove')) healOwner(own, 25, 1);
-    sfx('boom');
-    txt(x, y - 40, 'PAF !', dk ? '#c39bff' : '#fff07a', 34);
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * TAU,
+        v = rnd(120, 300);
+      part('spark', x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.4, 0.8), rnd(3, 5), col, {
+        g: 200,
+        drag: 1.5,
+      });
+    }
+    sfx('sring');
+    txt(x, y - 40, 'Étoiles filantes !', col, 26);
   }
-  if (c('gravity') && why === 'ground') {
+  if (c('gravity') && !p.frag) {
     const R = 90 + 40 * c('gravity');
     part('ring', x, GROUND, 0, 0, 0.5, R, dk ? '#7a3cff' : '#a68bff');
     aoe(x, GROUND - 20, R, 22, 500, own);
@@ -1418,7 +1500,7 @@ function applyStackLevels(p, x, y, why) {
     sfx('rumble');
   }
   if (lv('triangle') >= 2 && big) G.zones.push({ t: 'tri', x, y: GROUND, r: 95, l: 5, ml: 5, own });
-  if (lv('gravity') >= 2 && why === 'ground' && big) {
+  if (lv('gravity') >= 2 && big) {
     const rock = {
       n: { flame: 1 },
       syn: new Set(),
@@ -1443,7 +1525,7 @@ function applyStackLevels(p, x, y, why) {
         )
       );
   }
-  if (lv('gravity') >= 3 && why === 'ground') {
+  if (lv('gravity') >= 3 && !p.frag) {
     for (const e of G.enemies)
       if (
         isFoe(e, own) &&
@@ -1514,26 +1596,6 @@ function applyStackLevels(p, x, y, why) {
     for (let i = 0; i < 5; i++) later(i * 0.12, () => addCoin(x + rnd(-250, 250), -20, 0, 0));
     if (lv('coin') >= 3) addChest(x);
   }
-  if (lv('star') >= 2 && big)
-    later(0.35, () => {
-      for (let i = 0; i < 40; i++) {
-        const a = Math.random() * TAU,
-          v = rnd(200, 480);
-        part(
-          'spark',
-          x,
-          y - 30,
-          Math.cos(a) * v,
-          Math.sin(a) * v,
-          rnd(0.6, 1.1),
-          rnd(3, 6),
-          ['#62f0dd', '#ff6fae', '#fff07a'][i % 3],
-          { g: 200, drag: 1.5 }
-        );
-      }
-      aoe(x, y, 120, 14, 0, own);
-      sfx('boom');
-    });
   if (lv('star') >= 3) {
     G.flash = 0.7;
     for (const e of G.enemies) if (isFoe(e, own)) dmgEnemy(e, 15, e.x);
@@ -1959,6 +2021,43 @@ function explodeBomb(z) {
       });
 }
 function upZone(z, dt) {
+  if (z.t === 'seek') {
+    z.wait -= dt;
+    let e = z.tgt;
+    if (e && (e.dead || e.ko || !isFoe(e, z.own))) {
+      e = z.tgt = nearestEnemy(z.x, z.y, 1600, z.own);
+    }
+    if (z.wait <= 0 && e) {
+      const tx = e.x,
+        ty = e.y - e.h / 2,
+        dx = tx - z.x,
+        dy = ty - z.y,
+        d = Math.hypot(dx, dy) || 1,
+        sp = Math.min(900, Math.hypot(z.vx, z.vy) + 900 * dt),
+        tv = Math.min(1, 6 * dt);
+      z.vx += ((dx / d) * sp - z.vx) * tv;
+      z.vy += ((dy / d) * sp - z.vy) * tv;
+      if (d < e.rad + 14) {
+        dmgEnemy(e, z.dmg, e.x);
+        e.stun = Math.max(e.stun || 0, e.kind === 'mage' ? 0.3 : 0.7);
+        if (z.dk) e.pois = Math.max(e.pois || 0, 2);
+        if (z.love) healOwner(z.own, 4, 0.2);
+        burst(z.x, z.y, z.col, 10, 220, 'star', 5);
+        sfx('pop');
+        z.l = 0;
+        return;
+      }
+    } else {
+      z.vy += 300 * dt;
+      z.vx *= Math.pow(0.3, dt);
+      z.vy *= Math.pow(0.3, dt);
+    }
+    z.x += z.vx * dt;
+    z.y += z.vy * dt;
+    if (Math.random() < 0.6)
+      part('spark', z.x, z.y, rnd(-30, 30), rnd(-30, 30), 0.35, rnd(2, 4), z.col);
+    return;
+  }
   if (z.t === 'bomb') {
     z.vy += 1500 * dt;
     z.y = Math.min(GROUND, z.y + z.vy * dt);

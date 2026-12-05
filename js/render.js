@@ -2076,13 +2076,26 @@ function drawPlant(pl) {
   }
   ctx.restore();
 }
-const FRONTZ = new Set(['thorns', 'tornado', 'cloud', 'bomb', 'pfx', 'firewall', 'dozer']);
+const FRONTZ = new Set(['seek', 'thorns', 'tornado', 'cloud', 'bomb', 'pfx', 'firewall', 'dozer']);
 function drawZone(z) {
   const f = Math.min(1, z.l / 0.5, (z.ml - z.l) / 0.3);
   ctx.save();
   ctx.translate(z.x, z.y);
   ctx.globalAlpha = Math.max(0, f);
-  if (z.t === 'slow') {
+  if (z.t === 'seek') {
+    ctx.rotate(G.time * 8);
+    ctx.fillStyle = z.col;
+    ctx.shadowColor = z.col;
+    ctx.shadowBlur = 12;
+    starPath(ctx, z.r, z.r * 0.45, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    if (z.dk) {
+      ctx.strokeStyle = '#3a1660';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  } else if (z.t === 'slow') {
     ctx.fillStyle = 'rgba(232,192,122,.13)';
     ctx.strokeStyle = 'rgba(246,214,150,.8)';
     ctx.lineWidth = 3;

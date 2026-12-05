@@ -8,22 +8,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - Dark mage is now a summoner: skeletons, bats, spiders and ghosts fight for the dark wizard.
 - Moon with teeth latches onto a monster and nibbles it instead of piercing.
-- New level effects: Quadruple helix and Giant hug (heart), Broken brick and Bulldozer (square), Triangle trap, Rockslide (mountain), Fire wall, Big appetite (moon with teeth), Possession (ghost ×3), Supersonic (arrow), Surprise egg, Hail (cloud), Shrinking potions.
+- New level effects: Giant hug (heart), Broken brick and Bulldozer (square), Triangle trap, Rockslide (mountain), Fire wall, Big appetite (moon with teeth), Possession (ghost ×3), Supersonic (arrow), Surprise egg, Hail (cloud), Shrinking potions.
 - Duel sudden death after 75 seconds.
 
 ### Changed
-- Heart: two real balls in a DNA-like double helix, each hitting on its own.
+- Heart: two real balls spinning around each other, each hitting on its own.
 - Combined drawings never override each other: every drawing keeps its effect, the outermost one gives the look and the others orbit the ball as small symbols.
 - Dark variants now stay close to the normal effects, with 25 % less direct damage.
 - Stack levels also work for the dark mage.
 - Potion now shrinks monsters and heals the caster.
-- Synergies: "Firework of love" heals the wizard, "Moonwalk" makes monsters dance backwards.
-- Spawned walls in duel are limited to 2 per wizard.
+- Synergies: "Stars of love" heal the wizard, "Moonwalk" makes monsters dance backwards.
+- Star: shooting stars that home in on monsters and stun them (replaces the firework explosion).
+- Hearts ×2 and more spin around each other like a wheel; Triangle draws real triangle loops in flight.
+- Two lines (gravity) falls less steeply so it can reach monsters, and its BOUM happens on any impact.
+- Your own walls no longer stop your own shots.
 
 ### Removed
 - Duplicate effects (several charms, explosions, coin rains and copies of other drawings).
 
 ### Fixed
+- Bouncy balls (cushion) trigger their impact effects on the first contact instead of losing them.
+- Balls leaving the screen still trigger their impact effects.
+- Trampoline: the shot places the trampoline instead of bouncing away, and bounced monsters stay on screen.
+- Duel: equal spells colliding no longer always favour the left wizard.
+- Duel: the winner can no longer be knocked out after the end.
+- Reopening the grimoire during its closing animation no longer leaves an invisible book.
+- Coins no longer roll off-screen.
 - Grimoire opening animation: the left page no longer appears before the cover is fully open.
 
 ## [1.0.0]

@@ -585,9 +585,11 @@ function upEnemy(e, dt) {
       if (q.dead || q.y > e.y - 2 || q.y + q.h < e.y - e.h) continue;
       if (e.x + e.w / 2 <= q.x || e.x - e.w / 2 >= q.x + q.w) continue;
       if (q.kind === 'tramp') {
+        const dir = e.x >= q.x + q.w / 2 ? 1 : -1,
+          tx = clamp(e.x + dir * rnd(200, 280), WZ[0].x + 120, W - 70);
         e.air = true;
-        e.vy = -780;
-        e.vx = 430;
+        e.vy = -700;
+        e.vx = (tx - e.x) / 0.875;
         txt(e.x, e.y - e.h - 10, 'BOING !', '#ff9ad0', 28);
         sfx('boing');
         q.flash = 0.2;

@@ -627,6 +627,7 @@ function closeBook() {
   }
   const tome = $('#tome'),
     done = () => {
+      if (bookOpen) return;
       bookov.hidden = true;
       tome.classList.remove('closed', 'anim', 'opening');
       $('#cover').hidden = true;
