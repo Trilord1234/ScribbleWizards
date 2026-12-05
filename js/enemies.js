@@ -117,8 +117,7 @@ function nearestCoin(e) {
   }
   if (!best)
     for (const p of G.projs)
-      if (!p.dead && p.spec.body === 'coin' && Math.abs(p.x - e.x) < 360)
-        return { x: p.x, fly: true };
+      if (!p.dead && p.spec.n.coin && Math.abs(p.x - e.x) < 360) return { x: p.x, fly: true };
   return best;
 }
 function hurtWizard() {
@@ -138,7 +137,10 @@ function zoneFx(e, dt, isMage) {
   for (const z of G.zones) {
     if (isMage && z.own === e.wz) continue;
     const d = Math.hypot(e.x - z.x, e.y - e.h / 2 - z.y);
-    if (z.t === 'slow' && d < z.r) sf *= Math.pow(0.25, 0.6 + 0.4 * (z.pow || 1));
+    if (z.t === 'slow' && d < z.r) {
+      sf *= Math.pow(0.25, 0.6 + 0.4 * (z.pow || 1));
+      if (z.dark) dmgEnemy(e, 3 * dt, null, true);
+    }
     if (z.t === 'hole' && d < z.r) {
       if (!isMage && e.kind !== 'golem') {
         e.x += ((z.x - e.x) / (d + 1)) * 260 * dt;
@@ -152,14 +154,43 @@ function zoneFx(e, dt, isMage) {
         part('dot', e.x + rnd(-15, 15), e.y - e.h, 0, -40, 0.6, 3, '#8dff6a');
     }
     if (z.t === 'thorns' && Math.abs(e.x - z.x) < z.r && e.y > GROUND - 40) {
-      sf *= 0.45;
-      dmgEnemy(e, 8 * dt, null, true);
+      sf *= 0.6;
+      dmgEnemy(e, 5 * dt, null, true);
+    }
+    if (
+      z.t === 'tri' &&
+      Math.abs(e.x - z.x) < z.r * (1 - (GROUND - e.y) / 170) &&
+      e.y > GROUND - 170
+    ) {
+      dmgEnemy(e, 7 * dt, null, true);
+      if (Math.random() < dt * 6) part('spark', e.x, e.y - e.h / 2, 0, -60, 0.4, 3, '#7cf2c8');
+    }
+    if (z.t === 'firewall' && Math.abs(e.x - z.x) < z.r + e.w / 2) {
+      sf *= 0.5;
+      e.fwT = (e.fwT || 0) - dt;
+      if (e.fwT <= 0) {
+        e.fwT = 0.5;
+        addBurn(e, 2, z.dk, false, true);
+      }
+    }
+    if (
+      z.t === 'dozer' &&
+      !isMage &&
+      Math.abs(e.x - z.x) < z.r + e.w / 2 &&
+      e.y > GROUND - 60 &&
+      e.kind !== 'golem'
+    ) {
+      e.x = z.x + Math.sign(z.vx) * (z.r + e.w / 2 + 2);
+      if (!z.hitSet.has(e)) {
+        z.hitSet.add(e);
+        dmgEnemy(e, 12, e.x);
+      }
     }
     if (z.t === 'fire' && Math.abs(e.x - z.x) < z.r && e.y > GROUND - 40) {
       e.fireT = (e.fireT || 0) - dt;
       if (e.fireT <= 0) {
         e.fireT = 0.6;
-        addBurn(e, 1, false, false, true);
+        addBurn(e, 1, z.dk, false, true);
       }
     }
     if (z.t === 'ice' && Math.abs(e.x - z.x) < z.r && e.y > GROUND - 40) sf *= 0.35;
@@ -199,6 +230,15 @@ function zoneFx(e, dt, isMage) {
 function upMage(e, dt) {
   const w = e.wz;
   e.t += dt;
+  e.hug = Math.max(0, (e.hug || 0) - dt);
+  if (e.shrink > 0) {
+    e.shrink -= dt;
+    if (e.shrink <= 0) unshrink(e);
+  }
+  if (e.pois > 0 && !e.ko) {
+    e.pois -= dt;
+    dmgEnemy(e, 4 * dt, null, true);
+  }
   e.dance = Math.max(0, (e.dance || 0) - dt);
   e.cocoon = Math.max(0, (e.cocoon || 0) - dt);
   e.flash = Math.max(0, e.flash - dt);
@@ -289,6 +329,19 @@ function upEnemy(e, dt) {
   e.tornT = Math.max(0, (e.tornT || 0) - dt);
   e.dance = Math.max(0, (e.dance || 0) - dt);
   e.cocoon = Math.max(0, (e.cocoon || 0) - dt);
+  e.slowT = Math.max(0, (e.slowT || 0) - dt);
+  e.hug = Math.max(0, (e.hug || 0) - dt);
+  if (e.shrink > 0) {
+    e.shrink -= dt;
+    if (e.shrink <= 0) unshrink(e);
+  }
+  if (e.pois > 0) {
+    e.pois -= dt;
+    dmgEnemy(e, 4 * dt, null, true);
+    if (Math.random() < dt * 6)
+      part('dot', e.x + rnd(-12, 12), e.y - e.h, 0, -40, 0.6, 3, '#8dff6a');
+    if (e.dead) return;
+  }
   if (e.burn > 0) {
     e.burn -= dt;
     if (e.burn <= 0) e.burnS = 0;
@@ -304,21 +357,23 @@ function upEnemy(e, dt) {
         rnd(8, 14),
         e.curse ? 'purple' : e.blue ? 'blue' : 'orange'
       );
-    if (e.curse) {
+    if (e.curse && !e.spread) {
       e.spreadT -= dt;
       if (e.spreadT <= 0) {
-        e.spreadT = 1;
+        e.spread = true;
         for (const o of G.enemies)
           if (
             o !== e &&
             !o.dead &&
             !(o.burn > 0) &&
+            o.kind !== 'mage' &&
             Math.abs(o.x - e.x) < 100 &&
             Math.abs(o.y - e.y) < 120
           ) {
-            o.burn = 6;
+            o.burn = 3.2;
             o.burnS = Math.max(1, (e.burnS || 1) - 1);
             o.curse = true;
+            o.spread = true;
             for (let i = 0; i < 6; i++)
               part(
                 'fire',
@@ -389,6 +444,19 @@ function upEnemy(e, dt) {
     if (e.freeze <= 0) e.brittle = false;
     return;
   }
+  if (e.moonwalk > 0) {
+    e.moonwalk -= dt;
+    e.dance = Math.max(e.dance || 0, 0.2);
+    e.dir = -1;
+    e.x += D.spd * 0.7 * dt;
+    if (Math.random() < dt * 3)
+      part('zz', e.x, e.y - e.h - 10, rnd(-30, 30), -50, 1, 18, '#ff9de2', { ch: '♪' });
+    if (e.x > W + 60) {
+      e.dead = true;
+      G.score++;
+    }
+    return;
+  }
   if (e.stun > 0) {
     e.stun -= dt;
     e.sleep = Math.max(0, (e.sleep || 0) - dt);
@@ -416,7 +484,7 @@ function upEnemy(e, dt) {
     e.x += e.vx * dt;
     e.vx *= Math.pow(0.004, dt);
   }
-  const spd = D.spd * sf * (e.burn > 0 ? 1.6 : 1);
+  const spd = D.spd * sf * (e.burn > 0 ? 1.6 : 1) * (e.slowT > 0 ? 0.5 : 1);
   if (e.charmed) {
     e.dir = 1;
     e.x += spd * 1.3 * dt;
@@ -489,8 +557,10 @@ function upEnemy(e, dt) {
       burst(coin.x, GROUND - 30, '#ffc93c', 40, 380, 'star', 8);
       txt(coin.x, GROUND - 120, 'Un trésor !!', '#ffc93c', 36);
       sfx('chest');
-    } else if (coin.cursed) explodeCoin(coin);
-    else {
+    } else if (coin.cursed) {
+      explodeCoin(coin, e);
+      e.happy = 1;
+    } else {
       coin.dead = true;
       e.happy = 1.4;
       txt(e.x, e.y - e.h - 14, 'Ooh, une pièce !', '#ffc93c', 22);
@@ -554,7 +624,8 @@ function upEnemy(e, dt) {
       if (Math.random() < 0.5)
         txt(e.x, e.y - e.h - 20, w.shieldBounce ? 'BOING !' : 'BLOQUÉ !', '#9fe3ff', 24);
       sfx(w.shieldBounce ? 'boing' : 'shield');
-      if (w.shieldLv >= 3 || w.shieldDark) dmgEnemy(e, 30, e.x);
+      if (w.shieldLv >= 3) dmgEnemy(e, 30, e.x);
+      else if (w.shieldDark) dmgEnemy(e, 12, e.x);
       if (w.shieldIce) e.freeze = Math.max(e.freeze || 0, 2);
     } else {
       e.dead = true;

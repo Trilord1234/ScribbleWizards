@@ -22,6 +22,7 @@ function setupDuel() {
   }
 }
 function startDuel() {
+  G.minions = [];
   if (G.budget) {
     const bad = WZ.find(w => spellCost(w) > G.budget);
     if (bad) {
@@ -227,6 +228,16 @@ function upDuel(dt) {
     w.shieldCd = (w.shieldCd || 0) - dt;
   }
   if (D.state !== 'fight') return;
+  D.ft = (D.ft || 0) + dt;
+  if (D.ft > 75) {
+    if (!D.sudden) {
+      D.sudden = true;
+      banner('Mort subite !', 'Les deux sorciers faiblissent…');
+      sfx('horn');
+    }
+    const sd = (2 + (D.ft - 75) * 0.3) * dt;
+    for (const w of WZ) if (w.ent && !w.ent.ko) dmgEnemy(w.ent, sd, null, true);
+  }
   for (const w of WZ) {
     const e = w.ent;
     if (!e || e.ko || e.freeze > 0 || e.stun > 0 || e.bubble > 0 || e.air || e.loveT > 0) {

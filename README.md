@@ -37,7 +37,8 @@ The game pauses while the grimoire is open.
 
 - 32 drawings (19 designed by the kids, 13 bonus), each with a magic cost
 - **Stacking**: placing a drawing 2 or 3 times unlocks a level 2 and level 3 effect
-- **Dark mage**: 18 drawings change their effect when a wizard turns to dark magic
+- **Combined drawings**: every drawing keeps its effect; the outermost one gives the ball its look, the others orbit around it
+- **Dark mage**: a summoner with 25 % less direct damage, whose spells call skeletons, bats, spiders and ghosts; 18 drawings get a dark variant
 - 31 secret **synergies**, revealed in the synergy book when discovered
 - Breakable props that crack progressively, status effects that stack on targets (fire, ice…)
 - Procedural music that changes with the mode, and generated sound effects
