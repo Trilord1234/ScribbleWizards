@@ -40,7 +40,7 @@ function startDuel() {
   G.zones = [];
   G.pickups = [];
   G.bolts = [];
-  pickMap();
+  if (G.duel.state === 'end') pickMap();
   G.props = buildDuel();
   setupDuel();
   G.duel = { state: 'count', t: 3.2, last: 4 };

@@ -20,8 +20,8 @@ const EK = {
 };
 function spawnEnemy(kind) {
   const D = EK[kind],
-    m = 1 + 0.12 * (G.wave - 1);
-  sfx(kind === 'golem' ? 'horn' : kind === 'bat' ? 'squeak' : 'spawn');
+    m = D.boss || D.dummy ? 1 : G.sub === 'adv' && G.level ? G.level.mul : 1 + 0.12 * (G.wave - 1);
+  if (!D.dummy) sfx(kind === 'golem' ? 'horn' : kind === 'bat' ? 'squeak' : 'spawn');
   G.enemies.push({
     kind,
     x: W + 40,
@@ -53,6 +53,16 @@ function spawnEnemy(kind) {
     seed: (Math.random() * 1e9) | 0,
     dead: false,
   });
+  const e = G.enemies[G.enemies.length - 1];
+  if (D.block) e.block = D.block;
+  if (D.dummy) {
+    e.homeX = e.x = 1050;
+    e.dps = [];
+  }
+  if (D.boss) {
+    e.x = W + (D.fly ? 160 : 110);
+    bossIntro(e);
+  }
 }
 function mkMage(w) {
   const D = EK.mage;
@@ -85,25 +95,6 @@ function mkMage(w) {
     dead: false,
   };
 }
-function startWave() {
-  if (G.waveActive || G.over) return;
-  sfx('horn');
-  G.wave++;
-  const n = G.wave,
-    q = [],
-    total = 3 + n * 2;
-  for (let i = 0; i < total; i++) {
-    const r = Math.random();
-    q.push(n >= 2 && r < 0.25 ? 'bat' : r < 0.62 ? 'slime' : 'goblin');
-  }
-  if (n % 3 === 0) q.push('golem');
-  if (n >= 6 && n % 2 === 0) q.push('golem');
-  G.spawnQ = q;
-  G.spawnT = 1;
-  G.waveActive = true;
-  banner('Vague ' + n, 'Les monstres arrivent !');
-  updUI();
-}
 function nearestCoin(e) {
   let best = null,
     bd = 480;
@@ -126,10 +117,11 @@ function hurtWizard() {
   G.shake = 16;
   sfx('hurt');
   txt(WZ[0].x + 20, GROUND - 180, 'Aïe !', '#ff8a8a', 36);
-  if (G.hearts <= 0) {
+  if (G.hearts <= 0 && !G.over) {
     G.over = true;
-    $('#overlay').hidden = false;
+    G.waveActive = false;
     sfx('sad');
+    if (G.sub === 'adv') levelFail();
   }
 }
 function zoneFx(e, dt, isMage) {
@@ -142,7 +134,7 @@ function zoneFx(e, dt, isMage) {
       if (z.dark) dmgEnemy(e, 3 * dt, null, true);
     }
     if (z.t === 'hole' && d < z.r) {
-      if (!isMage && e.kind !== 'golem') {
+      if (!isMage && !heavy(e)) {
         e.x += ((z.x - e.x) / (d + 1)) * 260 * dt;
         if (EK[e.kind].fly) e.cruise += (z.y - e.cruise) * dt;
       }
@@ -178,7 +170,7 @@ function zoneFx(e, dt, isMage) {
       !isMage &&
       Math.abs(e.x - z.x) < z.r + e.w / 2 &&
       e.y > GROUND - 60 &&
-      e.kind !== 'golem'
+      !heavy(e)
     ) {
       e.x = z.x + Math.sign(z.vx) * (z.r + e.w / 2 + 2);
       if (!z.hitSet.has(e)) {
@@ -195,7 +187,7 @@ function zoneFx(e, dt, isMage) {
     }
     if (z.t === 'ice' && Math.abs(e.x - z.x) < z.r && e.y > GROUND - 40) sf *= 0.35;
     if (z.t === 'blizzard' && Math.abs(e.x - z.x) < z.r) sf *= 0.3;
-    if (z.t === 'pull' && d < z.r && !isMage && e.kind !== 'golem') {
+    if (z.t === 'pull' && d < z.r && !isMage && !heavy(e)) {
       e.x += ((z.x - e.x) / (d + 1)) * 420 * dt;
       if (EK[e.kind].fly) e.y += (z.y - e.y) * 2 * dt;
     }
@@ -215,7 +207,7 @@ function zoneFx(e, dt, isMage) {
       if (isMage) {
         dmgEnemy(e, 6 * dt, null, true);
         if (z.fire && !(e.burn > 0)) addBurn(e, 1, false, false, true);
-      } else if (!(e.tornT > 0) && e.kind !== 'golem') {
+      } else if (!(e.tornT > 0) && !heavy(e)) {
         e.tornT = 1;
         e.vy = -650;
         e.vx = rnd(-260, 260);
@@ -322,6 +314,7 @@ function upEnemy(e, dt) {
     return;
   }
   const D = EK[e.kind];
+  if (D.imm) immuneFx(e, D);
   e.t += dt;
   e.flash = Math.max(0, e.flash - dt);
   e.swing = Math.max(0, e.swing - dt * 3);
@@ -393,6 +386,20 @@ function upEnemy(e, dt) {
   }
   const sf = zoneFx(e, dt, false);
   if (e.dead) return;
+  if (D.boss) {
+    upBoss(e, dt, sf);
+    return;
+  }
+  if (D.dummy) {
+    e.x = e.homeX;
+    e.y = GROUND;
+    e.air = false;
+    e.bubble = 0;
+    if (e.freeze > 0) e.freeze -= dt;
+    if (e.stun > 0) e.stun -= dt;
+    if (G.time - (e.lastHit || 0) > 3) e.hp = Math.min(e.max, e.hp + e.max * dt);
+    return;
+  }
   if (e.bubble > 0) {
     e.bubble -= dt;
     const ty = D.fly ? e.cruise - 120 : GROUND - 250;
@@ -596,7 +603,7 @@ function upEnemy(e, dt) {
         break;
       }
       e.x = e.x > q.x + q.w / 2 ? q.x + q.w + e.w / 2 : q.x - e.w / 2;
-      if (q.kind === 'tomb' && e.grabCd <= 0 && e.kind !== 'golem') {
+      if (q.kind === 'tomb' && e.grabCd <= 0 && !heavy(e)) {
         e.stun = 1.6;
         e.grabCd = 4;
         q.handT = 0.9;
@@ -618,7 +625,7 @@ function upEnemy(e, dt) {
     const w = WZ[0];
     if (w.shield > 0) {
       e.x = w.x + 70 + e.w / 2;
-      if (e.kind !== 'golem') {
+      if (!heavy(e)) {
         if (!D.fly) e.air = true;
         e.vy = -(w.shieldBounce ? 900 : 450);
         e.vx = w.shieldBounce ? 950 : 380;

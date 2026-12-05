@@ -25,13 +25,18 @@ python3 -m http.server 8000
 | Reorder / remove | Arrows and ✕ on the left page, or click the circle to remove the last drawing |
 | Aim and cast (arena) | Mouse or finger, click; hold to cast repeatedly, or <kbd>Space</kbd> |
 | Close the grimoire | ✕, <kbd>Esc</kbd>, or click outside the book |
+| Pause | <kbd>Esc</kbd> or the **Menu** button |
 
 The game pauses while the grimoire is open.
 
 ### Modes
 
-- **Arena**: break props and survive monster waves (slimes, goblins, bats and a stone golem).
+- **Adventure**: 15 levels in 3 worlds, each with 2 or 3 waves, obstacles and a boss at the end of every world. Lose as few hearts as possible to earn 3 stars. Progress is saved.
+- **Training**: break props and test your spells on a dummy that shows your damage per second.
 - **Duel**: each player builds a circle for their wizard within a shared **magic budget** (6, 10, 15, 20 or free). The wizards then fight on their own: they move, dodge, aim, and their spells can clash in mid-air. Five maps are picked at random.
+- **Multiplayer**: coming soon.
+
+Press <kbd>Esc</kbd> or the **Menu** button to pause.
 
 ## Features
 
@@ -40,15 +45,18 @@ The game pauses while the grimoire is open.
 - **Combined drawings**: every drawing keeps its effect; the outermost one gives the ball its look, the others orbit around it
 - **Dark mage**: a summoner with 25 % less direct damage, whose spells call skeletons, bats, spiders and ghosts; 18 drawings get a dark variant
 - 31 secret **synergies**, revealed in the synergy book when discovered
+- 10 kinds of monsters, some with immunities, weaknesses, armour or shields, and 3 bosses
+- 5 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
+- Options: volumes, background, screen shake, damage numbers, quality
 - Breakable props that crack progressively, status effects that stack on targets (fire, ice…)
 - Procedural music that changes with the mode, and generated sound effects
 - Automatic quality setting (resolution, particles, glow) to keep the game smooth
-- Spells, settings and discoveries saved locally in the browser
+- Spells, settings, discoveries and adventure stars saved locally in the browser
 
 ## Project structure
 
 ```
-index.html          Page layout and grimoire markup
+index.html          Page layout, menus and grimoire markup
 css/style.css       Styles
 js/data.js          Drawings, dark variants, synergies, stack levels, costs, saved settings
 js/utils.js         Math, colour and canvas helpers
@@ -62,10 +70,14 @@ js/projectiles.js   Spell movement, collisions, hits, impacts, levels, synergies
 js/props.js         Breakable props, coins, plants
 js/enemies.js       Monsters, waves, wizard status effects
 js/duel.js          Duel setup, wizard AI, spell clashes
+js/adventure.js     New monsters, bosses, levels and saved progress
 js/update.js        Simulation step
+js/themes.js        Painted backgrounds, ambient particles, vignette
+js/fx.js            Lights, ground marks, hit-stop, combos, boss bar
 js/render.js        Background, props, monsters, wizards, spells, HUD
 js/input.js         Canvas sizing, mouse, touch, keyboard
 js/ui.js            Grimoire, buttons, settings, fullscreen
+js/menu.js          Title menu, level map, options, pause, results
 js/main.js          Game loop and automatic quality
 ```
 

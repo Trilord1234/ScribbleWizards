@@ -34,7 +34,9 @@ function loop(now) {
   last = now;
   try {
     if (!G.paused) {
-      update(dt);
+      if (G.hitstop > 0) G.hitstop -= dt;
+      else update(G.slowmo > 0 ? dt * 0.35 : dt);
+      G.slowmo = Math.max(0, G.slowmo - dt);
       renderBG();
       render();
     } else if (G.needDraw) {
