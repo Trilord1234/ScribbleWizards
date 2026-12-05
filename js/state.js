@@ -68,6 +68,21 @@ const G = {
   later: [],
   timeStop: 0,
   flash: 0,
+  sub: 'menu',
+  eprojs: [],
+  decals: [],
+  lights: [],
+  boss: null,
+  level: null,
+  advWave: 0,
+  nextT: 0,
+  tipT: 0,
+  combo: 0,
+  comboT: 0,
+  hitstop: 0,
+  slowmo: 0,
+  letterbox: 0,
+  theme: null,
 };
 const later = (t, fn) => G.later.push({ t, fn });
 const QUAL = {

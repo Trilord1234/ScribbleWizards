@@ -7,7 +7,7 @@ function update(dt) {
   if (G.mode === 'arena') {
     w0.cd -= dt;
     w0.haste = Math.max(0, w0.haste - dt);
-    if (G.firing && w0.cd <= 0 && !G.over) fire(w0);
+    if (G.firing && w0.cd <= 0 && !G.over && G.sub !== 'menu') fire(w0);
     w0.recoil = Math.max(0, w0.recoil - dt * 5);
     w0.hurt = Math.max(0, w0.hurt - dt);
     w0.shield = Math.max(0, (w0.shield || 0) - dt);
@@ -84,20 +84,20 @@ function update(dt) {
     } else q.y = ny;
   }
   G.props = G.props.filter(q => !q.dead);
-  if (G.mode === 'arena' && G.waveActive && !G.over) {
+  if (G.sub === 'adv' && G.waveActive && !G.over) {
     G.spawnT -= dt;
     if (G.spawnQ.length && G.spawnT <= 0) {
       spawnEnemy(G.spawnQ.shift());
-      G.spawnT = Math.max(0.6, 1.5 - G.wave * 0.08);
+      G.spawnT = Math.max(0.55, 1.4 - G.level.i * 0.05);
     }
-    if (!G.spawnQ.length && !G.enemies.length) {
+    if (!G.spawnQ.length && !G.enemies.some(e => !EK[e.kind].dummy)) {
       G.waveActive = false;
-      if (G.hearts < G.maxHearts) G.hearts++;
-      banner('Vague ' + G.wave + ' réussie !', 'Bravo ! Prépare ton prochain cercle.');
-      sfx('win');
-      updUI();
+      advWaveDone();
     }
   }
+  if (G.sub === 'menu') attract(dt);
+  upEProjs(dt);
+  upFx(dt);
   for (const m of G.minions) upMinion(m, dt);
   G.minions = G.minions.filter(m => m.life > 0);
   for (const e of G.enemies) if (!e.dead) upEnemy(e, dt);
@@ -254,15 +254,5 @@ function update(dt) {
   G.shake = Math.max(0, G.shake - dt * 30);
   const anyDark = G.mode === 'duel' ? WZ.some(w => w.dark) : WZ[0].dark;
   G.blood += ((anyDark ? 1 : 0) - G.blood) * Math.min(1, dt * 2);
-  if (Math.random() < dt * 2.5)
-    part(
-      'fly',
-      rnd(200, W),
-      rnd(480, 760),
-      rnd(-15, 15),
-      rnd(-10, 10),
-      rnd(3, 6),
-      3,
-      G.blood > 0.5 ? '#ff6b8a' : '#e4ff8a'
-    );
+  themeAmbient(dt);
 }

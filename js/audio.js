@@ -2,8 +2,16 @@
    Sound effects and procedural background music (Web Audio API). */
 /* ---------- sound ---------- */
 let AC = null,
-  muted = false,
-  noiseBuf = null;
+  noiseBuf = null,
+  SB = null;
+function sfxBus() {
+  if (!SB) {
+    SB = AC.createGain();
+    SB.connect(AC.destination);
+  }
+  SB.gain.value = OPT.sfx / 80;
+  return SB;
+}
 const lastS = {};
 function ensureAudio() {
   try {
@@ -18,7 +26,7 @@ function ensureAudio() {
   } catch (e) {}
 }
 function sfx(type, arg = 1) {
-  if (muted || !type) return;
+  if (!type || OPT.sfx <= 0 || (G.sub === 'menu' && !UI_SFX.has(type))) return;
   try {
     ensureAudio();
     if (!AC) return;
@@ -33,7 +41,7 @@ function sfx(type, arg = 1) {
       o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + delay + dur);
       g.gain.setValueAtTime(vol, now + delay);
       g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
-      o.connect(g).connect(AC.destination);
+      o.connect(g).connect(sfxBus());
       o.start(now + delay);
       o.stop(now + delay + dur + 0.02);
     };
@@ -46,7 +54,7 @@ function sfx(type, arg = 1) {
       f.frequency.value = freq;
       g.gain.setValueAtTime(vol, now);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      s.connect(f).connect(g).connect(AC.destination);
+      s.connect(f).connect(g).connect(sfxBus());
       s.start(now);
       s.stop(now + dur);
     };
@@ -377,7 +385,7 @@ function startMusic() {
     MG.gain.value = 0;
     MG.connect(AC.destination);
   }
-  MG.gain.setTargetAtTime(musicOn ? 0.32 : 0, AC.currentTime, 0.4);
+  MG.gain.setTargetAtTime((0.32 * OPT.music) / 100, AC.currentTime, 0.4);
   if (!mTimer) {
     mNext = AC.currentTime + 0.1;
     mTimer = setInterval(sched, 25);

@@ -1,0 +1,728 @@
+/* Scribble Wizards — adventure.js
+   Adventure mode: new monsters with resistances, bosses, levels and saved progress. */
+/* ---------- adventure ---------- */
+// New monsters (resistances, immunities, splitting), bosses, levels and saved progress.
+const BOSSIMM = [
+  'bubble',
+  'poss',
+  'charm',
+  'fear',
+  'happy',
+  'moonwalk',
+  'air',
+  'hug',
+  'shrink',
+  'dance',
+  'stun',
+  'cocoon',
+];
+Object.assign(EK, {
+  shroom: {
+    n: 'Champignon',
+    hp: 45,
+    spd: 46,
+    w: 46,
+    h: 56,
+    rad: 24,
+    pow: 8,
+    col: '#e8504a',
+    split: 'shroomlet',
+    tip: 'Quand il éclate, il se coupe en deux petits champignons.',
+  },
+  shroomlet: { n: 'Petit champi', hp: 14, spd: 74, w: 26, h: 30, rad: 14, pow: 3, col: '#ff8a7a' },
+  shieldgob: {
+    n: 'Gobelin à bouclier',
+    hp: 60,
+    spd: 50,
+    w: 48,
+    h: 68,
+    rad: 26,
+    pow: 10,
+    col: '#9fb44a',
+    block: 3,
+    tip: 'Son bouclier bloque les 3 premiers tirs de face. Les bombes, la foudre et les fantômes passent !',
+  },
+  yeti: {
+    n: 'Yéti',
+    hp: 130,
+    spd: 40,
+    w: 74,
+    h: 98,
+    rad: 38,
+    pow: 16,
+    col: '#eaf6ff',
+    imm: ['freeze'],
+    weak: 'fire',
+    tip: 'Le yéti ne gèle jamais, mais le feu lui fait très mal.',
+  },
+  imp: {
+    n: 'Diablotin',
+    hp: 40,
+    spd: 88,
+    w: 40,
+    h: 54,
+    rad: 22,
+    pow: 7,
+    col: '#ff5a2a',
+    imm: ['burn'],
+    weak: 'ice',
+    tip: 'Le feu ne fait rien aux diablotins. Gèle-les !',
+  },
+  knight: {
+    n: 'Chevalier',
+    hp: 110,
+    spd: 38,
+    w: 52,
+    h: 90,
+    rad: 30,
+    pow: 14,
+    col: '#c9ced8',
+    armor: 1,
+    tip: 'Son armure arrête les petites boules. Il faut du lourd : parpaing, montagne, flèche, foudre ou morsure !',
+  },
+  specter: {
+    n: 'Spectre',
+    hp: 50,
+    spd: 62,
+    w: 50,
+    h: 64,
+    rad: 26,
+    pow: 8,
+    fly: 1,
+    col: '#bfe8ff',
+    eth: 1,
+    tip: 'Les boules traversent les spectres ! Seuls les fantômes, la foudre, les étoiles, la musique et les explosions les touchent.',
+  },
+  dummy: {
+    n: 'Mannequin',
+    hp: 1000,
+    spd: 0,
+    w: 56,
+    h: 130,
+    rad: 30,
+    pow: 0,
+    col: '#e6c35a',
+    dummy: 1,
+  },
+  slimeKing: {
+    n: 'Roi Gloubi',
+    hp: 1300,
+    spd: 30,
+    w: 170,
+    h: 132,
+    rad: 76,
+    pow: 2,
+    col: '#6fe36b',
+    boss: 1,
+    imm: BOSSIMM,
+  },
+  yetiKing: {
+    n: 'Grand Yéti',
+    hp: 1800,
+    spd: 24,
+    w: 150,
+    h: 200,
+    rad: 80,
+    pow: 2,
+    col: '#eaf6ff',
+    boss: 1,
+    imm: BOSSIMM.concat('freeze'),
+    weak: 'fire',
+  },
+  dragon: {
+    n: 'Dragon du volcan',
+    hp: 2400,
+    spd: 0,
+    w: 220,
+    h: 130,
+    rad: 86,
+    pow: 2,
+    fly: 1,
+    col: '#e0482c',
+    boss: 1,
+    imm: BOSSIMM.concat('burn'),
+    weak: 'ice',
+  },
+});
+const heavy = e => e.kind === 'golem' || !!(EK[e.kind] && (EK[e.kind].boss || EK[e.kind].dummy));
+
+// Status immunities: cleared every frame, with a small "Immunisé !" popup.
+function immuneFx(e, D) {
+  let hit = false;
+  for (const s of D.imm) {
+    if (s === 'charm') {
+      if (e.charmed) {
+        e.charmed = false;
+        hit = true;
+      }
+    } else if (s === 'air') {
+      if (e.air && !D.fly) {
+        e.air = false;
+        e.y = GROUND;
+        e.vx = 0;
+        e.vy = 0;
+      }
+    } else if (s === 'shrink') {
+      if (e.shrink > 0) {
+        unshrink(e);
+        e.shrink = 0;
+        hit = true;
+      }
+    } else if (e[s] > 0) {
+      e[s] = 0;
+      hit = true;
+    }
+  }
+  if (e.vx && D.boss) e.vx *= 0.2;
+  e.immT = Math.max(0, (e.immT || 0) - 1 / 60);
+  if (hit && !(e.immT > 0)) {
+    e.immT = 1.2;
+    txt(e.x, e.y - e.h - 30, 'Immunisé !', '#cfd6e6', 24);
+  }
+}
+// Weakness bonus, used by dmgEnemy.
+function weakMul(e) {
+  const D = EK[e.kind];
+  if (!D || !D.weak) return 1;
+  const on = D.weak === 'fire' ? e.burn > 0 : e.freeze > 0 || e.slowT > 0 || e.brittle;
+  if (!on) return 1;
+  if (!(e.weakT > G.time)) {
+    e.weakT = G.time + 1;
+    txt(e.x, e.y - e.h - 46, 'Super efficace !', D.weak === 'fire' ? '#ffb36b' : '#9fe3ff', 26);
+  }
+  return 1.6;
+}
+
+/* enemy projectiles (boss attacks) */
+function eShot(kind, x, y, tx, ty, T) {
+  if (kind === 'snow') {
+    const g = 900,
+      vx = (tx - x) / T,
+      vy = (ty - y - 0.5 * g * T * T) / T;
+    G.eprojs.push({ kind, x, y, vx, vy, g, r: 22, rot: 0 });
+  } else {
+    const d = Math.hypot(tx - x, ty - y) || 1,
+      sp = 430;
+    G.eprojs.push({
+      kind,
+      x,
+      y,
+      vx: ((tx - x) / d) * sp,
+      vy: ((ty - y) / d) * sp,
+      g: 0,
+      r: 24,
+      rot: 0,
+    });
+  }
+}
+function upEProjs(dt) {
+  const w = WZ[0],
+    wx = w.x,
+    wy = GROUND - 80;
+  for (const s of G.eprojs) {
+    s.vy += s.g * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.rot += dt * 6;
+    if (s.kind === 'fire' && Math.random() < 0.8)
+      part(
+        'fire',
+        s.x + rnd(-8, 8),
+        s.y + rnd(-8, 8),
+        -s.vx * 0.2,
+        -s.vy * 0.2 - 30,
+        0.45,
+        rnd(10, 18),
+        'orange'
+      );
+    if (s.kind === 'snow' && Math.random() < 0.4)
+      part('snow', s.x, s.y, rnd(-30, 30), rnd(-30, 30), 0.6, 4, '#ffffff');
+    for (const p of G.projs) {
+      if (p.dead || p.owner !== w) continue;
+      if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r) {
+        s.dead = true;
+        burst(s.x, s.y, s.kind === 'fire' ? '#ffb36b' : '#e8f6ff', 18, 260);
+        txt(s.x, s.y - 30, 'Paré !', '#9fe3ff', 24);
+        sfx('pop');
+        break;
+      }
+    }
+    if (s.dead) continue;
+    if (Math.hypot(s.x - wx, s.y - wy) < s.r + 44) {
+      s.dead = true;
+      if (w.shield > 0) {
+        txt(wx + 40, wy - 90, 'BLOQUÉ !', '#9fe3ff', 26);
+        sfx('shield');
+        burst(s.x, s.y, '#9fe3ff', 16, 260);
+      } else {
+        burst(s.x, s.y, s.kind === 'fire' ? '#ff8a3d' : '#ffffff', 24, 320);
+        hurtWizard();
+      }
+      continue;
+    }
+    if (s.y > GROUND - 6 || s.x < -60 || s.x > W + 60) {
+      s.dead = true;
+      if (s.y > GROUND - 6) {
+        burst(s.x, GROUND - 6, s.kind === 'fire' ? '#ff8a3d' : '#ffffff', 14, 220);
+        if (s.kind === 'fire')
+          G.decals.push({ x: s.x, r: 40, c: 'rgba(30,10,0,.45)', l: 6, ml: 6 });
+      }
+    }
+  }
+  G.eprojs = G.eprojs.filter(s => !s.dead);
+}
+function drawEProjs() {
+  for (const s of G.eprojs) {
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.rot);
+    if (s.kind === 'snow') {
+      const g = ctx.createRadialGradient(-7, -7, 3, 0, 0, s.r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(1, '#a9c8e8');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#6f8fb8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else {
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, s.r * 1.8);
+      g.addColorStop(0, '#fff6c0');
+      g.addColorStop(0.35, '#ff9a2a');
+      g.addColorStop(1, 'rgba(224,64,42,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r * 1.8, 0, TAU);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.restore();
+  }
+}
+
+/* bosses */
+function bossIntro(e) {
+  e.boss = { t: 0, atk: 2.5, ph: 0, hop: 1.2, hitCd: 0, hvx: 0, ty: 380 };
+  e.jy = 0;
+  e.jvy = 0;
+  if (EK[e.kind].fly) {
+    e.y = 380;
+    e.cruise = 380;
+  }
+  G.boss = e;
+  G.letterbox = 2.6;
+  banner(EK[e.kind].n, 'Le boss arrive !');
+  sfx('horn');
+  G.shake = 18;
+}
+function upBoss(e, dt, sf) {
+  const D = EK[e.kind],
+    B = e.boss,
+    w = WZ[0];
+  B.t += dt;
+  B.hitCd = Math.max(0, B.hitCd - dt);
+  e.swing = Math.max(0, e.swing - dt * 2);
+  if (e.freeze > 0) {
+    e.freeze -= dt;
+    if (e.freeze <= 0) e.brittle = false;
+    return;
+  }
+  const ratio = e.hp / e.max,
+    slow = (e.slowT > 0 ? 0.5 : 1) * sf;
+  if (e.kind === 'slimeKing') {
+    if (e.jvy || e.jy < 0) {
+      e.jvy += 1800 * dt;
+      e.jy += e.jvy * dt;
+      e.x += B.hvx * dt;
+      if (e.jy >= 0) {
+        e.jy = 0;
+        e.jvy = 0;
+        G.shake = Math.max(G.shake, 12);
+        sfx('thud');
+        part('ring', e.x, GROUND, 0, 0, 0.5, 160, '#9dff9d');
+        for (let i = 0; i < 10; i++)
+          part(
+            'smoke',
+            e.x + rnd(-80, 80),
+            GROUND - 6,
+            rnd(-120, 120),
+            rnd(-60, -10),
+            0.7,
+            rnd(14, 24),
+            'rgba(120,220,120,.45)'
+          );
+      }
+    } else {
+      B.hop -= dt * slow;
+      if (B.hop <= 0) {
+        B.hop = 1.5 - B.ph * 0.3;
+        e.jvy = -760;
+        e.jy = -1;
+        B.hvx = -rnd(110, 160) * slow;
+      }
+    }
+    e.y = GROUND + e.jy;
+    if ((ratio < 0.66 && B.ph < 1) || (ratio < 0.33 && B.ph < 2)) {
+      B.ph++;
+      for (let i = 0; i < 3 + B.ph; i++) {
+        spawnEnemy('slime');
+        const s = G.enemies[G.enemies.length - 1];
+        s.x = e.x + rnd(-60, 60);
+        s.y = GROUND - 60;
+        s.air = true;
+        s.vy = -500;
+        s.vx = rnd(-200, 260);
+      }
+      e.jvy = -900;
+      e.jy = -1;
+      B.hvx = 320;
+      txt(e.x, e.y - e.h - 40, 'Le roi se divise !', '#9dff9d', 34);
+      sfx('splash');
+    }
+  } else if (e.kind === 'yetiKing') {
+    const home = W - 360 - B.ph * 120;
+    if (e.x > home) e.x -= D.spd * 2.5 * slow * dt;
+    else {
+      B.atk -= dt * slow;
+      if (B.atk <= 0) {
+        B.atk = ratio < 0.5 ? 1.7 : 2.5;
+        e.swing = 1;
+        if (ratio < 0.5) B.ph = 1;
+        eShot('snow', e.x - 50, e.y - 180, w.x, GROUND - 80, 1.35);
+        if (B.ph)
+          later(0.35, () => {
+            if (!e.dead) eShot('snow', e.x - 50, e.y - 180, w.x + 60, GROUND - 70, 1.0);
+          });
+        sfx('whoosh');
+      }
+    }
+    if (B.ph && Math.random() < dt * 0.5) {
+      G.shake = Math.max(G.shake, 6);
+      part('snow', rnd(0, W), -10, rnd(-60, 60), rnd(80, 160), 4, 5, '#fff');
+    }
+  } else if (e.kind === 'dragon') {
+    const tx = W - 300 + Math.sin(B.t * 0.7) * 120,
+      ty = 330 + Math.sin(B.t * 1.3) * 90;
+    e.x += (tx - e.x) * Math.min(1, dt * 1.2 * slow);
+    e.y += (ty - e.y) * Math.min(1, dt * 1.5 * slow);
+    e.cruise = e.y;
+    e.dir = -1;
+    if (e.x < W - 80) {
+      B.atk -= dt * slow;
+      if (B.atk <= 0) {
+        if (ratio < 0.5 && !B.ph) {
+          B.ph = 1;
+          txt(e.x, e.y - 120, 'Le dragon se met en colère !', '#ff8a3d', 34);
+          G.shake = 20;
+          sfx('horn');
+        }
+        B.atk = B.ph ? 1.5 : 2.3;
+        e.swing = 1;
+        B.n = (B.n || 0) + 1;
+        eShot('fire', e.x - 100, e.y - 10, w.x, GROUND - 80);
+        if (B.ph && B.n % 3 === 0)
+          for (let i = 0; i < 2; i++) {
+            spawnEnemy('imp');
+            const s = G.enemies[G.enemies.length - 1];
+            s.x = e.x + rnd(-40, 40);
+          }
+        sfx('boom');
+      }
+    }
+  }
+  const minX = w.x + 200 + e.w / 2;
+  if (e.x < minX && !D.fly) {
+    e.x = minX;
+    if (B.hitCd <= 0) {
+      B.hitCd = 2;
+      hurtWizard();
+      if (e.kind === 'slimeKing') {
+        e.jvy = -900;
+        e.jy = -1;
+        B.hvx = 380;
+      }
+    }
+  }
+}
+function bossDeath(e) {
+  G.boss = null;
+  G.slowmo = 1.4;
+  G.flash = 0.9;
+  G.shake = 30;
+  G.hitstop = 0.15;
+  for (let i = 0; i < 6; i++)
+    later(i * 0.15, () => {
+      aoeFx(
+        e.x + rnd(-80, 80),
+        e.y - e.h / 2 + rnd(-60, 60),
+        90,
+        ['#fff07a', '#ff8a3d', '#62f0dd', '#ff6fae'][i % 4]
+      );
+      sfx('boom');
+    });
+  for (let i = 0; i < 14; i++) addCoin(e.x, e.y - e.h / 2, rnd(-300, 300), rnd(-600, -250));
+  banner(EK[e.kind].n + ' est vaincu !', 'Incroyable !');
+  sfx('win');
+}
+// Explosion look only (no damage), used by boss deaths and big impacts.
+function aoeFx(x, y, R, col) {
+  part('sring', x, y, 0, 0, 0.5, R, col);
+  burst(x, y, col, 26, R * 4, 'spark', 6);
+  for (let i = 0; i < 8; i++)
+    part('fire', x, y, rnd(-R, R) * 2, rnd(-R, R) * 2, rnd(0.4, 0.8), rnd(12, 24), 'orange', {
+      drag: 2.5,
+    });
+  G.lights.push({ x, y, r: R * 2.2, c: col, l: 0.4, ml: 0.4 });
+}
+
+/* levels */
+const WORLDS = [
+  { id: 'forest', n: 'La forêt enchantée', c: '#6fe36b' },
+  { id: 'snow', n: 'Les montagnes gelées', c: '#9fe3ff' },
+  { id: 'volcano', n: 'Le volcan du dragon', c: '#ff8a3d' },
+];
+const LAYOUTS = {
+  open: add => {
+    add('barrel', 640, GROUND - 62, 46, 62, 40);
+    add('barrel', 688, GROUND - 62, 46, 62, 40);
+    add('vase', 664, GROUND - 106, 34, 44, 12);
+    add('crate', 1180, GROUND - 56, 56, 56, 30);
+    add('vase', 1191, GROUND - 100, 34, 44, 12);
+  },
+  barricade: add => {
+    for (let col = 0; col < 2; col++)
+      for (let row = 0; row < 5; row++)
+        add('brick', 520 + col * 46, GROUND - (row + 1) * 31, 46, 31, 28);
+    add('vase', 548, GROUND - 155 - 44, 34, 44, 12);
+    add('crate', 1050, GROUND - 56, 56, 56, 30);
+    add('crate', 1108, GROUND - 56, 56, 56, 30);
+    add('crate', 1079, GROUND - 112, 56, 56, 30);
+  },
+  towers: add => {
+    for (const bx of [700, 1120])
+      for (let col = 0; col < 2; col++)
+        for (let row = 0; row < 6; row++)
+          add('brick', bx + col * 46, GROUND - (row + 1) * 31, 46, 31, 28);
+    add('vase', 728, GROUND - 186 - 44, 34, 44, 12);
+    add('vase', 1148, GROUND - 186 - 44, 34, 44, 12);
+    add('barrel', 450, GROUND - 62, 46, 62, 40);
+  },
+  ruins: add => {
+    add('pillar', 860, GROUND - 170, 54, 170, 170, { stack: false });
+    add('pillar', 1260, GROUND - 170, 54, 170, 170, { stack: false });
+    add('slab', 830, GROUND - 196, 510, 26, 200, { stack: false });
+    add('vase', 960, GROUND - 240, 34, 44, 12);
+    add('vase', 1100, GROUND - 240, 34, 44, 12);
+    add('vase', 1220, GROUND - 240, 34, 44, 12);
+    add('crate', 560, GROUND - 56, 56, 56, 30);
+  },
+  boss: add => {
+    add('pillar', 560, GROUND - 120, 44, 120, 120, { stack: false });
+    add('vase', 565, GROUND - 164, 34, 44, 12);
+  },
+};
+const LV_ = (world, name, layout, waves, tip, extra) =>
+  Object.assign(
+    {
+      world,
+      name,
+      layout,
+      waves: waves.map(s =>
+        s.split(' ').map(p => {
+          const [k, n] = p.split(':');
+          return [k, +n || 1];
+        })
+      ),
+      tip,
+    },
+    extra || {}
+  );
+const LEVELS = [
+  LV_(
+    0,
+    "L'orée du bois",
+    'open',
+    ['slime:4', 'slime:4 goblin:2'],
+    'Clique sur les monstres pour leur lancer ton sort. Ne les laisse pas toucher ton sorcier !'
+  ),
+  LV_(
+    0,
+    'Le sentier des champignons',
+    'open',
+    ['shroom:3 slime:3', 'shroom:4 goblin:3'],
+    EK.shroom.tip
+  ),
+  LV_(
+    0,
+    'Le pont des chauves-souris',
+    'barricade',
+    ['bat:4 slime:3', 'bat:5 goblin:3', 'bat:6 shroom:3'],
+    'Les chauves-souris volent au-dessus des murs : vise en hauteur !'
+  ),
+  LV_(
+    0,
+    'Le camp des gobelins',
+    'towers',
+    ['goblin:4 shieldgob:2', 'shieldgob:4 bat:3', 'shieldgob:4 goblin:4 golem:1'],
+    EK.shieldgob.tip
+  ),
+  LV_(
+    0,
+    'Le trône du Roi Gloubi',
+    'boss',
+    ['slime:6', 'slimeKing:1'],
+    'Le Roi Gloubi saute vers toi et se divise quand il est blessé !',
+    { boss: 1 }
+  ),
+  LV_(1, 'Le col glacé', 'open', ['yeti:2 slime:4', 'yeti:3 bat:4'], EK.yeti.tip),
+  LV_(
+    1,
+    'La forteresse de glace',
+    'ruins',
+    ['knight:2 goblin:3', 'knight:3 shieldgob:3', 'knight:4 yeti:2'],
+    EK.knight.tip
+  ),
+  LV_(
+    1,
+    'Le cimetière des neiges',
+    'open',
+    ['specter:3 bat:3', 'specter:4 knight:2', 'specter:5 yeti:2'],
+    EK.specter.tip
+  ),
+  LV_(
+    1,
+    "L'avalanche",
+    'barricade',
+    ['yeti:4 shroom:4', 'knight:3 specter:3 golem:1', 'yeti:4 shieldgob:4 golem:1'],
+    'Tout le monde arrive en même temps : prépare un sort qui touche beaucoup de monstres !'
+  ),
+  LV_(
+    1,
+    'La grotte du Grand Yéti',
+    'boss',
+    ['yeti:3 bat:4', 'yetiKing:1'],
+    'Le Grand Yéti lance des boules de neige : tire dessus pour les casser, ou utilise un bouclier !',
+    { boss: 1 }
+  ),
+  LV_(2, 'Les rivières de lave', 'open', ['imp:5 bat:3', 'imp:6 goblin:4'], EK.imp.tip),
+  LV_(
+    2,
+    'Le pont de basalte',
+    'towers',
+    ['imp:4 knight:3', 'shieldgob:4 imp:4', 'knight:4 specter:3'],
+    'Diablotins et chevaliers ensemble : un sort de glace bien lourd marche sur les deux !'
+  ),
+  LV_(
+    2,
+    'La forge des chevaliers',
+    'ruins',
+    ['knight:5 shroom:4', 'knight:4 golem:2', 'imp:6 specter:4 knight:3'],
+    'Les chevaliers sont nombreux : le parpaing, la flèche et la foudre traversent leur armure.'
+  ),
+  LV_(
+    2,
+    'Le cratère',
+    'barricade',
+    ['imp:6 yeti:3 specter:3', 'golem:2 shieldgob:5', 'imp:8 knight:4 golem:2'],
+    'Le dernier combat avant le dragon. Bonne chance !'
+  ),
+  LV_(
+    2,
+    'Le nid du dragon',
+    'boss',
+    ['imp:6 specter:3', 'dragon:1'],
+    'Le dragon crache des boules de feu et appelle des diablotins quand il se fâche. La glace lui fait très mal !',
+    { boss: 1 }
+  ),
+];
+LEVELS.forEach((L, i) => {
+  L.i = i;
+  L.id = 'l' + (i + 1);
+  L.theme = WORLDS[L.world].id;
+  L.mul = 1 + i * 0.075;
+});
+let ADV = store.get('sw_adv', { stars: {} });
+if (!ADV || !ADV.stars) ADV = { stars: {} };
+const lvUnlocked = i => i === 0 || (ADV.stars[LEVELS[i - 1].id] || 0) > 0;
+const totalStars = () => Object.values(ADV.stars).reduce((a, b) => a + b, 0);
+
+function startLevel(i) {
+  const L = LEVELS[i];
+  setMode('arena', 'adv');
+  G.level = L;
+  G.advWave = 0;
+  G.hearts = G.maxHearts = 5;
+  G.score = 0;
+  G.broken = 0;
+  G.boss = null;
+  G.eprojs = [];
+  const [P, add] = propFactory();
+  LAYOUTS[L.layout](add);
+  G.props = P;
+  applyTheme();
+  banner(L.name, 'Monde ' + (L.world + 1) + ' · niveau ' + ((i % 5) + 1));
+  G.tip = L.tip;
+  G.tipT = 9;
+  updUI();
+}
+function startAdvWave() {
+  const L = G.level;
+  if (!L || G.waveActive || G.over || G.advWave >= L.waves.length) return;
+  const q = [];
+  for (const [k, n] of L.waves[G.advWave]) for (let j = 0; j < n; j++) q.push(k);
+  const bosses = q.filter(k => EK[k].boss),
+    rest = q.filter(k => !EK[k].boss).sort(() => Math.random() - 0.5);
+  G.spawnQ = rest.concat(bosses);
+  G.spawnT = 1;
+  G.waveActive = true;
+  G.advWave++;
+  G.wave = G.advWave;
+  G.nextT = 0;
+  sfx('horn');
+  banner(
+    'Vague ' + G.advWave + ' / ' + L.waves.length,
+    bosses.length ? 'Attention, le boss arrive !' : 'Les monstres arrivent !'
+  );
+  updUI();
+}
+function advWaveDone() {
+  const L = G.level;
+  if (G.advWave >= L.waves.length) {
+    levelWin();
+    return;
+  }
+  banner('Vague ' + G.advWave + ' réussie !', 'La suivante arrive bientôt…');
+  sfx('win');
+  G.nextT = 7;
+  updUI();
+}
+function levelWin() {
+  const L = G.level,
+    lost = G.maxHearts - G.hearts,
+    stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
+  const old = ADV.stars[L.id] || 0;
+  ADV.stars[L.id] = Math.max(old, stars);
+  store.set('sw_adv', ADV);
+  G.over = true;
+  G.flash = 0.6;
+  for (let i = 0; i < 30; i++)
+    part(
+      'star',
+      rnd(200, W - 200),
+      rnd(100, 500),
+      rnd(-100, 100),
+      rnd(-200, 0),
+      1.5,
+      10,
+      ['#fff07a', '#ff6fae', '#62f0dd'][i % 3],
+      { g: 300 }
+    );
+  sfx('win');
+  later(1.2, () => showResult(true, stars, stars > old && old > 0));
+}
+function levelFail() {
+  later(1, () => showResult(false, 0));
+}
