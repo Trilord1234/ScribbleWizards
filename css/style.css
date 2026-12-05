@@ -262,7 +262,9 @@ button {
   clip-path: inset(-40px -40px -40px 50%);
 }
 .tome.closed .page.left,
-.tome.closed .ribbons {
+.tome.closed .ribbons,
+.tome.opening .page.left,
+.tome.opening .ribbons {
   visibility: hidden;
 }
 .cover {

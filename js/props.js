@@ -25,13 +25,16 @@ function newProp(kind, x, w, h, hp, o = {}) {
     o
   );
 }
-function spawnWall(x, S, dk) {
+function spawnWall(x, S, dk, own) {
   x = G.mode === 'duel' ? clamp(x, 300, W - 300) : clamp(x, 280, W - 90);
   let q;
   if (S.has('tramp')) q = newProp('tramp', x - 50, 100, 24, 999);
   else if (S.has('rampart')) q = newProp('rampart', x - 40, 80, 210, 320);
-  else if (dk) q = newProp('tomb', x - 28, 56, 96, 200);
-  else q = newProp('concrete', x - 25, 50, 120, 140);
+  else if (dk) {
+    q = newProp('tomb', x - 28, 56, 96, 140);
+    later(0.5, () => summon('skeleton', x + (Math.random() < 0.5 ? -45 : 45), GROUND, own));
+  } else q = newProp('concrete', x - 25, 50, 120, 140);
+  q.own = own;
   G.props.push(q);
   for (let i = 0; i < 16; i++)
     part(
@@ -182,24 +185,25 @@ function addCoin(x, y, vx, vy, cursed, own) {
       fuse: G.mode === 'duel' ? 1.5 : 5,
     });
 }
-function explodeCoin(c) {
+function explodeCoin(c, e) {
   c.dead = true;
-  aoe(c.x, GROUND - 20, 110, 40, 350, c.own);
-  for (let i = 0; i < 30; i++)
+  if (e) e.pois = Math.max(e.pois || 0, 4);
+  else
+    for (const o of G.enemies)
+      if (isFoe(o, c.own) && Math.abs(o.x - c.x) < 90) o.pois = Math.max(o.pois || 0, 3);
+  for (let i = 0; i < 20; i++)
     part(
-      i % 2 ? 'spark' : 'fire',
-      c.x,
+      'smoke',
+      c.x + rnd(-30, 30),
       GROUND - 15,
-      rnd(-300, 300),
-      rnd(-350, 50),
-      rnd(0.4, 0.9),
-      rnd(5, 14),
-      i % 2 ? '#b8ff3c' : 'purple',
-      { drag: 2 }
+      rnd(-80, 80),
+      rnd(-120, -20),
+      1,
+      rnd(10, 20),
+      'rgba(150,255,90,.4)'
     );
-  G.shake = Math.max(G.shake, 10);
-  txt(c.x, GROUND - 80, 'PIÈGE !', '#b8ff3c', 34);
-  sfx('boom');
+  txt(c.x, GROUND - 80, 'Maudit !', '#b8ff3c', 28);
+  sfx('evil');
 }
 const LEAF = ['#4fbf5a', '#3aa85a', '#6fd36a', '#ffb3d1', '#f29a3a'];
 function addPlant(x, type, big) {

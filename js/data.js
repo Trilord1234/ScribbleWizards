@@ -14,7 +14,7 @@ const SYMS = [
     k: 'heart',
     n: 'Cœur',
     c: '#ff6fae',
-    d: "Double la balle : les deux balles tournent l'une autour de l'autre, en mode câlin.",
+    d: "Double la balle : deux balles qui tournent l'une autour de l'autre et touchent chacune de leur côté.",
   },
   {
     k: 'square',
@@ -22,7 +22,12 @@ const SYMS = [
     c: '#c3c9d3',
     d: 'Transforme la balle en parpaing. Lourd, ça cogne fort !',
   },
-  { k: 'triangle', n: 'Triangle', c: '#7cf2c8', d: 'La balle vole en dessinant des triangles.' },
+  {
+    k: 'triangle',
+    n: 'Triangle',
+    c: '#7cf2c8',
+    d: 'La balle fait des boucles en triangle pendant son vol.',
+  },
   {
     k: 'saw',
     n: 'Dents de scie',
@@ -43,7 +48,7 @@ const SYMS = [
     k: 'bite',
     n: 'Lune à dents',
     c: '#ffd84d',
-    d: 'La balle ouvre et ferme la bouche pour mordre. CROC !',
+    d: "La balle s'accroche au monstre et le grignote : CROC, CROC, CROC !",
   },
   { k: 'ghost', n: 'Fantôme', c: '#dfe7ff', d: 'Passe à travers les murs et les obstacles.' },
   { k: 'zigzag', n: 'Zigzag', c: '#ff9de2', d: 'Trajectoire complètement aléatoire.' },
@@ -80,7 +85,13 @@ const SYMS = [
     c: '#d2cdc0',
     d: 'Fait sortir un petit mur de béton du sol, là où la balle tombe.',
   },
-  { k: 'star', n: 'Étoile', c: '#fff07a', d: "Explose en feu d'artifice.", bonus: 1 },
+  {
+    k: 'star',
+    n: 'Étoile',
+    c: '#fff07a',
+    d: 'Lâche des étoiles filantes qui foncent sur les monstres et les étourdissent.',
+    bonus: 1,
+  },
   { k: 'bolt', n: 'Éclair', c: '#fff59a', d: "L'éclair saute d'une cible à l'autre.", bonus: 1 },
   {
     k: 'magnet',
@@ -156,14 +167,14 @@ const SYMS = [
     k: 'potion',
     n: 'Potion',
     c: '#7cf27c',
-    d: 'Potion surprise : un effet au hasard (gel, feu, bulle, dodo ou danse), et elle soigne ton sorcier.',
+    d: 'Rétrécit les monstres (tout petits et plus fragiles) et soigne ton sorcier.',
     bonus: 1,
   },
 ];
 const SM = {};
 SYMS.forEach(s => (SM[s.k] = s));
 const STK = {
-  heart: "chaque cœur en plus double encore les balles (jusqu'à 8)",
+  heart: "chaque cœur en plus double encore les balles, qui tournent en roue (jusqu'à 8)",
   square: 'parpaing plus gros et plus lourd, il cogne encore plus fort',
   triangle: 'triangles plus grands',
   saw: "jusqu'à 3 rangées de dents : traverse et coupe encore plus",
@@ -182,7 +193,7 @@ const STK = {
   tree: "plus d'arbres… à 3, un arbre géant !",
   coin: 'plus de pièces',
   wall: 'une rangée de murs',
-  star: "feu d'artifice plus grand et plus fort",
+  star: "plus d'étoiles filantes",
   bolt: "l'éclair saute sur plus de cibles",
   magnet: 'tourne plus vite vers la cible',
   bubble: 'bulle qui dure plus longtemps',
@@ -210,15 +221,15 @@ const DSTK = {
 };
 const STACK_LEVELS = {
   heart: [
-    ['Cœurs collants', 'les monstres touchés restent collés un instant'],
-    ['Câlin géant', 'le monstre touché devient gentil et rentre chez lui'],
+    ['Roue de cœurs', '4 balles qui tournent en roue et collent un instant les monstres'],
+    ['Câlin géant', 'les balles enlacent le monstre et le bloquent'],
   ],
   square: [
-    ['Onde de choc', "BOUM autour du point d'impact"],
-    ['Chantier', 'un mur de béton se construit là où il tombe'],
+    ['Parpaing cassé', 'se casse en 2 morceaux qui rebondissent'],
+    ['Bulldozer', 'un mur qui avance en poussant les monstres'],
   ],
   triangle: [
-    ['Prisme', "se sépare en 3 balles à l'impact"],
+    ['Piège triangle', 'laisse un triangle lumineux qui blesse les monstres dedans'],
     ['Triple tir', "la baguette tire 3 sorts d'un coup"],
   ],
   saw: [
@@ -227,7 +238,7 @@ const STACK_LEVELS = {
   ],
   mountain: [
     ['Rocher roulant', 'roule par terre en écrasant tout'],
-    ['Météore', "gros cratère qui brûle à l'impact"],
+    ['Éboulement', 'en roulant, le rocher lâche des cailloux'],
   ],
   gravity: [
     ['Pluie de météores', 'des cailloux enflammés tombent du ciel'],
@@ -235,19 +246,19 @@ const STACK_LEVELS = {
   ],
   flame: [
     ['Flaque de feu', 'laisse un feu par terre qui brûle ceux qui marchent dedans'],
-    ['Explosion de feu', 'grosse explosion qui enflamme tout autour'],
+    ['Mur de feu', 'un mur de flammes : les monstres qui le traversent brûlent'],
   ],
   snow: [
     ['Patinoire', 'laisse une plaque de glace qui ralentit'],
     ['Blizzard', 'une tempête de neige qui gèle tout dans la zone'],
   ],
   bite: [
-    ['Croqueur de murs', 'croque à travers les murs et les caisses'],
+    ['Gros appétit', 'grignote plus longtemps, puis saute sur un autre monstre'],
     ['Glouton géant', "avale les petits monstres d'un coup : GLOUPS !"],
   ],
   ghost: [
     ['Passe-muraille', 'traverse aussi les monstres'],
-    ['Hantise', "les monstres ont peur et s'enfuient"],
+    ['Possession', 'le monstre touché se retourne contre les autres'],
   ],
   zigzag: [
     ['Dédoublement', 'se sépare en 2 en plein vol'],
@@ -259,7 +270,7 @@ const STACK_LEVELS = {
   ],
   arrow: [
     ['Perce-tout', 'traverse plus de choses'],
-    ['Mur du son', 'BANG supersonique qui repousse tout'],
+    ['Supersonique', 'traverse absolument tout, murs compris'],
   ],
   fish: [
     ['Banc de poissons', "deux petits poissons l'accompagnent"],
@@ -267,7 +278,7 @@ const STACK_LEVELS = {
   ],
   egg: [
     ['Poussins', 'les morceaux deviennent des poussins qui rebondissent'],
-    ["Œuf d'or", "en plus, des pièces d'or tombent"],
+    ['Œuf surprise', 'chaque morceau a un effet au hasard : feu, gel ou bulle'],
   ],
   cushion: [
     ['Plumes', 'chaque coup fait voler des plumes et étourdit'],
@@ -286,7 +297,7 @@ const STACK_LEVELS = {
     ['Forteresse', 'des remparts de château'],
   ],
   star: [
-    ["Double feu d'artifice", 'explose deux fois'],
+    ["Pluie d'étoiles", '8 étoiles filantes au lieu de 5'],
     ['Supernova', "éclair blanc qui touche tout l'écran"],
   ],
   bolt: [
@@ -323,7 +334,7 @@ const STACK_LEVELS = {
   ],
   cloud: [
     ['Gros nuage', 'nuage plus grand qui dure plus longtemps'],
-    ['Déluge', 'une grosse vague emporte les monstres'],
+    ['Grêle', 'des grêlons tombent et assomment les monstres'],
   ],
   tornado: [
     ['Grosse tornade', 'tornade plus large'],
@@ -334,8 +345,8 @@ const STACK_LEVELS = {
     ['Cocon', 'le monstre touché est emballé dans un cocon'],
   ],
   potion: [
-    ['Double potion', 'deux effets surprise'],
-    ['Potion arc-en-ciel', "tous les effets d'un coup"],
+    ['Grande potion', 'rétrécit tous les monstres autour'],
+    ['Potion géante', "rétrécit tous les monstres de l'écran"],
   ],
 };
 const COST = {
@@ -373,86 +384,100 @@ const COST = {
   potion: 2,
 };
 const spellCost = w => w.layers.reduce((a, k) => a + (COST[k] || 1), 0) + 3 * (w.saw | 0);
-const LV = (spec, n) => (spec.dark && DARK[n] ? 0 : spec.n[n] || 0);
+const LV = (spec, n) => spec.n[n] || 0;
 const stkDesc = (k, dk) =>
-  dk && DARK[k]
-    ? DSTK[k] || 'plus fort'
-    : 'x2 ' +
-      STACK_LEVELS[k][0][0] +
-      ' (' +
-      STACK_LEVELS[k][0][1] +
-      '), x3 ' +
-      STACK_LEVELS[k][1][0] +
-      ' (' +
-      STACK_LEVELS[k][1][1] +
-      ')';
+  'x2 ' +
+  STACK_LEVELS[k][0][0] +
+  ' (' +
+  STACK_LEVELS[k][0][1] +
+  '), x3 ' +
+  STACK_LEVELS[k][1][0] +
+  ' (' +
+  STACK_LEVELS[k][1][1] +
+  ')';
 const DARK = {
   heart: {
     n: 'Cœur noir',
     c: '#d1337a',
-    d: 'Deux balles noires qui volent la vie : ton sorcier se soigne.',
+    d: 'Deux balles rouge sombre qui tournent ensemble et volent un peu de vie.',
   },
   flame: {
     n: 'Feu maudit',
     c: '#c34dff',
-    d: "Flammes violettes qui brûlent deux fois plus longtemps et sautent d'un monstre à l'autre.",
+    d: 'Feu violet : brûle comme le feu normal, et saute une fois sur un monstre voisin.',
   },
   snow: {
     n: 'Givre maudit',
     c: '#5fe3b0',
-    d: 'Gèle et rend fragile : la cible gelée prend double dégâts.',
+    d: 'Glace verte : gèle comme le flocon, et les monstres gelés prennent un peu plus de dégâts.',
   },
-  bite: { n: 'Crâne mordeur', c: '#e8e2d0', d: 'Un crâne qui mord et vole la vie.' },
+  bite: {
+    n: 'Crâne mordeur',
+    c: '#e8e2d0',
+    d: 'Un crâne qui grignote les monstres et vole un peu de vie à chaque bouchée.',
+  },
   ghost: {
-    n: 'Possession',
+    n: 'Esprit',
     c: '#9dff9d',
-    d: 'Le monstre touché est possédé et se retourne contre les autres. En duel : le sorcier est paralysé.',
+    d: 'Traverse les murs, et invoque un petit fantôme qui hante le monstre touché.',
   },
   zigzag: {
-    n: 'Nuée de chauves-souris',
+    n: 'Chauve-souris',
     c: '#b07cff',
-    d: "Trois chauves-souris qui volent n'importe comment.",
+    d: "Une chauve-souris qui vole n'importe comment, et en libère 2 autres à l'impact.",
   },
-  gravity: { n: 'Vortex', c: '#7a3cff', d: 'Ouvre un petit trou noir là où la balle tombe.' },
-  fish: { n: 'Piranha', c: '#ff5a5a', d: 'Un piranha qui traverse et mord tout sur son passage.' },
+  gravity: {
+    n: 'Vortex',
+    c: '#7a3cff',
+    d: 'Tombe lourdement et aspire un instant les monstres autour.',
+  },
+  fish: { n: 'Piranha', c: '#ff5a5a', d: 'Un piranha qui mord un monstre de plus en passant.' },
   egg: {
     n: "Œuf d'araignée",
     c: '#d9d2ff',
-    d: 'Se casse en petites araignées qui poursuivent les cibles.',
+    d: 'Éclot en petites araignées qui attaquent les monstres.',
   },
   tree: {
-    n: 'Ronces',
-    c: '#7fbf3a',
-    d: 'Des ronces piquantes poussent : elles ralentissent et piquent.',
+    n: 'Arbre mort',
+    c: '#9a8f7a',
+    d: 'Fait pousser un arbre mort entouré de ronces qui piquent.',
   },
   coin: {
     n: 'Pièce maudite',
     c: '#b8ff3c',
-    d: "Une pièce piégée qui explose quand on la ramasse (ou toute seule au bout d'un moment).",
+    d: 'Les monstres courent après… et celui qui la ramasse est empoisonné.',
   },
   wall: {
     n: 'Pierre tombale',
     c: '#a9a3b8',
-    d: 'Une tombe sort du sol, et une main de zombie attrape les monstres qui la touchent.',
+    d: 'Une tombe sort du sol avec un squelette, et une main de zombie attrape les monstres.',
   },
-  star: { n: 'Étoile noire', c: '#c39bff', d: "Aspire tout autour d'elle, puis explose." },
-  bubble: { n: 'Bulle de poison', c: '#8dff6a', d: 'Éclate en nuage de poison vert.' },
+  star: { n: 'Étoile noire', c: '#c39bff', d: 'Des étoiles filantes violettes qui empoisonnent.' },
+  bubble: {
+    n: 'Bulle de poison',
+    c: '#8dff6a',
+    d: "Enferme le monstre dans une bulle verte qui l'empoisonne.",
+  },
   hourglass: {
-    n: 'Sablier inversé',
+    n: 'Sablier maudit',
     c: '#ff6b6b',
-    d: 'Ton sorcier tire deux fois plus vite pendant 5 secondes.',
+    d: "Zone où le temps ralentit et où les monstres s'abîment.",
   },
   shield: {
     n: "Bouclier d'épines",
     c: '#b46bff',
-    d: "Un bouclier violet plein d'épines : ceux qui le touchent se piquent.",
+    d: 'Bouclier violet : ceux qui le touchent se piquent.',
   },
   note: {
-    n: 'Chant maudit',
+    n: 'Danse macabre',
     c: '#c34dff',
-    d: "Les monstres qui l'entendent se battent entre eux.",
+    d: 'Les monstres dansent et perdent de la vie en dansant.',
   },
-  potion: { n: 'Potion de poison', c: '#8dff6a', d: 'La potion se renverse en flaque de poison.' },
+  potion: {
+    n: 'Potion noire',
+    c: '#8dff6a',
+    d: 'Rétrécit les monstres et les empoisonne, mais ne soigne pas.',
+  },
 };
 function mix(a, b, t) {
   const A = parseInt(a.slice(1), 16),
@@ -533,7 +558,7 @@ const SYN = [
     a: 'wall',
     b: 'cushion',
     n: 'Trampoline',
-    d: 'Un trampoline qui renvoie les monstres en arrière.',
+    d: 'Un trampoline qui renvoie les monstres en arrière et fait rebondir tes boules.',
   },
   {
     id: 'ram',
@@ -581,8 +606,8 @@ const SYN = [
     id: 'starlove',
     a: 'star',
     b: 'heart',
-    n: "Feu d'artifice d'amour",
-    d: "Le feu d'artifice rend gentil tout ce qui est autour.",
+    n: "Étoiles d'amour",
+    d: 'Chaque étoile filante qui touche soigne ton sorcier.',
   },
   {
     id: 'sawfish',
@@ -648,13 +673,7 @@ const SYN = [
     n: 'Bombe surprise',
     d: "La bombe tombe d'un portail et explose presque tout de suite.",
   },
-  {
-    id: 'serenade',
-    a: 'note',
-    b: 'heart',
-    n: 'Sérénade',
-    d: 'La musique rend les monstres amoureux : ils rentrent chez eux.',
-  },
+  { id: 'serenade', a: 'note', b: 'heart', n: 'Moonwalk', d: 'Les monstres dansent en reculant !' },
   {
     id: 'rock',
     a: 'note',

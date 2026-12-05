@@ -22,6 +22,7 @@ function setupDuel() {
   }
 }
 function startDuel() {
+  G.minions = [];
   if (G.budget) {
     const bad = WZ.find(w => spellCost(w) > G.budget);
     if (bad) {
@@ -72,9 +73,9 @@ function duelEnd(loser) {
     );
   updUI();
 }
-function lineBlocked(x1, y1, x2, y2) {
+function lineBlocked(x1, y1, x2, y2, own) {
   for (const q of G.props) {
-    if (q.dead || q.kind === 'tramp') continue;
+    if (q.dead || q.kind === 'tramp' || (own && q.own === own)) continue;
     for (let f = 0.1; f < 0.95; f += 0.05) {
       const x = x1 + (x2 - x1) * f,
         y = y1 + (y2 - y1) * f;
@@ -94,7 +95,7 @@ function aiAim(w, foe) {
     Yup = oy - ty,
     v = projSpeed(spec),
     g = projGrav(spec);
-  const blocked = lineBlocked(ox, oy, tx, ty) && !spec.n.ghost && !spec.saw;
+  const blocked = lineBlocked(ox, oy, tx, ty, w) && !spec.n.ghost && !spec.saw;
   let th;
   if (g < 1) th = Math.atan2(Yup, X) + (blocked && Math.random() < 0.4 ? rnd(0.15, 0.35) : 0);
   else {
@@ -186,7 +187,7 @@ function clash(p, q) {
     b = q.dmg * (q.spec.saw ? 1.5 : 1),
     x = (p.x + q.x) / 2,
     y = (p.y + q.y) / 2;
-  if (a >= b) {
+  if (a > b || (a === b && Math.random() < 0.5)) {
     q.dead = true;
     p.dmg -= b * 0.6;
     if (p.dmg < 4) p.dead = true;
@@ -227,6 +228,16 @@ function upDuel(dt) {
     w.shieldCd = (w.shieldCd || 0) - dt;
   }
   if (D.state !== 'fight') return;
+  D.ft = (D.ft || 0) + dt;
+  if (D.ft > 75) {
+    if (!D.sudden) {
+      D.sudden = true;
+      banner('Mort subite !', 'Les deux sorciers faiblissent…');
+      sfx('horn');
+    }
+    const sd = (2 + (D.ft - 75) * 0.3) * dt;
+    for (const w of WZ) if (w.ent && !w.ent.ko) dmgEnemy(w.ent, sd, null, true);
+  }
   for (const w of WZ) {
     const e = w.ent;
     if (!e || e.ko || e.freeze > 0 || e.stun > 0 || e.bubble > 0 || e.air || e.loveT > 0) {

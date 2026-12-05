@@ -98,6 +98,8 @@ function update(dt) {
       updUI();
     }
   }
+  for (const m of G.minions) upMinion(m, dt);
+  G.minions = G.minions.filter(m => m.life > 0);
   for (const e of G.enemies) if (!e.dead) upEnemy(e, dt);
   G.enemies = G.enemies.filter(e => !e.dead);
   for (const c of G.pickups) {
@@ -106,6 +108,10 @@ function update(dt) {
     if (!c.ground) {
       c.vy += 1200 * dt;
       c.x += c.vx * dt;
+      if (c.x < 30 || c.x > W - 30) {
+        c.x = clamp(c.x, 30, W - 30);
+        c.vx *= -0.5;
+      }
       c.y += c.vy * dt;
       if (c.y >= GROUND - 10) {
         if (c.chest && c.vy > 300) {
