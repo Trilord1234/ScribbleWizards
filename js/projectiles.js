@@ -191,6 +191,18 @@ function fire(w, ang) {
           )
         )
       );
+    if (spec.n.fish && LV(spec, 'fish') === 2)
+      for (let i = 0; i < cnt; i++)
+        for (const d of [-0.06, 0.06])
+          G.projs.push(
+            makeProj(
+              spec,
+              tx,
+              ty,
+              a + (i / (cnt - 1) - 0.5) * spread + d,
+              Object.assign({ r: 4, spd: 0.95, frag: true }, o)
+            )
+          );
   } else {
     const ps = shoot(spec, tx, ty, a, o),
       p = ps[0];
@@ -213,7 +225,7 @@ function fire(w, ang) {
         an = ang != null ? w.aim : aa;
       for (let i = 0; i < cnt; i++)
         G.projs.push(
-          makeProj(
+          ...shoot(
             spec,
             tx,
             ty,
@@ -889,8 +901,11 @@ function hitEnemy(e, p, x, y) {
     return;
   }
   if (p.love) {
-    charm(e);
-    return;
+    if (mage) charm(e);
+    else if (e.hp - p.dmg <= e.max * 0.6) {
+      charm(e);
+      return;
+    }
   }
   let d = p.dmg;
   if (k.saw) {
@@ -1277,28 +1292,27 @@ function end(p, x, y, why) {
     if (chick) fs.shape = 'chick';
     const n = Math.min(6 + 2 * (c('egg') - 1), 12);
     if (dk)
-      for (let i = 0; i < Math.min(2 + c('egg'), 5); i++)
+      for (let i = 0; i < Math.min(1 + c('egg'), 3); i++)
         summon('spider', x + rnd(-40, 40), GROUND, own);
-    else
-      for (let i = 0; i < n; i++) {
-        let f2 = fs;
-        if (LV(k, 'egg') >= 3) {
-          const ex = ['flame', 'snow', 'bubble'][(Math.random() * 3) | 0];
-          f2 = Object.assign({}, fs, { n: Object.assign({}, fs.n, { [ex]: (fs.n[ex] || 0) + 1 }) });
-        }
-        G.projs.push(
-          makeProj(f2, x, y - p.r - 8, -Math.PI / 2 + rnd(-1.3, 1.3), {
-            r: S.has('caviar') ? 9 : chick ? 8 : 6,
-            speed: rnd(320, 560),
-            g: 900,
-            frag: true,
-            life: chick ? 4 : 2.5,
-            dm: 0.6,
-            owner: own,
-            bounces: chick ? 3 : undefined,
-          })
-        );
+    for (let i = 0; i < (dk ? Math.ceil(n / 2) : n); i++) {
+      let f2 = fs;
+      if (LV(k, 'egg') >= 3) {
+        const ex = ['flame', 'snow', 'bubble'][(Math.random() * 3) | 0];
+        f2 = Object.assign({}, fs, { n: Object.assign({}, fs.n, { [ex]: (fs.n[ex] || 0) + 1 }) });
       }
+      G.projs.push(
+        makeProj(f2, x, y - p.r - 8, -Math.PI / 2 + rnd(-1.3, 1.3), {
+          r: S.has('caviar') ? 9 : chick ? 8 : 6,
+          speed: rnd(320, 560),
+          g: 900,
+          frag: true,
+          life: chick ? 4 : 2.5,
+          dm: 0.6,
+          owner: own,
+          bounces: chick ? 3 : undefined,
+        })
+      );
+    }
     for (let i = 0; i < 10; i++)
       part(
         'chunk',
@@ -1406,20 +1420,30 @@ function end(p, x, y, why) {
     const n = c('wall'),
       S2 = new Set(S);
     if (LV(k, 'wall') >= 3) S2.add('rampart');
+    const off = S.has('pyramid') ? (x > W - 400 ? -190 : 190) : 0;
     for (let i = 0; i < n; i++)
-      spawnWall(x + (i - (n - 1) / 2) * (LV(k, 'wall') >= 3 ? 95 : 75), S2, dk, own);
+      spawnWall(x + off + (i - (n - 1) / 2) * (LV(k, 'wall') >= 3 ? 95 : 75), S2, dk, own);
+    if (S2.has('tramp') && S2.has('rampart')) {
+      const S3 = new Set(S2);
+      S3.delete('tramp');
+      spawnWall(x + off + (x + off > W - 400 ? -140 : 140), S3, dk, own);
+    }
   }
   if (S.has('pyramid') && !p.frag) spawnPyramid(x);
   if (c('tree')) {
     const n = c('tree');
     if (dk) thorns(x, own, n);
-    const ty = S.has('xmas') ? 'xmas' : S.has('money') ? 'money' : dk ? 'dead' : null;
+    const tys = [S.has('xmas') && 'xmas', S.has('money') && 'money', dk && 'dead'].filter(Boolean),
+      ty = i => (tys.length ? tys[i % tys.length] : null);
     if (n >= 3 && !p.frag) {
       spawnBigTree(x);
-    } else if (n >= 3) addPlant(x, ty || 'tree', 1.9);
-    else
-      for (let i = 0; i < n; i++)
-        addPlant(x + (i - (n - 1) / 2) * 70, ty || (Math.random() < 0.35 ? 'pine' : 'tree'));
+      for (let i = 0; i < tys.length; i++) addPlant(x + (i % 2 ? 1 : -1) * (110 + 40 * i), tys[i]);
+    } else if (n >= 3) addPlant(x, ty(0) || 'tree', 1.9);
+    else {
+      const m = Math.max(n, tys.length);
+      for (let i = 0; i < m; i++)
+        addPlant(x + (i - (m - 1) / 2) * 70, ty(i) || (Math.random() < 0.35 ? 'pine' : 'tree'));
+    }
   }
   if (c('coin') && !p.love)
     for (let i = 0; i < c('coin'); i++)
@@ -1962,8 +1986,14 @@ function explodeBomb(z) {
     d = z.mini ? 15 : big ? 80 : 45,
     y = z.y - 15;
   if (z.love) {
+    aoe(z.x, y, R, d * 0.6, 0, z.own);
     for (const e of G.enemies)
-      if (isFoe(e, z.own) && Math.hypot(e.x - z.x, e.y - e.h / 2 - y) < R + 40) charm(e);
+      if (
+        isFoe(e, z.own) &&
+        Math.hypot(e.x - z.x, e.y - e.h / 2 - y) < R + 40 &&
+        (e.kind === 'mage' || e.hp <= e.max * 0.6)
+      )
+        charm(e);
     for (let i = 0; i < (z.mini ? 8 : 30); i++)
       part('heart', z.x, y, rnd(-300, 300), rnd(-400, -50), 1.2, 12, '#ff6fae', { g: 400 });
     txt(z.x, y - 70, 'BOUM… ♥', '#ff6fae', z.mini ? 22 : 38);
