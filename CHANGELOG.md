@@ -3,6 +3,34 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.0]
+
+### Added
+- Title menu with Solo, Multiplayer (locked, coming soon) and Options.
+- Options: sound and music volume, background choice, screen shake, damage numbers, quality, fullscreen, reset adventure progress.
+- Pause menu (Esc or the Menu button): resume, restart, options, quit.
+- **Adventure mode**: 15 levels in 3 worlds (enchanted forest, frozen mountains, dragon volcano), 2 or 3 waves each, obstacles, 1 to 3 stars per level and saved progress.
+- New monsters with strengths and weaknesses: mushroom (splits in two), shield goblin (blocks the first 3 hits), yeti (never freezes, weak to fire), imp (immune to fire, weak to ice), knight (armour), specter (balls pass through it).
+- Three bosses with their own attacks: Slime King (jumps and splits), Great Yeti (throws snowballs), Volcano Dragon (fireballs, calls imps when angry), with a big health bar and an intro.
+- **Training mode**: break props and test spells on a dummy that shows damage per second.
+- Five painted backgrounds (starry night, enchanted forest, frozen mountains, volcano, sunset) with their own ambient particles.
+- Epic effects: lights around spells and explosions, shock rings, ground marks, hit-stop on heavy hits, slow motion on boss kills, combos, popping damage numbers, red flash when hurt, star shower on new synergies.
+- Redrawn wizard with a flowing cape, ink outlines and a glowing crystal staff.
+
+### Changed
+- **Breaking:** the Arena mode is split into Adventure (waves) and Training (props only). Endless waves are gone.
+- The duel is reached from Solo and keeps the map shown before the first fight.
+- Sound, music, quality and fullscreen buttons moved to the Options screen.
+
+### Fixed
+- Fish ×2 with dots: every small ball now gets its two little escort fish.
+- "Love rain" (dots + heart) keeps the other drawings' effects and only charms monsters that are already hurt.
+- "Love bomb" deals damage and charms only hurt monsters.
+- Dark egg breaks into fragments as well as spiders, so "Caviar" and the other drawings work with the dark mage.
+- Tree variants (Christmas tree, money tree, dead tree) combine instead of replacing each other.
+- Trampoline + rampart builds both; walls step aside from a pyramid.
+- Dots level 3: the second volley keeps the hearts.
+
 ## [1.1.0]
 
 ### Added

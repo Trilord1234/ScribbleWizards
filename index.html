@@ -50,19 +50,162 @@
               /></svg
             ><span>Grimoire</span>
           </button>
-          <div class="overlay" id="overlay" hidden>
-            <div>
-              <strong>Ton sorcier est tout étourdi !</strong>
-              <p>Les monstres sont passés… On recommence ?</p>
-              <button class="btn primary" id="again">Rejouer</button>
+          <div class="menu" id="menu">
+            <div class="scr" id="scr-title">
+              <div class="logo">
+                <svg class="logo-ring" viewBox="0 0 200 200" aria-hidden="true">
+                  <g fill="none" stroke="currentColor">
+                    <circle cx="100" cy="100" r="94" stroke-width="3" />
+                    <circle cx="100" cy="100" r="84" stroke-width="1.5" stroke-dasharray="6 5" />
+                    <circle cx="100" cy="100" r="46" stroke-width="2.5" />
+                    <path
+                      d="M100 8 L180 146 L20 146 Z M100 192 L20 54 L180 54 Z"
+                      stroke-width="2"
+                    />
+                  </g>
+                </svg>
+                <h1 class="title">Scribble<br />Wizards</h1>
+              </div>
+              <p class="tag">Dessine tes sorts, deviens un grand sorcier !</p>
+              <div class="mbtns">
+                <button class="mbtn big" data-go="solo" type="button">Solo</button>
+                <button class="mbtn big locked" id="multi" type="button" aria-disabled="true">
+                  <span>Multijoueur</span>
+                  <svg
+                    class="chains"
+                    viewBox="0 0 300 70"
+                    aria-hidden="true"
+                    preserveAspectRatio="none"
+                  >
+                    <g fill="none" stroke-width="7">
+                      <path d="M-10 8 L310 62" stroke="#8a8f9c" stroke-dasharray="22 8" />
+                      <path d="M-10 62 L310 8" stroke="#a9aebb" stroke-dasharray="22 8" />
+                    </g>
+                  </svg>
+                  <span class="lock"
+                    ><svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M7 10V7a5 5 0 0 1 10 0v3"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                      />
+                      <rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor" /></svg
+                    >Bientôt</span
+                  >
+                </button>
+                <button class="mbtn" data-go="options" type="button">Options</button>
+              </div>
+              <p class="credit">Les dessins ont été inventés par mes petits cousins.</p>
+            </div>
+            <div class="scr" id="scr-solo" hidden>
+              <h2>Solo</h2>
+              <div class="cards">
+                <button class="mcard adv" data-act="adv" type="button">
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path
+                      d="M8 40 L30 18 M26 14 L34 22 M30 18 L40 8 L42 6 M12 30 L18 36"
+                      stroke="currentColor"
+                      stroke-width="4"
+                      stroke-linecap="round"
+                      fill="none"
+                    />
+                    <path
+                      d="M40 40 L18 18 M22 14 L14 22"
+                      stroke="currentColor"
+                      stroke-width="4"
+                      stroke-linecap="round"
+                      fill="none"
+                    /></svg
+                  ><b>Aventure</b><small>15 niveaux, 3 mondes et des boss géants.</small
+                  ><span class="stars" id="advstars"></span>
+                </button>
+                <button class="mcard" data-act="train" type="button">
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <g fill="none" stroke="currentColor" stroke-width="4">
+                      <circle cx="24" cy="24" r="18" />
+                      <circle cx="24" cy="24" r="10" />
+                    </g>
+                    <circle cx="24" cy="24" r="3" fill="currentColor" /></svg
+                  ><b>Entraînement</b><small>Teste tes sorts sur des objets et un mannequin.</small>
+                </button>
+                <button class="mcard" data-act="duel" type="button">
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <g stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none">
+                      <path d="M6 42 L22 26" />
+                      <path d="M42 42 L26 26" />
+                    </g>
+                    <circle cx="24" cy="18" r="8" fill="currentColor" /></svg
+                  ><b>Duel des sorciers</b><small>Deux sorciers s'affrontent tout seuls.</small>
+                </button>
+              </div>
+              <button class="mbtn back" data-go="title" type="button">Retour</button>
+            </div>
+            <div class="scr wide" id="scr-levels" hidden>
+              <h2>Aventure <span class="stars" id="lvstars"></span></h2>
+              <div class="worlds" id="worlds"></div>
+              <button class="mbtn back" data-go="solo" type="button">Retour</button>
+            </div>
+            <div class="scr" id="scr-options" hidden>
+              <h2>Options</h2>
+              <div class="opts">
+                <label class="opt"
+                  ><span>Bruitages</span><input type="range" id="o-sfx" min="0" max="100" step="5"
+                /></label>
+                <label class="opt"
+                  ><span>Musique</span><input type="range" id="o-music" min="0" max="100" step="5"
+                /></label>
+                <div class="opt col">
+                  <span>Fond d'écran</span>
+                  <div class="bgs" id="o-bg"></div>
+                </div>
+                <div class="opt">
+                  <span>Secousses de l'écran</span
+                  ><button class="tog" id="o-shake" type="button"></button>
+                </div>
+                <div class="opt">
+                  <span>Chiffres de dégâts</span
+                  ><button class="tog" id="o-nums" type="button"></button>
+                </div>
+                <div class="opt">
+                  <span>Qualité</span
+                  ><button class="btn" id="qual" type="button">Qualité : Auto</button>
+                </div>
+                <div class="opt">
+                  <span>Écran</span><button class="btn" id="fs" type="button">Plein écran</button>
+                </div>
+                <div class="opt">
+                  <span>Aventure</span
+                  ><button class="btn danger" id="o-reset" type="button">
+                    Effacer la progression
+                  </button>
+                </div>
+              </div>
+              <button class="mbtn back" id="optback" type="button">Retour</button>
+            </div>
+            <div class="scr" id="scr-pause" hidden>
+              <h2>Pause</h2>
+              <div class="mbtns">
+                <button class="mbtn big" id="resume" type="button">Reprendre</button>
+                <button class="mbtn" id="restart" type="button">Recommencer</button>
+                <button class="mbtn" data-go="options" type="button">Options</button>
+                <button class="mbtn" id="quit" type="button">Quitter vers le menu</button>
+              </div>
+            </div>
+            <div class="scr" id="scr-result" hidden>
+              <h2 id="res-title">Victoire !</h2>
+              <div class="bigstars" id="res-stars"></div>
+              <p class="res-sub" id="res-sub"></p>
+              <div class="mbtns row">
+                <button class="mbtn big" id="res-next" type="button">Niveau suivant</button>
+                <button class="mbtn" id="res-again" type="button">Rejouer</button>
+                <button class="mbtn" id="res-map" type="button">Carte</button>
+              </div>
             </div>
           </div>
         </div>
         <div class="bar">
-          <div class="seg">
-            <button class="segb on" id="mArena" type="button">Arène</button
-            ><button class="segb" id="mDuel" type="button">Duel</button>
-          </div>
+          <button class="btn" id="menubtn" type="button">☰ Menu</button>
           <button class="btn primary" id="wave" type="button">Lancer la vague 1</button>
           <div class="seg" id="budget" hidden>
             <span class="seglab">Magie</span><button class="segb" data-b="6" type="button">6</button
@@ -72,11 +215,8 @@
             ><button class="segb" data-b="0" type="button">Libre</button>
           </div>
           <button class="btn" id="rebuild" type="button">Reconstruire l'arène</button>
+          <button class="btn" id="dummy" type="button">Sortir le mannequin</button>
           <button class="btn leather" id="bookbtn2" type="button">Ouvrir le grimoire</button>
-          <button class="btn" id="mute" type="button">Bruitages : oui</button>
-          <button class="btn" id="music" type="button">Musique : oui</button>
-          <button class="btn" id="qual" type="button">Qualité : Auto</button>
-          <button class="btn" id="fs" type="button">Plein écran</button>
         </div>
         <p class="help" id="help"></p>
       </div>
@@ -199,10 +339,14 @@
     <script src="js/props.js"></script>
     <script src="js/enemies.js"></script>
     <script src="js/duel.js"></script>
+    <script src="js/adventure.js"></script>
     <script src="js/update.js"></script>
+    <script src="js/themes.js"></script>
+    <script src="js/fx.js"></script>
     <script src="js/render.js"></script>
     <script src="js/input.js"></script>
     <script src="js/ui.js"></script>
+    <script src="js/menu.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

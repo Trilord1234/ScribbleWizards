@@ -23,7 +23,7 @@ function renderBG() {
   bgW = bgc.width;
   bctx.setTransform(bgc.width / W, 0, 0, bgc.height / H, 0, 0);
   bctx.drawImage(BG, 0, 0);
-  drawMoon(bctx);
+  drawSky(bctx);
 }
 const ro = new ResizeObserver(resize);
 ro.observe(cvs);
@@ -33,7 +33,7 @@ const toWorld = e => {
   return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
 };
 arena.addEventListener('pointerdown', e => {
-  if (e.target.closest('.overlay,.bookbtn')) return;
+  if (e.target.closest('.overlay,.bookbtn,#menu')) return;
   const wp = toWorld(e);
   G.aim = wp;
   if (G.mode === 'arena' && Math.hypot(wp.x - (W - 84), wp.y - 84) < 72) {
@@ -62,7 +62,9 @@ window.addEventListener('keydown', e => {
     e.code === 'Space' &&
     !bookOpen &&
     !(e.target instanceof HTMLInputElement) &&
-    G.mode === 'arena'
+    G.mode === 'arena' &&
+    G.sub !== 'menu' &&
+    document.getElementById('menu').hidden
   ) {
     e.preventDefault();
     if (WZ[0].cd <= 0 && !G.over) fire(WZ[0]);

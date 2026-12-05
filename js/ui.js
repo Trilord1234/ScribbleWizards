@@ -485,33 +485,47 @@ function renderWizard() {
 }
 function updUI() {
   const duel = G.mode === 'duel',
-    b = $('#wave');
+    b = $('#wave'),
+    adv = G.sub === 'adv',
+    train = G.sub === 'train';
+  document.body.classList.toggle('inmenu', G.sub === 'menu');
   $('#budget').hidden = !duel;
   document
     .querySelectorAll('#budget .segb')
     .forEach(x => x.classList.toggle('on', +x.dataset.b === G.budget));
-  $('#mArena').classList.toggle('on', !duel);
-  $('#mDuel').classList.toggle('on', duel);
-  $('#rebuild').hidden = duel;
+  $('#rebuild').hidden = !train;
+  $('#dummy').hidden = !train;
+  b.hidden = train;
+  $('#dummy').textContent = G.enemies.some(e => EK[e.kind].dummy)
+    ? 'Ranger le mannequin'
+    : 'Sortir le mannequin';
   if (duel) {
     const s = G.duel.state;
     b.disabled = s === 'count' || s === 'fight';
     b.textContent = s === 'end' ? 'Revanche !' : s === 'idle' ? 'Lancer le duel' : 'Duel en cours…';
     $('#help').textContent =
-      "Duel : touchez le petit cercle d'un sorcier en haut de l'écran (ou « Ouvrir le grimoire ») pour dessiner son cercle, puis lancez le duel. Choisissez d'abord la magie disponible (chaque dessin a un prix), puis lancez le duel : les sorciers bougent, esquivent et tirent tout seuls, et les sorts peuvent s'entrechoquer. Touche G = grimoire.";
-  } else {
-    b.disabled = G.waveActive;
-    b.textContent = G.waveActive
-      ? 'Vague ' + G.wave + ' en cours…'
-      : 'Lancer la vague ' + (G.wave + 1);
+      "Duel : touchez le petit cercle d'un sorcier (ou « Ouvrir le grimoire ») pour dessiner son cercle, choisissez la magie disponible, puis lancez le duel. Touche G = grimoire, Échap = pause.";
+  } else if (adv) {
+    const n = G.level ? G.level.waves.length : 0;
+    b.disabled = G.waveActive || G.over;
+    b.textContent = G.over
+      ? 'Niveau terminé'
+      : G.waveActive
+        ? 'Vague ' + G.advWave + ' / ' + n + ' en cours…'
+        : G.advWave === 0
+          ? 'Lancer la vague 1 / ' + n
+          : 'Vague suivante (' + Math.max(1, Math.ceil(G.nextT)) + ' s)';
     $('#help').textContent =
-      'Vise avec la souris ou le doigt, clique pour lancer le sort, reste appuyé pour tirer en rafale (ou barre espace). Touche le cercle en haut à droite, le bouton Grimoire ou la touche G pour modifier ton sort : le jeu se met en pause pendant ce temps.';
-  }
+      'Vise et clique pour lancer ton sort (reste appuyé pour une rafale). Change ton cercle entre les vagues avec le grimoire (touche G). Échap = pause.';
+  } else
+    $('#help').textContent =
+      'Entraînement : casse les objets et teste tes sorts sur le mannequin, il affiche tes dégâts par seconde. Touche G = grimoire, Échap = pause.';
   renderTabs();
   requestAnimationFrame(fitTwice);
 }
-function setMode(m) {
+function setMode(m, sub) {
   G.mode = m;
+  G.sub = m === 'duel' ? 'duel' : sub || 'train';
   G.minions = [];
   G.later = [];
   G.timeStop = 0;
@@ -524,8 +538,29 @@ function setMode(m) {
   G.waveActive = false;
   G.over = false;
   G.cast = [];
-  $('#overlay').hidden = true;
   G.firing = false;
+  G.eprojs = [];
+  G.boss = null;
+  G.level = null;
+  G.advWave = 0;
+  G.nextT = 0;
+  G.tipT = 0;
+  G.combo = 0;
+  G.comboShow = null;
+  G.decals = [];
+  G.lights = [];
+  G.letterbox = 0;
+  G.slowmo = 0;
+  G.hitstop = 0;
+  G.flash = 0;
+  G.banner = null;
+  G.hearts = G.maxHearts = 5;
+  G.score = 0;
+  G.broken = 0;
+  G.wave = 0;
+  G.plants.length = 0;
+  G.parts = [];
+  G.texts = [];
   WZ.forEach(w => {
     w.ent = null;
     w.haste = 0;
@@ -543,8 +578,8 @@ function setMode(m) {
   } else {
     G.props = buildArena();
     ed = 0;
-    G.wave = 0;
   }
+  applyTheme();
   renderWizard();
   updUI();
 }
@@ -674,7 +709,11 @@ window.addEventListener('keydown', e => {
     closeBook();
     return;
   }
-  if ((e.key === 'g' || e.key === 'G') && !(e.target instanceof HTMLInputElement)) {
+  if (
+    (e.key === 'g' || e.key === 'G') &&
+    !(e.target instanceof HTMLInputElement) &&
+    document.getElementById('menu').hidden
+  ) {
     e.preventDefault();
     bookOpen ? closeBook() : openBook();
   }
@@ -739,44 +778,15 @@ function fitTwice() {
   requestAnimationFrame(fitStage);
 }
 addEventListener('resize', fitTwice);
-$('#mArena').addEventListener('click', () => {
-  if (G.mode !== 'arena') setMode('arena');
-});
-$('#mDuel').addEventListener('click', () => {
-  if (G.mode !== 'duel') setMode('duel');
-});
 $('#wave').addEventListener('click', () => {
   if (G.mode === 'duel') startDuel();
-  else startWave();
+  else if (G.sub === 'adv') startAdvWave();
 });
 $('#rebuild').addEventListener('click', () => {
   G.props = buildArena();
   G.pickups = [];
   G.zones = [];
   banner('Arène reconstruite', 'Tout est neuf, prêt à être cassé !');
-});
-$('#mute').addEventListener('click', e => {
-  muted = !muted;
-  e.currentTarget.textContent = 'Bruitages : ' + (muted ? 'non' : 'oui');
-});
-const mb = $('#music');
-mb.textContent = 'Musique : ' + (musicOn ? 'oui' : 'non');
-mb.addEventListener('click', () => {
-  musicOn = !musicOn;
-  store.set('sw_music', musicOn);
-  mb.textContent = 'Musique : ' + (musicOn ? 'oui' : 'non');
-  startMusic();
-});
-$('#again').addEventListener('click', () => {
-  G.hearts = G.maxHearts;
-  G.wave = 0;
-  G.enemies = [];
-  G.spawnQ = [];
-  G.waveActive = false;
-  G.over = false;
-  $('#overlay').hidden = true;
-  G.props = buildArena();
-  updUI();
 });
 
 renderWizard();

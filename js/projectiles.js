@@ -160,15 +160,30 @@ function fire(w, ang) {
     tx = sx + Math.cos(a) * 58,
     ty = sy + Math.sin(a) * 58;
   G.cast.push({ x: tx, y: ty, t: 0, a, w });
-  for (const s of spec.syn)
-    if (!discovered.has(s)) {
-      discovered.add(s);
-      store.set('sw_disc', [...discovered]);
-      banner('Synergie découverte !', SYNM[s].n);
-      sfx('win');
-      renderBook();
-      renderReading();
-    }
+  if (G.lights) light(tx, ty, 90, spec.dark ? '#b04dff' : spellCol(spec), 0.25);
+  if (G.sub !== 'menu')
+    for (const s of spec.syn)
+      if (!discovered.has(s)) {
+        discovered.add(s);
+        store.set('sw_disc', [...discovered]);
+        banner('Synergie découverte !', SYNM[s].n);
+        sfx('win');
+        G.flash = Math.max(G.flash, 0.25);
+        for (let i = 0; i < 50; i++)
+          part(
+            'star',
+            rnd(0, W),
+            rnd(-40, 0),
+            rnd(-60, 60),
+            rnd(150, 420),
+            2,
+            rnd(6, 11),
+            ['#fff07a', '#ff6fae', '#62f0dd', '#c39bff'][i % 4],
+            { g: 200 }
+          );
+        renderBook();
+        renderReading();
+      }
   const nd = spec.n.dots || 0,
     o = { owner: w };
   if (nd) {
@@ -191,6 +206,18 @@ function fire(w, ang) {
           )
         )
       );
+    if (spec.n.fish && LV(spec, 'fish') === 2)
+      for (let i = 0; i < cnt; i++)
+        for (const d of [-0.06, 0.06])
+          G.projs.push(
+            makeProj(
+              spec,
+              tx,
+              ty,
+              a + (i / (cnt - 1) - 0.5) * spread + d,
+              Object.assign({ r: 4, spd: 0.95, frag: true }, o)
+            )
+          );
   } else {
     const ps = shoot(spec, tx, ty, a, o),
       p = ps[0];
@@ -213,7 +240,7 @@ function fire(w, ang) {
         an = ang != null ? w.aim : aa;
       for (let i = 0; i < cnt; i++)
         G.projs.push(
-          makeProj(
+          ...shoot(
             spec,
             tx,
             ty,
@@ -706,6 +733,14 @@ function collide(p, b) {
       dy = y - (e.y - e.h / 2),
       rr = r + e.rad;
     if (dx * dx + dy * dy > rr * rr || p.hit.has(e)) continue;
+    if (EK[e.kind] && EK[e.kind].eth && !(k.n.ghost || k.n.bolt || k.n.star || k.n.note)) {
+      p.hit.set(e, 1);
+      if (!(e.ethT > G.time)) {
+        e.ethT = G.time + 2;
+        txt(e.x, e.y - e.h - 24, 'Ça traverse !', '#bfe8ff', 22);
+      }
+      continue;
+    }
     p.hit.set(e, 1);
     hitEnemy(e, p, x, y);
     if (k.n.bite && !p.latch && !e.dead && !e.ko) {
@@ -888,11 +923,37 @@ function hitEnemy(e, p, x, y) {
     }
     return;
   }
-  if (p.love) {
-    charm(e);
+  const ED = EK[e.kind];
+  if (e.block > 0 && !mage && p.vx > 0 && !k.n.ghost) {
+    e.block--;
+    e.swing = 1;
+    sfx('shield');
+    burst(e.x - e.w / 2, e.y - e.h / 2, '#dfe4ee', 14, 260);
+    txt(
+      e.x,
+      e.y - e.h - 24,
+      e.block ? 'BLOQUÉ !' : 'Bouclier cassé !',
+      '#dfe4ee',
+      e.block ? 24 : 30
+    );
+    if (!e.block) chips(e.x - 20, e.y - 40, '#9aa0b0', 14, true);
     return;
   }
+  if (p.love) {
+    if (mage) charm(e);
+    else if (e.hp - p.dmg <= e.max * 0.6) {
+      charm(e);
+      return;
+    }
+  }
   let d = p.dmg;
+  if (ED && ED.armor && !(k.n.square || k.n.arrow || k.n.bolt || k.n.mountain || k.n.bite)) {
+    d *= 0.35;
+    if (Math.random() < 0.5) {
+      txt(e.x, e.y - e.h - 24, 'TING !', '#dfe4ee', 22);
+      burst(x, y, '#ffffff', 6, 200);
+    }
+  }
   if (k.saw) {
     d *= 1.3;
     burst(x, y, '#ffe9a8', 10, 320);
@@ -904,7 +965,7 @@ function hitEnemy(e, p, x, y) {
     p.summoned = true;
     summon('ghost', x, y, p.owner);
   }
-  if (!mage && e.kind !== 'golem' && !EK[e.kind].fly) {
+  if (!mage && !heavy(e) && !EK[e.kind].fly) {
     e.vx +=
       Math.sign(p.vx || 1) *
       120 *
@@ -925,7 +986,7 @@ function hitEnemy(e, p, x, y) {
     sfx('freeze');
     burst(x, y, dk ? '#9dffd6' : '#dff8ff', 10, 200, 'snow', 5);
   }
-  if (c('bubble') && e.kind !== 'golem') {
+  if (c('bubble') && !heavy(e)) {
     e.bubble = Math.min(mage ? 4 : 9, (e.bubble > 0 ? e.bubble : 0) + 2 + c('bubble'));
     e.air = false;
     sfx('pop');
@@ -985,7 +1046,7 @@ function hitEnemy(e, p, x, y) {
       }
     }
   }
-  if (lv('web') >= 3 && !e.dead && !e.ko && e.kind !== 'golem') {
+  if (lv('web') >= 3 && !e.dead && !e.ko && !heavy(e)) {
     e.cocoon = mage ? 1.5 : 4;
     e.stun = Math.max(e.stun || 0, e.cocoon);
     txt(e.x, e.y - e.h - 20, 'Cocon !', '#ffffff', 26);
@@ -1002,7 +1063,7 @@ function hitEnemy(e, p, x, y) {
     txt(e.x, e.y - e.h - 20, 'Câlin !', '#ff6fae', 26);
   }
   if (lv('bite') >= 3 && !e.dead && !e.ko) {
-    if (!mage && e.kind !== 'golem') {
+    if (!mage && !heavy(e)) {
       txt(e.x, e.y - e.h - 20, 'GLOUPS !', '#ffd84d', 36);
       sfx('gulp');
       dmgEnemy(e, e.hp + 1, e.x, true);
@@ -1010,7 +1071,7 @@ function hitEnemy(e, p, x, y) {
   }
   if (lv('ghost') >= 3 && !e.dead && !e.ko) {
     if (mage) e.stun = Math.max(e.stun || 0, 1);
-    else if (e.kind !== 'golem') {
+    else if (!heavy(e)) {
       e.poss = 5;
       e.burn = 0;
       txt(e.x, e.y - e.h - 20, 'Possédé !', '#9dff9d', 26);
@@ -1034,7 +1095,7 @@ function hitEnemy(e, p, x, y) {
   if (lv('bubble') >= 3 && !p.aqua) {
     p.aqua = true;
     for (const o of G.enemies)
-      if (isFoe(o, p.owner) && o.kind !== 'golem' && Math.hypot(o.x - x, o.y - y) < 170) {
+      if (isFoe(o, p.owner) && !heavy(o) && Math.hypot(o.x - x, o.y - y) < 170) {
         o.bubble = Math.max(o.bubble || 0, o.kind === 'mage' ? 2.5 : 3);
         o.air = false;
       }
@@ -1110,6 +1171,7 @@ function dmgEnemy(e, d, x, silent) {
   if (e.dead || e.ko) return;
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
   if (e.shrink > 0) d *= 1.5;
+  if (e.kind !== 'mage') d *= weakMul(e);
   if (e.freeze > 0 && e.brittle) {
     d *= 1.3;
     if (!silent && Math.random() < 0.5) txt(e.x, e.y - e.h - 40, 'CRAC !', '#9dffd6', 22);
@@ -1117,7 +1179,22 @@ function dmgEnemy(e, d, x, silent) {
   e.hp -= d;
   if (!silent) {
     e.flash = 0.12;
-    txt(e.x + rnd(-10, 10), e.y - e.h - 14, String(Math.round(d)), '#fff', 20);
+    if (OPT.nums) {
+      const bg = d >= 40;
+      txt(
+        e.x + rnd(-10, 10),
+        e.y - e.h - 14,
+        String(Math.round(d)),
+        bg ? '#ffd76e' : '#fff',
+        bg ? 30 : 20
+      );
+    }
+  }
+  if (EK[e.kind] && EK[e.kind].dummy) {
+    e.lastHit = G.time;
+    e.dps.push([G.time, d]);
+    if (e.hp <= 1) e.hp = e.max;
+    return;
   }
   if (e.kind === 'mage') e.wz.hurt = Math.max(e.wz.hurt, 0.35);
   if (e.kind === 'golem') {
@@ -1147,6 +1224,18 @@ function kill(e) {
   e.dead = true;
   G.score++;
   const D = EK[e.kind];
+  onKillFx(e);
+  if (D.boss) bossDeath(e);
+  if (D.split)
+    for (let i = 0; i < 2; i++) {
+      spawnEnemy(D.split);
+      const c = G.enemies[G.enemies.length - 1];
+      c.x = e.x + (i ? 24 : -24);
+      c.y = GROUND - 30;
+      c.air = true;
+      c.vy = -420;
+      c.vx = i ? 160 : -60;
+    }
   burst(e.x, e.y - e.h / 2, D.col, 22, 340, 'spark', 6);
   for (let i = 0; i < 8; i++)
     part(
@@ -1234,7 +1323,7 @@ function aoe(x, y, R, d, kb, own, props = true) {
       dy = e.y - e.h / 2 - y;
     if (Math.hypot(dx, dy) < R + e.rad) {
       dmgEnemy(e, d, e.x);
-      if (kb && e.kind !== 'golem' && e.kind !== 'mage' && !EK[e.kind].fly) {
+      if (kb && !heavy(e) && e.kind !== 'mage' && !EK[e.kind].fly) {
         e.air = true;
         e.vy = -kb * 0.8;
         e.vx = Math.sign(dx || 1) * kb * 0.6;
@@ -1260,6 +1349,7 @@ function end(p, x, y, why) {
     dk = k.dark,
     own = p.owner;
   burst(x, y, col, 10, 220);
+  impactFx(p, x, y, why);
   if (c('egg')) {
     const fs = Object.assign({}, k, {
       n: Object.assign({}, k.n, { egg: 0, dots: 0, wall: 0, heart: 0, triangle: 0 }),
@@ -1277,28 +1367,27 @@ function end(p, x, y, why) {
     if (chick) fs.shape = 'chick';
     const n = Math.min(6 + 2 * (c('egg') - 1), 12);
     if (dk)
-      for (let i = 0; i < Math.min(2 + c('egg'), 5); i++)
+      for (let i = 0; i < Math.min(1 + c('egg'), 3); i++)
         summon('spider', x + rnd(-40, 40), GROUND, own);
-    else
-      for (let i = 0; i < n; i++) {
-        let f2 = fs;
-        if (LV(k, 'egg') >= 3) {
-          const ex = ['flame', 'snow', 'bubble'][(Math.random() * 3) | 0];
-          f2 = Object.assign({}, fs, { n: Object.assign({}, fs.n, { [ex]: (fs.n[ex] || 0) + 1 }) });
-        }
-        G.projs.push(
-          makeProj(f2, x, y - p.r - 8, -Math.PI / 2 + rnd(-1.3, 1.3), {
-            r: S.has('caviar') ? 9 : chick ? 8 : 6,
-            speed: rnd(320, 560),
-            g: 900,
-            frag: true,
-            life: chick ? 4 : 2.5,
-            dm: 0.6,
-            owner: own,
-            bounces: chick ? 3 : undefined,
-          })
-        );
+    for (let i = 0; i < (dk ? Math.ceil(n / 2) : n); i++) {
+      let f2 = fs;
+      if (LV(k, 'egg') >= 3) {
+        const ex = ['flame', 'snow', 'bubble'][(Math.random() * 3) | 0];
+        f2 = Object.assign({}, fs, { n: Object.assign({}, fs.n, { [ex]: (fs.n[ex] || 0) + 1 }) });
       }
+      G.projs.push(
+        makeProj(f2, x, y - p.r - 8, -Math.PI / 2 + rnd(-1.3, 1.3), {
+          r: S.has('caviar') ? 9 : chick ? 8 : 6,
+          speed: rnd(320, 560),
+          g: 900,
+          frag: true,
+          life: chick ? 4 : 2.5,
+          dm: 0.6,
+          owner: own,
+          bounces: chick ? 3 : undefined,
+        })
+      );
+    }
     for (let i = 0; i < 10; i++)
       part(
         'chunk',
@@ -1406,20 +1495,30 @@ function end(p, x, y, why) {
     const n = c('wall'),
       S2 = new Set(S);
     if (LV(k, 'wall') >= 3) S2.add('rampart');
+    const off = S.has('pyramid') ? (x > W - 400 ? -190 : 190) : 0;
     for (let i = 0; i < n; i++)
-      spawnWall(x + (i - (n - 1) / 2) * (LV(k, 'wall') >= 3 ? 95 : 75), S2, dk, own);
+      spawnWall(x + off + (i - (n - 1) / 2) * (LV(k, 'wall') >= 3 ? 95 : 75), S2, dk, own);
+    if (S2.has('tramp') && S2.has('rampart')) {
+      const S3 = new Set(S2);
+      S3.delete('tramp');
+      spawnWall(x + off + (x + off > W - 400 ? -140 : 140), S3, dk, own);
+    }
   }
   if (S.has('pyramid') && !p.frag) spawnPyramid(x);
   if (c('tree')) {
     const n = c('tree');
     if (dk) thorns(x, own, n);
-    const ty = S.has('xmas') ? 'xmas' : S.has('money') ? 'money' : dk ? 'dead' : null;
+    const tys = [S.has('xmas') && 'xmas', S.has('money') && 'money', dk && 'dead'].filter(Boolean),
+      ty = i => (tys.length ? tys[i % tys.length] : null);
     if (n >= 3 && !p.frag) {
       spawnBigTree(x);
-    } else if (n >= 3) addPlant(x, ty || 'tree', 1.9);
-    else
-      for (let i = 0; i < n; i++)
-        addPlant(x + (i - (n - 1) / 2) * 70, ty || (Math.random() < 0.35 ? 'pine' : 'tree'));
+      for (let i = 0; i < tys.length; i++) addPlant(x + (i % 2 ? 1 : -1) * (110 + 40 * i), tys[i]);
+    } else if (n >= 3) addPlant(x, ty(0) || 'tree', 1.9);
+    else {
+      const m = Math.max(n, tys.length);
+      for (let i = 0; i < m; i++)
+        addPlant(x + (i - (m - 1) / 2) * 70, ty(i) || (Math.random() < 0.35 ? 'pine' : 'tree'));
+    }
   }
   if (c('coin') && !p.love)
     for (let i = 0; i < c('coin'); i++)
@@ -1633,7 +1732,7 @@ function applyStackLevels(p, x, y, why) {
   if (lv('bubble') >= 3 && !p.aqua) {
     p.aqua = true;
     for (const o of G.enemies)
-      if (isFoe(o, own) && o.kind !== 'golem' && Math.hypot(o.x - x, o.y - y) < 170) {
+      if (isFoe(o, own) && !heavy(o) && Math.hypot(o.x - x, o.y - y) < 170) {
         o.bubble = Math.max(o.bubble || 0, 3);
         o.air = false;
       }
@@ -1962,8 +2061,14 @@ function explodeBomb(z) {
     d = z.mini ? 15 : big ? 80 : 45,
     y = z.y - 15;
   if (z.love) {
+    aoe(z.x, y, R, d * 0.6, 0, z.own);
     for (const e of G.enemies)
-      if (isFoe(e, z.own) && Math.hypot(e.x - z.x, e.y - e.h / 2 - y) < R + 40) charm(e);
+      if (
+        isFoe(e, z.own) &&
+        Math.hypot(e.x - z.x, e.y - e.h / 2 - y) < R + 40 &&
+        (e.kind === 'mage' || e.hp <= e.max * 0.6)
+      )
+        charm(e);
     for (let i = 0; i < (z.mini ? 8 : 30); i++)
       part('heart', z.x, y, rnd(-300, 300), rnd(-400, -50), 1.2, 12, '#ff6fae', { g: 400 });
     txt(z.x, y - 70, 'BOUM… ♥', '#ff6fae', z.mini ? 22 : 38);

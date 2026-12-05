@@ -435,7 +435,7 @@ const DARK = {
   egg: {
     n: "Œuf d'araignée",
     c: '#d9d2ff',
-    d: 'Éclot en petites araignées qui attaquent les monstres.',
+    d: 'Éclate en morceaux et libère des petites araignées qui attaquent les monstres.',
   },
   tree: {
     n: 'Arbre mort',
@@ -586,7 +586,7 @@ const SYN = [
     a: 'dots',
     b: 'heart',
     n: "Pluie d'amour",
-    d: 'Des cœurs qui rendent les monstres gentils (et les sorciers amoureux).',
+    d: 'Des cœurs qui rendent gentils les monstres déjà blessés (et les sorciers amoureux), en gardant les autres effets.',
   },
   {
     id: 'pyramid',
@@ -657,7 +657,7 @@ const SYN = [
     a: 'bomb',
     b: 'heart',
     n: 'Bombe à câlins',
-    d: "L'explosion rend tous les monstres gentils.",
+    d: 'Une explosion plus douce qui rend gentils les monstres blessés.',
   },
   {
     id: 'puffer',
