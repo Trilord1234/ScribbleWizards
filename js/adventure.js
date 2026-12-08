@@ -974,6 +974,11 @@ const lvUnlocked = i => i === 0 || (curStars()[LEVELS[i - 1].id] || 0) > 0;
 const totalStars = () => Object.values(curStars()).reduce((a, b) => a + b, 0);
 
 function startLevel(i) {
+  if (LEVELS[i]) {
+    MAP.at = LEVELS[i].id;
+    ADV.mapAt = MAP.at;
+    MAP.fromLevel = true;
+  }
   const L = LEVELS[i];
   setMode('arena', 'adv');
   G.level = L;

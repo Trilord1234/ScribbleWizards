@@ -3,6 +3,31 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.1.0]
+
+### Added
+- World map: the adventure is now an island you explore freely.
+  - Close view: the camera follows your wizard, who walks anywhere on the island with the arrow keys, ZQSD / WASD, or a click on the ground (but can't swim, and can't enter the fog). A mini-map in the corner shows where you are.
+  - Overview (<kbd>M</kbd>, the mouse wheel or the button): the whole island, with a ring showing where your wizard is. Click a level there and your wizard walks to it along the trails.
+  - Walk onto a level to see its card (stars, reward) and press Play or Enter.
+- After a win, your wizard walks on to the next level by himself.
+- Locked worlds are hidden under a thick fog; when you unlock a world, the fog lifts with a little tune.
+- The final level is at the very start of the map: after the dragon, a huge rift tears open along the west coast of the island, starting next to the wizard's house. It opens from the final level outward, with an abyss full of eyes, tentacles crawling out all along it, falling rocks and purple light; you can't walk across it. Once the Star Devourer is beaten, it calms down and fills with stars.
+- 6 secrets to find on the map (with a counter), and one more hidden.
+- New places in the empty parts of the island: a lighthouse with a turning beam, a circle of standing stones and a mysterious X in the north-west; a lake with a fishing hut and a picnic under the mountains; a sailing boat going around the island.
+- The map is bigger in the close view and the wizard walks more slowly, so travelling from one level to another takes a little longer.
+- Every level has its own landmark on the map, built from its fight: a wooden arch at the edge of the woods, giant mushrooms, a bridge over a river with bats, a goblin camp with a campfire, the Slime King's slime dome, ice pillars, the ice fortress, a snowy graveyard, an avalanche snowball, the Yeti's cave, a basalt bridge over lava, the knights' forge, a bubbling crater and the dragon's nest with eggs and bones.
+- The island is fuller: a river, meadows with flowers, bushes, rocks and sheep, a windmill and a field by the house, a little pier, and a cliff edge under the island.
+- Weather and life on the map, matching the fight backgrounds: fireflies in the forest, snowfall on the mountains, embers over the volcano, cloud shadows drifting over the island and sea foam along the coast.
+- The level card shows a preview of the fight's background, the number of waves and whether there is a boss.
+- Finished levels get a flag (gold for 3 stars). World names appear on ribbons in the overview.
+- A hint bar at the bottom of the map recalls the controls.
+- The map has living details: volcano smoke and lava, chimney smoke, a frozen lake, a compass; it turns blood red in hard mode.
+
+### Changed
+- The hard mode switch is on the map.
+- New logos for Adventure (a treasure map), Training (a straw dummy with a target, hit by a spell) and Duel (two wands clashing between two wizard hats).
+
 ## [3.0.0]
 
 ### Added
