@@ -3672,6 +3672,7 @@ function render() {
     if (c.cursed && c.ground && Math.random() < 0.3)
       part('spark', c.x, c.y - 8, rnd(-30, 30), rnd(-60, -20), 0.3, 3, '#b8ff3c');
   }
+  drawDevDeath();
   for (const e of G.enemies) drawEnemy(e);
   for (const m of G.minions) drawMinion(m);
   if (G.mode === 'arena') drawWizard(WZ[0], GROUND, null);
@@ -3681,6 +3682,7 @@ function render() {
   drawCodexBalls();
   drawEProjs();
   drawParticles();
+  drawQTE();
   drawLights();
   for (const b of G.bolts)
     if (b.sky) {

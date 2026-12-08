@@ -1446,7 +1446,16 @@ function dmgEnemy(e, d, x, silent) {
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
   if (e.shrink > 0) d *= 1.5;
   if (e.kind !== 'mage') d *= weakMul(e);
-  if (e.shielded) {
+  if (e.dv && e.dv.intro > 0) return;
+  const maw = e.dv && e.dv.mouth > 0.6 && e.dv.inhale > 0;
+  if (maw) {
+    d *= 1.5;
+    if (!(e.mawT > G.time)) {
+      e.mawT = G.time + 0.6;
+      txt(e.x, e.y - e.h / 2 + 130, 'En plein dans la gueule !', '#ffd76e', 24);
+    }
+  }
+  if (e.shielded && !maw) {
     if (!(e.shT > G.time)) {
       e.shT = G.time + 0.8;
       txt(e.x, e.y - 150, 'Protégé ! Casse ses yeux !', '#c9a6ff', 26);
@@ -1454,7 +1463,8 @@ function dmgEnemy(e, d, x, silent) {
     return;
   }
   if (e.wind > 0) e.windDmg = (e.windDmg || 0) + d;
-  if (EK[e.kind] && EK[e.kind].boss) {
+  if (e.laser > 0) e.lzDmg = (e.lzDmg || 0) + d;
+  if (EK[e.kind] && EK[e.kind].boss && !maw) {
     const B = e.boss || {};
     if (B.bank == null) {
       B.bank = e.max * 0.05;
@@ -1523,6 +1533,12 @@ function kill(e) {
   const D = EK[e.kind];
   onKillFx(e);
   if (D.boss) bossDeath(e);
+  if (e.kind === 'vEye' && G.mode === 'arena' && G.hearts < G.maxHearts) {
+    G.hearts++;
+    txt(e.x, e.y - 70, '+1 ♥', '#ff6b9a', 34);
+    for (let i = 0; i < 10; i++)
+      part('heart', e.x, e.y, rnd(-200, 200), rnd(-300, -80), 1, 10, '#ff6fae', { g: 500 });
+  }
   if (D.split)
     for (let i = 0; i < 2; i++) {
       spawnEnemy(D.split);

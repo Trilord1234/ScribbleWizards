@@ -1616,6 +1616,19 @@ input[type='text'] {
   cursor: not-allowed;
   transform: none !important;
 }
+#relic {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  cursor: pointer;
+  touch-action: none;
+}
+#relic canvas {
+  display: block;
+}
+#scr-result.relicwait .mbtns::before {
+  content: 'Récupère ta récompense !' !important;
+}
 #scr-result.locked .mbtns::before {
   content: 'Ouvre tes parchemins pour continuer !';
   display: block;
