@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [3.1.0]
 
 ### Added
-- World map: the adventure is now an island you explore. Your wizard walks along the trails from level to level (click a level, or use the arrow keys and Enter). A card shows the level, your stars and its reward, with a Play button.
+- World map: the adventure is now an island you explore freely.
+  - Close view: the camera follows your wizard, who walks anywhere on the island with the arrow keys, ZQSD / WASD, or a click on the ground (but can't swim, and can't enter the fog). A mini-map in the corner shows where you are.
+  - Overview (<kbd>M</kbd>, the mouse wheel or the button): the whole island, with a ring showing where your wizard is. Click a level there and your wizard walks to it along the trails.
+  - Walk onto a level to see its card (stars, reward) and press Play or Enter.
 - After a win, your wizard walks on to the next level by himself.
 - Locked worlds are hidden under a thick fog; when you unlock a world, the fog lifts with a little tune.
 - The final level is at the very start of the map: after the dragon, the ground tears open next to the wizard's house, and a huge rift lets tentacles and eyes out. Once the Star Devourer is beaten, the rift calms down and fills with stars.

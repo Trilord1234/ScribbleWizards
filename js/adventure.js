@@ -977,6 +977,7 @@ function startLevel(i) {
   if (LEVELS[i]) {
     MAP.at = LEVELS[i].id;
     ADV.mapAt = MAP.at;
+    MAP.fromLevel = true;
   }
   const L = LEVELS[i];
   setMode('arena', 'adv');
