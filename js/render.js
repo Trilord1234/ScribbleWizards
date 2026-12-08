@@ -632,18 +632,18 @@ function drawWizard(w, gy, e) {
             '#9fe3ff'
           );
       }
-      ctx.strokeStyle = dk ? '#2a1a3a' : '#7a4a24';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(26, 0);
-      ctx.lineTo(58, 0);
-      ctx.stroke();
       const hh = w.heat || 0,
         col =
           hh > 55
             ? mix(spellCol(compW(w)), '#ff3b2a', Math.min(1, (hh - 55) / 45))
             : spellCol(compW(w));
       if (dk) {
+        ctx.strokeStyle = '#2a1a3a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(26, 0);
+        ctx.lineTo(58, 0);
+        ctx.stroke();
         ctx.fillStyle = '#e8e2d0';
         ctx.beginPath();
         ctx.arc(60, 0, 7, 0, TAU);
@@ -654,25 +654,10 @@ function drawWizard(w, gy, e) {
         ctx.fillRect(57, -3, 2.5, 2.5);
         ctx.fillRect(61.5, -3, 2.5, 2.5);
       } else {
-        const cs = 6 + Math.sin(G.time * 8) * 1.2;
-        ctx.fillStyle = col;
-        ctx.shadowColor = col;
-        ctx.shadowBlur = Q().glow ? 18 : 0;
-        ctx.beginPath();
-        ctx.moveTo(56, 0);
-        ctx.lineTo(62, -cs * 1.5);
-        ctx.lineTo(68, 0);
-        ctx.lineTo(62, cs * 1.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = 'rgba(255,255,255,.85)';
-        ctx.beginPath();
-        ctx.moveTo(59, -1);
-        ctx.lineTo(62, -cs);
-        ctx.lineTo(63, -1);
-        ctx.closePath();
-        ctx.fill();
+        ctx.save();
+        ctx.translate(26, 0);
+        paintWand(ctx, w.wand || 'bois', col, G.time, hh > 55);
+        ctx.restore();
         if (Math.random() < 0.12 && !G.paused) {
           const tx = x + 12 * s + Math.cos(a) * 62,
             ty = g - 72 + Math.sin(a) * 62;
@@ -1151,6 +1136,252 @@ function inkStroke(w = 3, c = 'rgba(20,10,30,.85)') {
   ctx.strokeStyle = c;
   ctx.lineJoin = 'round';
   ctx.stroke();
+}
+// Wand skins, drawn along +x from the hand (0) to the tip (~38). col = spell colour of the crystal.
+function paintWand(c, id, col, t, hot) {
+  c.save();
+  c.lineCap = 'round';
+  const tipGlow = (cc, r) => {
+    if (Q().glow) {
+      c.shadowColor = cc;
+      c.shadowBlur = r;
+    }
+  };
+  if (id === 'saule') {
+    c.strokeStyle = '#7f9a4a';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.quadraticCurveTo(16, -3, 32, 0);
+    c.stroke();
+    c.fillStyle = '#6fcf5a';
+    for (const [x, s] of [
+      [12, -1],
+      [22, 1],
+    ]) {
+      c.beginPath();
+      c.ellipse(x, s * 5, 5, 2.4, s * 0.6, 0, TAU);
+      c.fill();
+    }
+    tipGlow(col, 16);
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(31, 0);
+    c.quadraticCurveTo(37, -8, 44, 0);
+    c.quadraticCurveTo(37, 8, 31, 0);
+    c.fill();
+  } else if (id === 'royale') {
+    const g = c.createLinearGradient(0, -3, 0, 3);
+    g.addColorStop(0, '#fff2a8');
+    g.addColorStop(1, '#c8901a');
+    c.strokeStyle = g;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(31, 0);
+    c.stroke();
+    c.fillStyle = '#e04a6a';
+    c.fillRect(8, -3, 3, 6);
+    c.fillRect(20, -3, 3, 6);
+    tipGlow('#7dff6a', 16);
+    const s2 = c.createRadialGradient(35, -2, 1, 37, 0, 8);
+    s2.addColorStop(0, '#e8ffd8');
+    s2.addColorStop(1, hot ? col : '#4ac83a');
+    c.fillStyle = s2;
+    c.beginPath();
+    c.arc(37, 0, 7, 0, TAU);
+    c.fill();
+    c.shadowBlur = 0;
+    c.fillStyle = '#f6c453';
+    c.beginPath();
+    c.moveTo(31, -7);
+    c.lineTo(32, -12);
+    c.lineTo(35, -9);
+    c.lineTo(37, -13);
+    c.lineTo(39, -9);
+    c.lineTo(42, -12);
+    c.lineTo(43, -7);
+    c.closePath();
+    c.fill();
+  } else if (id === 'cristal') {
+    c.strokeStyle = 'rgba(190,232,255,.9)';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(30, 0);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.8)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(2, -1.5);
+    c.lineTo(28, -1.5);
+    c.stroke();
+    tipGlow(col, 20);
+    c.fillStyle = hexA(col, 0.9);
+    c.beginPath();
+    c.moveTo(29, 0);
+    c.lineTo(34, -9);
+    c.lineTo(44, -6);
+    c.lineTo(48, 0);
+    c.lineTo(44, 6);
+    c.lineTo(34, 9);
+    c.closePath();
+    c.fill();
+    c.shadowBlur = 0;
+    c.fillStyle = 'rgba(255,255,255,.7)';
+    c.beginPath();
+    c.moveTo(34, -6);
+    c.lineTo(42, -4);
+    c.lineTo(36, 0);
+    c.closePath();
+    c.fill();
+  } else if (id === 'givre') {
+    c.strokeStyle = '#eef6ff';
+    c.lineWidth = 4.5;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(32, 0);
+    c.stroke();
+    c.fillStyle = '#bfe8ff';
+    for (const x of [8, 16, 24]) {
+      c.beginPath();
+      c.moveTo(x, -2);
+      c.lineTo(x + 3, -7);
+      c.lineTo(x + 5, -2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(x + 2, 2);
+      c.lineTo(x + 5, 7);
+      c.lineTo(x + 7, 2);
+      c.fill();
+    }
+    tipGlow(col, 18);
+    c.strokeStyle = hot ? col : '#dff6ff';
+    c.lineWidth = 2.5;
+    c.save();
+    c.translate(38, 0);
+    c.rotate(t * 1.5);
+    for (let k = 0; k < 6; k++) {
+      c.rotate(TAU / 6);
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(8, 0);
+      c.moveTo(5, 0);
+      c.lineTo(7, -2.5);
+      c.moveTo(5, 0);
+      c.lineTo(7, 2.5);
+      c.stroke();
+    }
+    c.restore();
+  } else if (id === 'lave') {
+    c.strokeStyle = '#2a1a1a';
+    c.lineWidth = 5.5;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(31, 0);
+    c.stroke();
+    tipGlow('#ff7a2a', 10);
+    c.strokeStyle = `rgba(255,${(120 + 60 * Math.sin(t * 6)) | 0},40,.95)`;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(3, 0);
+    c.lineTo(8, -1.5);
+    c.lineTo(13, 1.2);
+    c.lineTo(19, -1.4);
+    c.lineTo(25, 1);
+    c.lineTo(30, -1);
+    c.stroke();
+    tipGlow('#ff7a2a', 20);
+    const e = c.createRadialGradient(36, 0, 1, 36, 0, 8);
+    e.addColorStop(0, '#fff3b0');
+    e.addColorStop(0.5, hot ? col : '#ff8a2a');
+    e.addColorStop(1, 'rgba(200,40,0,.6)');
+    c.fillStyle = e;
+    c.beginPath();
+    c.arc(36, 0, 7 + Math.sin(t * 10) * 0.8, 0, TAU);
+    c.fill();
+  } else if (id === 'dragon') {
+    c.strokeStyle = '#7a1a10';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(28, 0);
+    c.stroke();
+    c.fillStyle = '#3a0806';
+    for (const x of [6, 14, 22]) {
+      c.beginPath();
+      c.moveTo(x, -2);
+      c.lineTo(x + 2, -6);
+      c.lineTo(x + 4, -2);
+      c.fill();
+    }
+    c.fillStyle = '#b8281a';
+    c.beginPath();
+    c.moveTo(26, -6);
+    c.lineTo(40, -4);
+    c.lineTo(48, 0);
+    c.lineTo(40, 3);
+    c.lineTo(26, 6);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#3a0806';
+    c.beginPath();
+    c.moveTo(30, -5);
+    c.lineTo(26, -13);
+    c.lineTo(35, -5);
+    c.fill();
+    tipGlow(col, 14);
+    c.fillStyle = hot ? '#fff' : '#ffd14a';
+    c.beginPath();
+    c.ellipse(36, -2, 2.5, 1.5, 0, 0, TAU);
+    c.fill();
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = hexA(col, 0.55 + 0.25 * Math.sin(t * 12));
+    c.beginPath();
+    c.moveTo(48, 0);
+    c.quadraticCurveTo(54, -4 - Math.sin(t * 15) * 2, 58, 0);
+    c.quadraticCurveTo(54, 4, 48, 0);
+    c.fill();
+    c.globalCompositeOperation = 'source-over';
+  } else {
+    c.strokeStyle = '#7a4a24';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(32, 0);
+    c.stroke();
+    const cs = 6 + Math.sin(t * 8) * 1.2;
+    tipGlow(col, 18);
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(30, 0);
+    c.lineTo(36, -cs * 1.5);
+    c.lineTo(42, 0);
+    c.lineTo(36, cs * 1.5);
+    c.closePath();
+    c.fill();
+    c.shadowBlur = 0;
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    c.beginPath();
+    c.moveTo(33, -1);
+    c.lineTo(36, -cs);
+    c.lineTo(37, -1);
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+}
+function wandIcon(id, px, col = '#c39bff') {
+  const cv = document.createElement('canvas'),
+    d = window.devicePixelRatio || 1;
+  cv.width = cv.height = px * d;
+  const x = cv.getContext('2d');
+  x.scale(d, d);
+  x.translate(px * 0.16, px * 0.84);
+  x.rotate(-Math.PI / 4);
+  x.scale(px / 66, px / 66);
+  paintWand(x, id, col, 1.2, false);
+  return cv;
 }
 const DRAW2 = {
   shroom(e, dir, still, small) {

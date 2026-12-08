@@ -79,7 +79,8 @@ function renderLevels() {
       b.type = 'button';
       b.className = 'node' + (L.boss ? ' boss' : '');
       b.disabled = !lvUnlocked(L.i);
-      b.innerHTML = `<span class="num">${L.boss ? '☠' : (L.i % 5) + 1}</span><span class="nm">${L.name}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`;
+      const wr = WANDS.find(x => x.at === L.id);
+      b.innerHTML = `<span class="num">${L.boss ? '☠' : (L.i % 5) + 1}</span><span class="nm">${L.name}</span><span class="rw" title="${wr ? 'Récompense : ' + wr.n : 'Récompense : nouveaux dessins'}">${wr ? '🪄' : UNLOCKS[L.id] ? '📜' : ''}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`;
       b.addEventListener('click', () => {
         sfx('click');
         hideMenu();
@@ -89,6 +90,20 @@ function renderLevels() {
     });
     box.appendChild(d);
   });
+}
+function lockResult(on) {
+  for (const id of ['#res-next', '#res-again', '#res-map']) {
+    const b = $(id);
+    b.disabled = on;
+    b.classList.toggle('waiting', on);
+  }
+  $('#scr-result').classList.toggle('locked', on);
+}
+function unlockResult() {
+  lockResult(false);
+  sfx('win');
+  const f = $('#res-next').hidden ? $('#res-again') : $('#res-next');
+  f.focus({ preventScroll: true });
 }
 function showResult(win, stars, better) {
   const L = G.level;
@@ -114,7 +129,9 @@ function showResult(win, stars, better) {
       (!next && L.boss ? " Tu as fini l'aventure, grand sorcier !" : '')
     : 'Les monstres ont été plus forts cette fois. Change ton cercle et réessaie !';
   const nb = $('#res-new'),
-    ns = win ? G.newSyms || [] : [];
+    ns = win ? (G.newSyms || []).slice() : [],
+    nw = win ? G.newWand : null;
+  if (nw) ns.unshift('wand:' + nw.id);
   nb.hidden = !ns.length;
   nb.textContent = '';
   if (ns.length) {
@@ -136,23 +153,34 @@ function showResult(win, stars, better) {
       b.setAttribute('aria-label', 'Dérouler le parchemin');
       b.innerHTML =
         '<span class="rod"></span><span class="paper"><span class="in"></span></span><span class="rod"></span><span class="seal">✦</span>';
-      const inn = b.querySelector('.in');
-      inn.append(icon(k, 64, false));
+      const inn = b.querySelector('.in'),
+        isW = k.startsWith('wand:'),
+        wd = isW ? WANDM[k.slice(5)] : null;
+      if (isW) {
+        b.classList.add('wandscroll');
+        b.querySelector('.seal').textContent = '★';
+      }
+      inn.append(isW ? wandIcon(wd.id, 64) : icon(k, 64, false));
       const nm = document.createElement('b');
-      nm.textContent = symName(k, false);
+      nm.textContent = isW ? wd.n : symName(k, false);
       const ds = document.createElement('small');
-      ds.textContent = symDesc(k, false);
+      ds.textContent = isW
+        ? wd.d + ' +' + wd.mana + ' de magie (total : ' + playerMana() + ').'
+        : symDesc(k, false);
       inn.append(nm, ds);
       b.addEventListener('click', () => {
         if (b.classList.contains('open')) return;
         b.classList.add('open');
         sfx('page');
         setTimeout(() => sfx('lvl'), 500);
+        if (![...row.children].some(x => !x.classList.contains('open')))
+          setTimeout(unlockResult, 900);
       });
       row.append(b);
     });
   }
   $('#res-next').hidden = !win || !next;
+  lockResult(ns.length > 0);
   $('#res-again').textContent = win ? 'Rejouer' : 'Réessayer';
   showScr('result');
   if (win) [0, 1, 2].forEach(i => i < stars && setTimeout(() => sfx('lvl'), 300 + i * 250));

@@ -6,15 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [2.1.0]
 
 ### Added
-- Drawings unlock through the adventure: 6 at the start, 2 new ones after each level until level 13. Locked drawings show the level that unlocks them, and the result screen shows the new ones.
-- Magic limit in each adventure level, from 6 magic in level 1 to 20 in level 15.
+- Drawings unlock through the adventure: 6 at the start, then 2 or 3 new ones after most levels. Locked drawings show the level that unlocks them.
+- Wand collection: levels 2, 5, 7, 10, 12 and 15 give a new wand instead of drawings (willow, Slime King sceptre, crystal, frost, lava, dragon). Every wand you own adds magic, from 6 to 20; choose the wand your wizard holds in the grimoire.
+- In the adventure, your circle can't cost more magic than your wands give you.
+- The level map shows the reward of each level (scroll or wand).
 - Champion monsters (bigger, 2.2× HP, immune to fire, ice or stun) from level 4.
 - Archer goblin: stops at a distance and shoots arrows that you can break in mid-air.
 - New boss attacks: the Slime King spits slime, the Great Yeti drops icicles and calls yetis, the Volcano Dragon fires 3 fireballs at once and rains fire below 30 % HP.
 - Synergies show on the magic circle: two comets in the colours of both drawings chase each other between their rings, and speed up with a bigger trail when the spell is cast; the synergy name pops up above the wizard.
 - In the grimoire list, both drawings of a synergy get a coloured tag with its name (one colour per synergy); a drawing in two synergies shows both tags and a double outline.
 - Wand overheating: casting too fast heats the wand (gauge above the wizard). At 100 % it explodes, the wizard jumps, throws it away and takes a new one 2 s later.
-- New drawings are won as sealed scrolls on the victory screen: click a scroll to unroll it and discover the drawing.
+- New drawings and wands are won as sealed scrolls on the victory screen: click a scroll to unroll it. The Next, Replay and Map buttons stay locked until every scroll is open.
 - Basic balls now have a light gravity.
 
 ### Changed
@@ -23,6 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Levels have more and faster monsters.
 - Bosses have much more HP and a boss armour: their damage is limited per second, so they always last a real fight.
 - Monsters kept frozen, stunned, trapped or dancing for 3 s resist control for 2.5 s.
+- After a control effect ends (freeze, stun, bubble, dance, fear, possession…), the monster is immune to that same effect for 3 s.
+- Enemy shots (arrows, snowballs, slime, icicles, fireballs) have a spinning red target so you know you can shoot them down.
+- New players start with an empty circle.
 - Slowing zones can never stop a monster completely, and lingering zones (cloud, fire, web, hourglass…) are limited per wizard.
 - Ghost ×3 possesses only one monster per ball, for 3.5 s, and no longer kills it at the end.
 

@@ -31,7 +31,7 @@ The game pauses while the grimoire is open.
 
 ### Modes
 
-- **Adventure**: 15 levels in 3 worlds, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock 2 more after each level; every level has a magic limit for your circle. Lose as few hearts as possible to earn 3 stars. Progress is saved.
+- **Adventure**: 15 levels in 3 worlds, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock more after most levels; some levels give a new wand instead, and every wand you own adds magic for your circle. Lose as few hearts as possible to earn 3 stars. Progress is saved.
 - **Training**: break props and test your spells on a dummy that shows your damage per second.
 - **Duel**: each player builds a circle for their wizard within a shared **magic budget** (6, 10, 15, 20 or free). The wizards then fight on their own: they move, dodge, aim, and their spells can clash in mid-air. Five maps are picked at random.
 - **Multiplayer**: coming soon.

@@ -165,6 +165,46 @@ function capZones() {
   }
 }
 // Crowd control wears off: a monster kept frozen, stunned, trapped or dancing for 3 s resists for 2.5 s.
+// After a control effect ends, the monster is immune to that same effect for 3 s.
+const CCS = [
+  'freeze',
+  'stun',
+  'bubble',
+  'dance',
+  'cocoon',
+  'moonwalk',
+  'fear',
+  'happy',
+  'poss',
+  'hug',
+  'shrink',
+];
+function ccLock(e) {
+  const L = e.ccL || (e.ccL = {}),
+    A = e.ccA || (e.ccA = {});
+  let blocked = false;
+  for (const k of CCS) {
+    const v = e[k] > 0;
+    if (v && L[k] > G.time && !A[k]) {
+      if (k === 'shrink') unshrink(e);
+      if (k === 'bubble') {
+        e.bubble = 0.01;
+        continue;
+      }
+      e[k] = 0;
+      if (k === 'freeze') e.brittle = false;
+      blocked = true;
+    } else if (v) A[k] = 1;
+    else if (A[k]) {
+      A[k] = 0;
+      L[k] = G.time + 3;
+    }
+  }
+  if (blocked && !(e.immT > 0)) {
+    e.immT = 1;
+    txt(e.x, e.y - e.h - 30, 'Immunisé !', '#cfd6e6', 22);
+  }
+}
 function ccDR(e, dt) {
   const c =
     e.freeze > 0 ||
@@ -401,7 +441,10 @@ function upEnemy(e, dt) {
     }
   }
   e.immT = Math.max(0, (e.immT || 0) - dt);
-  if (!D.boss && !D.dummy) ccDR(e, dt);
+  if (!D.boss && !D.dummy) {
+    ccLock(e);
+    ccDR(e, dt);
+  }
   e.t += dt;
   e.flash = Math.max(0, e.flash - dt);
   e.swing = Math.max(0, e.swing - dt * 3);
