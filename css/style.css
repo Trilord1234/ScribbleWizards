@@ -1775,3 +1775,262 @@ header {
     width: min(100%, 70cqw);
   }
 }
+.cxptab {
+  background: #2a0f40 !important;
+  color: #e0c2ff !important;
+  border-color: #b04dff !important;
+}
+.cxptab.on {
+  background: #b04dff !important;
+  color: #fff !important;
+}
+#p-codex {
+  max-height: min(62vh, 560px);
+  overflow: auto;
+  padding-right: 4px;
+}
+.cxtitle {
+  color: #5a1a8a;
+  margin: 0 0 6px;
+}
+.is-dark .cxtitle {
+  color: #e0c2ff;
+}
+.cxbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.cxon {
+  font: 800 14px Nunito;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.cxs {
+  font: 700 13px Nunito;
+  border: 1.5px solid #b8925a;
+  border-radius: 7px;
+  background: #fff8e6;
+  color: #3a1a08;
+  padding: 3px 4px;
+  max-width: 210px;
+  min-height: 30px;
+}
+.cxsc {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.cxtab {
+  font: 800 13px Nunito;
+  border: 2px solid #b04dff;
+  border-radius: 9px;
+  background: #f3e6ff;
+  color: #4a1a7a;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.cxtab.on {
+  background: #5a1a8a;
+  color: #fff;
+}
+.cxcnt {
+  margin-left: 6px;
+  background: #ffd76e;
+  color: #3a1a08;
+  border-radius: 9px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+.cxsec {
+  border: 1.5px dashed #b8925a;
+  border-radius: 10px;
+  padding: 6px;
+  margin: 8px 0;
+  background: rgba(255, 248, 230, 0.5);
+}
+.cxsech {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 900 14px Nunito;
+  color: #5a3a1a;
+  margin-bottom: 4px;
+}
+.cxrule {
+  border: 2px solid #b04dff;
+  border-left-width: 6px;
+  border-radius: 10px;
+  padding: 6px;
+  margin: 6px 0;
+  background: #fffaf0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cxrule.h-once {
+  border-color: #e0a020;
+}
+.cxrule.h-while {
+  border-color: #2a8a7a;
+}
+.cxtop,
+.cxcl,
+.cxact,
+.cxfoot,
+.cxdraws {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cxhead {
+  font-weight: 900;
+  background: #3a1a5a;
+  color: #ffd76e;
+  border-color: #3a1a5a;
+}
+.cxev {
+  font-weight: 800;
+}
+.cxkw {
+  font: 900 12px Nunito;
+  color: #7a2e10;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+}
+.cxacts.e .cxkw {
+  color: #8a3c8a;
+}
+.cxconds {
+  border-left: 3px solid #2a8a3a;
+  padding-left: 6px;
+}
+.cxacts {
+  border-left: 3px solid #b04dff;
+  padding-left: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cxacts.e {
+  border-left-color: #d07ad0;
+}
+.cxj {
+  font-weight: 900;
+  color: #2a6a3a;
+}
+.cxnot {
+  font: 900 11px Nunito;
+  border: 1.5px solid #888;
+  border-radius: 6px;
+  background: #eee;
+  color: #666;
+  padding: 3px 5px;
+  cursor: pointer;
+}
+.cxnot.on {
+  background: #c0392b;
+  color: #fff;
+  border-color: #c0392b;
+}
+.cxn {
+  width: 64px;
+  font: 700 13px Nunito;
+  border: 1.5px solid #b8925a;
+  border-radius: 7px;
+  padding: 3px;
+}
+.cxt {
+  width: 130px;
+  font: 700 13px Nunito;
+  border: 1.5px solid #b8925a;
+  border-radius: 7px;
+  padding: 3px;
+}
+.cxan {
+  font-weight: 900;
+  background: #efe0ff;
+}
+.cxl {
+  font: 700 12px Nunito;
+  color: #6b4a2a;
+}
+.cxp {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.cxx {
+  font: 800 12px Nunito;
+  border: 1px solid #b8925a;
+  border-radius: 6px;
+  background: #fff;
+  color: #7a2e10;
+  padding: 2px 6px;
+  cursor: pointer;
+  min-height: 26px;
+}
+.cxmini {
+  font: 800 12px Nunito;
+  border: 1.5px dashed #b04dff;
+  border-radius: 8px;
+  background: transparent;
+  color: #5a1a8a;
+  padding: 3px 8px;
+  cursor: pointer;
+  align-self: flex-start;
+  min-height: 28px;
+}
+.cxmini.add {
+  margin-top: 2px;
+}
+.cxadd {
+  border-style: dashed;
+  color: #5a1a8a;
+}
+.cxfoot {
+  border-top: 1px dotted #d8c090;
+  padding-top: 3px;
+  justify-content: flex-end;
+}
+.cxone {
+  font: 700 12px Nunito;
+  color: #6b4a2a;
+}
+.cxchip {
+  font: 800 12px Nunito;
+  border: 1.5px solid #b04dff;
+  border-radius: 8px;
+  background: #f3e6ff;
+  color: #4a1a7a;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.is-dark .cxsec {
+  background: rgba(30, 12, 50, 0.5);
+  border-color: #4a2475;
+}
+.is-dark .cxrule {
+  background: #1a0f28;
+  color: #e0d0ff;
+}
+.is-dark .cxs,
+.is-dark .cxn,
+.is-dark .cxt {
+  background: #2a1a40;
+  color: #f0e6ff;
+  border-color: #6a3aa5;
+}
+.is-dark .cxl,
+.is-dark .cxsech,
+.is-dark .cxone {
+  color: #cdb2f0;
+}
+.is-dark .cxkw {
+  color: #ffb36b;
+}

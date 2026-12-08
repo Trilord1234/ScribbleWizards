@@ -283,7 +283,10 @@
             <button class="ptab on" data-p="draw" type="button">Dessins</button
             ><button class="ptab" data-p="syn" type="button">
               Synergies <span id="syncount"></span></button
-            ><button class="ptab" data-p="grim" type="button">Mes sorts</button>
+            ><button class="ptab" data-p="grim" type="button">Mes sorts</button
+            ><button class="ptab cxptab" data-p="codex" type="button" id="codextab" hidden>
+              📕 Codex
+            </button>
           </div>
           <div class="pview" id="p-draw">
             <h3>Les dessins des cousins</h3>
@@ -323,6 +326,17 @@
             </div>
             <div class="chips" id="grim"></div>
           </div>
+          <div class="pview" id="p-codex" hidden>
+            <h3 class="cxtitle">📕 Le Codex Interdit</h3>
+            <div class="cxbar">
+              <label class="cxon"
+                ><input type="checkbox" id="cxon" /> Codex actif sur ce cercle</label
+              ><select class="cxs" id="cxtpl" aria-label="Charger un pouvoir"></select>
+            </div>
+            <p class="small" id="cxtip"></p>
+            <div class="cxsc" id="cxsc"></div>
+            <div id="cxbody"></div>
+          </div>
           <button class="btn primary go" id="closego" type="button">
             Fermer le livre et jouer
           </button>
@@ -334,6 +348,7 @@
     <script src="js/utils.js"></script>
     <script src="js/magic-circle.js"></script>
     <script src="js/spells.js"></script>
+    <script src="js/codex.js"></script>
     <script src="js/state.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/effects.js"></script>

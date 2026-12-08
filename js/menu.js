@@ -139,7 +139,15 @@ function showResult(win, stars, better) {
           ? 'Bravo ! Perds moins de cœurs pour avoir 3 étoiles.'
           : 'Gagné ! Essaie de garder plus de cœurs.') +
       (better ? ' Nouveau record !' : '') +
-      (!next && L.boss ? " Tu as fini l'aventure, grand sorcier !" : '')
+      (L.center
+        ? G.hard
+          ? ' Le Dévoreur est vaincu… même en mode Difficile !'
+          : ' Le Dévoreur est vaincu ! Le Codex Interdit et le mode Difficile sont à toi.'
+        : next && next.world !== L.world && WORLDS[next.world].bonus && L.boss
+          ? " Tu as fini l'aventure ! Un passage vers le Néant s'est ouvert…"
+          : !next && L.boss
+            ? " Tu as fini l'aventure, grand sorcier !"
+            : '')
     : 'Les monstres ont été plus forts cette fois. Change ton cercle et réessaie !';
   const nb = $('#res-new'),
     ns = win ? (G.newSyms || []).slice() : [],

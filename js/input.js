@@ -60,6 +60,24 @@ arena.addEventListener('pointerup', stop);
 arena.addEventListener('pointercancel', stop);
 window.addEventListener('keydown', e => {
   if (
+    (e.key === 'e' || e.key === 'E') &&
+    !e.repeat &&
+    !bookOpen &&
+    !(e.target instanceof HTMLInputElement) &&
+    G.mode !== 'menu' &&
+    G.sub !== 'menu' &&
+    document.getElementById('menu').hidden
+  ) {
+    cxCall(WZ[0]);
+  }
+});
+arena.addEventListener('contextmenu', e => {
+  if (G.sub === 'menu') return;
+  e.preventDefault();
+  if (!bookOpen) cxCall(WZ[0]);
+});
+window.addEventListener('keydown', e => {
+  if (
     e.code === 'Space' &&
     !bookOpen &&
     !(e.target instanceof HTMLInputElement) &&

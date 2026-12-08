@@ -33,6 +33,8 @@ function renderPreview(t) {
     cw.dark,
     0.2
   );
+  if (cw.codex && cw.codex.on && codexUnlocked() && cxRules(cw.codex))
+    drawCodexRing(pctx, w * 0.4, t, cxRules(cw.codex));
 }
 function icon(k, px, dk) {
   const c = document.createElement('canvas'),
@@ -409,6 +411,538 @@ function renderDarkBook() {
     el.append(d);
   }
 }
+/* ----- Codex Interdit : éditeur ----- */
+let cxSel = 0;
+const cxEl = (tag, cls, txt) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt != null) e.textContent = txt;
+  return e;
+};
+function cxSelect(opts, val, on, cls) {
+  // opts: [[value, label]] or [value]; groups: {label: [[v,l]]}
+  const s = cxEl('select', 'cxs' + (cls ? ' ' + cls : ''));
+  const add = (par, o) => {
+    const [v, l] = Array.isArray(o) ? o : [o, String(o).replace('.', ',')];
+    const op = cxEl('option', null, l);
+    op.value = String(v);
+    par.append(op);
+  };
+  if (Array.isArray(opts)) {
+    opts.forEach(o => add(s, o));
+    if (val != null && !opts.some(o => String(Array.isArray(o) ? o[0] : o) === String(val)))
+      add(s, [val, String(val).replace('.', ',')]);
+  } else
+    for (const g in opts) {
+      const og = cxEl('optgroup');
+      og.label = g;
+      opts[g].forEach(o => add(og, o));
+      s.append(og);
+    }
+  s.value = String(val);
+  s.addEventListener('change', () => on(s.value));
+  return s;
+}
+const cxW = () => {
+  const w = CW();
+  if (!w.codex) w.codex = cxNew();
+  return w;
+};
+function cxSave(re) {
+  const w = CW();
+  saveW(w);
+  if (re) renderCodex();
+}
+const cxNumOr = v => (isNaN(Number(v)) ? v : Number(v));
+function cxParam(a, P, rerender) {
+  const [k, lab, type, def] = P;
+  if (a[k] == null) a[k] = def;
+  const wrap = cxEl('span', 'cxp');
+  if (lab) wrap.append(cxEl('span', 'cxl', lab));
+  const set = v => {
+    a[k] = cxNumOr(v);
+    cxSave(rerender);
+  };
+  let ctl;
+  if (type === 'tg') ctl = cxSelect(CX.TG, a[k], set);
+  else if (type === 'fate') ctl = cxSelect(CX.FATE, a[k], set);
+  else if (type === 'imp') ctl = cxSelect(CX.IMP, a[k], set);
+  else if (type === 'fio') ctl = cxSelect(CX.FIO, a[k], set);
+  else if (type === 'sc')
+    ctl = cxSelect(
+      [
+        [0, '★ moi-même'],
+        [1, 'A'],
+        [2, 'B'],
+      ],
+      a[k],
+      set
+    );
+  else if (type === 'sym')
+    ctl = cxSelect(
+      SYMS.filter(s => s.k !== 'saw' && unlocked(s.k)).map(s => [s.k, s.n]),
+      a[k],
+      set
+    );
+  else if (type === 'text') {
+    ctl = cxEl('input', 'cxt');
+    ctl.type = 'text';
+    ctl.maxLength = 20;
+    ctl.value = a[k];
+    ctl.addEventListener('change', () => {
+      a[k] = ctl.value.slice(0, 20);
+      cxSave();
+    });
+  } else ctl = cxSelect(type, a[k], set);
+  wrap.append(ctl);
+  return wrap;
+}
+function cxActRow(list, i, head) {
+  const a = list[i],
+    D = CX.ACT[a.a],
+    row = cxEl('div', 'cxact');
+  const opts = Object.keys(CX.ACT)
+    .filter(k => (head === 'while' ? !CX.ACT[k].i : !CX.ACT[k].w))
+    .map(k => [k, CX.ACT[k].n]);
+  row.append(
+    cxSelect(
+      opts,
+      a.a,
+      v => {
+        list[i] = { a: v };
+        cxSave(true);
+      },
+      'cxan'
+    )
+  );
+  if (D) for (const P of D.p) row.append(cxParam(a, P));
+  const x = cxEl('button', 'cxx', '✕');
+  x.type = 'button';
+  x.title = 'Retirer';
+  x.addEventListener('click', () => {
+    list.splice(i, 1);
+    cxSave(true);
+  });
+  row.append(x);
+  return row;
+}
+function cxActs(r, key, label) {
+  const box = cxEl('div', 'cxacts ' + key);
+  const hd = cxEl('div', 'cxkw', label);
+  box.append(hd);
+  r[key].forEach((a, i) => box.append(cxActRow(r[key], i, r.h)));
+  if (r[key].length < CX.CAP.acts) {
+    const opts = [['', '+ action…']].concat(
+      Object.keys(CX.ACT)
+        .filter(k => (r.h === 'while' ? !CX.ACT[k].i : !CX.ACT[k].w))
+        .map(k => [k, CX.ACT[k].n])
+    );
+    box.append(
+      cxSelect(
+        opts,
+        '',
+        v => {
+          if (!v) return;
+          r[key].push({ a: v });
+          cxSave(true);
+        },
+        'cxadd'
+      )
+    );
+  }
+  return box;
+}
+function cxClauseRow(r, i) {
+  const c = r.c[i],
+    row = cxEl('div', 'cxcl');
+  if (i)
+    row.append(
+      cxSelect(
+        [
+          ['et', 'ET'],
+          ['ou', 'OU'],
+        ],
+        c.j || 'et',
+        v => {
+          c.j = v;
+          cxSave();
+        },
+        'cxj'
+      )
+    );
+  const nb = cxEl('button', 'cxnot' + (c.not ? ' on' : ''), 'NON');
+  nb.type = 'button';
+  nb.title = 'Inverser la condition';
+  nb.addEventListener('click', () => {
+    c.not = !c.not;
+    cxSave(true);
+  });
+  row.append(nb);
+  const groups = { 'Oui / non': Object.entries(CX.BOOL), Nombres: Object.entries(CX.NUM) };
+  row.append(
+    cxSelect(
+      groups,
+      c.s,
+      v => {
+        c.s = v;
+        if (CX.NUM[v] && c.cmp == null) {
+          c.cmp = '>';
+          c.v = 0;
+        }
+        cxSave(true);
+      },
+      'cxsn'
+    )
+  );
+  if (CX.RANGED[c.s])
+    row.append(
+      cxSelect(
+        [60, 110, 150, 250, 400, 600, 900, 1500],
+        c.r || (c.s === 'near' ? 250 : c.s === 'spell' ? 150 : 400),
+        v => {
+          c.r = Number(v);
+          cxSave();
+        }
+      ),
+      cxEl('span', 'cxl', 'px')
+    );
+  if (c.s === 'see' || c.s === 'near')
+    row.append(
+      cxSelect(CX.FILT, c.f || 'all', v => {
+        c.f = v;
+        cxSave();
+      })
+    );
+  if (c.s === 'see')
+    row.append(
+      cxSelect(CX.CHOICE, c.ch || 'near', v => {
+        c.ch = v;
+        cxSave();
+      })
+    );
+  if (CX.NUM[c.s]) {
+    row.append(
+      cxSelect(
+        CX.CMP,
+        c.cmp || '>',
+        v => {
+          c.cmp = v;
+          cxSave();
+        },
+        'cxcmp'
+      )
+    );
+    const n = cxEl('input', 'cxn');
+    n.type = 'number';
+    n.step = 'any';
+    n.value = c.v != null ? c.v : 0;
+    n.addEventListener('change', () => {
+      c.v = clamp(Number(n.value) || 0, -99999, 99999);
+      cxSave();
+    });
+    row.append(n);
+  }
+  const x = cxEl('button', 'cxx', '✕');
+  x.type = 'button';
+  x.title = 'Retirer la condition';
+  x.addEventListener('click', () => {
+    r.c.splice(i, 1);
+    cxSave(true);
+  });
+  row.append(x);
+  return row;
+}
+function cxRuleCard(list, i) {
+  const r = list[i],
+    card = cxEl('div', 'cxrule h-' + r.h);
+  const top = cxEl('div', 'cxtop');
+  top.append(
+    cxSelect(
+      [
+        ['when', '🔔 QUAND'],
+        ['once', '⚡ DÈS QUE'],
+        ['while', '🕯 TANT QUE'],
+      ],
+      r.h,
+      v => {
+        r.h = v;
+        // keep only the actions allowed with the new head
+        for (const k of ['t', 'e'])
+          r[k] = r[k].filter(a => CX.ACT[a.a] && (v === 'while' ? !CX.ACT[a.a].i : !CX.ACT[a.a].w));
+        cxSave(true);
+      },
+      'cxhead'
+    )
+  );
+  if (r.h === 'when') {
+    top.append(
+      cxSelect(
+        CX.EV,
+        r.ev,
+        v => {
+          r.ev = v;
+          cxSave(true);
+        },
+        'cxev'
+      )
+    );
+    if (r.ev === 'every')
+      top.append(
+        cxSelect([0.2, 0.5, 1, 2, 3, 5], r.n || 1, v => {
+          r.n = Number(v);
+          cxSave();
+        }),
+        cxEl('span', 'cxl', 's')
+      );
+    if (r.ev === 'bell')
+      top.append(
+        cxSelect([1, 2, 3], r.n || 1, v => {
+          r.n = Number(v);
+          cxSave();
+        })
+      );
+  } else if (!r.c.length)
+    top.append(cxEl('span', 'cxl', r.h === 'while' ? '(toujours)' : '(ajoute une condition)'));
+  card.append(top);
+  if (r.c.length) {
+    const cb = cxEl('div', 'cxconds');
+    if (r.h === 'when') cb.append(cxEl('div', 'cxkw', 'SI'));
+    r.c.forEach((c, j) => cb.append(cxClauseRow(r, j)));
+    card.append(cb);
+  }
+  if (r.c.length < CX.CAP.clauses) {
+    const b = cxEl(
+      'button',
+      'cxmini',
+      r.h === 'when' ? (r.c.length ? '+ ET / OU…' : '+ SI…') : '+ condition'
+    );
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      r.c.push({ s: 'see', j: 'et', not: false, r: 400, f: 'all' });
+      cxSave(true);
+    });
+    card.append(b);
+  }
+  card.append(cxActs(r, 't', 'ALORS'));
+  if (r.e.length || r.h !== 'when' || r.c.length)
+    card.append(cxActs(r, 'e', r.h === 'once' ? 'ET QUAND ÇA S’ARRÊTE' : 'SINON'));
+  const foot = cxEl('div', 'cxfoot');
+  foot.append(
+    cxEl('span', 'cxl', '⏱ pause'),
+    cxSelect(
+      [
+        [0, 'aucune'],
+        [0.2, '0,2 s'],
+        [0.5, '0,5 s'],
+        [1, '1 s'],
+        [2, '2 s'],
+        [5, '5 s'],
+      ],
+      r.cd || 0,
+      v => {
+        r.cd = Number(v);
+        cxSave();
+      }
+    )
+  );
+  const one = cxEl('label', 'cxone'),
+    cb = cxEl('input');
+  cb.type = 'checkbox';
+  cb.checked = !!r.one;
+  cb.addEventListener('change', () => {
+    r.one = cb.checked ? 1 : 0;
+    cxSave();
+  });
+  one.append(cb, document.createTextNode(' 1 seule fois'));
+  foot.append(one);
+  const mv = (d, t) => {
+    const b = cxEl('button', 'cxx', t);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      const j = i + d;
+      if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      cxSave(true);
+    });
+    return b;
+  };
+  const del = cxEl('button', 'cxx', '🗑');
+  del.type = 'button';
+  del.title = 'Supprimer la règle';
+  del.addEventListener('click', () => {
+    list.splice(i, 1);
+    cxSave(true);
+  });
+  foot.append(mv(-1, '↑'), mv(1, '↓'), del);
+  card.append(foot);
+  return card;
+}
+function cxList(title, list, extra) {
+  const sec = cxEl('div', 'cxsec'),
+    h = cxEl('div', 'cxsech');
+  h.append(cxEl('b', null, title));
+  if (extra) h.append(extra);
+  sec.append(h);
+  list.forEach((r, i) => sec.append(cxRuleCard(list, i)));
+  if (list.length < CX.CAP.rules) {
+    const b = cxEl('button', 'cxmini add', '+ règle');
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      list.push(cxRule({ h: 'when', ev: 'enemy' }));
+      cxSave(true);
+    });
+    sec.append(b);
+  }
+  return sec;
+}
+function renderCodex() {
+  const tab = $('#codextab');
+  if (!tab) return;
+  const ok = codexUnlocked();
+  tab.hidden = !ok;
+  if (!ok) {
+    if (!$('#p-codex').hidden) tab.parentNode.querySelector('.ptab').click();
+    return;
+  }
+  const w = cxW(),
+    cx = w.codex;
+  $('#cxon').checked = !!cx.on;
+  const tabs = $('#cxsc');
+  tabs.textContent = '';
+  cx.sc.forEach((s, i) => {
+    const b = cxEl(
+      'button',
+      'cxtab' + (i === cxSel ? ' on' : ''),
+      i ? 'Sceau ' + s.n : 'Sceau ★ (ta boule)'
+    );
+    b.type = 'button';
+    const n = s.watch.length + s.steps.reduce((a, st) => a + st.length, 0);
+    if (n) b.append(cxEl('span', 'cxcnt', String(n)));
+    b.addEventListener('click', () => {
+      cxSel = i;
+      renderCodex();
+      sfx('click');
+    });
+    tabs.append(b);
+  });
+  const body = $('#cxbody');
+  body.textContent = '';
+  const s = cx.sc[cxSel];
+  if (cxSel) {
+    const box = cxEl('div', 'cxsec'),
+      h = cxEl('div', 'cxsech');
+    h.append(cxEl('b', null, 'Dessins du sceau ' + s.n));
+    box.append(
+      h,
+      cxEl(
+        'p',
+        'small',
+        'Les boules nées avec « Éclore » (sceau ' +
+          s.n +
+          ') ont ces dessins. Vide = les mêmes dessins que la boule mère.'
+      )
+    );
+    const row = cxEl('div', 'cxdraws');
+    s.l.forEach((k, i) => {
+      const c = cxEl('button', 'cxchip', (SYMS.find(q => q.k === k) || {}).n || k);
+      c.type = 'button';
+      c.title = 'Retirer';
+      c.append(cxEl('span', null, ' ✕'));
+      c.addEventListener('click', () => {
+        s.l.splice(i, 1);
+        cxSave(true);
+      });
+      row.append(c);
+    });
+    if (s.l.length < 4)
+      row.append(
+        cxSelect(
+          [['', '+ dessin…']].concat(
+            SYMS.filter(q => q.k !== 'saw' && unlocked(q.k)).map(q => [q.k, q.n])
+          ),
+          '',
+          v => {
+            if (v) {
+              s.l.push(v);
+              cxSave(true);
+            }
+          },
+          'cxadd'
+        )
+      );
+    box.append(row);
+    body.append(box);
+  }
+  body.append(cxList('👁 Veille (toujours active, à toutes les étapes)', s.watch));
+  s.steps.forEach((st, i) => {
+    let extra = null;
+    if (s.steps.length > 1) {
+      extra = cxEl('button', 'cxx', '✕ étape');
+      extra.type = 'button';
+      extra.addEventListener('click', () => {
+        s.steps.splice(i, 1);
+        cxSave(true);
+      });
+    }
+    body.append(cxList('Étape ' + ROMAN[i] + (i ? '' : ' (au départ)'), st, extra));
+  });
+  if (s.steps.length < CX.CAP.steps) {
+    const b = cxEl('button', 'cxmini add', '+ étape ' + ROMAN[s.steps.length]);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      s.steps.push([]);
+      cxSave(true);
+    });
+    body.append(b);
+  }
+  const n = cxRules(cx);
+  $('#cxtip').textContent = n
+    ? n +
+      ' règle' +
+      (n > 1 ? 's' : '') +
+      ' gravée' +
+      (n > 1 ? 's' : '') +
+      (cx.on
+        ? '. Chaque boule de ton cercle les suit. ✦ = touche E ou clic droit.'
+        : '. Le Codex est éteint : coche la case pour l’activer.')
+    : 'Le Codex pilote chaque boule de ton cercle avec des règles. Commence par charger un pouvoir pour voir comment ça marche !';
+}
+
+{
+  const sel = $('#cxtpl');
+  const o0 = document.createElement('option');
+  o0.value = '';
+  o0.textContent = '✨ Charger un pouvoir…';
+  sel.append(o0);
+  CX.TPL.forEach((t, i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = t.n;
+    o.title = t.d;
+    sel.append(o);
+  });
+  sel.addEventListener('change', () => {
+    const t = CX.TPL[sel.value];
+    sel.value = '';
+    if (!t) return;
+    const w = cxW();
+    w.codex = t.make();
+    w.codex.on = true;
+    cxSel = 0;
+    saveW(w);
+    renderCodex();
+    $('#cxtip').textContent =
+      'Pouvoir « ' + t.n + ' » : ' + t.d + ' Modifie les règles comme tu veux !';
+    sfx('sring');
+  });
+  $('#cxon').addEventListener('change', e => {
+    const w = cxW();
+    w.codex.on = e.target.checked;
+    saveW(w);
+    renderCodex();
+    sfx('click');
+  });
+}
 function renderGrim() {
   const el = $('#grim');
   el.textContent = '';
@@ -417,10 +951,11 @@ function renderGrim() {
     c.className = 'chip' + (g.d ? ' dk' : '');
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = g.n + (g.d ? ' (noir)' : '');
+    b.textContent = (g.cx ? '📕 ' : '') + g.n + (g.d ? ' (noir)' : '');
     b.addEventListener('click', () => {
       const w = CW();
       w.layers = cleanL(g.l);
+      if (g.cx && codexUnlocked()) w.codex = cxClean(g.cx);
       w.saw = clamp(Number(g.s) || 0, 0, 3);
       w.dark = !!g.d;
       const lost = dropLocked(w);
@@ -450,7 +985,13 @@ function renderGrim() {
 $('#save').addEventListener('click', () => {
   const w = CW(),
     n = $('#spellname').value.trim() || 'Sort n°' + (grimoire.length + 1);
-  grimoire.push({ n, l: w.layers.slice(), s: w.saw, d: w.dark });
+  grimoire.push({
+    n,
+    l: w.layers.slice(),
+    s: w.saw,
+    d: w.dark,
+    cx: w.codex && w.codex.on && cxRules(w.codex) ? JSON.parse(JSON.stringify(w.codex)) : undefined,
+  });
   store.set('sw_grim2', grimoire);
   $('#spellname').value = '';
   renderGrim();
@@ -567,6 +1108,7 @@ function renderWizard() {
   renderReading();
   renderMana();
   $('#covername').textContent = w.name;
+  renderCodex();
 }
 function updUI() {
   const duel = G.mode === 'duel',
@@ -601,10 +1143,12 @@ function updUI() {
           ? 'Lancer la vague 1 / ' + n
           : 'Vague suivante (' + Math.max(1, Math.ceil(G.nextT)) + ' s)';
     $('#help').textContent =
-      'Vise et clique pour lancer ton sort (reste appuyé pour une rafale). Change ton cercle entre les vagues avec le grimoire (touche G). Échap = pause.';
+      'Vise et clique pour lancer ton sort (reste appuyé pour une rafale). Change ton cercle entre les vagues avec le grimoire (touche G). Échap = pause.' +
+      (codexUnlocked() ? ' Codex : touche E ou clic droit = ✦ Appel.' : '');
   } else
     $('#help').textContent =
-      'Entraînement : casse les objets et teste tes sorts sur le mannequin, il affiche tes dégâts par seconde. Touche G = grimoire, Échap = pause.';
+      'Entraînement : casse les objets et teste tes sorts sur le mannequin, il affiche tes dégâts par seconde. Touche G = grimoire, Échap = pause.' +
+      (codexUnlocked() ? ' Codex : touche E ou clic droit = ✦ Appel.' : '');
   renderTabs();
   requestAnimationFrame(fitTwice);
 }
@@ -790,7 +1334,8 @@ $('#circlebox').addEventListener('click', () => {
 document.querySelectorAll('.ptab').forEach(t =>
   t.addEventListener('click', () => {
     document.querySelectorAll('.ptab').forEach(x => x.classList.toggle('on', x === t));
-    for (const v of ['draw', 'syn', 'grim']) $('#p-' + v).hidden = v !== t.dataset.p;
+    for (const v of ['draw', 'syn', 'grim', 'codex']) $('#p-' + v).hidden = v !== t.dataset.p;
+    if (t.dataset.p === 'codex') renderCodex();
     sfx('click');
   })
 );

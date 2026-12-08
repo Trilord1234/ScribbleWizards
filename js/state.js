@@ -13,6 +13,7 @@ function mkWiz(i) {
     saw: clamp(Number(d.saw) || 0, 0, 3),
     dark: !!d.dark,
     wand: d.wand || 'bois',
+    codex: cxClean(d.codex),
     hurt: 0,
     recoil: 0,
     cd: 0,
@@ -32,6 +33,7 @@ const saveW = w =>
     saw: w.saw,
     dark: w.dark,
     wand: w.wand,
+    codex: w.codex || null,
   });
 const cvs = $('#game'),
   ctx = cvs.getContext('2d');
