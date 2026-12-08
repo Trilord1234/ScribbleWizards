@@ -175,7 +175,15 @@ function drawComboAndBoss() {
       bx = W / 2 - bw / 2,
       y = 40,
       r = Math.max(0, b.hp / b.max);
-    outlined(D.n, W / 2, y - 6, '#fff', '900 30px "Cinzel Decorative", serif', 'center', 6);
+    outlined(
+      D.n + (b.shielded ? '  (protégé)' : ''),
+      W / 2,
+      y - 6,
+      b.shielded ? '#c9a6ff' : '#fff',
+      '900 30px "Cinzel Decorative", serif',
+      'center',
+      6
+    );
     ctx.fillStyle = 'rgba(10,6,30,.75)';
     rrect(ctx, bx - 4, y + 4, bw + 8, 30, 15);
     ctx.fill();

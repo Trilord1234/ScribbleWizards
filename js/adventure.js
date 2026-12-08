@@ -156,7 +156,49 @@ Object.assign(EK, {
     weak: 'ice',
   },
 });
-const heavy = e => e.kind === 'golem' || !!(EK[e.kind] && (EK[e.kind].boss || EK[e.kind].dummy));
+Object.assign(EK, {
+  devourer: {
+    n: "Le Dévoreur d'Étoiles",
+    hp: 6000,
+    spd: 0,
+    w: 300,
+    h: 300,
+    rad: 120,
+    pow: 2,
+    fly: 1,
+    col: '#b04dff',
+    boss: 1,
+    imm: BOSSIMM.concat('freeze', 'burn', 'pois'),
+    core: 1,
+  },
+  vEye: {
+    n: 'Œil du Néant',
+    hp: 650,
+    spd: 0,
+    w: 70,
+    h: 70,
+    rad: 38,
+    pow: 2,
+    fly: 1,
+    col: '#ff4a6a',
+    part: 1,
+    imm: BOSSIMM.concat('freeze'),
+  },
+  vTent: {
+    n: 'Tentacule',
+    hp: 900,
+    spd: 0,
+    w: 70,
+    h: 260,
+    rad: 40,
+    pow: 2,
+    col: '#7a3cff',
+    part: 1,
+    imm: BOSSIMM.concat('freeze'),
+  },
+});
+const heavy = e =>
+  e.kind === 'golem' || !!(EK[e.kind] && (EK[e.kind].boss || EK[e.kind].dummy || EK[e.kind].part));
 
 // Status immunities: cleared every frame, with a small "Immunisé !" popup.
 function immuneFx(e, D) {
@@ -186,6 +228,13 @@ function immuneFx(e, D) {
     }
   }
   if (e.vx && D.boss) e.vx *= 0.2;
+  if (D.boss || D.part) {
+    if (e.burn > 1.2) e.burn = 1.2;
+    if (e.pois > 1.5) e.pois = 1.5;
+    if (e.freeze > 0.6) e.freeze = 0.6;
+    if (e.slowT > 1) e.slowT = 1;
+    if (e.stun > 0.3) e.stun = 0.3;
+  }
   e.immT = Math.max(0, (e.immT || 0) - 1 / 60);
   if (hit && !(e.immT > 0)) {
     e.immT = 1.2;
@@ -214,7 +263,7 @@ function eShot(kind, x, y, tx, ty, T) {
     G.eprojs.push({ kind, x, y, vx, vy, g, r: kind === 'slime' ? 18 : 22, rot: 0 });
   } else {
     const d = Math.hypot(tx - x, ty - y) || 1,
-      sp = kind === 'arrow' ? 560 : 430;
+      sp = kind === 'arrow' ? 560 : kind === 'void' ? 250 : 430;
     G.eprojs.push({
       kind,
       x,
@@ -236,6 +285,8 @@ function upEProjs(dt) {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.rot += dt * 6;
+    if (s.kind === 'void' && Math.random() < 0.6)
+      part('spark', s.x, s.y, rnd(-30, 30), rnd(-30, 30), 0.5, 4, '#c9a6ff');
     if (s.kind === 'fire' && Math.random() < 0.8)
       part(
         'fire',
@@ -332,6 +383,21 @@ function drawEProjs() {
       ctx.fill();
       ctx.fillStyle = '#ff6464';
       ctx.fillRect(-24, -4, 6, 8);
+    } else if (s.kind === 'void') {
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, s.r * 1.6);
+      g.addColorStop(0, '#ffd0ff');
+      g.addColorStop(0.4, '#b04dff');
+      g.addColorStop(1, 'rgba(60,0,120,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r * 1.6, 0, TAU);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#12031f';
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r * 0.45, 0, TAU);
+      ctx.fill();
     } else if (s.kind === 'ice') {
       ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx) - Math.PI / 2);
       ctx.fillStyle = '#d8f4ff';
@@ -412,6 +478,10 @@ function upBoss(e, dt, sf) {
   }
   const ratio = e.hp / e.max,
     slow = (e.slowT > 0 ? 0.5 : 1) * sf;
+  if (e.kind === 'devourer') {
+    upDevourer(e, dt);
+    return;
+  }
   if (e.kind === 'slimeKing') {
     if (e.jvy || e.jy < 0) {
       e.jvy += 1800 * dt;
@@ -600,6 +670,7 @@ const WORLDS = [
   { id: 'forest', n: 'La forêt enchantée', c: '#6fe36b' },
   { id: 'snow', n: 'Les montagnes gelées', c: '#9fe3ff' },
   { id: 'volcano', n: 'Le volcan du dragon', c: '#ff8a3d' },
+  { id: 'void', n: 'Le Néant (stage bonus)', c: '#b04dff', bonus: 1 },
 ];
 const LAYOUTS = {
   open: add => {
@@ -636,6 +707,7 @@ const LAYOUTS = {
     add('vase', 1220, GROUND - 240, 34, 44, 12);
     add('crate', 560, GROUND - 56, 56, 56, 30);
   },
+  void: add => {},
   boss: add => {
     add('pillar', 560, GROUND - 120, 44, 120, 120, { stack: false });
     add('vase', 565, GROUND - 164, 34, 44, 12);
@@ -754,12 +826,25 @@ const LEVELS = [
     'Le dragon crache des boules de feu et appelle des diablotins quand il se fâche. La glace lui fait très mal !',
     { boss: 1 }
   ),
+  LV_(
+    3,
+    "Le Dévoreur d'Étoiles",
+    'void',
+    ['goblin:3 imp:3', 'devourer:1'],
+    'Tu es au centre : les monstres arrivent des deux côtés ! Casse les yeux du Dévoreur pour toucher son cœur, et frappe les tentacules quand ils se lèvent.',
+    { boss: 1, center: 1 }
+  ),
 ];
 LEVELS.forEach((L, i) => {
   L.i = i;
   L.id = 'l' + (i + 1);
   L.theme = WORLDS[L.world].id;
   L.mul = 1 + i * 0.11;
+  if (L.center) {
+    L.mul = 1.9;
+    L.elite = 1;
+    return;
+  }
   L.elite = i < 3 ? 0 : i < 5 ? 1 : i < 10 ? 2 : 3;
   if (i > 0)
     L.waves = L.waves.map(wv =>
@@ -773,6 +858,10 @@ LEVELS.forEach((L, i) => {
 });
 let ADV = store.get('sw_adv', { stars: {} });
 if (!ADV || !ADV.stars) ADV = { stars: {} };
+if (!ADV.hstars) ADV.hstars = {};
+const codexUnlocked = () => (ADV.stars.l16 || 0) > 0;
+const hardUnlocked = () => (ADV.stars.l16 || 0) > 0;
+const curStars = () => (ADV.hard && hardUnlocked() ? ADV.hstars : ADV.stars);
 // Drawings are unlocked by finishing adventure levels.
 const START_SYMS = ['flame', 'snow', 'square', 'arrow', 'heart', 'dots'];
 const UNLOCKS = {
@@ -854,15 +943,16 @@ function dropLocked(w) {
 }
 const curBudget = () =>
   G.mode === 'duel' ? G.budget : G.sub === 'adv' && G.level ? playerMana() : 0;
-const lvUnlocked = i => i === 0 || (ADV.stars[LEVELS[i - 1].id] || 0) > 0;
-const totalStars = () => Object.values(ADV.stars).reduce((a, b) => a + b, 0);
+const lvUnlocked = i => i === 0 || (curStars()[LEVELS[i - 1].id] || 0) > 0;
+const totalStars = () => Object.values(curStars()).reduce((a, b) => a + b, 0);
 
 function startLevel(i) {
   const L = LEVELS[i];
   setMode('arena', 'adv');
   G.level = L;
+  G.hard = !!(ADV.hard && hardUnlocked());
   G.advWave = 0;
-  G.hearts = G.maxHearts = 5;
+  G.hearts = G.maxHearts = L.center ? 8 : 5;
   G.score = 0;
   G.broken = 0;
   G.boss = null;
@@ -875,6 +965,7 @@ function startLevel(i) {
   G.tip = L.tip;
   G.tipT = 9;
   dropLocked(WZ[0]);
+  if (L.center) WZ[0].x = W / 2;
   renderWizard();
   if (!wandOwned(WZ[0].wand)) WZ[0].wand = 'bois';
   if (spellCost(WZ[0]) > playerMana()) {
@@ -925,11 +1016,13 @@ function levelWin() {
   const L = G.level,
     lost = G.maxHearts - G.hearts,
     stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
-  const old = ADV.stars[L.id] || 0;
-  G.newSyms = old ? [] : (UNLOCKS[L.id] || []).slice();
-  G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;
-  ADV.stars[L.id] = Math.max(old, stars);
+  const S = G.hard ? ADV.hstars : ADV.stars,
+    old = S[L.id] || 0;
+  G.newSyms = old || G.hard ? [] : (UNLOCKS[L.id] || []).slice();
+  G.newWand = old || G.hard ? null : WANDS.find(w => w.at === L.id) || null;
+  S[L.id] = Math.max(old, stars);
   store.set('sw_adv', ADV);
+  if (!old && !G.hard && L.id === 'l16') G.newSyms.push('codex:', 'hard:');
   G.over = true;
   G.flash = 0.6;
   for (let i = 0; i < 30; i++)
@@ -953,4 +1046,352 @@ function levelWin() {
 }
 function levelFail() {
   later(1, () => showResult(false, 0));
+}
+
+/* bonus stage: the Star Devourer (eldritch horror). The wizard stands in the middle, monsters come from both sides,
+   eyes and tentacles must be broken to expose the core. Beating it unlocks the Forbidden Codex and the hard mode. */
+const VOIDADDS = [
+  'imp',
+  'knight',
+  'specter',
+  'yeti',
+  'goblin',
+  'shroom',
+  'archer',
+  'shieldgob',
+  'bat',
+];
+function devourerIntro(e) {
+  e.x = W / 2;
+  e.y = 330;
+  e.cruise = 330;
+  e.shielded = true;
+  e.dv = { ph: 1, t: 0, spawn: 3, parts: [] };
+  for (const [dx, dy] of [
+    [-150, -40],
+    [0, -110],
+    [150, -40],
+  ])
+    addVoidPart(e, 'vEye', dx, dy);
+}
+function addVoidPart(core, kind, dx, dy) {
+  spawnEnemy(kind);
+  const p = G.enemies[G.enemies.length - 1];
+  Object.assign(p, {
+    core,
+    dx,
+    dy,
+    x: core.x + dx,
+    y: core.y + dy,
+    atkT: rnd(1.5, 3),
+    wind: 0,
+    windDmg: 0,
+    grow: 0,
+  });
+  core.dv.parts.push(p);
+  burst(p.x, p.y, '#b04dff', 30, 300);
+  return p;
+}
+function upVoidPart(e, dt) {
+  const c = e.core,
+    D = EK[e.kind];
+  if (!c || c.dead) {
+    e.dead = true;
+    return;
+  }
+  e.grow = Math.min(1, e.grow + dt * 1.5);
+  if (D === EK.vEye) {
+    e.x = c.x + e.dx + Math.sin(G.time * 1.3 + e.dx) * 14;
+    e.y = c.y + e.dy + Math.cos(G.time * 1.7 + e.dx) * 10;
+    e.atkT -= dt;
+    if (e.atkT <= 0) {
+      e.atkT = (c.dv.ph >= 3 ? 3 : 4.2) + rnd(0, 0.8);
+      e.swing = 1;
+      eShot('void', e.x, e.y, WZ[0].x, GROUND - 80);
+      sfx('evil');
+    }
+  } else {
+    // tentacle: rises from the ground at one side and slams the wizard after a wind-up that can be interrupted
+    e.x = c.x + e.dx;
+    e.y = GROUND;
+    if (e.wind > 0) {
+      e.wind -= dt;
+      if (e.windDmg >= 120) {
+        e.wind = 0;
+        e.atkT = 3;
+        e.stun = 1;
+        txt(e.x, GROUND - 280, 'Interrompu !', '#9fe3ff', 28);
+        sfx('shield');
+      } else if (e.wind <= 0) {
+        G.shake = 22;
+        sfx('thud');
+        part('sring', WZ[0].x, GROUND, 0, 0, 0.5, 220, '#b04dff');
+        for (let i = 0; i < 16; i++)
+          part(
+            'smoke',
+            WZ[0].x + rnd(-120, 120),
+            GROUND - 10,
+            rnd(-200, 200),
+            rnd(-150, -40),
+            0.8,
+            rnd(16, 30),
+            'rgba(120,60,200,.5)'
+          );
+        if (WZ[0].shield > 0) {
+          txt(WZ[0].x, GROUND - 220, 'BLOQUÉ !', '#9fe3ff', 28);
+          sfx('shield');
+        } else hurtWizard();
+        e.atkT = c.dv.ph >= 3 ? 3.5 : 5;
+      }
+    } else if (!(e.stun > 0)) {
+      e.atkT -= dt;
+      if (e.atkT <= 0) {
+        e.wind = 2.2;
+        e.windDmg = 0;
+        txt(e.x, GROUND - 300, 'Le tentacule se lève !', '#ff6a8a', 24);
+        sfx('horn');
+      }
+    }
+  }
+}
+function upDevourer(e, dt) {
+  const V = e.dv;
+  V.t += dt;
+  e.x = W / 2 + Math.sin(V.t * 0.4) * 30;
+  e.y = 330 + Math.sin(V.t * 0.9) * 16;
+  V.parts = V.parts.filter(p => !p.dead);
+  const r = e.hp / e.max;
+  if (V.ph === 1 && !V.parts.length) {
+    V.ph = 2;
+    e.shielded = false;
+    banner('Le cœur est à découvert !', 'Attention aux tentacules !');
+    sfx('horn');
+    for (const s of [-1, 1]) addVoidPart(e, 'vTent', s * 420, 0);
+  }
+  if (V.ph === 2 && r < 0.5) {
+    V.ph = 3;
+    e.shielded = true;
+    banner('Le Dévoreur se met en rage !', 'Casse ses nouveaux yeux !');
+    sfx('horn');
+    G.shake = 25;
+    for (const [dx, dy] of [
+      [-190, -10],
+      [190, -10],
+      [-90, -130],
+      [90, -130],
+    ])
+      addVoidPart(e, 'vEye', dx, dy);
+  }
+  if (V.ph === 3 && !V.parts.some(p => p.kind === 'vEye')) {
+    V.ph = 4;
+    e.shielded = false;
+    banner('Dernier effort !', 'Le cœur est à nu !');
+    sfx('win');
+  }
+  V.spawn -= dt;
+  if (
+    V.spawn <= 0 &&
+    G.enemies.filter(o => !o.dead && !EK[o.kind].boss && !EK[o.kind].part).length < 7
+  ) {
+    V.spawn = V.ph >= 3 ? 2.8 : 4;
+    const k = VOIDADDS[(Math.random() * VOIDADDS.length) | 0] + (Math.random() < 0.15 ? '!' : '');
+    spawnEnemy(k);
+  }
+  if (V.ph >= 4 && Math.random() < dt * 0.6) {
+    const x = WZ[0].x + rnd(-260, 260);
+    later(0.6, () => {
+      if (!e.dead) eShot('void', x, -40, x, GROUND);
+    });
+  }
+}
+function drawDevourer(e) {
+  const V = e.dv || { ph: 1, t: 0 },
+    t = G.time,
+    sh = e.shielded;
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  // tentacles behind
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + Math.sin(t * 0.7 + i) * 0.2,
+      L = 230 + 40 * Math.sin(t + i);
+    ctx.strokeStyle = i % 2 ? '#3a1060' : '#2a0a48';
+    ctx.lineWidth = 26 - (i % 3) * 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let k = 1; k <= 6; k++) {
+      const f = k / 6,
+        w = Math.sin(t * 2 + i * 1.3 + f * 4) * 30 * f;
+      ctx.lineTo(Math.cos(a) * L * f - Math.sin(a) * w, Math.sin(a) * L * f + Math.cos(a) * w);
+    }
+    ctx.stroke();
+  }
+  // body
+  const g = ctx.createRadialGradient(-30, -40, 20, 0, 0, 170);
+  g.addColorStop(0, '#5a2a8a');
+  g.addColorStop(0.6, '#2a0a48');
+  g.addColorStop(1, '#12031f');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const a = (i / 40) * TAU,
+      rr = 150 + Math.sin(a * 5 + t * 2) * 10 + Math.sin(a * 3 - t) * 8;
+    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.9);
+  }
+  ctx.fill();
+  ctx.strokeStyle = '#0a0014';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  // mouth with teeth
+  ctx.fillStyle = '#0a0014';
+  ctx.beginPath();
+  ctx.ellipse(0, 70, 90, 28 + Math.sin(t * 3) * 8, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#e8e0f0';
+  for (let i = -4; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 20 - 8, 48);
+    ctx.lineTo(i * 20, 66);
+    ctx.lineTo(i * 20 + 8, 48);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(i * 20 - 8, 92);
+    ctx.lineTo(i * 20, 76);
+    ctx.lineTo(i * 20 + 8, 92);
+    ctx.fill();
+  }
+  // core
+  const pulse = 0.5 + 0.5 * Math.sin(t * 4);
+  ctx.globalCompositeOperation = 'lighter';
+  const cg = ctx.createRadialGradient(0, -10, 4, 0, -10, 70);
+  cg.addColorStop(0, sh ? 'rgba(180,120,255,.5)' : `rgba(255,${(80 + 80 * pulse) | 0},120,.95)`);
+  cg.addColorStop(1, 'rgba(120,40,200,0)');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.arc(0, -10, 70, 0, TAU);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = sh ? '#3a1a5a' : '#ff3b6b';
+  ctx.beginPath();
+  ctx.arc(0, -10, 32, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#0a0014';
+  ctx.beginPath();
+  ctx.ellipse(0, -10, 8, 26, 0, 0, TAU);
+  ctx.fill();
+  if (sh) {
+    ctx.strokeStyle = `rgba(190,140,255,${0.5 + 0.3 * pulse})`;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 8]);
+    ctx.lineDashOffset = -t * 40;
+    ctx.beginPath();
+    ctx.arc(0, -10, 52, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+function drawVoidPart(e) {
+  const D = EK[e.kind],
+    t = G.time,
+    k = e.grow == null ? 1 : e.grow;
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  ctx.scale(k, k);
+  if (D === EK.vEye) {
+    ctx.strokeStyle = '#3a1060';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-e.dx * 0.3, -e.dy * 0.5 + 40, -e.dx * 0.6, -e.dy * 0.6 + 20);
+    ctx.stroke();
+    ctx.fillStyle = '#f0e8ff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 36, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#2a0a48';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,60,90,.6)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 34, Math.sin(a) * 34);
+      ctx.lineTo(Math.cos(a + 0.3) * 20, Math.sin(a + 0.3) * 20);
+      ctx.stroke();
+    }
+    const w = WZ[0],
+      an = Math.atan2(GROUND - 80 - e.y, w.x - e.x);
+    ctx.fillStyle = '#ff3b6b';
+    ctx.beginPath();
+    ctx.arc(Math.cos(an) * 12, Math.sin(an) * 12, 16, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#0a0014';
+    ctx.beginPath();
+    ctx.ellipse(Math.cos(an) * 14, Math.sin(an) * 14, 4, 12, 0, 0, TAU);
+    ctx.fill();
+    if (e.swing > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(255,80,140,${e.swing})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, 0, TAU);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  } else {
+    const up = e.wind > 0 ? 1 - e.wind / 2.2 : 0,
+      lean = WZ[0].x - e.x > 0 ? 1 : -1,
+      H2 = 240 + up * 40;
+    if (e.wind > 0) {
+      ctx.save();
+      ctx.translate(WZ[0].x - e.x, 0);
+      ctx.fillStyle = `rgba(255,40,60,${0.25 + 0.25 * Math.sin(t * 16)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 130, 22, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,40,60,.9)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+    const g = ctx.createLinearGradient(0, 0, 0, -H2);
+    g.addColorStop(0, '#2a0a48');
+    g.addColorStop(1, '#7a3cff');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-38, 0);
+    for (let i = 0; i <= 10; i++) {
+      const f = i / 10,
+        sway = Math.sin(t * 2.5 + f * 5) * 18 * f + lean * up * f * f * 120;
+      ctx.lineTo(-38 * (1 - f) - 6 + sway, -H2 * f);
+    }
+    for (let i = 10; i >= 0; i--) {
+      const f = i / 10,
+        sway = Math.sin(t * 2.5 + f * 5) * 18 * f + lean * up * f * f * 120;
+      ctx.lineTo(38 * (1 - f) + 6 + sway, -H2 * f);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#12031f';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#c9a6ff';
+    for (let i = 1; i < 8; i++) {
+      const f = i / 9,
+        sway = Math.sin(t * 2.5 + f * 5) * 18 * f + lean * up * f * f * 120;
+      ctx.beginPath();
+      ctx.arc(sway + lean * 14 * (1 - f), -H2 * f, 7 * (1 - f) + 3, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  if (e.hp < e.max) {
+    const bw = 70,
+      y = e.y - (D === EK.vEye ? 56 : 290);
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.fillRect(e.x - bw / 2, y, bw, 7);
+    ctx.fillStyle = '#ff4a6a';
+    ctx.fillRect(e.x - bw / 2, y, bw * Math.max(0, e.hp / e.max), 7);
+  }
 }

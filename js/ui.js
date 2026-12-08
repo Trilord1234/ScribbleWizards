@@ -654,6 +654,7 @@ function setMode(m, sub) {
     w.heat = 0;
     w.broke = 0;
     w.surp = 0;
+    w.side = w.i ? -1 : 1;
     w.x = w.i ? W - 150 : 150;
     w.vx = 0;
     w.shield = 0;

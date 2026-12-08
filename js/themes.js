@@ -8,6 +8,7 @@ const THEMES = {
   snow: { n: 'Montagnes gelées', moon: '#f2f8ff', stars: 1 },
   volcano: { n: 'Volcan', moon: '#ffb08a', stars: 0.3 },
   sunset: { n: 'Coucher de soleil', sun: 1, stars: 0 },
+  void: { n: 'Le Néant', moon: '#c9a6ff', stars: 1 },
 };
 let OPT = Object.assign(
   { sfx: 80, music: 60, bg: 'auto', shake: true, nums: true },
@@ -318,6 +319,67 @@ const PAINT = {
     }
     c.shadowBlur = 0;
   },
+  void(c, R) {
+    skyGrad(c, ['#05010d', '#1a0630', '#2a0a48']);
+    starsP(c, R, 320, 760, 1);
+    for (let i = 0; i < 6; i++) {
+      const col = ['rgba(176,77,255,.22)', 'rgba(255,59,107,.16)', 'rgba(98,240,221,.12)'][i % 3];
+      glowBlob(c, R() * W, R() * 600, 200 + R() * 260, col);
+    }
+    c.strokeStyle = 'rgba(200,150,255,.25)';
+    c.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      c.beginPath();
+      c.arc(W / 2, 330, 260 + i * 60, Math.PI * (0.9 + R() * 0.2), Math.PI * (2.1 - R() * 0.2));
+      c.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = R() * W,
+        y = 120 + R() * 520,
+        r = 8 + R() * 30;
+      c.fillStyle = '#1a0a2a';
+      c.beginPath();
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * TAU,
+          rr = r * (0.7 + R() * 0.5);
+        c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      c.fill();
+      c.strokeStyle = 'rgba(176,77,255,.5)';
+      c.lineWidth = 1.5;
+      c.stroke();
+    }
+    const g = c.createLinearGradient(0, GROUND, 0, H);
+    g.addColorStop(0, '#2a1a3a');
+    g.addColorStop(0.3, '#160a24');
+    g.addColorStop(1, '#05010d');
+    c.fillStyle = g;
+    c.fillRect(0, GROUND, W, H - GROUND);
+    c.fillStyle = '#5a3a7a';
+    c.fillRect(0, GROUND, W, 4);
+    c.strokeStyle = '#b04dff';
+    c.shadowColor = '#b04dff';
+    c.shadowBlur = 10;
+    c.lineWidth = 2.5;
+    for (let i = 0; i < 9; i++) {
+      let x = R() * W,
+        y = GROUND + 12 + R() * 80;
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let k = 0; k < 4; k++) {
+        x += 20 + R() * 30;
+        y += (R() - 0.5) * 20;
+        c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+    c.shadowBlur = 0;
+    c.strokeStyle = 'rgba(246,196,83,.55)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(W / 2, GROUND + 8, 160, 22, 0, 0, TAU);
+    c.stroke();
+  },
   sunset(c, R) {
     skyGrad(c, ['#2a1a5a', '#8a3a7a', '#ff7a5a', '#ffc77a']);
     glowBlob(c, 1180, 470, 420, 'rgba(255,220,140,.45)');
@@ -433,6 +495,18 @@ function themeAmbient(dt) {
         ['#ffb36b', '#ff8ac0', '#ffd76e'][(Math.random() * 3) | 0],
         { vr: rnd(-3, 3) }
       );
+  } else if (t === 'void') {
+    if (Math.random() < dt * 6)
+      part(
+        'spark',
+        rnd(0, W),
+        rnd(100, 760),
+        rnd(-20, 20),
+        rnd(-30, -10),
+        rnd(1.5, 3),
+        rnd(2, 4),
+        ['#c9a6ff', '#ff6fae', '#62f0dd'][(Math.random() * 3) | 0]
+      );
   } else if (Math.random() < dt * (t === 'forest' ? 5 : 2.5))
     part(
       'fly',
@@ -498,6 +572,7 @@ function paintVignette(t) {
       snow: '10,30,70',
       volcano: '60,6,0',
       sunset: '70,20,40',
+      void: '40,0,60',
     }[t] || '20,8,60';
   const g = c.createRadialGradient(w / 2, h * 0.55, h * 0.35, w / 2, h * 0.55, w * 0.62);
   g.addColorStop(0, `rgba(${tint},0)`);

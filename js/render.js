@@ -736,6 +736,14 @@ function drawEnemy(e) {
   const D = EK[e.kind],
     frozen = e.freeze > 0,
     still = frozen || e.stun > 0;
+  if (D.core) {
+    drawDevourer(e);
+    return;
+  }
+  if (D.part) {
+    drawVoidPart(e);
+    return;
+  }
   if (e.kind === 'mage') {
     if (e.shrink > 0) {
       ctx.save();
