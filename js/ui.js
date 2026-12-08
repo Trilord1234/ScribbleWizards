@@ -84,13 +84,21 @@ function buildPalette() {
 }
 function addLayer(k) {
   const w = CW();
-  if (G.mode === 'duel' && G.budget && spellCost(w) + (COST[k] || 1) > G.budget) {
+  if (!unlocked(k)) {
+    $('#hint').textContent =
+      symName(k, w.dark) + ' : débloqué en finissant le niveau ' + unlockAt(k) + " de l'aventure.";
+    sfx('shield');
+    return;
+  }
+  if (curBudget() && spellCost(w) + (k === 'saw' ? 3 : COST[k] || 1) > curBudget()) {
     $('#hint').textContent =
       'Pas assez de magie ! Ce dessin coûte ' +
-      (COST[k] || 1) +
+      (k === 'saw' ? 3 : COST[k] || 1) +
       ' et il reste ' +
-      Math.max(0, G.budget - spellCost(w)) +
-      '. Retire un dessin ou choisis un budget plus grand.';
+      Math.max(0, curBudget() - spellCost(w)) +
+      (G.mode === 'duel'
+        ? '. Retire un dessin ou choisis un budget plus grand.'
+        : '. Ce niveau autorise ' + curBudget() + ' de magie.');
     sfx('remove');
     const m = $('#mana');
     m.animate &&
@@ -151,22 +159,24 @@ function changed() {
 function renderMana() {
   const m = $('#mana'),
     w = CW(),
-    on = G.mode === 'duel' && G.budget > 0;
+    B = curBudget(),
+    on = B > 0;
   m.hidden = !on;
-  document
-    .querySelectorAll('.sym')
-    .forEach(b =>
-      b.classList.toggle('too', on && spellCost(w) + (COST[b.dataset.k] || 1) > G.budget)
-    );
+  document.querySelectorAll('.sym').forEach(b => {
+    b.classList.toggle('too', on && spellCost(w) + (COST[b.dataset.k] || 1) > B);
+    const lk = !unlocked(b.dataset.k);
+    b.classList.toggle('lock', lk);
+    b.dataset.lv = lk ? 'Niv. ' + unlockAt(b.dataset.k) : '';
+  });
   if (!on) return;
   const c = spellCost(w);
-  m.classList.toggle('over', c > G.budget);
+  m.classList.toggle('over', c > B);
   m.textContent = '';
   const lab = document.createElement('span');
-  lab.textContent = 'Magie : ' + c + ' / ' + G.budget + (c > G.budget ? ' (trop cher !)' : '');
+  lab.textContent = 'Magie : ' + c + ' / ' + B + (c > B ? ' (trop cher !)' : '');
   const g = document.createElement('div');
   g.className = 'gems';
-  for (let i = 0; i < Math.max(G.budget, c); i++) {
+  for (let i = 0; i < Math.max(B, c); i++) {
     const d = document.createElement('span');
     d.className = 'gem' + (i < c ? ' on' : '');
     g.append(d);
@@ -380,8 +390,14 @@ function renderGrim() {
       w.layers = cleanL(g.l);
       w.saw = clamp(Number(g.s) || 0, 0, 3);
       w.dark = !!g.d;
+      const lost = dropLocked(w);
       saveW(w);
       renderWizard();
+      if (lost) {
+        $('#hint').textContent =
+          lost + ' dessin(s) de ce sort ne sont pas encore débloqués : ils ont été retirés.';
+        return;
+      }
       $('#hint').textContent = 'Sort « ' + g.n + ' » chargé pour ' + w.name + '.';
     });
     const x = document.createElement('button');
@@ -579,6 +595,7 @@ function setMode(m, sub) {
     G.props = buildArena();
     ed = 0;
   }
+  WZ.forEach(dropLocked);
   applyTheme();
   renderWizard();
   updUI();

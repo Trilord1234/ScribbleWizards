@@ -112,6 +112,24 @@ function showResult(win, stars, better) {
       (better ? ' Nouveau record !' : '') +
       (!next && L.boss ? " Tu as fini l'aventure, grand sorcier !" : '')
     : 'Les monstres ont été plus forts cette fois. Change ton cercle et réessaie !';
+  const nb = $('#res-new'),
+    ns = win ? G.newSyms || [] : [];
+  nb.hidden = !ns.length;
+  nb.textContent = '';
+  if (ns.length) {
+    const t = document.createElement('span');
+    t.textContent = 'Nouveaux dessins !';
+    nb.append(t);
+    for (const k of ns) {
+      const d = document.createElement('div');
+      d.className = 'ns';
+      d.append(icon(k, 56, false));
+      const n = document.createElement('span');
+      n.textContent = symName(k, false);
+      d.append(n);
+      nb.append(d);
+    }
+  }
   $('#res-next').hidden = !win || !next;
   $('#res-again').textContent = win ? 'Rejouer' : 'Réessayer';
   showScr('result');
