@@ -272,10 +272,11 @@ function mapBuildBG() {
   if (MAP.bg && MAP.bgKey === key) return;
   MAP.bgKey = key;
   const cv = MAP.bg || (MAP.bg = document.createElement('canvas'));
-  cv.width = MAP.W;
-  cv.height = MAP.H;
+  cv.width = MAP.W * 2;
+  cv.height = MAP.H * 2;
   const c = cv.getContext('2d'),
     R = mapRng(7);
+  c.scale(2, 2);
   // sea
   const sg = c.createLinearGradient(0, 0, 0, MAP.H);
   sg.addColorStop(0, '#0f3f6e');
@@ -300,6 +301,7 @@ function mapBuildBG() {
       rr = 1 + Math.sin(a * 5 + 1) * 0.06 + Math.sin(a * 11) * 0.03 + Math.sin(a * 3 + 2) * 0.05;
     isl.push([800 + Math.cos(a) * 740 * rr, 520 + Math.sin(a) * 440 * rr]);
   }
+  MAP.isl = isl;
   const path = () => {
     c.beginPath();
     isl.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
@@ -602,7 +604,12 @@ function mapEnsure() {
   const eggs = document.createElement('div');
   eggs.className = 'mapeggs';
   eggs.id = 'mapeggs';
-  wrap.append(cv, card, eggs, $('#hardbtn'));
+  const vb = document.createElement('button');
+  vb.type = 'button';
+  vb.className = 'mapview';
+  vb.id = 'mapview';
+  vb.addEventListener('click', () => mapToggle());
+  wrap.append(cv, card, eggs, $('#hardbtn'), vb);
   box.replaceWith(wrap);
   wrap.id = 'worlds';
   MAP.cv = cv;
@@ -617,11 +624,37 @@ function mapEnsure() {
     cv.style.cursor = MAP.hover ? 'pointer' : 'default';
   });
   window.addEventListener('keydown', mapKey);
+  window.addEventListener('keyup', e => {
+    if (MAP.keys) delete MAP.keys[e.key.toLowerCase()];
+  });
+  window.addEventListener('blur', () => {
+    MAP.keys = {};
+  });
+  cv.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault();
+      if (e.deltaY > 0 === (MAP.view === 'near')) mapToggle();
+    },
+    { passive: false }
+  );
   new ResizeObserver(mapSize).observe(cv);
 }
 function mapPt(e) {
-  const r = MAP.cv.getBoundingClientRect();
-  return [((e.clientX - r.left) / r.width) * MAP.W, ((e.clientY - r.top) / r.height) * MAP.H];
+  // screen → map coordinates through the camera
+  const r = MAP.cv.getBoundingClientRect(),
+    k = MAP.cv.width / r.width,
+    C = MAP.cam || { cx: MAP.W / 2, cy: MAP.H / 2, s: MAP.cv.width / MAP.W };
+  return [
+    ((e.clientX - r.left) * k - MAP.cv.width / 2) / C.s + C.cx,
+    ((e.clientY - r.top) * k - MAP.cv.height / 2) / C.s + C.cy,
+  ];
+}
+function mapToggle(v) {
+  MAP.view = v || (MAP.view === 'near' ? 'far' : 'near');
+  $('#mapview').textContent =
+    MAP.view === 'near' ? '🗺️ Vue d’ensemble (M)' : '🔍 Vue rapprochée (M)';
+  if (!v) mapSfx('arrive');
 }
 function mapSize() {
   const r = MAP.cv.getBoundingClientRect(),
@@ -643,15 +676,22 @@ function renderLevels() {
   MAP.riftAnim = 0;
   if (!MAP.at || !MAPN[MAP.at]) MAP.at = ADV.mapAt && MAPN[ADV.mapAt] ? ADV.mapAt : 'home';
   if (!mapOpen(MAP.at)) MAP.at = 'home';
-  const p = MAPN[MAP.at];
-  MAP.wiz = { x: p[0], y: p[1], q: [], seg: null, t: 0, dir: 1, walk: 0 };
+  mapBuildBG();
+  const fromLv = MAP.fromLevel;
+  let p = MAPN[MAP.at];
+  if (!MAP.fromLevel && ADV.mapPos && mapWalkable(ADV.mapPos[0], ADV.mapPos[1])) p = ADV.mapPos;
+  MAP.fromLevel = false;
+  MAP.wiz = { x: p[0], y: p[1], way: [], tx: null, dir: 1, walk: 0, moving: false };
+  MAP.keys = {};
+  MAP.near = null;
+  mapToggle(MAP.view || 'near');
   if (ADV.eggs.frog) MAP.frog = { x: p[0] - 30, y: p[1] + 10, hop: 0 };
   // reveals first, then walk on to a fresh level
   MAP.lift = [];
   for (const f of MAP.fog) if (!f.lift && worldOpen(f.wi)) MAP.lift.push(f.wi);
   if (lvUnlocked(15) && !ADV.fog.includes('rift')) MAP.lift.push('rift');
   MAP.liftT = 0.6;
-  MAP.autoWalk = true;
+  MAP.autoWalk = fromLv || !ADV.mapPos;
   mapSize();
   mapCard();
   mapEggs();
@@ -669,7 +709,41 @@ function mapEggs() {
 }
 
 /* ----- déplacement ----- */
+function mapWalkable(x, y) {
+  // inside the island, and not inside a world still hidden by fog
+  const P = MAP.isl;
+  if (P) {
+    let ins = false;
+    for (let i = 0, k = P.length - 1; i < P.length; k = i++) {
+      const [xi, yi] = P[i],
+        [xk, yk] = P[k];
+      if (yi > y !== yk > y && x < ((xk - xi) * (y - yi)) / (yk - yi) + xi) ins = !ins;
+    }
+    if (!ins) return false;
+  }
+  for (const wi of [1, 2])
+    if (!worldOpen(wi)) {
+      const g = MAPREG[wi];
+      if (Math.hypot(x - g.x, (y - g.y) / 0.85) < g.r * 0.8) return false;
+    }
+  return true;
+}
+function mapNearest(x, y) {
+  let b = null,
+    bd = 1e9;
+  for (const id of MAPORD) {
+    if (!mapOpen(id) || (id === 'l16' && MAP.rift < 0.6)) continue;
+    const p = MAPN[id],
+      d = Math.hypot(p[0] - x, p[1] - y);
+    if (d < bd) {
+      bd = d;
+      b = id;
+    }
+  }
+  return [b, bd];
+}
 function mapWalkTo(id) {
+  // walk along the trails: first to the closest open node, then from node to node
   const W = MAP.wiz;
   if (!mapOpen(id)) {
     mapSfx('locked');
@@ -677,54 +751,102 @@ function mapWalkTo(id) {
     mapSay(MAPN[id], 'Pas encore…');
     return;
   }
-  const from = W.q.length ? W.q[W.q.length - 1] : MAP.at;
-  let a = MAPORD.indexOf(from),
-    b = MAPORD.indexOf(id);
-  if (a === b && !W.seg) {
-    mapCard();
-    return;
+  const [start] = mapNearest(W.x, W.y),
+    way = [MAPN[start].slice()];
+  const a = MAPORD.indexOf(start),
+    b = MAPORD.indexOf(id),
+    st = a < b ? 1 : -1;
+  for (let i = a; i !== b; i += st) {
+    const A = MAPORD[i],
+      B = MAPORD[i + st],
+      S = st > 0 ? mapSeg(A, B) : mapSeg(B, A);
+    for (let k = 1; k <= 12; k++) way.push(bez(S, st > 0 ? k / 12 : 1 - k / 12));
   }
-  const st = a < b ? 1 : -1;
-  for (let i = a + st; st > 0 ? i <= b : i >= b; i += st) W.q.push(MAPORD[i]);
-  $('#mapcard').hidden = true;
+  W.way = way;
+  W.tx = null;
 }
 function mapUp(dt) {
   const W = MAP.wiz;
   if (!W) return;
-  if (!W.seg && W.q.length) {
-    const nx = W.q.shift(),
-      A = MAP.at;
-    const S = MAPORD.indexOf(nx) > MAPORD.indexOf(A) ? mapSeg(A, nx) : mapSeg(nx, A);
-    W.seg = { S, rev: MAPORD.indexOf(nx) < MAPORD.indexOf(A), to: nx };
-    W.t = 0;
-  }
-  if (W.seg) {
-    W.t += (dt * 300) / W.seg.S.L;
-    W.walk += dt * 10;
-    if (Math.floor(W.walk / Math.PI) !== Math.floor((W.walk - dt * 10) / Math.PI)) mapSfx('step');
-    const u = Math.min(1, W.t),
-      p = bez(W.seg.S, W.seg.rev ? 1 - u : u);
-    W.dir = p[0] >= W.x ? 1 : -1;
-    W.x = p[0];
-    W.y = p[1];
-    if (W.t >= 1) {
-      MAP.at = W.seg.to;
-      W.seg = null;
-      ADV.mapAt = MAP.at;
-      store.set('sw_adv', ADV);
-      if (!W.q.length) {
-        mapSfx('arrive');
-        mapCard();
+  const K = MAP.keys || {},
+    sp = 230;
+  let vx = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.q || K.a ? 1 : 0),
+    vy = (K.arrowdown || K.s ? 1 : 0) - (K.arrowup || K.z || K.w ? 1 : 0);
+  if (vx || vy) {
+    W.way = [];
+    W.tx = null;
+    const l = Math.hypot(vx, vy);
+    vx = (vx / l) * sp;
+    vy = (vy / l) * sp;
+  } else {
+    const tg = W.way.length ? W.way[0] : W.tx;
+    if (tg) {
+      const dx = tg[0] - W.x,
+        dy = tg[1] - W.y,
+        d = Math.hypot(dx, dy),
+        v = W.way.length ? sp * 1.3 : sp;
+      if (d < Math.max(4, v * dt)) {
+        W.x = tg[0];
+        W.y = tg[1];
+        if (W.way.length) W.way.shift();
+        else W.tx = null;
+      } else {
+        vx = (dx / d) * v;
+        vy = (dy / d) * v;
       }
     }
+  }
+  W.moving = !!(vx || vy);
+  if (W.moving) {
+    const nx = W.x + vx * dt,
+      ny = W.y + vy * dt,
+      onTrail = W.way.length > 0;
+    if (onTrail || mapWalkable(nx, ny)) {
+      W.x = nx;
+      W.y = ny;
+    } else if (mapWalkable(nx, W.y)) W.x = nx;
+    else if (mapWalkable(W.x, ny)) W.y = ny;
+    else {
+      W.tx = null;
+      if (!(MAP.blockT > MAP.t)) {
+        MAP.blockT = MAP.t + 2;
+        const fogged = [1, 2].some(
+          wi => !worldOpen(wi) && Math.hypot(nx - MAPREG[wi].x, ny - MAPREG[wi].y) < MAPREG[wi].r
+        );
+        mapSay(
+          [W.x, W.y - 30],
+          fogged ? 'Le brouillard est trop épais…' : 'Je ne sais pas nager !'
+        );
+      }
+    }
+    if (Math.abs(vx) > 1) W.dir = vx > 0 ? 1 : -1;
+    W.walk += dt * 11;
+    if (Math.floor(W.walk / Math.PI) !== Math.floor((W.walk - dt * 11) / Math.PI)) mapSfx('step');
+    if (MAP.t - (MAP.saveT || 0) > 1) {
+      MAP.saveT = MAP.t;
+      ADV.mapPos = [Math.round(W.x), Math.round(W.y)];
+      store.set('sw_adv', ADV);
+    }
+  }
+  // standing on a level: show its card
+  const [id, d] = mapNearest(W.x, W.y),
+    near = d < 40 && mapLv(id) ? id : null;
+  if (near !== MAP.near) {
+    MAP.near = near;
+    if (near) {
+      MAP.at = near;
+      ADV.mapAt = near;
+      mapSfx('arrive');
+    }
+    mapCard();
   }
   if (MAP.frog) {
     const F = MAP.frog,
       tx = W.x - 34 * W.dir,
       ty = W.y + 12;
     F.hop += dt * 6;
-    const d = Math.hypot(tx - F.x, ty - F.y);
-    if (d > 4) {
+    const dd = Math.hypot(tx - F.x, ty - F.y);
+    if (dd > 4) {
       F.x += (tx - F.x) * Math.min(1, dt * 3);
       F.y += (ty - F.y) * Math.min(1, dt * 3);
     }
@@ -732,9 +854,9 @@ function mapUp(dt) {
 }
 function mapCard() {
   const el = $('#mapcard'),
-    id = MAP.at,
-    L = mapLv(id);
-  if (!L || (MAP.wiz && MAP.wiz.seg)) {
+    id = MAP.near,
+    L = id && mapLv(id);
+  if (!L) {
     el.hidden = true;
     return;
   }
@@ -773,10 +895,11 @@ function mapCard() {
   el.hidden = false;
 }
 function mapPlay() {
-  const L = mapLv(MAP.at);
-  if (!L || MAP.wiz.seg) return;
+  const L = MAP.near && mapLv(MAP.near);
+  if (!L) return;
   sfx('click');
   MAP.stop = true;
+  MAP.keys = {};
   hideMenu();
   startLevel(L.i);
 }
@@ -787,8 +910,10 @@ function mapHit(x, y) {
     if (Math.hypot(E.x - x, E.y - y) < E.r) return { egg: k };
   }
   for (const id of MAPORD) {
-    if (id === 'l16' && !lvUnlocked(15)) continue;
-    const p = MAPN[id];
+    if (id === 'l16' && MAP.rift < 0.6) continue;
+    const p = MAPN[id],
+      wi = id === 'home' || id === 'l16' ? 0 : mapLv(id).world;
+    if (!worldOpen(wi)) continue;
     if (Math.hypot(p[0] - x, p[1] - y) < (id === 'home' ? 60 : 34)) return { node: id };
   }
   return null;
@@ -796,19 +921,23 @@ function mapHit(x, y) {
 function mapClick(x, y) {
   if (MAP.lift && MAP.lift.length) return;
   const h = mapHit(x, y);
-  if (!h) return;
-  if (h.egg) return mapEgg(h.egg);
-  if (h.node === MAP.at && !MAP.wiz.seg && mapLv(h.node)) return mapPlay();
-  if (
-    !worldOpen(h.node === 'home' || h.node === 'l16' ? 0 : mapLv(h.node).world) &&
-    h.node !== 'l16'
-  ) {
-    mapSfx('locked');
-    mapSay(MAPN[h.node], 'Le brouillard bloque le passage…');
+  if (h && h.egg) return mapEgg(h.egg);
+  if (h && h.node) {
+    if (h.node === MAP.near && !MAP.wiz.way.length) return mapPlay();
+    if (MAP.view === 'far') mapToggle('near');
+    sfx('click');
+    mapWalkTo(h.node);
     return;
   }
-  sfx('click');
-  mapWalkTo(h.node);
+  // anywhere else: walk straight there (from the overview, it also zooms in)
+  if (!mapWalkable(x, y)) {
+    mapSfx('locked');
+    return;
+  }
+  if (MAP.view === 'far') mapToggle('near');
+  MAP.wiz.way = [];
+  MAP.wiz.tx = [x, y];
+  MAP.parts.push({ x, y, vx: 0, vy: 0, l: 0.5, c: 'rgba(255,215,110,.9)', s: 6, g: 0 });
 }
 function mapKey(e) {
   if ($('#scr-levels').hidden || menuEl.hidden) return;
@@ -826,19 +955,16 @@ function mapKey(e) {
     }
   } else MAP.konami = e.key === KONAMI[0] ? 1 : 0;
   if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return;
-  const i = MAPORD.indexOf(MAP.wiz.q.length ? MAP.wiz.q[MAP.wiz.q.length - 1] : MAP.at);
-  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-    const n = MAPORD[i + 1];
-    if (n && mapOpen(n)) {
-      e.preventDefault();
-      mapWalkTo(n);
-    }
-  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-    const n = MAPORD[i - 1];
-    if (n && (n !== 'l16' || lvUnlocked(15))) {
-      e.preventDefault();
-      mapWalkTo(n);
-    }
+  const k = e.key.toLowerCase();
+  if (
+    ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'z', 'q', 's', 'd', 'w', 'a'].includes(k)
+  ) {
+    e.preventDefault();
+    MAP.keys[k] = 1;
+    if (MAP.view === 'far') mapToggle('near');
+  } else if (k === 'm') {
+    e.preventDefault();
+    mapToggle();
   } else if (e.key === 'Enter') {
     e.preventDefault();
     mapPlay();
@@ -916,6 +1042,7 @@ function mapEgg(k) {
 function mapLoop(now) {
   const dt = Math.min(0.05, (now - MAP.last) / 1000);
   MAP.last = now;
+  MAP.dt = dt;
   if (MAP.stop || $('#scr-levels').hidden || menuEl.hidden) {
     MAP.raf = 0;
     MAP.stop = false;
@@ -992,11 +1119,34 @@ function mapDraw() {
   const c = MAP.c,
     cv = MAP.cv,
     t = MAP.t,
-    sx = cv.width / MAP.W,
-    sy = cv.height / MAP.H;
-  c.setTransform(sx, 0, 0, sy, 0, 0);
+    W0 = MAP.wiz;
+  // camera: close view follows the wizard, overview shows the whole island
+  const fit = Math.min(cv.width / MAP.W, cv.height / MAP.H),
+    dt = Math.min(0.05, MAP.dt || 0.016);
+  MAP.zk = MAP.zk || 1;
+  const view = MAP.lift && MAP.lift.length ? 'far' : MAP.view;
+  MAP.zk += ((view === 'near' ? 2.4 : 1) - MAP.zk) * Math.min(1, dt * 6);
+  const s = fit * MAP.zk,
+    hw = cv.width / 2 / s,
+    hh = cv.height / 2 / s;
+  let tx = view === 'near' && W0 ? W0.x : MAP.W / 2,
+    ty = view === 'near' && W0 ? W0.y - 30 : MAP.H / 2;
+  if (!MAP.cam) MAP.cam = { cx: tx, cy: ty, s };
+  const C = MAP.cam;
+  C.cx += (tx - C.cx) * Math.min(1, dt * 7);
+  C.cy += (ty - C.cy) * Math.min(1, dt * 7);
+  C.s = s;
+  C.cx = hw * 2 >= MAP.W ? MAP.W / 2 : clamp(C.cx, hw, MAP.W - hw);
+  C.cy = hh * 2 >= MAP.H ? MAP.H / 2 : clamp(C.cy, hh, MAP.H - hh);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const sea = c.createLinearGradient(0, 0, 0, cv.height);
+  sea.addColorStop(0, '#0f3f6e');
+  sea.addColorStop(1, '#0a2a50');
+  c.fillStyle = sea;
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.setTransform(s, 0, 0, s, cv.width / 2 - C.cx * s, cv.height / 2 - C.cy * s);
   if (MAP.shake > 0) c.translate(rnd(-1, 1) * 14 * MAP.shake, rnd(-1, 1) * 14 * MAP.shake);
-  c.drawImage(MAP.bg, 0, 0);
+  c.drawImage(MAP.bg, 0, 0, MAP.W, MAP.H);
   // living details: lava glow, smoke, the volcano's fire
   const lg = 0.5 + 0.5 * Math.sin(t * 2);
   c.save();
@@ -1190,7 +1340,7 @@ function mapDraw() {
     const open = mapOpen(id),
       st = curStars()[id] || 0,
       r = L.boss ? 32 : 24,
-      here = MAP.at === id && !MAP.wiz.seg,
+      here = MAP.near === id,
       hov = MAP.hover && MAP.hover.node === id;
     const bob = open && !st ? Math.sin(t * 4 + p[0]) * 3 : 0;
     c.save();
@@ -1308,6 +1458,67 @@ function mapDraw() {
     c.fillText(B.s, x + w / 2, y + 17);
     c.globalAlpha = 1;
   }
+  // where am I? a ring in the overview, a mini-map in the close view
+  if (W0 && MAP.zk < 1.6) {
+    const a = 0.5 + 0.5 * Math.sin(t * 5);
+    c.strokeStyle = `rgba(255,215,110,${0.5 + 0.5 * a})`;
+    c.lineWidth = 4;
+    c.beginPath();
+    c.arc(W0.x, W0.y - 20, 34 + a * 8, 0, TAU);
+    c.stroke();
+    c.font = '900 20px Nunito, sans-serif';
+    c.textAlign = 'center';
+    c.lineWidth = 5;
+    c.strokeStyle = 'rgba(0,0,0,.7)';
+    c.strokeText('Toi', W0.x, W0.y - 72);
+    c.fillStyle = '#ffd76e';
+    c.fillText('Toi', W0.x, W0.y - 72);
+  }
+  const mk = clamp((MAP.zk - 1.3) / 0.8, 0, 1);
+  if (mk > 0 && W0) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = mk;
+    const mw = cv.width * 0.2,
+      mh = (mw * MAP.H) / MAP.W,
+      mx = cv.width * 0.015,
+      my = cv.height * 0.12,
+      ms = mw / MAP.W;
+    c.fillStyle = 'rgba(10,6,30,.7)';
+    c.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+    c.drawImage(MAP.bg, mx, my, mw, mh);
+    for (const f of MAP.fog)
+      if (f.lift < 1) {
+        const g = MAPREG[f.wi];
+        c.fillStyle = `rgba(220,225,240,${0.85 * (1 - f.lift)})`;
+        c.beginPath();
+        c.arc(mx + g.x * ms, my + g.y * ms, g.r * ms * 0.9, 0, TAU);
+        c.fill();
+      }
+    for (const id of MAPORD) {
+      if (id === 'home' || (id === 'l16' && MAP.rift < 0.6)) continue;
+      const L = mapLv(id),
+        pp = MAPN[id];
+      if (L.world > 0 && L.world < 3 && !worldOpen(L.world)) continue;
+      c.fillStyle = curStars()[id] || 0 ? '#ffd76e' : mapOpen(id) ? '#ffffff' : '#666';
+      c.beginPath();
+      c.arc(mx + pp[0] * ms, my + pp[1] * ms, L.boss ? 4 : 3, 0, TAU);
+      c.fill();
+    }
+    c.strokeStyle = '#fff';
+    c.lineWidth = 1.5;
+    c.strokeRect(mx + (C.cx - hw) * ms, my + (C.cy - hh) * ms, hw * 2 * ms, hh * 2 * ms);
+    const pa = 0.5 + 0.5 * Math.sin(t * 6);
+    c.fillStyle = '#ff4a6a';
+    c.beginPath();
+    c.arc(mx + W0.x * ms, my + W0.y * ms, 4 + pa * 2, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#fff';
+    c.stroke();
+    c.strokeStyle = '#f6c453';
+    c.lineWidth = 2;
+    c.strokeRect(mx - 4, my - 4, mw + 8, mh + 8);
+    c.globalAlpha = 1;
+  }
 }
 function mapRift(c, t) {
   const p = MAPN.l16,
@@ -1405,12 +1616,13 @@ function mapRift(c, t) {
 function mapWizard(c, t) {
   const W = MAP.wiz;
   if (!W) return;
-  const walking = !!W.seg,
+  const walking = W.moving,
     bob = walking ? Math.abs(Math.sin(W.walk)) * 6 : Math.sin(t * 2) * 1.5,
     rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : WZ[0].robe;
+  const ws = 1.6 / (1 + (MAP.zk - 1) * 0.4);
   c.save();
   c.translate(W.x, W.y - 8);
-  c.scale(W.dir * 1.6, 1.6);
+  c.scale(W.dir * ws, ws);
   c.fillStyle = 'rgba(0,0,0,.35)';
   c.beginPath();
   c.ellipse(0, 6, 16, 5, 0, 0, TAU);

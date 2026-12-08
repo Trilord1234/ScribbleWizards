@@ -26,14 +26,15 @@ python3 -m http.server 8000
 | Aim and cast (arena) | Mouse or finger, click; hold to cast repeatedly, or <kbd>Space</kbd> |
 | Close the grimoire | ✕, <kbd>Esc</kbd>, or click outside the book |
 | Pause | <kbd>Esc</kbd> or the **Menu** button |
-| Move on the adventure map | Click a level, or arrow keys; <kbd>Enter</kbd> to play |
+| Move on the adventure map | Arrow keys, ZQSD / WASD or click the ground; <kbd>Enter</kbd> to play a level you stand on |
+| Map overview | <kbd>M</kbd>, mouse wheel or the button |
 | Codex call ✦ (after the secret boss) | <kbd>E</kbd> or right-click |
 
 The game pauses while the grimoire is open.
 
 ### Modes
 
-- **Adventure**: an island map where your wizard walks from level to level; 15 levels in 3 worlds hidden under fog until you reach them, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock more after most levels; some levels give a new wand instead, and every wand you own adds magic for your circle. Lose as few hearts as possible to earn 3 stars. Progress is saved.
+- **Adventure**: an island map where your wizard walks freely, with a close view and an overview; 15 levels in 3 worlds hidden under fog until you reach them, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock more after most levels; some levels give a new wand instead, and every wand you own adds magic for your circle. Lose as few hearts as possible to earn 3 stars. Progress is saved.
   - Beat the dragon to open the bonus stage **« Le Néant »**: you stand in the middle, monsters come from both sides, and the final boss waits at the end: the Star Devourer, with its own music and a shield quick-time event.
   - Beat the secret boss to unlock **hard mode** (monsters with 3× to 5× more HP) and the **Forbidden Codex**.
 - **Training**: break props and test your spells on a dummy that shows your damage per second.
