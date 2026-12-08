@@ -159,7 +159,21 @@ function fire(w, ang) {
     a = ang != null ? ang : a0,
     tx = sx + Math.cos(a) * 58,
     ty = sy + Math.sin(a) * 58;
-  G.cast.push({ x: tx, y: ty, t: 0, a, w });
+  const synHl = [...spec.syn].filter(id => discovered.has(id) && SYNM[id]);
+  G.cast.push({ x: tx, y: ty, t: 0, a, w, hl: synHl.length ? 1 : 0 });
+  if (synHl.length && G.sub !== 'menu') {
+    if (w === WZ[0]) G.synFlash = 1;
+    if (!(w.synTxtT > G.time)) {
+      w.synTxtT = G.time + 1.6;
+      txt(
+        w.x + 70 * w.side,
+        GROUND - 240,
+        synHl.map(id => SYNM[id].n).join(' + ') + ' !',
+        '#ffd76e',
+        26
+      );
+    }
+  }
   if (G.lights) light(tx, ty, 90, spec.dark ? '#b04dff' : spellCol(spec), 0.25);
   if (G.sub !== 'menu')
     for (const s of spec.syn)

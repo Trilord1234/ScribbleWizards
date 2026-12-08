@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.1.0]
 
 ### Added
 - Drawings unlock through the adventure: 6 at the start, 2 new ones after each level until level 13. Locked drawings show the level that unlocks them, and the result screen shows the new ones.
@@ -11,8 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Champion monsters (bigger, 2.2× HP, immune to fire, ice or stun) from level 4.
 - Archer goblin: stops at a distance and shoots arrows that you can break in mid-air.
 - New boss attacks: the Slime King spits slime, the Great Yeti drops icicles and calls yetis, the Volcano Dragon fires 3 fireballs at once and rains fire below 30 % HP.
+- Synergies show on the magic circle: a gold dashed bridge joins the two drawings and flashes when the spell is cast; the synergy name pops up above the wizard.
+- In the grimoire list, a gold tag links the two drawings of a synergy.
 
 ### Changed
+- The saw rings are now a thin metal crown around the circle instead of a white disc that hid it, and each ring of the circle is lightly tinted.
+- The saw blade around a ball is a ring, so the ball stays visible.
 - Levels have more and faster monsters.
 - Bosses have much more HP and a boss armour: their damage is limited per second, so they always last a real fight.
 - Monsters kept frozen, stunned, trapped or dancing for 3 s resist control for 2.5 s.
