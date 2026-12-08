@@ -31,7 +31,7 @@ function renderPreview(t) {
     1,
     true,
     cw.dark,
-    0.25 + 0.25 * Math.sin(t * 3)
+    0.2
   );
 }
 function icon(k, px, dk) {
@@ -247,14 +247,37 @@ function renderLayers() {
     );
     ol.append(li);
   });
-  for (const q of synPairs(w.layers, w.saw)) {
-    const li = ol.children[q.i + (w.saw ? 1 : 0)];
-    if (!li) continue;
-    const tag = document.createElement('span');
-    tag.className = 'synlink';
-    tag.textContent = '🔗 ' + SYNM[q.id].n + ' (avec le suivant)';
-    li.append(tag);
+  const rowSyn = new Map();
+  synPairs(w.layers, w.saw).forEach((q, qi) => {
+    for (const d of [0, 1]) {
+      const li = ol.children[q.i + d + (w.saw ? 1 : 0)];
+      if (!li) continue;
+      if (!rowSyn.has(li)) rowSyn.set(li, []);
+      rowSyn
+        .get(li)
+        .push({
+          n: SYNM[q.id].n,
+          c: SYNCOL[qi % SYNCOL.length],
+          other: d ? 'précédent' : 'suivant',
+        });
+    }
+  });
+  for (const [li, arr] of rowSyn) {
+    const box = document.createElement('span');
+    box.className = 'synlinks';
+    for (const t of arr) {
+      const tag = document.createElement('span');
+      tag.className = 'synlink';
+      tag.style.setProperty('--sc', t.c);
+      tag.textContent = '🔗 ' + t.n;
+      tag.title = 'Synergie ' + t.n + ' avec le dessin ' + t.other;
+      box.append(tag);
+    }
+    li.append(box);
     li.classList.add('haslink');
+    li.style.boxShadow =
+      arr.map((t, i) => '0 0 0 ' + (2 + i * 3) + 'px ' + t.c).join(',') + ',0 0 12px ' + arr[0].c;
+    li.style.borderColor = arr[0].c;
   }
 }
 function mini(t, label, fn) {
@@ -587,10 +610,14 @@ function setMode(m, sub) {
   G.plants.length = 0;
   G.parts = [];
   G.texts = [];
+  G.wands = [];
   WZ.forEach(w => {
     w.ent = null;
     w.haste = 0;
     w.hurt = 0;
+    w.heat = 0;
+    w.broke = 0;
+    w.surp = 0;
     w.x = w.i ? W - 150 : 150;
     w.vx = 0;
     w.shield = 0;

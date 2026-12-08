@@ -406,11 +406,12 @@ function drawProp(q) {
 /* ---------- drawing: enemies & wizards ---------- */
 function drawWizard(w, gy, e) {
   const x = w.x,
-    g = gy,
+    g = gy - (w.surp > 0 ? Math.sin((1 - w.surp) * Math.PI) * 22 : 0),
     { a } = aimInfo(w),
     s = w.side,
     ko = e && e.ko,
-    dk = w.dark;
+    dk = w.dark,
+    bk = w.broke || 0;
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.3)';
   ctx.beginPath();
@@ -578,65 +579,108 @@ function drawWizard(w, gy, e) {
   }
   ctx.restore();
   if (!ko) {
-    ctx.save();
-    ctx.translate(x + 12 * s, g - 72);
-    ctx.rotate(a);
-    ctx.translate(-w.recoil * 6, 0);
-    ctx.strokeStyle = robe;
-    ctx.lineWidth = 12;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(26, 0);
-    ctx.stroke();
-    ctx.fillStyle = dk ? '#cfc6dc' : '#ffd9b8';
-    ctx.beginPath();
-    ctx.arc(30, 0, 6, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = dk ? '#2a1a3a' : '#7a4a24';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(26, 0);
-    ctx.lineTo(58, 0);
-    ctx.stroke();
-    const col = spellCol(compW(w));
-    if (dk) {
-      ctx.fillStyle = '#e8e2d0';
+    if (bk > 0.6) {
+      ctx.save();
+      ctx.translate(x + 12 * s, g - 72);
+      ctx.rotate(s > 0 ? -2.3 + Math.sin(G.time * 30) * 0.1 : -0.84 + Math.sin(G.time * 30) * 0.1);
+      ctx.strokeStyle = robe;
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(60, 0, 7, 0, TAU);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(26, 0);
+      ctx.stroke();
+      ctx.fillStyle = dk ? '#cfc6dc' : '#ffd9b8';
+      ctx.beginPath();
+      ctx.arc(30, 0, 7, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = col;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = Q().glow ? 14 : 0;
-      ctx.fillRect(57, -3, 2.5, 2.5);
-      ctx.fillRect(61.5, -3, 2.5, 2.5);
+      ctx.fillStyle = '#3a3a40';
+      ctx.beginPath();
+      ctx.arc(30, 0, 3, 0, TAU);
+      ctx.fill();
+      ctx.restore();
     } else {
-      const cs = 6 + Math.sin(G.time * 8) * 1.2;
-      ctx.fillStyle = col;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = Q().glow ? 18 : 0;
+      ctx.save();
+      ctx.translate(x + 12 * s, g - 72);
+      ctx.rotate(a);
+      ctx.translate(-w.recoil * 6, 0);
+      ctx.strokeStyle = robe;
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(56, 0);
-      ctx.lineTo(62, -cs * 1.5);
-      ctx.lineTo(68, 0);
-      ctx.lineTo(62, cs * 1.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.moveTo(0, 0);
+      ctx.lineTo(26, 0);
+      ctx.stroke();
+      ctx.fillStyle = dk ? '#cfc6dc' : '#ffd9b8';
       ctx.beginPath();
-      ctx.moveTo(59, -1);
-      ctx.lineTo(62, -cs);
-      ctx.lineTo(63, -1);
-      ctx.closePath();
+      ctx.arc(30, 0, 6, 0, TAU);
       ctx.fill();
-      if (Math.random() < 0.12 && !G.paused) {
-        const tx = x + 12 * s + Math.cos(a) * 62,
-          ty = g - 72 + Math.sin(a) * 62;
-        part('star', tx + rnd(-6, 6), ty + rnd(-6, 6), rnd(-20, 20), rnd(-50, -15), 0.6, 4, col);
+      if (bk > 0) {
+        const k = 1 - bk / 0.6;
+        ctx.translate(30, 0);
+        ctx.scale(k, k);
+        ctx.translate(-30, 0);
+        if (Math.random() < 0.5)
+          part(
+            'star',
+            x + 12 * s + Math.cos(a) * (30 + 30 * k),
+            g - 72 + Math.sin(a) * (30 + 30 * k),
+            rnd(-40, 40),
+            rnd(-60, 0),
+            0.5,
+            4,
+            '#9fe3ff'
+          );
       }
+      ctx.strokeStyle = dk ? '#2a1a3a' : '#7a4a24';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(26, 0);
+      ctx.lineTo(58, 0);
+      ctx.stroke();
+      const hh = w.heat || 0,
+        col =
+          hh > 55
+            ? mix(spellCol(compW(w)), '#ff3b2a', Math.min(1, (hh - 55) / 45))
+            : spellCol(compW(w));
+      if (dk) {
+        ctx.fillStyle = '#e8e2d0';
+        ctx.beginPath();
+        ctx.arc(60, 0, 7, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = Q().glow ? 14 : 0;
+        ctx.fillRect(57, -3, 2.5, 2.5);
+        ctx.fillRect(61.5, -3, 2.5, 2.5);
+      } else {
+        const cs = 6 + Math.sin(G.time * 8) * 1.2;
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = Q().glow ? 18 : 0;
+        ctx.beginPath();
+        ctx.moveTo(56, 0);
+        ctx.lineTo(62, -cs * 1.5);
+        ctx.lineTo(68, 0);
+        ctx.lineTo(62, cs * 1.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath();
+        ctx.moveTo(59, -1);
+        ctx.lineTo(62, -cs);
+        ctx.lineTo(63, -1);
+        ctx.closePath();
+        ctx.fill();
+        if (Math.random() < 0.12 && !G.paused) {
+          const tx = x + 12 * s + Math.cos(a) * 62,
+            ty = g - 72 + Math.sin(a) * 62;
+          part('star', tx + rnd(-6, 6), ty + rnd(-6, 6), rnd(-20, 20), rnd(-50, -15), 0.6, 4, col);
+        }
+      }
+      ctx.restore();
     }
-    ctx.restore();
     if (dk && Math.random() < 0.15)
       part(
         'smoke',
@@ -690,6 +734,18 @@ function drawWizard(w, gy, e) {
   ctx.strokeText(w.name, x, g - (dk ? 150 : 180));
   ctx.fillStyle = dk ? '#d9a6ff' : '#fff';
   ctx.fillText(w.name, x, g - (dk ? 150 : 180));
+  if (!ko && G.sub !== 'menu') {
+    drawHeat(w, x, g);
+    if (w.surp > 0) {
+      const k = Math.min(1, (1 - w.surp) * 6);
+      ctx.save();
+      ctx.translate(x + 22 * s, g - 236);
+      ctx.scale(k, k);
+      ctx.rotate(Math.sin(G.time * 30) * 0.15);
+      outlined('!', 0, 0, '#ffd76e', '900 52px "Cinzel Decorative", serif', 'center', 8);
+      ctx.restore();
+    }
+  }
 }
 function drawEnemy(e) {
   const D = EK[e.kind],
@@ -3336,6 +3392,7 @@ function render() {
   }
   ctx.globalAlpha = 1;
   for (const q of G.props) drawProp(q);
+  drawWands();
   for (const c of G.pickups) {
     if (c.l < 2 && Math.floor(c.l * 8) % 2) continue;
     if (c.chest) {

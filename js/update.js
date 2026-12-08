@@ -7,6 +7,8 @@ function update(dt) {
   if (G.mode === 'arena') {
     w0.cd -= dt;
     w0.haste = Math.max(0, w0.haste - dt);
+    w0.hurt = Math.max(0, (w0.hurt || 0) - dt);
+    w0.recoil = Math.max(0, (w0.recoil || 0) - dt * 5);
     if (G.firing && w0.cd <= 0 && !G.over && G.sub !== 'menu') {
       if (G.sub === 'adv' && spellCost(w0) > curBudget()) {
         G.firing = false;
@@ -108,6 +110,7 @@ function update(dt) {
   if (G.sub === 'menu') attract(dt);
   upEProjs(dt);
   upFx(dt);
+  upWands(dt);
   for (const m of G.minions) upMinion(m, dt);
   G.minions = G.minions.filter(m => m.life > 0);
   for (const e of G.enemies) if (!e.dead) upEnemy(e, dt);
