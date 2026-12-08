@@ -117,6 +117,9 @@ function mapLandmarks(c, R) {
   };
   const busy = (x, y) =>
     Object.values(MAPN).some(n => Math.hypot(n[0] - x, n[1] - y) < 50) ||
+    Object.values(MAPEGG).some(E => Math.hypot(E.x - x, E.y - y) < E.r + 30) ||
+    Math.hypot(x - 270, y - 270) < 40 ||
+    Math.hypot(x - 770, y - 715) < 40 ||
     Math.hypot(x - 770, y - 300) < 260 ||
     Math.hypot(x - 1250, y - 470) < 290;
   for (let i = 0; i < 900; i++) {
@@ -179,6 +182,128 @@ function mapLandmarks(c, R) {
       c.fillRect(x - 5, y + 4, 2, 4);
       c.fillRect(x + 3, y + 4, 2, 4);
     }
+  }
+  {
+    // top-left: lighthouse, standing stones (secret) and an X on the ground (secret)
+    let [x, y] = [270, 290];
+    mapShadow(c, x, y + 4, 22, 6);
+    c.fillStyle = '#f4f0e8';
+    c.beginPath();
+    c.moveTo(x - 12, y);
+    c.lineTo(x - 7, y - 58);
+    c.lineTo(x + 7, y - 58);
+    c.lineTo(x + 12, y);
+    c.fill();
+    c.fillStyle = '#c0392b';
+    for (const yy of [-14, -38])
+      c.fillRect(x - 11 + (yy === -38 ? 2 : 0), y + yy, 22 - (yy === -38 ? 4 : 0), 9);
+    c.fillStyle = '#3a2a2a';
+    c.fillRect(x - 9, y - 66, 18, 8);
+    c.fillStyle = '#ffd76e';
+    c.fillRect(x - 6, y - 64, 12, 5);
+    c.fillStyle = '#c0392b';
+    c.beginPath();
+    c.moveTo(x - 10, y - 66);
+    c.lineTo(x, y - 76);
+    c.lineTo(x + 10, y - 66);
+    c.fill();
+    const S = MAPEGG.stones;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU,
+        sx = S.x + Math.cos(a) * 34,
+        sy = S.y + Math.sin(a) * 18;
+      mapShadow(c, sx + 2, sy + 2, 7, 3);
+      c.fillStyle = '#8a8a96';
+      c.strokeStyle = '#4a4a56';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.roundRect(sx - 5, sy - 18, 10, 20, 3);
+      c.fill();
+      c.stroke();
+    }
+    c.strokeStyle = 'rgba(120,120,140,.5)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(S.x, S.y - 2, 18, 9, 0, 0, TAU);
+    c.stroke();
+    const X = MAPEGG.treasure;
+    c.strokeStyle = '#a02a1a';
+    c.lineWidth = 5;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(X.x - 9, X.y - 6);
+    c.lineTo(X.x + 9, X.y + 6);
+    c.moveTo(X.x + 9, X.y - 6);
+    c.lineTo(X.x - 9, X.y + 6);
+    c.stroke();
+    c.fillStyle = '#7a5a3a';
+    for (const [dx, dy] of [
+      [-18, 10],
+      [16, 12],
+      [-4, 16],
+    ]) {
+      c.beginPath();
+      c.arc(X.x + dx, X.y + dy, 3, 0, TAU);
+      c.fill();
+    }
+    // under the mountains: a lake with a fishing hut (Nessie lives there), and a picnic
+    const N = MAPEGG.nessie;
+    c.fillStyle = '#d8c48a';
+    c.beginPath();
+    c.ellipse(N.x, N.y, 86, 44, 0.1, 0, TAU);
+    c.fill();
+    c.fillStyle = '#3a7ab0';
+    c.beginPath();
+    c.ellipse(N.x, N.y, 78, 38, 0.1, 0, TAU);
+    c.fill();
+    c.fillStyle = '#5a9ad0';
+    c.beginPath();
+    c.ellipse(N.x - 10, N.y - 6, 50, 20, 0.1, 0, TAU);
+    c.fill();
+    c.fillStyle = '#7a4a1a';
+    c.fillRect(N.x + 50, N.y - 46, 30, 22);
+    c.fillStyle = '#8a3a2a';
+    c.beginPath();
+    c.moveTo(N.x + 46, N.y - 44);
+    c.lineTo(N.x + 65, N.y - 60);
+    c.lineTo(N.x + 84, N.y - 44);
+    c.fill();
+    c.fillStyle = '#5a3a1a';
+    c.fillRect(N.x + 40, N.y - 26, 26, 5);
+    c.strokeStyle = '#3a2410';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(N.x + 42, N.y - 26);
+    c.lineTo(N.x + 22, N.y - 44);
+    c.lineTo(N.x + 20, N.y - 14);
+    c.stroke();
+    [x, y] = [770, 720];
+    c.fillStyle = '#d8453c';
+    c.save();
+    c.translate(x, y);
+    c.rotate(-0.15);
+    c.fillRect(-24, -14, 48, 28);
+    c.fillStyle = '#fff';
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 3; j++) if ((i + j) % 2) c.fillRect(-24 + i * 12, -14 + j * 9.4, 12, 9.4);
+    c.restore();
+    c.fillStyle = '#a8763a';
+    c.beginPath();
+    c.roundRect(x - 8, y - 10, 16, 12, 3);
+    c.fill();
+    c.strokeStyle = '#7a4a1a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(x, y - 10, 7, Math.PI, 0);
+    c.stroke();
+    c.fillStyle = '#e8453c';
+    c.beginPath();
+    c.arc(x + 16, y + 4, 4, 0, TAU);
+    c.fill();
+    c.fillStyle = '#ffd76e';
+    c.beginPath();
+    c.arc(x - 15, y + 5, 4, 0, TAU);
+    c.fill();
   }
   // a windmill and a small field next to the house
   c.fillStyle = '#c9a54a';
@@ -559,6 +684,127 @@ function mapLandmarks(c, R) {
 // living bits drawn every frame: fire, smoke, bats, lava, river shimmer and region weather
 function mapAnim(c, t) {
   const f = 0.5 + 0.5 * Math.sin(t * 9);
+  // lighthouse beam
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.translate(270, 228);
+  c.rotate(t * 0.8);
+  const lb = c.createLinearGradient(0, 0, 220, 0);
+  lb.addColorStop(0, 'rgba(255,240,170,.45)');
+  lb.addColorStop(1, 'rgba(255,240,170,0)');
+  c.fillStyle = lb;
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(220, -26);
+  c.lineTo(220, 26);
+  c.closePath();
+  c.fill();
+  c.restore();
+  // a sailing boat going around the island
+  {
+    const a = t * 0.05,
+      bx = 800 + Math.cos(a) * 790,
+      by = 520 + Math.sin(a) * 485,
+      d = Math.cos(a + Math.PI / 2) > 0 ? 1 : -1;
+    c.save();
+    c.translate(bx, by);
+    c.fillStyle = '#7a4a1a';
+    c.beginPath();
+    c.moveTo(-14, 0);
+    c.lineTo(14, 0);
+    c.lineTo(9, 7);
+    c.lineTo(-9, 7);
+    c.fill();
+    c.fillStyle = '#f4f0e8';
+    c.beginPath();
+    c.moveTo(0, -2);
+    c.lineTo(0, -24);
+    c.lineTo(12 * d, -4);
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.4)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-16 * d, 6);
+    c.lineTo(-30 * d, 9);
+    c.stroke();
+    c.restore();
+  }
+  // stones glow, open treasure, Nessie
+  {
+    const S = MAPEGG.stones;
+    if (S.glow > 0) {
+      S.glow -= MAP.dt || 0.016;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = `rgba(255,215,110,${Math.min(1, S.glow)})`;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.ellipse(S.x, S.y - 2, 26 + Math.sin(t * 6) * 3, 13, 0, 0, TAU);
+      c.stroke();
+      c.restore();
+    }
+  }
+  {
+    const X = MAPEGG.treasure;
+    if (X.open) {
+      c.fillStyle = '#5a3a1a';
+      c.beginPath();
+      c.ellipse(X.x, X.y, 16, 8, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#8a5a2a';
+      c.fillRect(X.x - 11, X.y - 12, 22, 12);
+      c.fillStyle = '#ffd76e';
+      c.fillRect(X.x - 11, X.y - 7, 22, 3);
+      c.fillStyle = '#ff6fae';
+      c.beginPath();
+      c.arc(X.x - 4, X.y - 13, 3, 0, TAU);
+      c.arc(X.x + 4, X.y - 14, 3, 0, TAU);
+      c.fill();
+    }
+  }
+  {
+    const N = MAPEGG.nessie;
+    N.up = Math.max(0, (N.up || 0) - (MAP.dt || 0.016));
+    const auto = Math.max(0, Math.sin(t * 0.21) - 0.92) * 12,
+      up = Math.max(Math.min(1, N.up * 2), auto > 0 ? Math.min(1, auto) * 0.5 : 0);
+    if (up > 0.02) {
+      const hx = N.x - 20,
+        hy = N.y;
+      c.fillStyle = '#3a8a6a';
+      for (const [dx, h] of [
+        [30, 8],
+        [12, 10],
+      ]) {
+        c.beginPath();
+        c.ellipse(hx + dx, hy + 2, 10, h * up, 0, Math.PI, 0);
+        c.fill();
+      }
+      c.strokeStyle = '#3a8a6a';
+      c.lineWidth = 9;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(hx, hy + 2);
+      c.quadraticCurveTo(hx - 8, hy - 30 * up, hx + 4, hy - 44 * up);
+      c.stroke();
+      c.fillStyle = '#3a8a6a';
+      c.beginPath();
+      c.ellipse(hx + 8, hy - 46 * up, 9, 6, 0.2, 0, TAU);
+      c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(hx + 9, hy - 49 * up, 2.4, 0, TAU);
+      c.fill();
+      c.fillStyle = '#111';
+      c.beginPath();
+      c.arc(hx + 10, hy - 49 * up, 1.2, 0, TAU);
+      c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.6)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.ellipse(hx, hy + 3, 14, 4, 0, 0, TAU);
+      c.stroke();
+    }
+  }
   // windmill sails
   c.save();
   c.translate(96, 788);
@@ -819,6 +1065,9 @@ const MAPEGG = {
   frog: { x: 225, y: 560, r: 36, w: 0 },
   snowman: { x: 560, y: 190, r: 40, w: 1 },
   duck: { x: 1330, y: 690, r: 30, w: 2 },
+  stones: { x: 380, y: 340, r: 44, w: 0 },
+  treasure: { x: 440, y: 240, r: 26, w: 0 },
+  nessie: { x: 870, y: 620, r: 70, w: 0 },
 };
 const KONAMI = [
   'ArrowUp',
@@ -945,11 +1194,11 @@ function mapBuildBG() {
   if (MAP.bg && MAP.bgKey === key) return;
   MAP.bgKey = key;
   const cv = MAP.bg || (MAP.bg = document.createElement('canvas'));
-  cv.width = MAP.W * 2;
-  cv.height = MAP.H * 2;
+  cv.width = MAP.W * 2.5;
+  cv.height = MAP.H * 2.5;
   const c = cv.getContext('2d'),
     R = mapRng(7);
-  c.scale(2, 2);
+  c.scale(2.5, 2.5);
   // sea
   const sg = c.createLinearGradient(0, 0, 0, MAP.H);
   sg.addColorStop(0, '#0f3f6e');
@@ -1391,7 +1640,7 @@ function mapEggs() {
   const n = Object.keys(ADV.eggs || {}).filter(k => k !== 'konami').length,
     el = $('#mapeggs');
   el.hidden = !n;
-  el.textContent = '🥚 Secrets trouvés : ' + n + ' / 3';
+  el.textContent = '🥚 Secrets trouvés : ' + n + ' / 6';
 }
 
 /* ----- déplacement ----- */
@@ -1406,6 +1655,12 @@ function mapWalkable(x, y) {
       if (yi > y !== yk > y && x < ((xk - xi) * (y - yi)) / (yk - yi) + xi) ins = !ins;
     }
     if (!ins) return false;
+  }
+  const N = MAPEGG.nessie;
+  if (((x - N.x) / 74) ** 2 + ((y - N.y) / 34) ** 2 < 1) return false;
+  if (MAP.rift >= 1 && Math.hypot(x - MAPN.l16[0], y - MAPN.l16[1]) > 60) {
+    const RP = mapRiftPath().pts;
+    for (const q of RP) if (Math.hypot(q[0] - x, q[1] - y) < 16) return false;
   }
   for (const wi of [1, 2])
     if (!worldOpen(wi)) {
@@ -1455,7 +1710,7 @@ function mapUp(dt) {
   const W = MAP.wiz;
   if (!W) return;
   const K = MAP.keys || {},
-    sp = 230;
+    sp = 115;
   let vx = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.q || K.a ? 1 : 0),
     vy = (K.arrowdown || K.s ? 1 : 0) - (K.arrowup || K.z || K.w ? 1 : 0);
   if (vx || vy) {
@@ -1470,7 +1725,7 @@ function mapUp(dt) {
       const dx = tg[0] - W.x,
         dy = tg[1] - W.y,
         d = Math.hypot(dx, dy),
-        v = W.way.length ? sp * 1.3 : sp;
+        v = W.way.length ? sp * 1.1 : sp;
       if (d < Math.max(4, v * dt)) {
         W.x = tg[0];
         W.y = tg[1];
@@ -1501,7 +1756,11 @@ function mapUp(dt) {
         );
         mapSay(
           [W.x, W.y - 30],
-          fogged ? 'Le brouillard est trop épais…' : 'Je ne sais pas nager !'
+          fogged
+            ? 'Le brouillard est trop épais…'
+            : MAP.rift >= 1 && mapRiftPath().pts.some(q => Math.hypot(q[0] - nx, q[1] - ny) < 22)
+              ? 'Je ne vais pas sauter là-dedans !'
+              : 'Je ne sais pas nager !'
         );
       }
     }
@@ -1732,6 +1991,62 @@ function mapEgg(k) {
         s: 3,
         g: 300,
       });
+  } else if (k === 'stones') {
+    mapSfx('magic');
+    E.glow = 3;
+    mapSay(
+      [E.x, E.y - 50],
+      ['Les pierres s’allument…', 'Un vieux cercle magique !', 'Les cousins étaient là ✦'][E.n % 3]
+    );
+    for (let i = 0; i < 30; i++)
+      MAP.parts.push({
+        x: E.x + rnd(-30, 30),
+        y: E.y + rnd(-10, 10),
+        vx: rnd(-20, 20),
+        vy: rnd(-90, -30),
+        l: 1.4,
+        c: ['#ffd76e', '#c39bff', '#62f0dd'][i % 3],
+        s: 2.5,
+        g: 0,
+        glow: 1,
+      });
+  } else if (k === 'treasure') {
+    mapSfx('step');
+    for (let i = 0; i < 8; i++)
+      MAP.parts.push({
+        x: E.x,
+        y: E.y,
+        vx: rnd(-90, 90),
+        vy: rnd(-160, -60),
+        l: 0.7,
+        c: '#7a5a3a',
+        s: 3,
+        g: 500,
+      });
+    if (E.n < 3) {
+      mapSay([E.x, E.y - 20], ['On creuse…', 'Encore un peu !'][E.n - 1]);
+      return;
+    }
+    E.open = 1;
+    mapSfx('magic');
+    for (let i = 0; i < 24; i++)
+      MAP.parts.push({
+        x: E.x,
+        y: E.y - 6,
+        vx: rnd(-120, 120),
+        vy: rnd(-260, -120),
+        l: 1.1,
+        c: '#ffd76e',
+        s: 3.5,
+        g: 600,
+        glow: 1,
+      });
+    mapSay([E.x, E.y - 30], 'Un trésor… de bonbons !');
+  } else if (k === 'nessie') {
+    E.up = 2.2;
+    mapSfx('splash');
+    setTimeout(() => mapSfx('croak'), 300);
+    mapSay([E.x, E.y - 70], ['Bloub ?', 'Chut, je n’existe pas.', 'Tu n’as rien vu !'][E.n % 3]);
   } else if (k === 'duck') {
     mapSfx('quack');
     mapSay([E.x, E.y - 30], ['Coin coin !', 'COIN !', 'Je suis le roi de la lave.'][E.n % 3]);
@@ -1834,7 +2149,7 @@ function mapDraw() {
     dt = Math.min(0.05, MAP.dt || 0.016);
   MAP.zk = MAP.zk || 1;
   const view = MAP.lift && MAP.lift.length ? 'far' : MAP.view;
-  MAP.zk += ((view === 'near' ? 2.4 : 1) - MAP.zk) * Math.min(1, dt * 6);
+  MAP.zk += ((view === 'near' ? 3.4 : 1) - MAP.zk) * Math.min(1, dt * 6);
   const s = fit * MAP.zk,
     hw = cv.width / 2 / s,
     hh = cv.height / 2 / s;
@@ -2236,7 +2551,7 @@ function mapDraw() {
     c.fillStyle = '#ffd76e';
     c.fillText('Toi', W0.x, W0.y - 72);
   }
-  const mk = clamp((MAP.zk - 1.3) / 0.8, 0, 1);
+  const mk = clamp((MAP.zk - 1.6) / 1, 0, 1);
   if (mk > 0 && W0) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = mk;
@@ -2282,98 +2597,202 @@ function mapDraw() {
     c.globalAlpha = 1;
   }
 }
+function mapRiftPath() {
+  // the rift follows the shape of the island: a crack running along the west coast, widest at the final level
+  if (MAP.riftPts) return MAP.riftPts;
+  const pts = [];
+  for (let i = 0; i <= 40; i++) {
+    const a = ((138 + (i / 40) * 62) * Math.PI) / 180,
+      rr = 1 + Math.sin(a * 5 + 1) * 0.06 + Math.sin(a * 11) * 0.03 + Math.sin(a * 3 + 2) * 0.05;
+    pts.push([
+      800 + Math.cos(a) * 740 * rr * 0.86 + Math.sin(i * 1.7) * 6,
+      520 + Math.sin(a) * 440 * rr * 0.86 + Math.cos(i * 2.3) * 5,
+    ]);
+  }
+  // the widest point is where the level is
+  let bi = 0,
+    bd = 1e9;
+  pts.forEach(([x, y], i) => {
+    const d = Math.hypot(x - MAPN.l16[0], y - MAPN.l16[1]);
+    if (d < bd) {
+      bd = d;
+      bi = i;
+    }
+  });
+  MAP.riftPts = { pts, mid: bi };
+  return MAP.riftPts;
+}
 function mapRift(c, t) {
-  const p = MAPN.l16,
+  const { pts, mid } = mapRiftPath(),
     k = MAP.rift,
-    done = (curStars().l16 || 0) > 0;
+    done = (curStars().l16 || 0) > 0,
+    n = pts.length - 1;
+  // the crack opens from the level outward along the coast
+  const reach = k * n,
+    wid = i => {
+      const d = Math.abs(i - mid),
+        f = Math.max(0, 1 - d / Math.max(1, reach));
+      return (
+        (8 + 34 * Math.pow(f, 0.7)) *
+        Math.min(1, k * 1.5) *
+        (0.8 + 0.2 * Math.sin(i * 2.1)) *
+        (d <= reach ? 1 : 0)
+      );
+    };
+  const L = [],
+    Rr = [];
+  for (let i = 0; i <= n; i++) {
+    const w = wid(i);
+    if (w <= 0) continue;
+    const a = pts[Math.max(0, i - 1)],
+      b = pts[Math.min(n, i + 1)],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      dl = Math.hypot(dx, dy) || 1,
+      nx = -dy / dl,
+      ny = dx / dl,
+      j = 1 + 0.35 * Math.sin(i * 3.7);
+    L.push([pts[i][0] + nx * w * j, pts[i][1] + ny * w * j]);
+    Rr.push([pts[i][0] - nx * w * (2 - j), pts[i][1] - ny * w * (2 - j)]);
+  }
+  if (L.length < 2) return;
+  const poly = () => {
+    c.beginPath();
+    L.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    for (let i = Rr.length - 1; i >= 0; i--) c.lineTo(Rr[i][0], Rr[i][1]);
+    c.closePath();
+  };
+  const P = MAPN.l16;
+  // glow around the crack
   c.save();
-  c.translate(p[0], p[1]);
-  // glow
   c.globalCompositeOperation = 'lighter';
-  const g = c.createRadialGradient(0, 0, 4, 0, 0, 200 * k);
-  g.addColorStop(0, done ? 'rgba(255,240,170,.6)' : 'rgba(176,77,255,.7)');
+  const g = c.createRadialGradient(P[0], P[1], 4, P[0], P[1], 260 * k);
+  g.addColorStop(
+    0,
+    done ? 'rgba(255,240,170,.45)' : `rgba(176,77,255,${0.5 + 0.15 * Math.sin(t * 3)})`
+  );
   g.addColorStop(1, 'rgba(80,0,160,0)');
   c.fillStyle = g;
   c.beginPath();
-  c.arc(0, 0, 200 * k, 0, TAU);
+  c.arc(P[0], P[1], 260 * k, 0, TAU);
   c.fill();
-  c.globalCompositeOperation = 'source-over';
-  // the jagged crack in the ground
+  c.restore();
+  // broken ground lip, then the abyss, then the inner light
+  c.save();
+  c.translate(0, 6);
+  poly();
+  c.fillStyle = 'rgba(40,20,10,.55)';
+  c.fill();
+  c.restore();
+  poly();
+  c.fillStyle = '#4a3020';
+  c.fill();
+  c.save();
+  c.translate(0, 4);
+  c.scale(1, 1);
+  poly();
+  c.restore();
+  c.save();
+  poly();
+  c.clip();
   c.fillStyle = '#05000a';
+  c.fillRect(0, 0, MAP.W, MAP.H);
+  c.globalCompositeOperation = 'lighter';
+  c.strokeStyle = done
+    ? 'rgba(255,230,160,.7)'
+    : `rgba(176,77,255,${0.55 + 0.25 * Math.sin(t * 2.5)})`;
+  c.lineWidth = 10;
+  c.lineJoin = 'round';
   c.beginPath();
-  const n = 14,
-    w = 130 * k,
-    h = 34 * k;
-  for (let i = 0; i <= n; i++) {
-    const f = i / n,
-      x = -w + 2 * w * f,
-      j = (i % 2 ? 1 : 0.4) * h * Math.sin(f * Math.PI);
-    c.lineTo(x, -j);
-  }
-  for (let i = n; i >= 0; i--) {
-    const f = i / n,
-      x = -w + 2 * w * f,
-      j = (i % 2 ? 0.5 : 1) * h * Math.sin(f * Math.PI);
-    c.lineTo(x, j);
-  }
-  c.closePath();
-  c.fill();
-  c.strokeStyle = done ? '#ffd76e' : '#b04dff';
-  c.lineWidth = 3;
+  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y + 6) : c.moveTo(x, y + 6)));
   c.stroke();
-  // stars inside, or eyes and tentacles while the Devourer lives
-  if (done) {
-    for (let i = 0; i < 8; i++) {
+  c.lineWidth = 3;
+  c.strokeStyle = done ? '#fff6d0' : '#ff6fd8';
+  c.stroke();
+  if (done)
+    for (let i = 0; i <= n; i += 2) {
       c.fillStyle = '#fff3b0';
       c.beginPath();
-      c.arc(-w * 0.8 + i * w * 0.23, Math.sin(t * 2 + i) * h * 0.3, 2.5, 0, TAU);
+      c.arc(pts[i][0] + Math.sin(t + i) * 4, pts[i][1] + 4, 2, 0, TAU);
       c.fill();
     }
-  } else {
-    for (let i = 0; i < 4; i++) {
-      const x = -w * 0.6 + i * w * 0.4,
-        o = Math.max(0, Math.sin(t * 0.8 + i * 1.7));
+  else
+    for (let i = 3; i <= n - 3; i += 5) {
+      const o = Math.max(0, Math.sin(t * 0.9 + i));
+      if (wid(i) < 12) continue;
       c.fillStyle = '#f2e6d0';
       c.beginPath();
-      c.ellipse(x, 0, 7, 5 * o, 0, 0, TAU);
+      c.ellipse(pts[i][0], pts[i][1] + 2, 8, 6 * o, 0, 0, TAU);
       c.fill();
       c.fillStyle = '#ff3b6b';
       c.beginPath();
-      c.arc(x, 0, 2.5 * o, 0, TAU);
+      c.arc(pts[i][0], pts[i][1] + 2, 3 * o, 0, TAU);
       c.fill();
     }
-    for (let i = 0; i < 6; i++) {
-      const bx = -w * 0.8 + i * w * 0.32,
-        L = (110 + (i % 3) * 40) * clamp(k * 1.4 - 0.3, 0, 1),
-        s = i % 2 ? 1 : -1;
-      if (L <= 2) continue;
-      c.strokeStyle = '#2a0a48';
-      c.lineWidth = 16 - (i % 3) * 3;
+  c.restore();
+  poly();
+  c.strokeStyle = '#2a1408';
+  c.lineWidth = 3;
+  c.stroke();
+  // rocks falling off the edges
+  c.fillStyle = '#6a5040';
+  for (let i = 0; i < L.length; i += 3) {
+    c.beginPath();
+    c.arc(L[i][0], L[i][1], 3 + (i % 3), 0, TAU);
+    c.fill();
+  }
+  // tentacles crawling out all along the crack
+  if (!done)
+    for (let s = 0; s < 7; s++) {
+      const i = Math.round(mid + (s - 3) * 5);
+      if (i < 1 || i > n - 1 || wid(i) < 10) continue;
+      const bx = pts[i][0],
+        by = pts[i][1],
+        Ln = (70 + (s % 3) * 35) * clamp(k * 1.6 - 0.4, 0, 1) * (s === 3 ? 1.5 : 1);
+      if (Ln < 4) continue;
+      const dirx = s < 3 ? 0.5 : s > 3 ? -0.2 : 0.2;
+      c.strokeStyle = '#1a0630';
+      c.lineWidth = s === 3 ? 22 : 14;
       c.lineCap = 'round';
       c.beginPath();
-      c.moveTo(bx, 0);
-      for (let j = 1; j <= 8; j++) {
-        const f = j / 8;
-        c.lineTo(bx + Math.sin(t * 2 + i + f * 4) * 22 * f + s * f * 30, -L * f);
+      c.moveTo(bx, by);
+      for (let j = 1; j <= 10; j++) {
+        const f = j / 10;
+        c.lineTo(bx + (Math.sin(t * 2 + s * 1.3 + f * 4) * 24 + dirx * 60) * f, by - Ln * f);
       }
       c.stroke();
       c.strokeStyle = '#6a2aaa';
-      c.lineWidth = 5;
+      c.lineWidth = s === 3 ? 9 : 6;
       c.stroke();
+      c.fillStyle = '#e0c2ff';
+      for (let j = 2; j < 9; j += 2) {
+        const f = j / 10;
+        c.beginPath();
+        c.arc(
+          bx + (Math.sin(t * 2 + s * 1.3 + f * 4) * 24 + dirx * 60) * f + 4,
+          by - Ln * f,
+          2.5 * (1 - f) + 1,
+          0,
+          TAU
+        );
+        c.fill();
+      }
     }
+  if (Math.random() < 0.5 * k) {
+    const i = (Math.random() * n) | 0;
+    if (wid(i) > 0)
+      MAP.parts.push({
+        x: pts[i][0] + rnd(-10, 10),
+        y: pts[i][1],
+        vx: rnd(-10, 10),
+        vy: rnd(-50, -20),
+        l: 1.6,
+        c: done ? '#fff3b0' : '#c39bff',
+        s: rnd(2, 4),
+        g: 0,
+        glow: 1,
+      });
   }
-  if (Math.random() < 0.3 * k)
-    MAP.parts.push({
-      x: p[0] + rnd(-w, w),
-      y: p[1],
-      vx: rnd(-10, 10),
-      vy: rnd(-50, -20),
-      l: 1.6,
-      c: done ? '#fff3b0' : '#c39bff',
-      s: rnd(2, 4),
-      g: 0,
-    });
-  c.restore();
 }
 function mapWizard(c, t) {
   const W = MAP.wiz;
@@ -2381,7 +2800,7 @@ function mapWizard(c, t) {
   const walking = W.moving,
     bob = walking ? Math.abs(Math.sin(W.walk)) * 6 : Math.sin(t * 2) * 1.5,
     rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : WZ[0].robe;
-  const ws = 1.6 / (1 + (MAP.zk - 1) * 0.4);
+  const ws = 1.6 / (1 + (MAP.zk - 1) * 0.45);
   c.save();
   c.translate(W.x, W.y - 8);
   c.scale(W.dir * ws, ws);
