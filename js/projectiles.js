@@ -350,6 +350,7 @@ function shoot(spec, x, y, a, o) {
 }
 function fire(w, ang) {
   if (w.broke > 0) return;
+  const cx0 = G.projs.length;
   const spec = compW(w),
     { sx, sy, a: a0 } = aimInfo(w),
     a = ang != null ? ang : a0,
@@ -488,6 +489,7 @@ function fire(w, ang) {
   }
   sfx(spec.dark ? 'dcast' : 'cast');
   burst(tx, ty, spellCol(spec), 14, 220);
+  cxOnFire(w, cx0);
 }
 
 function trail(p, dt) {
@@ -626,6 +628,14 @@ function upProj(p, dt) {
   p.sq = Math.max(0, p.sq - dt * 4);
   if (p.latch) {
     chew(p, dt);
+    return;
+  }
+  if (p.vm && cxFrame(p, dt)) {
+    if (!p.dead) {
+      p.bodies.length = 0;
+      p.bodies.push([p.x, p.y]);
+      trail(p, dt);
+    }
     return;
   }
   if (p.g) p.vy += p.g * dt;
@@ -865,6 +875,10 @@ function collide(p, b) {
     ghost = (k.n.ghost || 0) > 0;
   if (!p.rolling && y + r >= GROUND && p.vy > -60) {
     p.by -= y + r - GROUND;
+    if (p.vm) {
+      const f = cxReflex(p, 'ground', null);
+      if (f && cxGround(p, f, x)) return true;
+    }
     if (p.roll) {
       p.rolling = true;
       p.vy = 0;
@@ -899,6 +913,40 @@ function collide(p, b) {
       continue;
     }
     if (q.own && q.own === p.owner) continue;
+    if (p.vm && !p.hit.has(q)) {
+      const f = cxReflex(p, 'prop', null);
+      if (f) {
+        p.hit.set(q, 1);
+        if (f !== 'pass') hitProp(q, p.dmg, p, x, y);
+        if (f === 'pierce' || f === 'pass') continue;
+        if (f === 'bounce') {
+          const t = propTop(q),
+            cx = clamp(x, q.x, q.x + q.w),
+            cy = clamp(y, t, q.y + q.h);
+          let nx = x - cx,
+            ny = y - cy,
+            d = Math.hypot(nx, ny);
+          if (d < 0.01) {
+            nx = -Math.sign(p.vx || 1);
+            ny = 0;
+            d = 1;
+          }
+          nx /= d;
+          ny /= d;
+          reflectN(p, nx, ny);
+          p.bx += nx * (r - d + 2);
+          p.by += ny * (r - d + 2);
+          bounceFx(p, x, y);
+          return true;
+        }
+        if (f === 'stick') {
+          p.vm.stuck = { x: p.x, y: p.y };
+          return true;
+        }
+        end(p, x, y, 'prop');
+        return true;
+      }
+    }
     if (ghost || p.pierce >= 99) {
       if (!p.hit.has(q)) {
         p.hit.set(q, 1);
@@ -956,8 +1004,18 @@ function collide(p, b) {
       }
       continue;
     }
+    const fx = p.vm ? cxReflex(p, 'enemy', e) : null;
+    if (fx === 'pass') {
+      p.hit.set(e, 1);
+      continue;
+    }
     p.hit.set(e, 1);
     hitEnemy(e, p, x, y);
+    if (p.vm && e.dead) p.vm.q.push({ ev: 'kill', lui: e });
+    if (fx) {
+      if (cxFate(p, fx, x, y, e, dx, dy)) return true;
+      continue;
+    }
     if (k.n.bite && !p.latch && !e.dead && !e.ko) {
       startLatch(p, e, 'e');
       return true;
@@ -1580,6 +1638,7 @@ function aoe(x, y, R, d, kb, own, props = true) {
 
 function end(p, x, y, why) {
   if (p.dead) return;
+  if (p.vm && why !== 'bounce') cxBye(p, why);
   p.dead = true;
   const k = p.spec,
     S = k.syn,

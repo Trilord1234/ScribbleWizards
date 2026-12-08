@@ -3456,6 +3456,7 @@ function drawHUD() {
       WZ[0].dark,
       G.synFlash || 0
     );
+    if (cxActive(WZ[0])) drawCodexRing(ctx, 58, G.time, cxRules(WZ[0].codex));
     ctx.restore();
     if (adv && G.nextT > 0 && !G.waveActive && !G.over)
       outlined(
@@ -3617,6 +3618,7 @@ function render() {
       false,
       w.dark
     );
+    if (cxActive(w)) drawCodexRing(ctx, 72, G.time, cxRules(w.codex), 0.8);
     ctx.restore();
   }
   ctx.fillStyle = 'rgba(0,0,0,.22)';
@@ -3676,6 +3678,7 @@ function render() {
   for (const z of G.zones) if (FRONTZ.has(z.t)) drawZone(z);
   drawHelixRungs();
   for (const p of G.projs) drawProj(p);
+  drawCodexBalls();
   drawEProjs();
   drawParticles();
   drawLights();
