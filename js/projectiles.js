@@ -322,7 +322,11 @@ function aimInfo(w) {
     sy = (G.mode === 'duel' && w.ent ? w.ent.y : GROUND) - 72;
   let a;
   if (G.sub === 'menu' && w === WZ[0]) a = w.demoA == null ? -0.2 : w.demoA;
-  else if (G.mode === 'arena' && w === WZ[0]) {
+  else if (G.mode === 'arena' && w === WZ[0] && G.level && G.level.center) {
+    w.side = G.aim.x < w.x ? -1 : 1;
+    const la = clamp(Math.atan2(G.aim.y - sy, (G.aim.x - sx) * w.side), -1.45, 1.2);
+    a = w.side > 0 ? la : Math.PI - la;
+  } else if (G.mode === 'arena' && w === WZ[0]) {
     a = Math.atan2(G.aim.y - sy, G.aim.x - sx);
     if (G.aim.x < sx) a = a < 0 ? -1.45 : 1.2;
     a = clamp(a, -1.45, 1.2);
@@ -346,6 +350,7 @@ function shoot(spec, x, y, a, o) {
 }
 function fire(w, ang) {
   if (w.broke > 0) return;
+  const cx0 = G.projs.length;
   const spec = compW(w),
     { sx, sy, a: a0 } = aimInfo(w),
     a = ang != null ? ang : a0,
@@ -484,6 +489,7 @@ function fire(w, ang) {
   }
   sfx(spec.dark ? 'dcast' : 'cast');
   burst(tx, ty, spellCol(spec), 14, 220);
+  cxOnFire(w, cx0);
 }
 
 function trail(p, dt) {
@@ -622,6 +628,14 @@ function upProj(p, dt) {
   p.sq = Math.max(0, p.sq - dt * 4);
   if (p.latch) {
     chew(p, dt);
+    return;
+  }
+  if (p.vm && cxFrame(p, dt)) {
+    if (!p.dead) {
+      p.bodies.length = 0;
+      p.bodies.push([p.x, p.y]);
+      trail(p, dt);
+    }
     return;
   }
   if (p.g) p.vy += p.g * dt;
@@ -861,6 +875,10 @@ function collide(p, b) {
     ghost = (k.n.ghost || 0) > 0;
   if (!p.rolling && y + r >= GROUND && p.vy > -60) {
     p.by -= y + r - GROUND;
+    if (p.vm) {
+      const f = cxReflex(p, 'ground', null);
+      if (f && cxGround(p, f, x)) return true;
+    }
     if (p.roll) {
       p.rolling = true;
       p.vy = 0;
@@ -895,6 +913,40 @@ function collide(p, b) {
       continue;
     }
     if (q.own && q.own === p.owner) continue;
+    if (p.vm && !p.hit.has(q)) {
+      const f = cxReflex(p, 'prop', null);
+      if (f) {
+        p.hit.set(q, 1);
+        if (f !== 'pass') hitProp(q, p.dmg, p, x, y);
+        if (f === 'pierce' || f === 'pass') continue;
+        if (f === 'bounce') {
+          const t = propTop(q),
+            cx = clamp(x, q.x, q.x + q.w),
+            cy = clamp(y, t, q.y + q.h);
+          let nx = x - cx,
+            ny = y - cy,
+            d = Math.hypot(nx, ny);
+          if (d < 0.01) {
+            nx = -Math.sign(p.vx || 1);
+            ny = 0;
+            d = 1;
+          }
+          nx /= d;
+          ny /= d;
+          reflectN(p, nx, ny);
+          p.bx += nx * (r - d + 2);
+          p.by += ny * (r - d + 2);
+          bounceFx(p, x, y);
+          return true;
+        }
+        if (f === 'stick') {
+          p.vm.stuck = { x: p.x, y: p.y };
+          return true;
+        }
+        end(p, x, y, 'prop');
+        return true;
+      }
+    }
     if (ghost || p.pierce >= 99) {
       if (!p.hit.has(q)) {
         p.hit.set(q, 1);
@@ -952,8 +1004,18 @@ function collide(p, b) {
       }
       continue;
     }
+    const fx = p.vm ? cxReflex(p, 'enemy', e) : null;
+    if (fx === 'pass') {
+      p.hit.set(e, 1);
+      continue;
+    }
     p.hit.set(e, 1);
     hitEnemy(e, p, x, y);
+    if (p.vm && e.dead) p.vm.q.push({ ev: 'kill', lui: e });
+    if (fx) {
+      if (cxFate(p, fx, x, y, e, dx, dy)) return true;
+      continue;
+    }
     if (k.n.bite && !p.latch && !e.dead && !e.ko) {
       startLatch(p, e, 'e');
       return true;
@@ -1135,7 +1197,7 @@ function hitEnemy(e, p, x, y) {
     return;
   }
   const ED = EK[e.kind];
-  if (e.block > 0 && !mage && p.vx > 0 && !k.n.ghost) {
+  if (e.block > 0 && !mage && Math.sign(p.vx) === -(e.dir || -1) && !k.n.ghost) {
     e.block--;
     e.swing = 1;
     sfx('shield');
@@ -1384,7 +1446,25 @@ function dmgEnemy(e, d, x, silent) {
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
   if (e.shrink > 0) d *= 1.5;
   if (e.kind !== 'mage') d *= weakMul(e);
-  if (EK[e.kind] && EK[e.kind].boss) {
+  if (e.dv && e.dv.intro > 0) return;
+  const maw = e.dv && e.dv.mouth > 0.6 && e.dv.inhale > 0;
+  if (maw) {
+    d *= 1.5;
+    if (!(e.mawT > G.time)) {
+      e.mawT = G.time + 0.6;
+      txt(e.x, e.y - e.h / 2 + 130, 'En plein dans la gueule !', '#ffd76e', 24);
+    }
+  }
+  if (e.shielded && !maw) {
+    if (!(e.shT > G.time)) {
+      e.shT = G.time + 0.8;
+      txt(e.x, e.y - 150, 'Protégé ! Casse ses yeux !', '#c9a6ff', 26);
+    }
+    return;
+  }
+  if (e.wind > 0) e.windDmg = (e.windDmg || 0) + d;
+  if (e.laser > 0) e.lzDmg = (e.lzDmg || 0) + d;
+  if (EK[e.kind] && EK[e.kind].boss && !maw) {
     const B = e.boss || {};
     if (B.bank == null) {
       B.bank = e.max * 0.05;
@@ -1453,6 +1533,12 @@ function kill(e) {
   const D = EK[e.kind];
   onKillFx(e);
   if (D.boss) bossDeath(e);
+  if (e.kind === 'vEye' && G.mode === 'arena' && G.hearts < G.maxHearts) {
+    G.hearts++;
+    txt(e.x, e.y - 70, '+1 ♥', '#ff6b9a', 34);
+    for (let i = 0; i < 10; i++)
+      part('heart', e.x, e.y, rnd(-200, 200), rnd(-300, -80), 1, 10, '#ff6fae', { g: 500 });
+  }
   if (D.split)
     for (let i = 0; i < 2; i++) {
       spawnEnemy(D.split);
@@ -1568,6 +1654,7 @@ function aoe(x, y, R, d, kb, own, props = true) {
 
 function end(p, x, y, why) {
   if (p.dead) return;
+  if (p.vm && why !== 'bounce') cxBye(p, why);
   p.dead = true;
   const k = p.spec,
     S = k.syn,

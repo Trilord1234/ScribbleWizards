@@ -25,7 +25,9 @@ function spawnEnemy(kind) {
     elite = true;
   }
   const D = EK[kind],
-    m = D.boss || D.dummy ? 1 : G.sub === 'adv' && G.level ? G.level.mul : 1 + 0.12 * (G.wave - 1);
+    m =
+      (D.boss || D.dummy ? 1 : G.sub === 'adv' && G.level ? G.level.mul : 1 + 0.12 * (G.wave - 1)) *
+      (G.hard && G.sub === 'adv' && !D.dummy ? 3 + (2 * G.level.i) / 15 : 1);
   if (!D.dummy) sfx(kind === 'golem' ? 'horn' : kind === 'bat' ? 'squeak' : 'spawn');
   G.enemies.push({
     kind,
@@ -75,6 +77,12 @@ function spawnEnemy(kind) {
   if (D.boss) {
     e.x = W + (D.fly ? 160 : 110);
     bossIntro(e);
+    if (D.core) devourerIntro(e);
+  } else if (G.level && G.level.center && !D.part && !D.dummy && Math.random() < 0.5) {
+    e.x = -40;
+    e.fromL = 1;
+    e.dir = 1;
+    if (D.ranged) e.stopX = rnd(230, 430);
   }
 }
 function mkMage(w) {
@@ -334,7 +342,7 @@ function zoneFx(e, dt, isMage) {
       }
     }
   }
-  return Math.max(sf, 0.4);
+  return Math.max(sf, EK[e.kind] && EK[e.kind].boss ? 0.75 : 0.4);
 }
 function upMage(e, dt) {
   const w = e.wz;
@@ -516,6 +524,10 @@ function upEnemy(e, dt) {
   }
   const sf = zoneFx(e, dt, false);
   if (e.dead) return;
+  if (D.part) {
+    upVoidPart(e, dt);
+    return;
+  }
   if (D.boss) {
     upBoss(e, dt, sf);
     return;
@@ -621,9 +633,15 @@ function upEnemy(e, dt) {
     e.x += e.vx * dt;
     e.vx *= Math.pow(0.004, dt);
   }
-  if (D.ranged && e.stopX && e.x <= e.stopX && !e.charmed && !(e.poss > 0)) {
+  if (
+    D.ranged &&
+    e.stopX &&
+    (e.fromL ? e.x >= e.stopX : e.x <= e.stopX) &&
+    !e.charmed &&
+    !(e.poss > 0)
+  ) {
     e.aiming = true;
-    e.dir = -1;
+    e.dir = e.fromL ? 1 : -1;
     e.atkT = (e.atkT == null ? 1.2 : e.atkT) - dt * sf;
     if (e.atkT <= 0) {
       e.atkT = 2.6;
@@ -729,7 +747,7 @@ function upEnemy(e, dt) {
   }
   if (D.fly && Math.random() < dt * 0.4) sfx('squeak');
   if (D.fly) {
-    const ty = e.x < WZ[0].x + 320 ? GROUND - 70 : e.cruise;
+    const ty = Math.abs(e.x - WZ[0].x) < 320 ? GROUND - 70 : e.cruise;
     e.y += (ty + Math.sin(e.t * 3) * 26 - e.y) * Math.min(1, 3 * dt);
   } else
     for (const q of G.props) {
@@ -765,14 +783,15 @@ function upEnemy(e, dt) {
       }
       break;
     }
-  if (e.x - e.w / 2 < WZ[0].x + 30) {
-    const w = WZ[0];
+  if (e.fromL ? e.x + e.w / 2 > WZ[0].x - 30 : e.x - e.w / 2 < WZ[0].x + 30) {
+    const w = WZ[0],
+      sd = e.fromL ? -1 : 1;
     if (w.shield > 0) {
-      e.x = w.x + 70 + e.w / 2;
+      e.x = w.x + sd * (70 + e.w / 2);
       if (!heavy(e)) {
         if (!D.fly) e.air = true;
         e.vy = -(w.shieldBounce ? 900 : 450);
-        e.vx = w.shieldBounce ? 950 : 380;
+        e.vx = sd * (w.shieldBounce ? 950 : 380);
       }
       if (Math.random() < 0.5)
         txt(e.x, e.y - e.h - 20, w.shieldBounce ? 'BOING !' : 'BLOQUÉ !', '#9fe3ff', 24);

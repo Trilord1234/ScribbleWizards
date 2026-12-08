@@ -26,12 +26,15 @@ python3 -m http.server 8000
 | Aim and cast (arena) | Mouse or finger, click; hold to cast repeatedly, or <kbd>Space</kbd> |
 | Close the grimoire | ✕, <kbd>Esc</kbd>, or click outside the book |
 | Pause | <kbd>Esc</kbd> or the **Menu** button |
+| Codex call ✦ (after the secret boss) | <kbd>E</kbd> or right-click |
 
 The game pauses while the grimoire is open.
 
 ### Modes
 
 - **Adventure**: 15 levels in 3 worlds, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock more after most levels; some levels give a new wand instead, and every wand you own adds magic for your circle. Lose as few hearts as possible to earn 3 stars. Progress is saved.
+  - Beat the dragon to open the bonus stage **« Le Néant »**: you stand in the middle, monsters come from both sides, and the final boss waits at the end: the Star Devourer, with its own music and a shield quick-time event.
+  - Beat the secret boss to unlock **hard mode** (monsters with 3× to 5× more HP) and the **Forbidden Codex**.
 - **Training**: break props and test your spells on a dummy that shows your damage per second.
 - **Duel**: each player builds a circle for their wizard within a shared **magic budget** (6, 10, 15, 20 or free). The wizards then fight on their own: they move, dodge, aim, and their spells can clash in mid-air. Five maps are picked at random.
 - **Multiplayer**: coming soon.
@@ -45,8 +48,9 @@ Press <kbd>Esc</kbd> or the **Menu** button to pause.
 - **Combined drawings**: every drawing keeps its effect; the outermost one gives the ball its look, the others orbit around it
 - **Dark mage**: a summoner with 25 % less direct damage, whose spells call skeletons, bats, spiders and ghosts; 18 drawings get a dark variant
 - 31 secret **synergies**, revealed in the synergy book when discovered
-- 11 kinds of monsters (some with immunities, weaknesses, armour, shields or bows), champions and 3 bosses with several attacks
-- 5 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
+- **The Forbidden Codex**: an expert grimoire where you program your balls with rules (QUAND / DÈS QUE / TANT QUE, ET / OU / NON, steps, vials, children, bells and 9 ready-made powers)
+- 11 kinds of monsters (some with immunities, weaknesses, armour, shields or bows), champions 3 bosses with several attacks and a colossal 5-phase eldritch final boss
+- 6 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
 - Options: volumes, background, screen shake, damage numbers, quality
 - Breakable props that crack progressively, status effects that stack on targets (fire, ice…)
 - Procedural music that changes with the mode, and generated sound effects
@@ -62,6 +66,7 @@ js/data.js          Drawings, dark variants, synergies, stack levels, costs, sav
 js/utils.js         Math, colour and canvas helpers
 js/magic-circle.js  Symbol drawings and cached magic circle rendering
 js/spells.js        Circle → spell description, fish species
+js/codex.js         Forbidden Codex: rule engine, ball physics hooks, runes, ready-made powers
 js/state.js         Wizards, game state, quality presets
 js/audio.js         Sound effects and procedural music (Web Audio API)
 js/effects.js       Particles, floating texts, banners

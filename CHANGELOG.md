@@ -3,6 +3,39 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.0.0]
+
+### Added
+- **The Forbidden Codex** (« Le Codex Interdit »), unlocked by beating the Star Devourer: a rule language that drives every ball of your circle, like logic gates for magic.
+  - Rules: 🔔 QUAND (an event: start, every n s, touching a monster / the ground / an obstacle, brushing an enemy spell, a kill, a bell, your call, disappearing), ⚡ DÈS QUE (a condition becomes true, with « et quand ça s'arrête »), 🕯 TANT QUE (every instant), each with SI / ALORS / SINON.
+  - Conditions joined with ET / OU / NON (ET before OU): see a monster (range, filter, choice), distance, height, speed, age, HP of « lui », vials, dice, generation, live balls…
+  - 21 actions: aim, speed, push, weight, orbit, go to, jump, draw / erase a drawing, burst an impact effect, grow, contact fate (pierce, pass, bounce, stick, stop here), end, hatch children, echo clone, ring a bell, go to a step, pour into a vial, mark, forget, say.
+  - Up to 4 steps (I–IV) plus « Veille » rules active in every step, cooldowns and « 1 seule fois ».
+  - 3 seals: ★ your ball, and A / B for the children born with « Éclore », each with its own drawings and rules.
+  - 3 vials per ball (A, B, C) and one shared by the whole cast.
+  - ✦ Call: press <kbd>E</kbd> or right-click during a fight to send « Appel » to your balls.
+  - 9 ready-made powers to load and edit: hawk seeker, boomerang, mortar, orbital guard, minefield, hydra, sky rain, smart ricochet, spell guardian.
+  - Safety caps: 4 generations, 40 balls per cast, about 24 programmed balls alive.
+- Circles with an active codex have a ring of turning runes (grimoire, corner circle, ground circle), and programmed balls show a rune ring and speech bubbles.
+- Spells saved in « Mes sorts » keep their codex (📕).
+- Wands, the Forbidden Codex and hard mode are no longer scrolls: each one has its own ceremony on the victory screen. Click a treasure chest 3 times to free a new wand, break the 4 padlocks of a chained book to open the Codex, and click the cracks of a blood seal to unlock hard mode.
+- Bonus stage « Le Néant », unlocked after beating the Volcano Dragon: the wizard stands in the middle of the screen and monsters come from both sides. Aim left or right, the wizard turns around.
+- Final boss: the Star Devourer, a colossal eldritch horror that fills the sky.
+  - Cinematic entrance: the stars are swallowed, a giant eye opens in the dark, then the body comes down with a roar.
+  - Its body is covered with little eyes that blink and all stare at your wizard; giant tentacles hang down to the ground; its heart beats inside a maw of spinning teeth.
+  - 5 phases: break its eyes (each one drops a heart), dodge the tentacles that burst from the ground, survive the rage phase where new eyes fire lasers (hit the eye to blind it), then finish it while it cracks with light.
+  - Attacks: void orbs, eye lasers, tentacle slams, dead star rain, and an inhale that sucks in your spells: shots that go into its open maw hit the heart for 1.5× damage, even through its shield.
+  - Super attack with a quick-time event: everything stops, your wizard raises a shield dome, and runes appear on it; click each rune before it fades. 3 misses and the shield breaks (2 hearts); a perfect parry sends the beam back for 7 % of its HP.
+  - Its own music: a tritone drone, a heartbeat, a crooked music box and a dissonant choir, faster in every phase; roars, lasers, slams and shattering sounds.
+  - Long death: its eyes burst one by one, light cracks open its body, it implodes, and the swallowed stars fly back into the sky.
+- You get 10 hearts in the bonus stage.
+- Hard mode for the story, unlocked by beating the Star Devourer: monsters have 3× to 5× more HP (more in later levels). Toggle it on the level map; hard stars are saved separately.
+- New « void » background with floating rocks and purple light.
+
+### Changed
+- Victory messages for the end of the story and for the Star Devourer.
+- Bosses strongly resist debuffs: burn, poison, freeze, slow and stun last much less on them, and slowing never goes under 75 % speed.
+
 ## [2.1.0]
 
 ### Added

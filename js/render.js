@@ -736,6 +736,14 @@ function drawEnemy(e) {
   const D = EK[e.kind],
     frozen = e.freeze > 0,
     still = frozen || e.stun > 0;
+  if (D.core) {
+    drawDevourer(e);
+    return;
+  }
+  if (D.part) {
+    drawVoidPart(e);
+    return;
+  }
   if (e.kind === 'mage') {
     if (e.shrink > 0) {
       ctx.save();
@@ -3448,6 +3456,7 @@ function drawHUD() {
       WZ[0].dark,
       G.synFlash || 0
     );
+    if (cxActive(WZ[0])) drawCodexRing(ctx, 58, G.time, cxRules(WZ[0].codex));
     ctx.restore();
     if (adv && G.nextT > 0 && !G.waveActive && !G.over)
       outlined(
@@ -3609,6 +3618,7 @@ function render() {
       false,
       w.dark
     );
+    if (cxActive(w)) drawCodexRing(ctx, 72, G.time, cxRules(w.codex), 0.8);
     ctx.restore();
   }
   ctx.fillStyle = 'rgba(0,0,0,.22)';
@@ -3662,14 +3672,17 @@ function render() {
     if (c.cursed && c.ground && Math.random() < 0.3)
       part('spark', c.x, c.y - 8, rnd(-30, 30), rnd(-60, -20), 0.3, 3, '#b8ff3c');
   }
+  drawDevDeath();
   for (const e of G.enemies) drawEnemy(e);
   for (const m of G.minions) drawMinion(m);
   if (G.mode === 'arena') drawWizard(WZ[0], GROUND, null);
   for (const z of G.zones) if (FRONTZ.has(z.t)) drawZone(z);
   drawHelixRungs();
   for (const p of G.projs) drawProj(p);
+  drawCodexBalls();
   drawEProjs();
   drawParticles();
+  drawQTE();
   drawLights();
   for (const b of G.bolts)
     if (b.sky) {

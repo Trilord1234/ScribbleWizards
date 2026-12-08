@@ -35,6 +35,11 @@ const toWorld = e => {
 arena.addEventListener('pointerdown', e => {
   if (e.target.closest('.overlay,.bookbtn,#menu')) return;
   const wp = toWorld(e);
+  if (G.qte) {
+    e.preventDefault();
+    qteClick(wp.x, wp.y);
+    return;
+  }
   G.aim = wp;
   if (G.mode === 'arena' && Math.hypot(wp.x - (W - 84), wp.y - 84) < 72) {
     openBook(0);
@@ -58,6 +63,24 @@ arena.addEventListener('pointermove', e => {
 const stop = () => (G.firing = false);
 arena.addEventListener('pointerup', stop);
 arena.addEventListener('pointercancel', stop);
+window.addEventListener('keydown', e => {
+  if (
+    (e.key === 'e' || e.key === 'E') &&
+    !e.repeat &&
+    !bookOpen &&
+    !(e.target instanceof HTMLInputElement) &&
+    G.mode !== 'menu' &&
+    G.sub !== 'menu' &&
+    document.getElementById('menu').hidden
+  ) {
+    cxCall(WZ[0]);
+  }
+});
+arena.addEventListener('contextmenu', e => {
+  if (G.sub === 'menu') return;
+  e.preventDefault();
+  if (!bookOpen) cxCall(WZ[0]);
+});
 window.addEventListener('keydown', e => {
   if (
     e.code === 'Space' &&

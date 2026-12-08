@@ -294,6 +294,13 @@ const SONGS = {
   },
 };
 function curSong() {
+  if (
+    G.mode === 'arena' &&
+    G.level &&
+    G.level.center &&
+    ((G.boss && G.boss.kind === 'devourer') || G.qte)
+  )
+    return 'devourer';
   const dk = G.mode === 'duel' ? WZ.some(w => w.dark) : WZ[0].dark;
   return G.mode === 'duel' ? (dk ? 'dueldark' : 'duel') : dk ? 'dark' : 'arena';
 }
@@ -329,6 +336,7 @@ function mnoise(t, dur, type, freq, vol) {
   s.stop(t + dur);
 }
 function playStep(S, st, t, spb) {
+  if (S.horror) return playHorror(st, t, spb);
   const bar = Math.floor(st / 16) % S.chords.length,
     ch = S.chords[bar],
     s = st % 16;
