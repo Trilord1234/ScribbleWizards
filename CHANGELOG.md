@@ -14,6 +14,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Locked worlds are hidden under a thick fog; when you unlock a world, the fog lifts with a little tune.
 - The final level is at the very start of the map: after the dragon, the ground tears open next to the wizard's house, and a huge rift lets tentacles and eyes out. Once the Star Devourer is beaten, the rift calms down and fills with stars.
 - 3 secrets to find on the map (with a counter), and a fourth hidden one.
+- Every level has its own landmark on the map, built from its fight: a wooden arch at the edge of the woods, giant mushrooms, a bridge over a river with bats, a goblin camp with a campfire, the Slime King's slime dome, ice pillars, the ice fortress, a snowy graveyard, an avalanche snowball, the Yeti's cave, a basalt bridge over lava, the knights' forge, a bubbling crater and the dragon's nest with eggs and bones.
+- The island is fuller: a river, meadows with flowers, bushes, rocks and sheep, a windmill and a field by the house, a little pier, and a cliff edge under the island.
+- Weather and life on the map, matching the fight backgrounds: fireflies in the forest, snowfall on the mountains, embers over the volcano, cloud shadows drifting over the island and sea foam along the coast.
+- The level card shows a preview of the fight's background, the number of waves and whether there is a boss.
+- Finished levels get a flag (gold for 3 stars). World names appear on ribbons in the overview.
+- A hint bar at the bottom of the map recalls the controls.
 - The map has living details: volcano smoke and lava, chimney smoke, a frozen lake, a compass; it turns blood red in hard mode.
 
 ### Changed
