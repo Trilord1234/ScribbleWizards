@@ -33,7 +33,7 @@ The game pauses while the grimoire is open.
 ### Modes
 
 - **Adventure**: 15 levels in 3 worlds, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock more after most levels; some levels give a new wand instead, and every wand you own adds magic for your circle. Lose as few hearts as possible to earn 3 stars. Progress is saved.
-  - Beat the dragon to open the bonus stage **« Le Néant »**: you stand in the middle, monsters come from both sides, and the secret boss waits at the end.
+  - Beat the dragon to open the bonus stage **« Le Néant »**: you stand in the middle, monsters come from both sides, and the final boss waits at the end: the Star Devourer, with its own music and a shield quick-time event.
   - Beat the secret boss to unlock **hard mode** (monsters with 3× to 5× more HP) and the **Forbidden Codex**.
 - **Training**: break props and test your spells on a dummy that shows your damage per second.
 - **Duel**: each player builds a circle for their wizard within a shared **magic budget** (6, 10, 15, 20 or free). The wizards then fight on their own: they move, dodge, aim, and their spells can clash in mid-air. Five maps are picked at random.
@@ -49,7 +49,7 @@ Press <kbd>Esc</kbd> or the **Menu** button to pause.
 - **Dark mage**: a summoner with 25 % less direct damage, whose spells call skeletons, bats, spiders and ghosts; 18 drawings get a dark variant
 - 31 secret **synergies**, revealed in the synergy book when discovered
 - **The Forbidden Codex**: an expert grimoire where you program your balls with rules (QUAND / DÈS QUE / TANT QUE, ET / OU / NON, steps, vials, children, bells and 9 ready-made powers)
-- 11 kinds of monsters (some with immunities, weaknesses, armour, shields or bows), champions 3 bosses with several attacks and a secret 4-phase eldritch boss
+- 11 kinds of monsters (some with immunities, weaknesses, armour, shields or bows), champions 3 bosses with several attacks and a colossal 5-phase eldritch final boss
 - 6 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
 - Options: volumes, background, screen shake, damage numbers, quality
 - Breakable props that crack progressively, status effects that stack on targets (fire, ice…)

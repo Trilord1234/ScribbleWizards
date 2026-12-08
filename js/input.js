@@ -35,6 +35,11 @@ const toWorld = e => {
 arena.addEventListener('pointerdown', e => {
   if (e.target.closest('.overlay,.bookbtn,#menu')) return;
   const wp = toWorld(e);
+  if (G.qte) {
+    e.preventDefault();
+    qteClick(wp.x, wp.y);
+    return;
+  }
   G.aim = wp;
   if (G.mode === 'arena' && Math.hypot(wp.x - (W - 84), wp.y - 84) < 72) {
     openBook(0);

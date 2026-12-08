@@ -3,6 +3,11 @@
 /* ---------- update ---------- */
 function update(dt) {
   G.time += dt;
+  if (G.qte) {
+    upQTE(dt);
+    upCosmetic(dt);
+    return;
+  }
   const w0 = WZ[0];
   if (G.mode === 'arena') {
     w0.cd -= dt;
@@ -102,7 +107,11 @@ function update(dt) {
       spawnEnemy(G.spawnQ.shift());
       G.spawnT = Math.max(0.55, 1.4 - G.level.i * 0.05);
     }
-    if (!G.spawnQ.length && !G.enemies.some(e => !EK[e.kind].dummy)) {
+    if (
+      !G.spawnQ.length &&
+      !G.enemies.some(e => !EK[e.kind].dummy) &&
+      !(G.dvDeath && !G.dvDeath.done)
+    ) {
       G.waveActive = false;
       advWaveDone();
     }
@@ -111,6 +120,7 @@ function update(dt) {
   upEProjs(dt);
   upFx(dt);
   upWands(dt);
+  upDevDeath(dt);
   for (const m of G.minions) upMinion(m, dt);
   G.minions = G.minions.filter(m => m.life > 0);
   for (const e of G.enemies) if (!e.dead) upEnemy(e, dt);
