@@ -75,6 +75,679 @@ const UI_SFX = new Set([
   'pop',
 ]);
 
+/* ----- carte : décors des niveaux, ambiance des mondes et aperçus des combats ----- */
+const MAPRIVER = [
+  [630, 430],
+  [560, 510],
+  [470, 575],
+  [400, 605],
+  [300, 600],
+  [200, 625],
+  [110, 660],
+  [40, 690],
+];
+function mapRiverPath(c) {
+  c.beginPath();
+  c.moveTo(MAPRIVER[0][0], MAPRIVER[0][1]);
+  for (let i = 1; i < MAPRIVER.length - 1; i++) {
+    const a = MAPRIVER[i],
+      b = MAPRIVER[i + 1];
+    c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+  }
+  const L = MAPRIVER[MAPRIVER.length - 1];
+  c.lineTo(L[0], L[1]);
+}
+function mapShadow(c, x, y, rx, ry) {
+  c.fillStyle = 'rgba(0,0,0,.28)';
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, TAU);
+  c.fill();
+}
+function mapLandmarks(c, R) {
+  // meadows: flowers, bushes, rocks and a few sheep wherever the grass is empty
+  const inIsl = (x, y) => {
+    const P = MAP.isl;
+    let ins = false;
+    for (let i = 0, k = P.length - 1; i < P.length; k = i++) {
+      const [xi, yi] = P[i],
+        [xk, yk] = P[k];
+      if (yi > y !== yk > y && x < ((xk - xi) * (y - yi)) / (yk - yi) + xi) ins = !ins;
+    }
+    return ins;
+  };
+  const busy = (x, y) =>
+    Object.values(MAPN).some(n => Math.hypot(n[0] - x, n[1] - y) < 50) ||
+    Math.hypot(x - 770, y - 300) < 260 ||
+    Math.hypot(x - 1250, y - 470) < 290;
+  for (let i = 0; i < 900; i++) {
+    const x = R() * 1600,
+      y = R() * 1000;
+    if (!inIsl(x, y) || busy(x, y) || !inIsl(x, y + 30)) continue;
+    const k = R();
+    if (k < 0.55) {
+      c.strokeStyle = R() < 0.5 ? '#4a8a3a' : '#7ab85a';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(x - 3, y);
+      c.lineTo(x - 4, y - 6);
+      c.moveTo(x, y);
+      c.lineTo(x, y - 8);
+      c.moveTo(x + 3, y);
+      c.lineTo(x + 4, y - 6);
+      c.stroke();
+    } else if (k < 0.8) {
+      c.fillStyle = ['#ff6fae', '#fff07a', '#ffffff', '#9fd8ff', '#c39bff'][(R() * 5) | 0];
+      for (let j = 0; j < 5; j++) {
+        c.beginPath();
+        c.arc(x + (R() - 0.5) * 14, y + (R() - 0.5) * 8, 2, 0, TAU);
+        c.fill();
+      }
+    } else if (k < 0.92) {
+      c.fillStyle = 'rgba(0,0,0,.2)';
+      c.beginPath();
+      c.ellipse(x + 2, y + 3, 10, 4, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#4a9a3a';
+      c.beginPath();
+      c.arc(x - 5, y - 3, 6, 0, TAU);
+      c.arc(x + 4, y - 4, 7, 0, TAU);
+      c.arc(x, y - 8, 6, 0, TAU);
+      c.fill();
+    } else if (k < 0.97) {
+      c.fillStyle = '#8a8a96';
+      c.beginPath();
+      c.ellipse(x, y, 7, 5, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#b0b0bc';
+      c.beginPath();
+      c.ellipse(x - 2, y - 2, 3, 2, 0, 0, TAU);
+      c.fill();
+    } else {
+      c.fillStyle = 'rgba(0,0,0,.2)';
+      c.beginPath();
+      c.ellipse(x, y + 5, 10, 3, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#f4f4f0';
+      c.beginPath();
+      c.arc(x - 3, y, 6, 0, TAU);
+      c.arc(x + 3, y - 1, 6, 0, TAU);
+      c.fill();
+      c.fillStyle = '#2a2a2a';
+      c.beginPath();
+      c.arc(x + 8, y - 2, 3.5, 0, TAU);
+      c.fill();
+      c.fillRect(x - 5, y + 4, 2, 4);
+      c.fillRect(x + 3, y + 4, 2, 4);
+    }
+  }
+  // a windmill and a small field next to the house
+  c.fillStyle = '#c9a54a';
+  for (let i = 0; i < 5; i++) {
+    c.fillRect(215, 905 + i * 9, 70, 5);
+  }
+  c.fillStyle = '#d8c8a8';
+  c.beginPath();
+  c.moveTo(80, 830);
+  c.lineTo(88, 790);
+  c.lineTo(104, 790);
+  c.lineTo(112, 830);
+  c.fill();
+  c.fillStyle = '#8a3a2a';
+  c.beginPath();
+  c.moveTo(84, 792);
+  c.lineTo(96, 776);
+  c.lineTo(108, 792);
+  c.fill();
+  // the river of the forest, with its bat bridge
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.strokeStyle = '#2a5a7a';
+  c.lineWidth = 26;
+  mapRiverPath(c);
+  c.stroke();
+  c.strokeStyle = '#4a9ad0';
+  c.lineWidth = 18;
+  mapRiverPath(c);
+  c.stroke();
+  c.strokeStyle = 'rgba(200,240,255,.35)';
+  c.lineWidth = 4;
+  c.setLineDash([10, 16]);
+  mapRiverPath(c);
+  c.stroke();
+  c.setLineDash([]);
+  // l1 L'orée du bois: a wooden arch
+  let [x, y] = [300, 765];
+  mapShadow(c, x, y + 8, 34, 7);
+  c.strokeStyle = '#5a3a1a';
+  c.lineWidth = 7;
+  c.beginPath();
+  c.moveTo(x - 26, y + 6);
+  c.lineTo(x - 26, y - 34);
+  c.quadraticCurveTo(x, y - 54, x + 26, y - 34);
+  c.lineTo(x + 26, y + 6);
+  c.stroke();
+  c.fillStyle = '#3d8f3a';
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI + (i / 8) * Math.PI;
+    c.beginPath();
+    c.arc(x + Math.cos(a) * 28, y - 34 + Math.sin(a) * 14, 6, 0, TAU);
+    c.fill();
+  }
+  c.fillStyle = '#ff6fae';
+  for (let i = 0; i < 4; i++) {
+    c.beginPath();
+    c.arc(x - 20 + i * 13, y - 44 + (i % 2) * 6, 2.5, 0, TAU);
+    c.fill();
+  }
+  // l2 mushroom path: giant mushrooms
+  for (const [mx, my, s, col] of [
+    [470, 715, 1.2, '#e8453c'],
+    [395, 710, 0.9, '#b04dff'],
+    [455, 790, 0.8, '#ff8a3d'],
+  ]) {
+    mapShadow(c, mx, my + 2, 18 * s, 5 * s);
+    c.fillStyle = '#f0e6d0';
+    c.fillRect(mx - 4 * s, my - 22 * s, 8 * s, 22 * s);
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(mx, my - 22 * s, 18 * s, 12 * s, 0, Math.PI, 0);
+    c.fill();
+    c.fillStyle = '#fff';
+    for (const [dx, dy] of [
+      [-8, -28],
+      [3, -31],
+      [9, -25],
+    ]) {
+      c.beginPath();
+      c.arc(mx + dx * s, my + dy * s, 2.5 * s, 0, TAU);
+      c.fill();
+    }
+  }
+  // l3 bridge over the river
+  [x, y] = [415, 600];
+  c.save();
+  c.translate(x, y);
+  c.rotate(-0.55);
+  c.fillStyle = '#7a4a1a';
+  c.fillRect(-14, -26, 28, 52);
+  c.strokeStyle = '#4a2a0a';
+  c.lineWidth = 2;
+  for (let i = -24; i <= 24; i += 8) {
+    c.beginPath();
+    c.moveTo(-14, i);
+    c.lineTo(14, i);
+    c.stroke();
+  }
+  c.strokeStyle = '#3a2410';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(-16, -28);
+  c.lineTo(-16, 28);
+  c.moveTo(16, -28);
+  c.lineTo(16, 28);
+  c.stroke();
+  c.restore();
+  // l4 goblin camp: tents and a fire pit
+  for (const [tx, ty, col] of [
+    [535, 535, '#8a6a3a'],
+    [440, 520, '#6a7a3a'],
+    [520, 600, '#7a5a3a'],
+  ]) {
+    mapShadow(c, tx, ty + 2, 20, 5);
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(tx - 20, ty);
+    c.lineTo(tx, ty - 26);
+    c.lineTo(tx + 20, ty);
+    c.fill();
+    c.fillStyle = '#2a1a0a';
+    c.beginPath();
+    c.moveTo(tx - 5, ty);
+    c.lineTo(tx, ty - 12);
+    c.lineTo(tx + 5, ty);
+    c.fill();
+    c.strokeStyle = '#3a2410';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(tx, ty - 26);
+    c.lineTo(tx, ty - 34);
+    c.stroke();
+    c.fillStyle = '#c0392b';
+    c.fillRect(tx, ty - 34, 8, 5);
+  }
+  c.fillStyle = '#5a5560';
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU;
+    c.beginPath();
+    c.arc(505 + Math.cos(a) * 9, 560 + Math.sin(a) * 5, 3, 0, TAU);
+    c.fill();
+  }
+  // l5 the Slime King's throne: a big slime dome with a crown
+  [x, y] = [640, 605];
+  mapShadow(c, x, y + 14, 50, 10);
+  const sg = c.createRadialGradient(x - 14, y - 20, 4, x, y, 56);
+  sg.addColorStop(0, '#b8ff9a');
+  sg.addColorStop(1, '#2a8a3a');
+  c.fillStyle = sg;
+  c.beginPath();
+  c.ellipse(x, y, 48, 34, 0, Math.PI, 0);
+  c.quadraticCurveTo(x + 48, y + 12, x, y + 12);
+  c.quadraticCurveTo(x - 48, y + 12, x - 48, y);
+  c.fill();
+  c.fillStyle = '#ffd76e';
+  c.beginPath();
+  c.moveTo(x - 16, y - 30);
+  c.lineTo(x - 14, y - 46);
+  c.lineTo(x - 6, y - 36);
+  c.lineTo(x, y - 50);
+  c.lineTo(x + 6, y - 36);
+  c.lineTo(x + 14, y - 46);
+  c.lineTo(x + 16, y - 30);
+  c.fill();
+  c.fillStyle = '#1a3a1a';
+  c.beginPath();
+  c.arc(x - 12, y - 14, 4, 0, TAU);
+  c.arc(x + 12, y - 14, 4, 0, TAU);
+  c.fill();
+  // l6 icy pass: two ice pillars
+  for (const s of [-1, 1]) {
+    const px = 690 + s * 36,
+      py = 455;
+    c.fillStyle = '#bfe6f8';
+    c.strokeStyle = '#6fb8e8';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(px - 9, py);
+    c.lineTo(px - 5, py - 40);
+    c.lineTo(px + 2, py - 52);
+    c.lineTo(px + 9, py);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+  // l7 the ice fortress
+  [x, y] = [585, 320];
+  mapShadow(c, x, y + 8, 60, 10);
+  c.fillStyle = '#d8f0ff';
+  c.strokeStyle = '#6fa0c8';
+  c.lineWidth = 2.5;
+  c.fillRect(x - 44, y - 30, 88, 38);
+  c.strokeRect(x - 44, y - 30, 88, 38);
+  for (const tx of [-44, -10, 24]) {
+    c.fillRect(x + tx, y - 56, 20, 28);
+    c.strokeRect(x + tx, y - 56, 20, 28);
+    c.fillStyle = '#6fa0c8';
+    c.beginPath();
+    c.moveTo(x + tx - 3, y - 56);
+    c.lineTo(x + tx + 10, y - 72);
+    c.lineTo(x + tx + 23, y - 56);
+    c.fill();
+    c.fillStyle = '#d8f0ff';
+  }
+  c.fillStyle = '#3a5a7a';
+  c.beginPath();
+  c.arc(x, y + 8, 10, Math.PI, 0);
+  c.fill();
+  // l8 snowy graveyard
+  for (let i = 0; i < 7; i++) {
+    const gx = 655 + (i % 4) * 28 + (i > 3 ? 14 : 0),
+      gy = 220 + (i > 3 ? 18 : 0);
+    c.fillStyle = '#9aa3b5';
+    c.strokeStyle = '#4a5265';
+    c.lineWidth = 1.5;
+    if (i % 2) {
+      c.fillRect(gx - 2, gy - 16, 4, 16);
+      c.fillRect(gx - 7, gy - 11, 14, 4);
+    } else {
+      c.beginPath();
+      c.moveTo(gx - 6, gy);
+      c.lineTo(gx - 6, gy - 10);
+      c.arc(gx, gy - 10, 6, Math.PI, 0);
+      c.lineTo(gx + 6, gy);
+      c.fill();
+      c.stroke();
+    }
+    c.fillStyle = '#fff';
+    c.fillRect(gx - 7, gy - 1, 14, 3);
+  }
+  // l9 avalanche: a big snowball and rocks
+  c.fillStyle = '#ffffff';
+  c.strokeStyle = '#9ab';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(890, 290, 18, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#7a8090';
+  for (const [rx, ry] of [
+    [815, 290],
+    [830, 300],
+    [870, 345],
+  ]) {
+    c.beginPath();
+    c.arc(rx, ry, 6, 0, TAU);
+    c.fill();
+  }
+  // l10 the Great Yeti's cave
+  [x, y] = [955, 150];
+  c.fillStyle = '#6a80a0';
+  c.beginPath();
+  c.moveTo(x - 70, y + 20);
+  c.lineTo(x - 20, y - 60);
+  c.lineTo(x + 30, y - 40);
+  c.lineTo(x + 75, y + 20);
+  c.fill();
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.moveTo(x - 32, y - 42);
+  c.lineTo(x - 20, y - 60);
+  c.lineTo(x + 30, y - 40);
+  c.lineTo(x + 10, y - 34);
+  c.fill();
+  c.fillStyle = '#0a1020';
+  c.beginPath();
+  c.ellipse(x, y + 18, 26, 26, 0, Math.PI, 0);
+  c.fill();
+  c.fillStyle = '#d8f4ff';
+  for (let i = -2; i <= 2; i++) {
+    c.beginPath();
+    c.moveTo(x + i * 10 - 4, y - 6);
+    c.lineTo(x + i * 10, y + 6);
+    c.lineTo(x + i * 10 + 4, y - 6);
+    c.fill();
+  }
+  // l12 basalt bridge over lava
+  [x, y] = [1150, 375];
+  c.strokeStyle = '#ff6a10';
+  c.lineWidth = 14;
+  c.beginPath();
+  c.moveTo(x - 50, y - 50);
+  c.quadraticCurveTo(x, y, x + 30, y + 70);
+  c.stroke();
+  c.fillStyle = '#2a1a1a';
+  c.save();
+  c.translate(x - 4, y + 4);
+  c.rotate(0.7);
+  for (let i = -2; i <= 2; i++) {
+    c.fillRect(i * 9 - 4, -14, 8, 28);
+  }
+  c.restore();
+  // l13 the knights' forge
+  [x, y] = [1090, 515];
+  mapShadow(c, x, y + 6, 44, 8);
+  c.fillStyle = '#4a3a3a';
+  c.fillRect(x - 36, y - 26, 72, 32);
+  c.fillStyle = '#6a2a1a';
+  c.beginPath();
+  c.moveTo(x - 42, y - 24);
+  c.lineTo(x, y - 48);
+  c.lineTo(x + 42, y - 24);
+  c.fill();
+  c.fillStyle = '#3a2a2a';
+  c.fillRect(x + 16, y - 62, 12, 30);
+  c.fillStyle = '#ff8a3d';
+  c.fillRect(x - 12, y - 14, 24, 18);
+  c.fillStyle = '#5a5a6a';
+  c.fillRect(x - 58, y - 4, 16, 6);
+  c.fillRect(x - 54, y + 2, 8, 6);
+  // l14 the crater
+  [x, y] = [1265, 605];
+  c.fillStyle = '#2a1414';
+  c.beginPath();
+  c.ellipse(x, y, 56, 24, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#ff5a10';
+  c.beginPath();
+  c.ellipse(x, y + 2, 36, 13, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#ffd36b';
+  c.beginPath();
+  c.ellipse(x, y + 2, 18, 6, 0, 0, TAU);
+  c.fill();
+  // l15 the dragon's nest: sticks, bones and eggs
+  [x, y] = [1425, 465];
+  c.strokeStyle = '#5a3a1a';
+  c.lineWidth = 5;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU;
+    c.beginPath();
+    c.moveTo(x + Math.cos(a) * 30, y + Math.sin(a) * 13);
+    c.lineTo(x + Math.cos(a + 0.6) * 46, y + Math.sin(a + 0.6) * 20);
+    c.stroke();
+  }
+  for (const [ex, ec] of [
+    [-12, '#ff8a3d'],
+    [0, '#c0392b'],
+    [12, '#ffd76e'],
+  ]) {
+    c.fillStyle = ec;
+    c.beginPath();
+    c.ellipse(x + ex, y - 6, 7, 10, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#3a1a0a';
+    c.lineWidth = 1.5;
+    c.stroke();
+  }
+  c.strokeStyle = '#f0e6d0';
+  c.lineWidth = 4;
+  for (const [bx, by, a] of [
+    [1380, 500, 0.4],
+    [1470, 490, -0.6],
+  ]) {
+    c.save();
+    c.translate(bx, by);
+    c.rotate(a);
+    c.beginPath();
+    c.moveTo(-10, 0);
+    c.lineTo(10, 0);
+    c.stroke();
+    c.beginPath();
+    c.arc(-11, -2, 3, 0, TAU);
+    c.arc(-11, 2, 3, 0, TAU);
+    c.arc(11, -2, 3, 0, TAU);
+    c.arc(11, 2, 3, 0, TAU);
+    c.fillStyle = '#f0e6d0';
+    c.fill();
+    c.restore();
+  }
+  // a little harbour by the house
+  c.fillStyle = '#7a4a1a';
+  c.fillRect(60, 905, 60, 8);
+  c.fillRect(64, 905, 5, 18);
+  c.fillRect(110, 905, 5, 18);
+}
+// living bits drawn every frame: fire, smoke, bats, lava, river shimmer and region weather
+function mapAnim(c, t) {
+  const f = 0.5 + 0.5 * Math.sin(t * 9);
+  // windmill sails
+  c.save();
+  c.translate(96, 788);
+  c.rotate(t * 1.2);
+  c.fillStyle = '#f0e6d0';
+  c.strokeStyle = '#5a3a1a';
+  c.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) {
+    c.rotate(Math.PI / 2);
+    c.fillRect(2, -3, 22, 6);
+    c.strokeRect(2, -3, 22, 6);
+  }
+  c.restore();
+  // goblin fire
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  const g = c.createRadialGradient(505, 556, 1, 505, 556, 22);
+  g.addColorStop(0, `rgba(255,200,80,${0.8 + 0.2 * f})`);
+  g.addColorStop(1, 'rgba(255,80,0,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(505, 556, 22, 0, TAU);
+  c.fill();
+  c.restore();
+  c.fillStyle = '#ffb33a';
+  c.beginPath();
+  c.moveTo(499, 560);
+  c.quadraticCurveTo(505, 540 - f * 6, 511, 560);
+  c.fill();
+  // forge glow
+  c.fillStyle = `rgba(255,${(140 + 80 * f) | 0},40,.9)`;
+  c.fillRect(1078, 501, 24, 18);
+  // crater bubbling
+  c.fillStyle = `rgba(255,220,120,${0.4 + 0.4 * f})`;
+  c.beginPath();
+  c.ellipse(1265, 607, 18 + f * 4, 6, 0, 0, TAU);
+  c.fill();
+  // bats around the bridge
+  if (true)
+    for (let i = 0; i < 3; i++) {
+      const a = t * 1.5 + i * 2.1,
+        bx = 415 + Math.cos(a) * 40,
+        by = 570 + Math.sin(a * 1.3) * 16,
+        w = Math.sin(t * 18 + i) * 6;
+      c.fillStyle = '#2a1a3a';
+      c.beginPath();
+      c.moveTo(bx - 9, by - w);
+      c.lineTo(bx - 3, by);
+      c.lineTo(bx, by - 2);
+      c.lineTo(bx + 3, by);
+      c.lineTo(bx + 9, by - w);
+      c.lineTo(bx, by + 3);
+      c.closePath();
+      c.fill();
+    }
+  // the Slime King's dome wobbles
+  c.fillStyle = 'rgba(200,255,180,.35)';
+  c.beginPath();
+  c.ellipse(628, 588, 10, 5 + f * 2, -0.4, 0, TAU);
+  c.fill();
+  // sea foam along the coast
+  if (MAP.isl) {
+    c.strokeStyle = `rgba(255,255,255,${0.25 + 0.15 * Math.sin(t * 1.5)})`;
+    c.lineWidth = 3;
+    c.setLineDash([14, 22]);
+    c.lineDashOffset = -t * 12;
+    c.beginPath();
+    MAP.isl.forEach(([x, y], i) => {
+      const k = 1.03 + 0.01 * Math.sin(t + i),
+        X = 800 + (x - 800) * k,
+        Y = 520 + (y - 520) * k;
+      i ? c.lineTo(X, Y) : c.moveTo(X, Y);
+    });
+    c.closePath();
+    c.stroke();
+    c.setLineDash([]);
+  }
+}
+function mapWeather(dt) {
+  // fireflies in the forest, snowfall on the mountains, embers over the volcano, void sparks at the rift
+  const P = MAP.parts;
+  if (P.length > 260) return;
+  if (Math.random() < dt * 10) {
+    const a = rnd(0, TAU),
+      r = Math.sqrt(Math.random()) * 300;
+    P.push({
+      x: 420 + Math.cos(a) * r,
+      y: 700 + Math.sin(a) * r * 0.7,
+      vx: rnd(-8, 8),
+      vy: rnd(-8, 8),
+      l: rnd(1.5, 3),
+      c: '#e8ff7a',
+      s: 2,
+      g: 0,
+      glow: 1,
+    });
+  }
+  if (worldOpen(1) && Math.random() < dt * 22)
+    P.push({
+      x: rnd(540, 1040),
+      y: rnd(80, 380),
+      vx: rnd(-10, 10),
+      vy: rnd(18, 34),
+      l: rnd(2, 4),
+      c: '#ffffff',
+      s: rnd(1.2, 2.4),
+      g: 0,
+    });
+  if (worldOpen(2) && Math.random() < dt * 14)
+    P.push({
+      x: rnd(1060, 1480),
+      y: rnd(250, 700),
+      vx: rnd(-6, 6),
+      vy: rnd(-40, -20),
+      l: rnd(1.5, 3),
+      c: Math.random() < 0.5 ? '#ff8a3d' : '#ffd36b',
+      s: rnd(1.5, 2.6),
+      g: 0,
+      glow: 1,
+    });
+  if (Math.random() < dt * 5)
+    P.push({
+      x: rnd(80, 1520),
+      y: rnd(80, 950),
+      vx: rnd(10, 22),
+      vy: 0,
+      l: 5,
+      c: 'rgba(0,0,0,0)',
+      s: 0,
+      g: 0,
+      cloud: rnd(60, 130),
+    });
+}
+// a preview of the combat background of a level, for the level card
+const MAPTHUMB = {};
+function mapThumb(theme) {
+  if (MAPTHUMB[theme]) return MAPTHUMB[theme];
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  try {
+    PAINT[theme](cv.getContext('2d'), seeded(7));
+  } catch (e) {}
+  const sm = document.createElement('canvas');
+  sm.width = 400;
+  sm.height = 225;
+  sm.getContext('2d').drawImage(cv, 0, 0, 400, 225);
+  return (MAPTHUMB[theme] = sm);
+}
+// world names on ribbons, in the overview
+function mapRibbon(c, x, y, s, col) {
+  c.font = '900 30px "Cinzel Decorative", serif';
+  const w = c.measureText(s).width + 60;
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = '#8a5a1a';
+  for (const k of [-1, 1]) {
+    c.beginPath();
+    c.moveTo((k * w) / 2, -14);
+    c.lineTo(k * (w / 2 + 26), -10);
+    c.lineTo(k * (w / 2 + 16), 6);
+    c.lineTo(k * (w / 2 + 26), 22);
+    c.lineTo((k * w) / 2, 18);
+    c.fill();
+  }
+  const g = c.createLinearGradient(0, -22, 0, 22);
+  g.addColorStop(0, '#fff2cf');
+  g.addColorStop(1, '#e2c07a');
+  c.fillStyle = g;
+  c.strokeStyle = '#5a3410';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(-w / 2, -22);
+  c.quadraticCurveTo(0, -30, w / 2, -22);
+  c.lineTo(w / 2, 22);
+  c.quadraticCurveTo(0, 14, -w / 2, 22);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = col;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineWidth = 4;
+  c.strokeStyle = '#3a2410';
+  c.strokeText(s, 0, -2);
+  c.fillText(s, 0, -2);
+  c.restore();
+}
+
 /* ----- carte du monde : le magicien se promène d'un niveau à l'autre ----- */
 const MAP = {
   W: 1600,
@@ -308,6 +981,12 @@ function mapBuildBG() {
     c.closePath();
   };
   c.save();
+  c.translate(0, 18);
+  path();
+  c.fillStyle = '#2a3a2a';
+  c.fill();
+  c.restore();
+  c.save();
   path();
   c.lineWidth = 46;
   c.strokeStyle = 'rgba(120,200,230,.35)';
@@ -508,6 +1187,7 @@ function mapBuildBG() {
   c.lineTo(W0.x, W0.y - 52);
   c.lineTo(W0.x + 30, W0.y - 34);
   c.fill();
+  mapLandmarks(c, R);
   c.restore();
   // trails between the nodes
   for (let i = 1; i < MAPORD.length; i++) {
@@ -609,7 +1289,11 @@ function mapEnsure() {
   vb.className = 'mapview';
   vb.id = 'mapview';
   vb.addEventListener('click', () => mapToggle());
-  wrap.append(cv, card, eggs, $('#hardbtn'), vb);
+  const hint = document.createElement('div');
+  hint.className = 'maphint';
+  hint.innerHTML =
+    '<kbd>←↑↓→</kbd> / <kbd>ZQSD</kbd> marcher · clic : aller · <kbd>M</kbd> carte · <kbd>Entrée</kbd> jouer';
+  wrap.append(cv, card, eggs, $('#hardbtn'), vb, hint);
   box.replaceWith(wrap);
   wrap.id = 'worlds';
   MAP.cv = cv;
@@ -652,6 +1336,8 @@ function mapPt(e) {
 }
 function mapToggle(v) {
   MAP.view = v || (MAP.view === 'near' ? 'far' : 'near');
+  const mc = $('#mapcard');
+  if (mc) mc.classList.toggle('far', MAP.view !== 'near');
   $('#mapview').textContent =
     MAP.view === 'near' ? '🗺️ Vue d’ensemble (M)' : '🔍 Vue rapprochée (M)';
   if (!v) mapSfx('arrive');
@@ -881,6 +1567,28 @@ function mapCard() {
     (Wd.bonus ? '✦ ' : '') + Wd.n.replace(' (stage bonus)', '') + (L.boss ? ' · Boss' : '');
   const n = document.createElement('b');
   n.textContent = L.name;
+  const th = document.createElement('canvas');
+  th.className = 'mc-th';
+  th.width = 400;
+  th.height = 170;
+  const tc = th.getContext('2d');
+  tc.drawImage(mapThumb(L.theme), 0, 40, 400, 170, 0, 0, 400, 170);
+  const tg = tc.createLinearGradient(0, 80, 0, 170);
+  tg.addColorStop(0, 'rgba(0,0,0,0)');
+  tg.addColorStop(1, 'rgba(0,0,0,.55)');
+  tc.fillStyle = tg;
+  tc.fillRect(0, 0, 400, 170);
+  tc.font = '900 22px Nunito, sans-serif';
+  tc.fillStyle = '#fff';
+  tc.textAlign = 'left';
+  tc.fillText(
+    (L.boss ? '☠ Boss · ' : '') +
+      L.waves.length +
+      ' vagues' +
+      (ADV.hard && hardUnlocked() ? ' · 💀 Difficile' : ''),
+    14,
+    156
+  );
   const s = document.createElement('div');
   s.className = 'mc-s';
   s.textContent = '★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st);
@@ -888,10 +1596,10 @@ function mapCard() {
   r.textContent = rw ? 'Récompense : ' + rw : st ? 'Déjà gagné ! Rejoue pour faire mieux.' : '';
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'mbtn big';
+  b.className = 'mbtn';
   b.textContent = (ADV.hard && hardUnlocked() ? '💀 ' : '') + 'Jouer ▶';
   b.addEventListener('click', () => mapPlay());
-  el.append(h, n, s, r, b);
+  el.append(th, h, n, s, r, b);
   el.hidden = false;
 }
 function mapPlay() {
@@ -1099,6 +1807,7 @@ function mapLoop(now) {
     else if (MAP.at === 'home' && !(curStars().l1 || 0)) setTimeout(() => mapWalkTo('l1'), 500);
   }
   mapUp(dt);
+  mapWeather(dt);
   for (const p of MAP.parts) {
     p.l -= dt;
     p.vy += (p.g || 0) * dt;
@@ -1147,6 +1856,16 @@ function mapDraw() {
   c.setTransform(s, 0, 0, s, cv.width / 2 - C.cx * s, cv.height / 2 - C.cy * s);
   if (MAP.shake > 0) c.translate(rnd(-1, 1) * 14 * MAP.shake, rnd(-1, 1) * 14 * MAP.shake);
   c.drawImage(MAP.bg, 0, 0, MAP.W, MAP.H);
+  mapAnim(c, t);
+  for (const p of MAP.parts)
+    if (p.cloud) {
+      c.globalAlpha = Math.min(1, p.l, 5 - p.l) * 0.16;
+      c.fillStyle = '#001';
+      c.beginPath();
+      c.ellipse(p.x, p.y, p.cloud, p.cloud * 0.5, 0, 0, TAU);
+      c.fill();
+    }
+  c.globalAlpha = 1;
   // living details: lava glow, smoke, the volcano's fire
   const lg = 0.5 + 0.5 * Math.sin(t * 2);
   c.save();
@@ -1326,6 +2045,17 @@ function mapDraw() {
       c.fillText(f.wi === 1 ? 'Bats le Roi Gloubi' : 'Bats le Grand Yéti', g.x, g.y + 34);
     }
   }
+  if (MAP.zk < 1.7) {
+    c.globalAlpha = clamp((1.7 - MAP.zk) / 0.5, 0, 1);
+    for (const [wi, rx, ry] of [
+      [0, 250, 470],
+      [1, 780, 62],
+      [2, 1290, 140],
+    ])
+      if (!wi || (MAP.fog.find(o => o.wi === wi) || {}).lift >= 1)
+        mapRibbon(c, rx, ry, WORLDS[wi].n, WORLDS[wi].c);
+    c.globalAlpha = 1;
+  }
   // nodes
   for (const id of MAPORD) {
     if (id === 'home') continue;
@@ -1391,6 +2121,27 @@ function mapDraw() {
       c.font = '900 22px sans-serif';
       c.fillText('!', 0, -r - 14 + Math.sin(t * 6) * 3);
     }
+    if (st) {
+      const fx = r * 0.7,
+        fy = -r * 0.7;
+      c.strokeStyle = '#3a2410';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(fx, fy);
+      c.lineTo(fx, fy - 30);
+      c.stroke();
+      const wv = Math.sin(t * 5 + p[0]) * 3;
+      c.fillStyle = st === 3 ? '#ffd76e' : '#e8e0d0';
+      c.beginPath();
+      c.moveTo(fx, fy - 30);
+      c.quadraticCurveTo(fx + 10, fy - 30 + wv, fx + 20, fy - 26);
+      c.lineTo(fx, fy - 18);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#3a2410';
+      c.lineWidth = 1.5;
+      c.stroke();
+    }
     c.restore();
     if (hov && open) {
       c.font = '800 20px Nunito, sans-serif';
@@ -1404,7 +2155,18 @@ function mapDraw() {
   }
   // particles, frog, wizard
   for (const p of MAP.parts) {
+    if (p.cloud) continue;
     c.globalAlpha = Math.max(0, Math.min(1, p.l));
+    if (p.glow) {
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = p.c;
+      c.globalAlpha *= 0.35;
+      c.beginPath();
+      c.arc(p.x, p.y, p.s * 3.5, 0, TAU);
+      c.fill();
+      c.globalAlpha = Math.max(0, Math.min(1, p.l));
+      c.globalCompositeOperation = 'source-over';
+    }
     c.fillStyle = p.c;
     c.beginPath();
     c.arc(p.x, p.y, p.s, 0, TAU);
