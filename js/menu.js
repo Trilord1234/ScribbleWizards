@@ -57,7 +57,8 @@ function attract(dt) {
   w.dark = Math.random() < 0.2;
   const sy = GROUND - 72,
     a = tg ? Math.atan2(tg.y + tg.h / 2 - sy, tg.x + tg.w / 2 - w.x) - 0.12 : -0.1;
-  fire(w, clamp(a, -1.2, 0.6));
+  w.demoA = clamp(a, -1.2, 0.6);
+  fire(w, w.demoA);
   [w.layers, w.saw, w.dark] = keep;
 }
 const UI_SFX = new Set(['click', 'page', 'whoosh', 'remove', 'win', 'lvl', 'shield']);
@@ -117,18 +118,39 @@ function showResult(win, stars, better) {
   nb.hidden = !ns.length;
   nb.textContent = '';
   if (ns.length) {
-    const t = document.createElement('span');
-    t.textContent = 'Nouveaux dessins !';
+    const t = document.createElement('p');
+    t.className = 'ns-t';
+    t.textContent =
+      ns.length > 1
+        ? 'Tu as gagné des parchemins ! Clique pour les dérouler.'
+        : 'Tu as gagné un parchemin ! Clique pour le dérouler.';
     nb.append(t);
-    for (const k of ns) {
-      const d = document.createElement('div');
-      d.className = 'ns';
-      d.append(icon(k, 56, false));
-      const n = document.createElement('span');
-      n.textContent = symName(k, false);
-      d.append(n);
-      nb.append(d);
-    }
+    const row = document.createElement('div');
+    row.className = 'scrolls';
+    nb.append(row);
+    ns.forEach((k, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'scroll';
+      b.style.animationDelay = 0.8 + i * 0.2 + 's';
+      b.setAttribute('aria-label', 'Dérouler le parchemin');
+      b.innerHTML =
+        '<span class="rod"></span><span class="paper"><span class="in"></span></span><span class="rod"></span><span class="seal">✦</span>';
+      const inn = b.querySelector('.in');
+      inn.append(icon(k, 64, false));
+      const nm = document.createElement('b');
+      nm.textContent = symName(k, false);
+      const ds = document.createElement('small');
+      ds.textContent = symDesc(k, false);
+      inn.append(nm, ds);
+      b.addEventListener('click', () => {
+        if (b.classList.contains('open')) return;
+        b.classList.add('open');
+        sfx('page');
+        setTimeout(() => sfx('lvl'), 500);
+      });
+      row.append(b);
+    });
   }
   $('#res-next').hidden = !win || !next;
   $('#res-again').textContent = win ? 'Rejouer' : 'Réessayer';

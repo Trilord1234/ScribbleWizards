@@ -649,44 +649,234 @@ function synPairs(ls, sw) {
         out.push({ i: sw ? i - 1 : i, id: s.id });
   return out;
 }
+const SYNCOL = ['#ffd76e', '#ff8ac0', '#7ff0e0', '#c9a6ff'];
+let SYNSTYLE = 'comet';
 function drawSynBridges(c, R, ls, sw, t, hl) {
   const pr = synPairs(ls, sw);
   if (!pr.length) return;
   const n = ls.length,
     R0 = R * 0.89,
-    band = n ? Math.min(R0 * 0.24, (R0 * 0.8) / n) : 0;
+    band = n ? Math.min(R0 * 0.24, (R0 * 0.8) / n) : R0 * 0.2,
+    gl = Q().glow;
   c.save();
-  c.globalCompositeOperation = 'lighter';
-  for (const q of pr) {
-    const r = q.i < 0 ? R * 1.0 : R0 - (q.i + 1) * band,
-      a = 0.45 + 0.55 * hl + 0.15 * Math.sin(t * 4);
-    c.strokeStyle = `rgba(255,215,110,${a})`;
-    c.lineWidth = Math.max(2, band * 0.16) * (1 + hl * 0.8);
-    c.shadowColor = '#ffd76e';
-    c.shadowBlur = Q().glow ? R * 0.06 * (1 + hl) : 0;
-    c.setLineDash([band * 0.5, band * 0.28]);
-    c.lineDashOffset = -t * band * 1.6;
-    c.beginPath();
-    c.arc(0, 0, r, 0, TAU);
-    c.stroke();
-    c.setLineDash([]);
-    c.fillStyle = `rgba(255,240,180,${a})`;
-    for (let j = 0; j < 6; j++) {
-      const ang = (j / 6) * TAU + t * 0.6;
-      c.save();
-      c.translate(Math.cos(ang) * r, Math.sin(ang) * r);
-      c.rotate(ang);
-      const d = Math.max(3, band * 0.2) * (1 + hl * 0.6);
+  pr.forEach((q, qi) => {
+    const ka = q.i < 0 ? 'saw' : ls[q.i],
+      kb = ls[q.i + 1],
+      ca = symCol(ka, false),
+      cb = symCol(kb, false),
+      gold = SYNCOL[qi % SYNCOL.length];
+    const outer = q.i < 0 ? R * 1.0 : R0 - q.i * band,
+      inner = R0 - (q.i + 2) * band,
+      rb = q.i < 0 ? (R + R0) / 2 : R0 - (q.i + 1) * band,
+      amp = Math.min(band * 0.32, (outer - inner) * 0.2);
+    if (SYNSTYLE === 'braid') {
+      // two threads in the colours of both drawings, woven around the border between their rings
+      const k = q.i < 0 ? 18 : 12,
+        step = TAU / 240,
+        rot = t * 0.3 * (qi % 2 ? -1 : 1);
+      for (const [col, ph] of [
+        [ca, 0],
+        [cb, Math.PI],
+      ]) {
+        c.strokeStyle = col;
+        c.lineWidth = Math.max(1.8, band * 0.11) * (1 + hl * 0.4);
+        if (gl) {
+          c.shadowColor = col;
+          c.shadowBlur = band * (0.3 + 0.5 * hl);
+        }
+        c.beginPath();
+        for (let a = 0; a <= TAU + step; a += step) {
+          const r = rb + Math.sin(a * k + ph + rot * k) * amp,
+            x = Math.cos(a) * r,
+            y = Math.sin(a) * r;
+          a ? c.lineTo(x, y) : c.moveTo(x, y);
+        }
+        c.stroke();
+      }
+      c.shadowBlur = 0;
+      c.fillStyle = hexA('#fff8dc', 0.7 + 0.3 * hl);
+      for (let m = 0; m < k * 2; m++) {
+        const a = ((m + 0.5) / (k * 2)) * TAU - rot,
+          r = rb;
+        c.beginPath();
+        c.arc(Math.cos(a) * r, Math.sin(a) * r, Math.max(1.2, band * 0.05) * (1 + hl), 0, TAU);
+        c.fill();
+      }
+    } else if (SYNSTYLE === 'comet') {
+      // two comets in the colours of both drawings chase each other, weaving between the two rings
+      const dir = qi % 2 ? -1 : 1,
+        len = 0.9 + hl * 0.7,
+        seg = 34,
+        w0 = Math.max(2, band * 0.16) * (1 + hl * 0.6),
+        wob = amp * 0.55;
+      c.strokeStyle = hexA(gold, 0.18 + 0.3 * hl);
+      c.lineWidth = Math.max(1, band * 0.025);
+      c.setLineDash([2, band * 0.25]);
       c.beginPath();
-      c.moveTo(0, -d);
-      c.lineTo(d * 0.6, 0);
-      c.lineTo(0, d);
-      c.lineTo(-d * 0.6, 0);
-      c.closePath();
-      c.fill();
-      c.restore();
+      c.arc(0, 0, rb, 0, TAU);
+      c.stroke();
+      c.setLineDash([]);
+      c.globalCompositeOperation = 'lighter';
+      c.lineCap = 'round';
+      for (const [col, ph] of [
+        [ca, 0],
+        [cb, Math.PI],
+      ]) {
+        const a0 = (t * 1.5 + hl * hl * 2.2) * dir + ph,
+          pos = k => {
+            const a = a0 - ((dir * k) / seg) * len;
+            const r = rb + Math.sin(a * 3 + ph) * wob;
+            return [Math.cos(a) * r, Math.sin(a) * r];
+          };
+        let prev = pos(0);
+        for (let k = 1; k <= seg; k++) {
+          const p2 = pos(k),
+            f = 1 - k / seg;
+          c.strokeStyle = hexA(col, f * f * 0.95);
+          c.lineWidth = w0 * (0.25 + 0.75 * f);
+          c.beginPath();
+          c.moveTo(prev[0], prev[1]);
+          c.lineTo(p2[0], p2[1]);
+          c.stroke();
+          prev = p2;
+        }
+        const [hx, hy] = pos(0),
+          hr = w0 * 1.3;
+        const g = c.createRadialGradient(hx, hy, 0, hx, hy, hr * 3);
+        g.addColorStop(0, 'rgba(255,255,255,.95)');
+        g.addColorStop(0.3, hexA(col, 0.8));
+        g.addColorStop(1, hexA(col, 0));
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(hx, hy, hr * 3, 0, TAU);
+        c.fill();
+        const tw = 0.6 + 0.4 * Math.sin(t * 9 + ph * 3);
+        c.fillStyle = '#fff';
+        c.save();
+        c.translate(hx, hy);
+        c.rotate(t * 2);
+        starPath(c, hr * 1.6 * tw, hr * 0.35, 4);
+        c.fill();
+        c.restore();
+        for (let k = 0; k < 3; k++) {
+          const q2 = pos(6 + k * 7 + (((t * 20) | 0) % 5));
+          c.fillStyle = hexA('#ffffff', 0.5 - k * 0.12);
+          c.beginPath();
+          c.arc(
+            q2[0] + Math.sin(t * 13 + k) * band * 0.12,
+            q2[1] + Math.cos(t * 11 + k) * band * 0.12,
+            Math.max(0.8, w0 * 0.22),
+            0,
+            TAU
+          );
+          c.fill();
+        }
+      }
+      c.globalCompositeOperation = 'source-over';
+    } else if (SYNSTYLE === 'medal') {
+      // small medallions on the border showing the two drawings joined by "+"
+      const m = q.i < 0 ? 4 : 3,
+        d = Math.max(9, band * 0.62);
+      for (let j = 0; j < m; j++) {
+        const a = (j / m) * TAU + t * 0.15 * (qi % 2 ? -1 : 1) + 0.4;
+        c.save();
+        c.translate(Math.cos(a) * rb, Math.sin(a) * rb);
+        c.fillStyle = 'rgba(20,12,40,.92)';
+        c.strokeStyle = gold;
+        c.lineWidth = Math.max(1.2, d * 0.08);
+        if (gl) {
+          c.shadowColor = gold;
+          c.shadowBlur = d * (0.4 + 0.8 * hl);
+        }
+        c.beginPath();
+        c.ellipse(0, 0, d * 1.25, d * 0.62, a + Math.PI / 2, 0, TAU);
+        c.fill();
+        c.stroke();
+        c.shadowBlur = 0;
+        c.rotate(a + Math.PI / 2);
+        c.save();
+        c.translate(-d * 0.62, 0);
+        drawSym(c, ka, d * 0.75, ca);
+        c.restore();
+        c.save();
+        c.translate(d * 0.62, 0);
+        drawSym(c, kb, d * 0.75, cb);
+        c.restore();
+        c.fillStyle = gold;
+        c.fillRect(-d * 0.12, -d * 0.03, d * 0.24, d * 0.06);
+        c.fillRect(-d * 0.03, -d * 0.12, d * 0.06, d * 0.24);
+        c.restore();
+      }
+    } else if (SYNSTYLE === 'stars') {
+      // a constellation: little stars on both rings joined by fine gold lines
+      const m = q.i < 0 ? 10 : 8,
+        ro = rb + amp * 1.1,
+        ri = rb - amp * 1.1;
+      c.strokeStyle = hexA(gold, 0.55 + 0.45 * hl);
+      c.lineWidth = Math.max(1, band * 0.035);
+      if (gl) {
+        c.shadowColor = gold;
+        c.shadowBlur = band * (0.2 + 0.4 * hl);
+      }
+      c.beginPath();
+      for (let j = 0; j <= m * 2; j++) {
+        const a = (j / (m * 2)) * TAU + t * 0.12,
+          r = j % 2 ? ro : ri,
+          x = Math.cos(a) * r,
+          y = Math.sin(a) * r;
+        j ? c.lineTo(x, y) : c.moveTo(x, y);
+      }
+      c.stroke();
+      for (let j = 0; j < m * 2; j++) {
+        const a = (j / (m * 2)) * TAU + t * 0.12,
+          r = j % 2 ? ro : ri,
+          tw = 0.6 + 0.4 * Math.sin(t * 4 + j * 1.7);
+        c.save();
+        c.translate(Math.cos(a) * r, Math.sin(a) * r);
+        c.fillStyle = j % 2 ? ca : cb;
+        starPath(c, Math.max(2.5, band * 0.13) * tw * (1 + hl * 0.5), Math.max(1, band * 0.05), 5);
+        c.fill();
+        c.restore();
+      }
+    } else {
+      // one golden frame around both rings
+      c.strokeStyle = gold;
+      c.lineWidth = Math.max(1.6, band * 0.07);
+      if (gl) {
+        c.shadowColor = gold;
+        c.shadowBlur = band * (0.3 + 0.6 * hl);
+      }
+      for (const r of [outer, Math.max(0, inner)]) {
+        c.beginPath();
+        c.arc(0, 0, r, 0, TAU);
+        c.stroke();
+      }
+      c.globalCompositeOperation = 'lighter';
+      const g = c.createRadialGradient(0, 0, Math.max(0, inner), 0, 0, outer);
+      g.addColorStop(0, hexA(gold, 0.04));
+      g.addColorStop(0.5, hexA(gold, 0.14 + 0.2 * hl));
+      g.addColorStop(1, hexA(gold, 0.04));
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, outer, 0, TAU);
+      c.arc(0, 0, Math.max(0, inner), 0, TAU, true);
+      c.fill('evenodd');
+      c.globalCompositeOperation = 'source-over';
     }
-  }
+    if (hl > 0.05) {
+      c.globalCompositeOperation = 'lighter';
+      const g2 = c.createRadialGradient(0, 0, Math.max(0, inner), 0, 0, outer);
+      g2.addColorStop(0.5, hexA('#ffffff', 0.25 * hl));
+      g2.addColorStop(0, hexA('#ffffff', 0));
+      g2.addColorStop(1, hexA('#ffffff', 0));
+      c.fillStyle = g2;
+      c.beginPath();
+      c.arc(0, 0, outer, 0, TAU);
+      c.arc(0, 0, Math.max(0, inner), 0, TAU, true);
+      c.fill('evenodd');
+      c.globalCompositeOperation = 'source-over';
+    }
+  });
   c.restore();
 }
 function drawCircle(c, R, ls, sw, t, alpha = 1, glow = true, dk = false, hl = 0) {

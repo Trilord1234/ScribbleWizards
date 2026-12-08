@@ -68,6 +68,7 @@ const G = {
   later: [],
   timeStop: 0,
   flash: 0,
+  wands: [],
   sub: 'menu',
   eprojs: [],
   decals: [],
