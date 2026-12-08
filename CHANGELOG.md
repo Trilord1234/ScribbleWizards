@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - The hard mode switch is on the map.
+- New logos for Adventure (a treasure map) and Duel (two wands clashing between two wizard hats).
 
 ## [3.0.0]
 

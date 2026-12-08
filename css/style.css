@@ -2138,3 +2138,14 @@ header {
   top: 2.5%;
   margin: 0;
 }
+.mcard svg.logo {
+  width: clamp(44px, 6.5cqw, 90px);
+  height: clamp(44px, 6.5cqw, 90px);
+  flex-shrink: 0;
+  filter: drop-shadow(0 0.4cqw 0.8cqw #0008) drop-shadow(0 0 1.2cqw #f6c45355);
+  transition: transform 0.25s;
+}
+.mcard:hover svg.logo,
+.mcard:focus-visible svg.logo {
+  transform: scale(1.12) rotate(-4deg);
+}
