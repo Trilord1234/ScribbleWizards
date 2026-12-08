@@ -519,8 +519,44 @@ function renderTabs() {
     t.hidden = i === 1 && G.mode !== 'duel';
   });
 }
+function renderWands() {
+  const el = $('#wandsel');
+  if (!el) return;
+  const w = CW();
+  el.textContent = '';
+  const lab = document.createElement('div');
+  lab.className = 'wl';
+  lab.textContent = 'Baguette · magie de tes baguettes : ' + playerMana();
+  el.append(lab);
+  for (const W2 of WANDS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const own = wandOwned(W2.id);
+    b.className = 'wandb' + (w.wand === W2.id ? ' on' : '') + (own ? '' : ' lock');
+    b.title = own
+      ? W2.n + ' (+' + W2.mana + ' magie) : ' + W2.d
+      : W2.n + ' : gagnée au niveau ' + W2.at.slice(1) + " de l'aventure";
+    b.append(wandIcon(W2.id, 36));
+    b.addEventListener('click', () => {
+      if (!own) {
+        $('#hint').textContent =
+          W2.n + ' : gagne-la en finissant le niveau ' + W2.at.slice(1) + " de l'aventure.";
+        sfx('shield');
+        return;
+      }
+      w.wand = W2.id;
+      saveW(w);
+      sfx('click');
+      $('#hint').textContent = W2.n + ' : ' + W2.d;
+      renderWands();
+    });
+    el.append(b);
+  }
+}
 function renderWizard() {
   const w = CW();
+  if (!wandOwned(w.wand)) w.wand = 'bois';
+  renderWands();
   if (document.activeElement !== wn) wn.value = w.name;
   $('#darkbtn').textContent = w.dark ? 'Redevenir mage blanc' : 'Devenir mage noir';
   $('#tome').classList.toggle('is-dark', w.dark);

@@ -9,9 +9,10 @@ function mkWiz(i) {
     side: i ? -1 : 1,
     robe: d.robe || (i ? '#e0457b' : '#6b4cff'),
     name: d.name || (i ? 'Morgane' : 'Merlin'),
-    layers: cleanL(d.layers || (i ? ['fish', 'bite', 'arrow'] : ['flame'])),
+    layers: cleanL(d.layers || []),
     saw: clamp(Number(d.saw) || 0, 0, 3),
     dark: !!d.dark,
+    wand: d.wand || 'bois',
     hurt: 0,
     recoil: 0,
     cd: 0,
@@ -30,6 +31,7 @@ const saveW = w =>
     layers: w.layers,
     saw: w.saw,
     dark: w.dark,
+    wand: w.wand,
   });
 const cvs = $('#game'),
   ctx = cvs.getContext('2d');

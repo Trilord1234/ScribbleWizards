@@ -287,6 +287,32 @@ function upEProjs(dt) {
 }
 function drawEProjs() {
   for (const s of G.eprojs) {
+    const rr = s.r + 14 + Math.sin(G.time * 10) * 3;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(G.time * 2.5);
+    ctx.strokeStyle = 'rgba(255,50,50,.9)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([rr * 0.9, rr * 0.67]);
+    ctx.beginPath();
+    ctx.arc(0, 0, rr, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 2.5;
+    for (let k = 0; k < 4; k++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(rr - 6, 0);
+      ctx.lineTo(rr + 7, 0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,60,60,.18)';
+    ctx.beginPath();
+    ctx.arc(0, 0, rr, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (const s of G.eprojs) {
     ctx.save();
     ctx.translate(s.x, s.y);
     ctx.rotate(s.rot);
@@ -615,7 +641,6 @@ const LAYOUTS = {
     add('vase', 565, GROUND - 164, 34, 44, 12);
   },
 };
-const LV_MANA = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const LV_ = (world, name, layout, waves, tip, extra) =>
   Object.assign(
     {
@@ -735,7 +760,6 @@ LEVELS.forEach((L, i) => {
   L.id = 'l' + (i + 1);
   L.theme = WORLDS[L.world].id;
   L.mul = 1 + i * 0.11;
-  L.mana = LV_MANA[i];
   L.elite = i < 3 ? 0 : i < 5 ? 1 : i < 10 ? 2 : 3;
   if (i > 0)
     L.waves = L.waves.map(wv =>
@@ -752,20 +776,69 @@ if (!ADV || !ADV.stars) ADV = { stars: {} };
 // Drawings are unlocked by finishing adventure levels.
 const START_SYMS = ['flame', 'snow', 'square', 'arrow', 'heart', 'dots'];
 const UNLOCKS = {
-  l1: ['mountain', 'cushion'],
-  l2: ['fish', 'egg'],
-  l3: ['triangle', 'saw'],
-  l4: ['bite', 'zigzag'],
-  l5: ['ghost', 'coin'],
-  l6: ['gravity', 'tree'],
-  l7: ['wall', 'bolt'],
-  l8: ['bubble', 'star'],
-  l9: ['magnet', 'note'],
-  l10: ['bomb', 'potion'],
-  l11: ['web', 'hourglass'],
-  l12: ['cloud', 'tornado'],
-  l13: ['portal', 'shield'],
+  l1: ['mountain', 'cushion', 'fish'],
+  l3: ['egg', 'triangle', 'saw'],
+  l4: ['bite', 'zigzag', 'ghost'],
+  l6: ['coin', 'gravity', 'tree'],
+  l8: ['wall', 'bolt', 'bubble'],
+  l9: ['star', 'magnet', 'note'],
+  l11: ['bomb', 'potion', 'web'],
+  l13: ['hourglass', 'cloud', 'tornado'],
+  l14: ['portal', 'shield'],
 };
+// Wands: some levels give a wand instead of drawings. Every wand you own adds magic; you hold the one you like.
+const WANDS = [
+  { id: 'bois', n: 'Baguette de bois', mana: 6, d: 'Ta toute première baguette.' },
+  {
+    id: 'saule',
+    n: 'Baguette de saule',
+    mana: 2,
+    at: 'l2',
+    d: 'Une branche vivante qui fait pousser des feuilles.',
+  },
+  {
+    id: 'royale',
+    n: 'Sceptre du Roi Gloubi',
+    mana: 2,
+    at: 'l5',
+    d: 'Le sceptre doré du Roi Gloubi, encore un peu gluant.',
+  },
+  {
+    id: 'cristal',
+    n: 'Baguette de cristal',
+    mana: 2,
+    at: 'l7',
+    d: 'Taillée dans un seul cristal de glace éternelle.',
+  },
+  {
+    id: 'givre',
+    n: 'Baguette de givre',
+    mana: 2,
+    at: 'l10',
+    d: "Le Grand Yéti l'avait cachée dans sa grotte.",
+  },
+  {
+    id: 'lave',
+    n: 'Baguette de lave',
+    mana: 2,
+    at: 'l12',
+    d: "De la pierre de volcan qui brûle encore à l'intérieur.",
+  },
+  {
+    id: 'dragon',
+    n: 'Baguette du Dragon',
+    mana: 4,
+    at: 'l15',
+    d: 'Le trésor du Dragon du volcan. La plus puissante !',
+  },
+];
+const WANDM = {};
+WANDS.forEach(w => (WANDM[w.id] = w));
+const wandOwned = id => {
+  const w = WANDM[id];
+  return !!w && (!w.at || (ADV.stars[w.at] || 0) > 0);
+};
+const playerMana = () => WANDS.filter(w => wandOwned(w.id)).reduce((a, w) => a + w.mana, 0);
 const unlockAt = k => {
   for (const id in UNLOCKS) if (UNLOCKS[id].includes(k)) return +id.slice(1);
   return 0;
@@ -780,7 +853,7 @@ function dropLocked(w) {
   return n - w.layers.length;
 }
 const curBudget = () =>
-  G.mode === 'duel' ? G.budget : G.sub === 'adv' && G.level ? G.level.mana : 0;
+  G.mode === 'duel' ? G.budget : G.sub === 'adv' && G.level ? playerMana() : 0;
 const lvUnlocked = i => i === 0 || (ADV.stars[LEVELS[i - 1].id] || 0) > 0;
 const totalStars = () => Object.values(ADV.stars).reduce((a, b) => a + b, 0);
 
@@ -803,13 +876,14 @@ function startLevel(i) {
   G.tipT = 9;
   dropLocked(WZ[0]);
   renderWizard();
-  if (spellCost(WZ[0]) > L.mana) {
+  if (!wandOwned(WZ[0].wand)) WZ[0].wand = 'bois';
+  if (spellCost(WZ[0]) > playerMana()) {
     G.tip =
-      'Ton sort coûte trop cher pour ce niveau (' +
+      'Ton sort coûte trop cher (' +
       spellCost(WZ[0]) +
       ' / ' +
-      L.mana +
-      " de magie). Ouvre le grimoire pour l'alléger !";
+      playerMana() +
+      ' de magie). Gagne des baguettes pour avoir plus de magie ! Ouvre le grimoire pour alléger ton sort.';
     G.tipT = 9;
   }
   updUI();
@@ -853,6 +927,7 @@ function levelWin() {
     stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
   const old = ADV.stars[L.id] || 0;
   G.newSyms = old ? [] : (UNLOCKS[L.id] || []).slice();
+  G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;
   ADV.stars[L.id] = Math.max(old, stars);
   store.set('sw_adv', ADV);
   G.over = true;
@@ -873,6 +948,7 @@ function levelWin() {
   later(1.2, () => {
     showResult(true, stars, stars > old && old > 0);
     if (G.newSyms.length) buildPalette();
+    if (G.newWand) renderWands();
   });
 }
 function levelFail() {

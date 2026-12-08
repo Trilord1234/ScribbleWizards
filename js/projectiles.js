@@ -46,6 +46,7 @@ function overheat(w) {
     l: 5,
     ground: 0,
     dk: w.dark,
+    id: w.wand || 'bois',
   });
   txt(
     clamp(w.x + 140 * w.side, 200, W - 200),
@@ -145,25 +146,15 @@ function drawWands() {
     ctx.globalAlpha = Math.min(1, b.l);
     ctx.translate(b.x, b.y);
     ctx.rotate(b.rot);
-    ctx.strokeStyle = b.dk ? '#2a1a3a' : '#5a3418';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
+    ctx.translate(-24, 0);
+    ctx.filter = 'brightness(.45) saturate(.6)';
+    paintWand(ctx, b.id || 'bois', '#3a3a40', 0, false);
+    ctx.filter = 'none';
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(255,120,40,${0.4 + 0.4 * Math.sin(G.time * 20)})`;
     ctx.beginPath();
-    ctx.moveTo(-30, 0);
-    ctx.lineTo(28, 0);
-    ctx.stroke();
-    ctx.fillStyle = '#2b2b30';
-    ctx.beginPath();
-    ctx.moveTo(26, 0);
-    ctx.lineTo(32, -6);
-    ctx.lineTo(38, 0);
-    ctx.lineTo(32, 6);
-    ctx.closePath();
+    ctx.arc(38, 0, 5, 0, TAU);
     ctx.fill();
-    ctx.strokeStyle = '#ff8a3d';
-    ctx.lineWidth = 1.5;
-    ctx.globalAlpha *= 0.5 + 0.5 * Math.sin(G.time * 20);
-    ctx.stroke();
     ctx.restore();
   }
 }
