@@ -1743,27 +1743,33 @@ function glowSpr(col) {
 function drawSaw(R, t) {
   ctx.save();
   ctx.rotate(t * 25);
-  const g = ctx.createRadialGradient(-R * 0.3, -R * 0.3, 1, 0, 0, R);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(1, '#8d97a5');
+  const g = ctx.createRadialGradient(0, 0, R * 0.6, 0, 0, R);
+  g.addColorStop(0, '#8d97a5');
+  g.addColorStop(0.5, '#ffffff');
+  g.addColorStop(1, '#aab4c4');
   ctx.fillStyle = g;
   ctx.beginPath();
-  const n = 14;
+  const n = 16;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU,
       b = ((i + 0.6) / n) * TAU;
-    ctx.lineTo(Math.cos(a) * R * 0.82, Math.sin(a) * R * 0.82);
+    ctx.lineTo(Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8);
     ctx.lineTo(Math.cos(b) * R, Math.sin(b) * R);
   }
   ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(R * 0.64, 0);
+  ctx.arc(0, 0, R * 0.64, 0, TAU, true);
+  ctx.fill('evenodd');
   ctx.strokeStyle = '#59606b';
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.fillStyle = '#3d434c';
-  ctx.beginPath();
-  ctx.arc(0, 0, R * 0.22, 0, TAU);
-  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 1.08, i * 2.1, i * 2.1 + 0.9);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 function drawWhale(r, t) {
@@ -3152,7 +3158,8 @@ function drawHUD() {
       G.time,
       1,
       false,
-      WZ[0].dark
+      WZ[0].dark,
+      G.synFlash || 0
     );
     ctx.restore();
     if (adv && G.nextT > 0 && !G.waveActive && !G.over)
@@ -3440,7 +3447,17 @@ function render() {
     ctx.translate(c.x, c.y);
     ctx.rotate(c.a);
     ctx.scale(0.38, 1);
-    drawCircle(ctx, 42 * sc, c.w.layers, c.w.saw, G.time * 3, al, true, c.w.dark);
+    drawCircle(
+      ctx,
+      42 * sc,
+      c.w.layers,
+      c.w.saw,
+      G.time * 3,
+      al,
+      true,
+      c.w.dark,
+      (c.hl || 0) * (1 - c.t / 0.5)
+    );
     ctx.restore();
   }
   for (const t of G.texts) {

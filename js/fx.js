@@ -112,6 +112,7 @@ function upFx(dt) {
   G.comboT = Math.max(0, (G.comboT || 0) - dt);
   if (G.comboT <= 0) G.combo = 0;
   if (G.comboShow) G.comboShow.l -= dt;
+  G.synFlash = Math.max(0, (G.synFlash || 0) - dt * 1.5);
   G.letterbox = Math.max(0, (G.letterbox || 0) - dt);
   if (G.tipT > 0) G.tipT -= dt;
   if (G.sub === 'adv' && G.nextT > 0 && !G.waveActive && !G.over && !G.paused) {

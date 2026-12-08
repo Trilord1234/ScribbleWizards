@@ -24,13 +24,14 @@ function renderPreview(t) {
   pctx.translate(w / 2, h / 2);
   drawCircle(
     pctx,
-    (w * 0.4) / (1 + 0.09 * Math.max(0, cw.saw - 1)),
+    (w * 0.4) / (1 + 0.1 * Math.max(0, cw.saw)),
     cw.layers,
     cw.saw,
     t,
     1,
     true,
-    cw.dark
+    cw.dark,
+    0.25 + 0.25 * Math.sin(t * 3)
   );
 }
 function icon(k, px, dk) {
@@ -246,6 +247,15 @@ function renderLayers() {
     );
     ol.append(li);
   });
+  for (const q of synPairs(w.layers, w.saw)) {
+    const li = ol.children[q.i + (w.saw ? 1 : 0)];
+    if (!li) continue;
+    const tag = document.createElement('span');
+    tag.className = 'synlink';
+    tag.textContent = '🔗 ' + SYNM[q.id].n + ' (avec le suivant)';
+    li.append(tag);
+    li.classList.add('haslink');
+  }
 }
 function mini(t, label, fn) {
   const b = document.createElement('button');

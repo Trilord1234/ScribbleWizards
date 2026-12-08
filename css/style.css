@@ -849,6 +849,29 @@ input[type='text'] {
   font-size: 14px;
   margin: 0;
 }
+.synlink {
+  position: absolute;
+  left: 34px;
+  bottom: -10px;
+  z-index: 2;
+  white-space: nowrap;
+  font:
+    900 11px Nunito,
+    sans-serif;
+  color: #a3530f;
+  background: linear-gradient(90deg, #ffe39a, #fff6dc);
+  border-radius: 99px;
+  padding: 2px 8px;
+  box-shadow: 0 0 8px #f6c45388;
+}
+.is-dark .synlink {
+  color: #2a1400;
+}
+#layers li.haslink {
+  position: relative;
+  border-color: #f6c453;
+  box-shadow: 0 0 0 2px #f6c45355;
+}
 .synb {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
