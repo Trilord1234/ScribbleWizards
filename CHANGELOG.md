@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.1.0]
+
+### Added
+- World map: the adventure is now an island you explore. Your wizard walks along the trails from level to level (click a level, or use the arrow keys and Enter). A card shows the level, your stars and its reward, with a Play button.
+- After a win, your wizard walks on to the next level by himself.
+- Locked worlds are hidden under a thick fog; when you unlock a world, the fog lifts with a little tune.
+- The final level is at the very start of the map: after the dragon, the ground tears open next to the wizard's house, and a huge rift lets tentacles and eyes out. Once the Star Devourer is beaten, the rift calms down and fills with stars.
+- 3 secrets to find on the map (with a counter), and a fourth hidden one.
+- The map has living details: volcano smoke and lava, chimney smoke, a frozen lake, a compass; it turns blood red in hard mode.
+
+### Changed
+- The hard mode switch is on the map.
+
 ## [3.0.0]
 
 ### Added

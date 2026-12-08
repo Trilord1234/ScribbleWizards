@@ -61,49 +61,1445 @@ function attract(dt) {
   fire(w, w.demoA);
   [w.layers, w.saw, w.dark] = keep;
 }
-const UI_SFX = new Set(['click', 'page', 'whoosh', 'remove', 'win', 'lvl', 'shield']);
+const UI_SFX = new Set([
+  'click',
+  'page',
+  'whoosh',
+  'remove',
+  'win',
+  'lvl',
+  'shield',
+  'coin',
+  'break',
+  'evil',
+  'pop',
+]);
 
-function renderLevels() {
+/* ----- carte du monde : le magicien se promène d'un niveau à l'autre ----- */
+const MAP = {
+  W: 1600,
+  H: 1000,
+  cv: null,
+  c: null,
+  raf: 0,
+  last: 0,
+  bg: null,
+  bgKey: '',
+  at: null,
+  wiz: null,
+  fog: [],
+  rift: 0,
+  riftAnim: 0,
+  parts: [],
+  hover: null,
+  konami: 0,
+  frog: null,
+  bubble: null,
+  t: 0,
+  shake: 0,
+  lift: null,
+};
+const MAPN = {
+  home: [150, 875],
+  l16: [200, 700],
+  l1: [300, 815],
+  l2: [430, 750],
+  l3: [345, 640],
+  l4: [480, 565],
+  l5: [620, 650],
+  l6: [690, 480],
+  l7: [580, 365],
+  l8: [700, 255],
+  l9: [850, 320],
+  l10: [950, 190],
+  l11: [1080, 300],
+  l12: [1190, 415],
+  l13: [1090, 560],
+  l14: [1260, 650],
+  l15: [1410, 520],
+};
+const MAPORD = [
+  'l16',
+  'home',
+  'l1',
+  'l2',
+  'l3',
+  'l4',
+  'l5',
+  'l6',
+  'l7',
+  'l8',
+  'l9',
+  'l10',
+  'l11',
+  'l12',
+  'l13',
+  'l14',
+  'l15',
+];
+const MAPREG = [
+  { x: 420, y: 720, r: 330 },
+  { x: 770, y: 300, r: 300 },
+  { x: 1240, y: 470, r: 330 },
+];
+const MAPEGG = {
+  frog: { x: 225, y: 560, r: 36, w: 0 },
+  snowman: { x: 560, y: 190, r: 40, w: 1 },
+  duck: { x: 1330, y: 690, r: 30, w: 2 },
+};
+const KONAMI = [
+  'ArrowUp',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowRight',
+  'b',
+  'a',
+];
+const mapLv = id => LEVELS.find(L => L.id === id);
+const mapOpen = id => id === 'home' || (id === 'l16' ? lvUnlocked(15) : lvUnlocked(mapLv(id).i));
+const worldOpen = wi => lvUnlocked(wi * 5);
+function mapRng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function mapSeg(a, b) {
+  // a curvy trail between two nodes; the control point bends alternately left and right
+  const A = MAPN[a],
+    B = MAPN[b],
+    mx = (A[0] + B[0]) / 2,
+    my = (A[1] + B[1]) / 2,
+    dx = B[0] - A[0],
+    dy = B[1] - A[1],
+    L = Math.hypot(dx, dy) || 1,
+    s = MAPORD.indexOf(a) % 2 ? 1 : -1;
+  return { A, B, C: [mx - (dy / L) * L * 0.2 * s, my + (dx / L) * L * 0.2 * s], L: L * 1.08 };
+}
+const bez = (S, t) => [
+  (1 - t) * (1 - t) * S.A[0] + 2 * (1 - t) * t * S.C[0] + t * t * S.B[0],
+  (1 - t) * (1 - t) * S.A[1] + 2 * (1 - t) * t * S.C[1] + t * t * S.B[1],
+];
+function mapSfx(k) {
+  if (OPT.sfx <= 0) return;
+  ensureAudio();
+  if (!AC) return;
+  const t = AC.currentTime,
+    out = sfxBus();
+  const o = (type, f0, f1, dur, vol, d = 0) => {
+    const n = AC.createOscillator(),
+      g = AC.createGain();
+    n.type = type;
+    n.frequency.setValueAtTime(f0, t + d);
+    n.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + d + dur);
+    g.gain.setValueAtTime(0.0001, t + d);
+    g.gain.exponentialRampToValueAtTime(vol, t + d + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d + dur);
+    n.connect(g).connect(out);
+    n.start(t + d);
+    n.stop(t + d + dur + 0.05);
+  };
+  const nz = (f0, f1, dur, vol) => {
+    const s = AC.createBufferSource(),
+      f = AC.createBiquadFilter(),
+      g = AC.createGain();
+    s.buffer = noiseBuf;
+    s.loop = true;
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.1);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(out);
+    s.start(t);
+    s.stop(t + dur + 0.05);
+  };
+  switch (k) {
+    case 'step':
+      o('triangle', 220, 180, 0.06, 0.03);
+      break;
+    case 'arrive':
+      o('sine', 660, 990, 0.15, 0.06);
+      o('sine', 990, 990, 0.2, 0.04, 0.08);
+      break;
+    case 'locked':
+      o('square', 160, 120, 0.15, 0.05);
+      break;
+    case 'fog':
+      nz(300, 2400, 2.6, 0.2);
+      for (let i = 0; i < 4; i++)
+        o('sine', [523, 659, 784, 1047][i], [523, 659, 784, 1047][i], 1, 0.04, 0.6 + i * 0.25);
+      break;
+    case 'rift':
+      nz(1500, 80, 3, 0.4);
+      o('sawtooth', 70, 30, 3, 0.2);
+      o('sawtooth', 99, 40, 3, 0.15, 0.3);
+      break;
+    case 'croak':
+      o('sawtooth', 180, 120, 0.12, 0.08);
+      o('sawtooth', 160, 110, 0.14, 0.08, 0.16);
+      break;
+    case 'quack':
+      o('sawtooth', 700, 450, 0.12, 0.07);
+      o('square', 680, 420, 0.12, 0.04, 0.14);
+      break;
+    case 'boing':
+      o('sine', 200, 800, 0.25, 0.1);
+      o('sine', 800, 300, 0.2, 0.06, 0.25);
+      break;
+    case 'splash':
+      nz(2000, 300, 0.4, 0.2);
+      break;
+    case 'magic':
+      for (let i = 0; i < 8; i++)
+        o('triangle', 523 * Math.pow(2, i / 7), 523 * Math.pow(2, i / 7), 0.25, 0.04, i * 0.07);
+      break;
+  }
+}
+
+/* ----- fond (dessiné une fois, puis redessiné quand quelque chose change) ----- */
+function mapBuildBG() {
+  const key = [worldOpen(1), worldOpen(2), ADV.hard && hardUnlocked()].join();
+  if (MAP.bg && MAP.bgKey === key) return;
+  MAP.bgKey = key;
+  const cv = MAP.bg || (MAP.bg = document.createElement('canvas'));
+  cv.width = MAP.W;
+  cv.height = MAP.H;
+  const c = cv.getContext('2d'),
+    R = mapRng(7);
+  // sea
+  const sg = c.createLinearGradient(0, 0, 0, MAP.H);
+  sg.addColorStop(0, '#0f3f6e');
+  sg.addColorStop(1, '#0a2a50');
+  c.fillStyle = sg;
+  c.fillRect(0, 0, MAP.W, MAP.H);
+  c.strokeStyle = 'rgba(160,220,255,.12)';
+  c.lineWidth = 2;
+  for (let i = 0; i < 90; i++) {
+    const x = R() * MAP.W,
+      y = R() * MAP.H;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.quadraticCurveTo(x + 10, y - 6, x + 20, y);
+    c.quadraticCurveTo(x + 30, y + 6, x + 40, y);
+    c.stroke();
+  }
+  // island outline (a wobbly blob)
+  const isl = [];
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * TAU,
+      rr = 1 + Math.sin(a * 5 + 1) * 0.06 + Math.sin(a * 11) * 0.03 + Math.sin(a * 3 + 2) * 0.05;
+    isl.push([800 + Math.cos(a) * 740 * rr, 520 + Math.sin(a) * 440 * rr]);
+  }
+  const path = () => {
+    c.beginPath();
+    isl.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.closePath();
+  };
+  c.save();
+  path();
+  c.lineWidth = 46;
+  c.strokeStyle = 'rgba(120,200,230,.35)';
+  c.stroke();
+  c.lineWidth = 22;
+  c.strokeStyle = '#e8d29a';
+  c.stroke();
+  c.fillStyle = '#5e9a48';
+  c.fill();
+  c.restore();
+  c.save();
+  path();
+  c.clip();
+  // regions
+  const blob = (x, y, r, col) => {
+    const g = c.createRadialGradient(x, y, r * 0.2, x, y, r);
+    g.addColorStop(0, col);
+    g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)'));
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, r, 0, TAU);
+    c.fill();
+  };
+  blob(420, 720, 420, 'rgba(40,110,50,1)');
+  blob(760, 280, 380, 'rgba(220,238,250,1)');
+  blob(760, 250, 260, 'rgba(250,252,255,1)');
+  blob(1260, 470, 400, 'rgba(70,40,40,1)');
+  blob(1330, 360, 240, 'rgba(50,25,25,1)');
+  // forest trees
+  for (let i = 0; i < 160; i++) {
+    const a = R() * TAU,
+      r = Math.sqrt(R()) * 330,
+      x = 420 + Math.cos(a) * r * 1.1,
+      y = 720 + Math.sin(a) * r * 0.8;
+    if (
+      Object.values(MAPN).some(n => Math.hypot(n[0] - x, n[1] - y) < 55) ||
+      Math.hypot(x - 150, y - 875) < 80 ||
+      Math.hypot(x - 225, y - 560) < 50
+    )
+      continue;
+    const s = 12 + R() * 14;
+    c.fillStyle = 'rgba(0,0,0,.25)';
+    c.beginPath();
+    c.ellipse(x + 4, y + 4, s * 0.8, s * 0.35, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#5a3a1a';
+    c.fillRect(x - 2, y - 6, 4, 8);
+    c.fillStyle = R() < 0.5 ? '#2f7a34' : '#3d8f3a';
+    c.beginPath();
+    c.arc(x, y - s * 0.7, s * 0.7, 0, TAU);
+    c.fill();
+    c.fillStyle = 'rgba(255,255,255,.12)';
+    c.beginPath();
+    c.arc(x - s * 0.25, y - s * 0.9, s * 0.3, 0, TAU);
+    c.fill();
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = 300 + R() * 300,
+      y = 600 + R() * 250;
+    c.fillStyle = '#e8e0d0';
+    c.fillRect(x - 1.5, y - 6, 3, 6);
+    c.fillStyle = R() < 0.5 ? '#e8453c' : '#b04dff';
+    c.beginPath();
+    c.arc(x, y - 6, 5, Math.PI, 0);
+    c.fill();
+  }
+  // snowy mountains and pines
+  for (let i = 0; i < 26; i++) {
+    const x = 560 + R() * 470,
+      y = 140 + R() * 300,
+      h = 60 + R() * 90,
+      w = h * 0.9;
+    if (Object.values(MAPN).some(n => Math.hypot(n[0] - x, n[1] - (y - h * 0.4)) < 60)) continue;
+    c.fillStyle = '#8aa0bc';
+    c.beginPath();
+    c.moveTo(x - w / 2, y);
+    c.lineTo(x, y - h);
+    c.lineTo(x + w / 2, y);
+    c.fill();
+    c.fillStyle = '#6a80a0';
+    c.beginPath();
+    c.moveTo(x, y - h);
+    c.lineTo(x + w / 2, y);
+    c.lineTo(x + w * 0.1, y);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(x - w * 0.18, y - h * 0.64);
+    c.lineTo(x, y - h);
+    c.lineTo(x + w * 0.18, y - h * 0.64);
+    c.lineTo(x + w * 0.06, y - h * 0.7);
+    c.lineTo(x - w * 0.05, y - h * 0.6);
+    c.fill();
+  }
+  for (let i = 0; i < 50; i++) {
+    const x = 560 + R() * 470,
+      y = 160 + R() * 330;
+    if (Object.values(MAPN).some(n => Math.hypot(n[0] - x, n[1] - y) < 45)) continue;
+    c.fillStyle = '#2a5a4a';
+    c.beginPath();
+    c.moveTo(x - 8, y);
+    c.lineTo(x, y - 22);
+    c.lineTo(x + 8, y);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.moveTo(x - 4, y - 11);
+    c.lineTo(x, y - 22);
+    c.lineTo(x + 4, y - 11);
+    c.fill();
+  }
+  // frozen lake
+  c.fillStyle = '#bfe6f8';
+  c.beginPath();
+  c.ellipse(620, 420, 60, 26, -0.2, 0, TAU);
+  c.fill();
+  c.strokeStyle = '#fff';
+  c.lineWidth = 2;
+  c.stroke();
+  // volcano: basalt, lava rivers, the cone
+  for (let i = 0; i < 40; i++) {
+    const x = 1040 + R() * 460,
+      y = 260 + R() * 460;
+    c.fillStyle = R() < 0.5 ? '#3a2424' : '#2a1a1a';
+    c.beginPath();
+    c.moveTo(x - 14, y);
+    c.lineTo(x - 6, y - 16);
+    c.lineTo(x + 10, y - 12);
+    c.lineTo(x + 14, y);
+    c.fill();
+  }
+  c.fillStyle = '#4a2a22';
+  c.beginPath();
+  c.moveTo(1230, 420);
+  c.lineTo(1330, 230);
+  c.lineTo(1390, 230);
+  c.lineTo(1500, 420);
+  c.fill();
+  c.fillStyle = '#5a3426';
+  c.beginPath();
+  c.moveTo(1360, 230);
+  c.lineTo(1390, 230);
+  c.lineTo(1500, 420);
+  c.lineTo(1420, 420);
+  c.fill();
+  // home: the wizard's cottage and tower
+  const hx = 150,
+    hy = 875;
+  c.fillStyle = 'rgba(0,0,0,.3)';
+  c.beginPath();
+  c.ellipse(hx, hy + 6, 70, 16, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#d8c8a8';
+  c.fillRect(hx - 50, hy - 40, 60, 42);
+  c.fillStyle = '#8a3a2a';
+  c.beginPath();
+  c.moveTo(hx - 58, hy - 38);
+  c.lineTo(hx - 20, hy - 74);
+  c.lineTo(hx + 18, hy - 38);
+  c.fill();
+  c.fillStyle = '#5a3a1a';
+  c.fillRect(hx - 28, hy - 22, 14, 24);
+  c.fillStyle = '#ffd76e';
+  c.fillRect(hx - 6, hy - 30, 10, 10);
+  c.fillStyle = '#b8b0c8';
+  c.fillRect(hx + 14, hy - 86, 30, 88);
+  c.fillStyle = '#5a3a9a';
+  c.beginPath();
+  c.moveTo(hx + 8, hy - 84);
+  c.lineTo(hx + 29, hy - 132);
+  c.lineTo(hx + 50, hy - 84);
+  c.fill();
+  c.fillStyle = '#ffd76e';
+  c.beginPath();
+  c.arc(hx + 29, hy - 60, 6, 0, TAU);
+  c.fill();
+  // the well (egg) in the forest
+  const W0 = MAPEGG.frog;
+  c.fillStyle = '#8a8a96';
+  c.beginPath();
+  c.ellipse(W0.x, W0.y, 26, 12, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#1a2a3a';
+  c.beginPath();
+  c.ellipse(W0.x, W0.y - 2, 18, 7, 0, 0, TAU);
+  c.fill();
+  c.strokeStyle = '#5a3a1a';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(W0.x - 22, W0.y);
+  c.lineTo(W0.x - 22, W0.y - 36);
+  c.lineTo(W0.x + 22, W0.y - 36);
+  c.lineTo(W0.x + 22, W0.y);
+  c.stroke();
+  c.fillStyle = '#8a3a2a';
+  c.beginPath();
+  c.moveTo(W0.x - 30, W0.y - 34);
+  c.lineTo(W0.x, W0.y - 52);
+  c.lineTo(W0.x + 30, W0.y - 34);
+  c.fill();
+  c.restore();
+  // trails between the nodes
+  for (let i = 1; i < MAPORD.length; i++) {
+    const a = MAPORD[i - 1],
+      b = MAPORD[i];
+    if (a === 'l16') continue;
+    const S = mapSeg(a, b);
+    c.strokeStyle = 'rgba(60,35,15,.55)';
+    c.lineWidth = 12;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(S.A[0], S.A[1]);
+    c.quadraticCurveTo(S.C[0], S.C[1], S.B[0], S.B[1]);
+    c.stroke();
+    c.strokeStyle = '#e8d29a';
+    c.lineWidth = 5;
+    c.setLineDash([2, 12]);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // hard mode: everything turns blood red
+  if (ADV.hard && hardUnlocked()) {
+    c.fillStyle = 'rgba(120,0,0,.28)';
+    c.fillRect(0, 0, MAP.W, MAP.H);
+  }
+  // compass rose
+  c.save();
+  c.translate(1480, 880);
+  c.fillStyle = 'rgba(255,240,200,.85)';
+  c.strokeStyle = 'rgba(60,35,15,.8)';
+  c.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    c.rotate(Math.PI / 2);
+    c.beginPath();
+    c.moveTo(0, -50);
+    c.lineTo(9, 0);
+    c.lineTo(-9, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+  c.fillStyle = '#3a2410';
+  c.font = '900 18px serif';
+  c.textAlign = 'center';
+  c.fillText('N', 0, -56);
+  c.restore();
+}
+
+/* ----- brouillard ----- */
+function mapFogPuffs(wi) {
+  const R = mapRng(100 + wi),
+    g = MAPREG[wi],
+    out = [];
+  for (let i = 0; i < 46; i++) {
+    const a = R() * TAU,
+      r = Math.sqrt(R()) * g.r;
+    out.push({
+      x: g.x + Math.cos(a) * r,
+      y: g.y + Math.sin(a) * r * 0.85,
+      r: 70 + R() * 80,
+      ph: R() * 10,
+      a,
+    });
+  }
+  return out;
+}
+function mapInitFog() {
+  ADV.fog = ADV.fog || [0];
+  MAP.fog = [1, 2].map(wi => ({
+    wi,
+    puffs: mapFogPuffs(wi),
+    lift: ADV.fog.includes(wi) ? 1 : 0,
+    lifting: false,
+  }));
+}
+
+/* ----- ouverture ----- */
+function mapEnsure() {
+  if (MAP.cv) return;
   const box = $('#worlds');
-  box.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'mapwrap';
+  const cv = document.createElement('canvas');
+  cv.className = 'mapcv';
+  cv.setAttribute(
+    'aria-label',
+    'Carte du monde : clique sur un niveau pour y aller, ou utilise les flèches et Entrée'
+  );
+  cv.tabIndex = 0;
+  const card = document.createElement('div');
+  card.className = 'mapcard';
+  card.id = 'mapcard';
+  card.hidden = true;
+  const eggs = document.createElement('div');
+  eggs.className = 'mapeggs';
+  eggs.id = 'mapeggs';
+  wrap.append(cv, card, eggs, $('#hardbtn'));
+  box.replaceWith(wrap);
+  wrap.id = 'worlds';
+  MAP.cv = cv;
+  MAP.c = cv.getContext('2d');
+  cv.addEventListener('pointerdown', e => {
+    const p = mapPt(e);
+    mapClick(p[0], p[1]);
+  });
+  cv.addEventListener('pointermove', e => {
+    const p = mapPt(e);
+    MAP.hover = mapHit(p[0], p[1]);
+    cv.style.cursor = MAP.hover ? 'pointer' : 'default';
+  });
+  window.addEventListener('keydown', mapKey);
+  new ResizeObserver(mapSize).observe(cv);
+}
+function mapPt(e) {
+  const r = MAP.cv.getBoundingClientRect();
+  return [((e.clientX - r.left) / r.width) * MAP.W, ((e.clientY - r.top) / r.height) * MAP.H];
+}
+function mapSize() {
+  const r = MAP.cv.getBoundingClientRect(),
+    d = Math.min(2, window.devicePixelRatio || 1);
+  MAP.cv.width = Math.max(10, r.width * d);
+  MAP.cv.height = Math.max(10, r.height * d);
+}
+function renderLevels() {
+  mapEnsure();
   $('#lvstars').textContent = '★ ' + totalStars() + ' / ' + LEVELS.length * 3;
   const hb = $('#hardbtn');
   hb.hidden = !hardUnlocked();
   hb.classList.toggle('on', !!ADV.hard);
   hb.textContent = ADV.hard ? '💀 Mode Difficile' : 'Mode Normal';
   $('#scr-levels').classList.toggle('hardmode', !!ADV.hard && hardUnlocked());
-  WORLDS.forEach((Wd, wi) => {
-    const d = document.createElement('div'),
-      first = wi * 5;
-    const open = lvUnlocked(first);
-    if (Wd.bonus && !open) {
-      d.className = 'world bonus locked';
-      d.style.setProperty('--wc', Wd.c);
-      d.innerHTML = '<h3>??? · Bats le Dragon du volcan pour découvrir ce stage secret…</h3>';
-      box.appendChild(d);
+  ADV.eggs = ADV.eggs || {};
+  mapInitFog();
+  MAP.rift = lvUnlocked(15) ? (ADV.fog.includes('rift') ? 1 : 0) : 0;
+  MAP.riftAnim = 0;
+  if (!MAP.at || !MAPN[MAP.at]) MAP.at = ADV.mapAt && MAPN[ADV.mapAt] ? ADV.mapAt : 'home';
+  if (!mapOpen(MAP.at)) MAP.at = 'home';
+  const p = MAPN[MAP.at];
+  MAP.wiz = { x: p[0], y: p[1], q: [], seg: null, t: 0, dir: 1, walk: 0 };
+  if (ADV.eggs.frog) MAP.frog = { x: p[0] - 30, y: p[1] + 10, hop: 0 };
+  // reveals first, then walk on to a fresh level
+  MAP.lift = [];
+  for (const f of MAP.fog) if (!f.lift && worldOpen(f.wi)) MAP.lift.push(f.wi);
+  if (lvUnlocked(15) && !ADV.fog.includes('rift')) MAP.lift.push('rift');
+  MAP.liftT = 0.6;
+  MAP.autoWalk = true;
+  mapSize();
+  mapCard();
+  mapEggs();
+  if (!MAP.raf) {
+    MAP.last = performance.now();
+    MAP.raf = requestAnimationFrame(mapLoop);
+  }
+  setTimeout(() => MAP.cv.focus({ preventScroll: true }), 60);
+}
+function mapEggs() {
+  const n = Object.keys(ADV.eggs || {}).filter(k => k !== 'konami').length,
+    el = $('#mapeggs');
+  el.hidden = !n;
+  el.textContent = '🥚 Secrets trouvés : ' + n + ' / 3';
+}
+
+/* ----- déplacement ----- */
+function mapWalkTo(id) {
+  const W = MAP.wiz;
+  if (!mapOpen(id)) {
+    mapSfx('locked');
+    MAP.shake = 0.3;
+    mapSay(MAPN[id], 'Pas encore…');
+    return;
+  }
+  const from = W.q.length ? W.q[W.q.length - 1] : MAP.at;
+  let a = MAPORD.indexOf(from),
+    b = MAPORD.indexOf(id);
+  if (a === b && !W.seg) {
+    mapCard();
+    return;
+  }
+  const st = a < b ? 1 : -1;
+  for (let i = a + st; st > 0 ? i <= b : i >= b; i += st) W.q.push(MAPORD[i]);
+  $('#mapcard').hidden = true;
+}
+function mapUp(dt) {
+  const W = MAP.wiz;
+  if (!W) return;
+  if (!W.seg && W.q.length) {
+    const nx = W.q.shift(),
+      A = MAP.at;
+    const S = MAPORD.indexOf(nx) > MAPORD.indexOf(A) ? mapSeg(A, nx) : mapSeg(nx, A);
+    W.seg = { S, rev: MAPORD.indexOf(nx) < MAPORD.indexOf(A), to: nx };
+    W.t = 0;
+  }
+  if (W.seg) {
+    W.t += (dt * 300) / W.seg.S.L;
+    W.walk += dt * 10;
+    if (Math.floor(W.walk / Math.PI) !== Math.floor((W.walk - dt * 10) / Math.PI)) mapSfx('step');
+    const u = Math.min(1, W.t),
+      p = bez(W.seg.S, W.seg.rev ? 1 - u : u);
+    W.dir = p[0] >= W.x ? 1 : -1;
+    W.x = p[0];
+    W.y = p[1];
+    if (W.t >= 1) {
+      MAP.at = W.seg.to;
+      W.seg = null;
+      ADV.mapAt = MAP.at;
+      store.set('sw_adv', ADV);
+      if (!W.q.length) {
+        mapSfx('arrive');
+        mapCard();
+      }
+    }
+  }
+  if (MAP.frog) {
+    const F = MAP.frog,
+      tx = W.x - 34 * W.dir,
+      ty = W.y + 12;
+    F.hop += dt * 6;
+    const d = Math.hypot(tx - F.x, ty - F.y);
+    if (d > 4) {
+      F.x += (tx - F.x) * Math.min(1, dt * 3);
+      F.y += (ty - F.y) * Math.min(1, dt * 3);
+    }
+  }
+}
+function mapCard() {
+  const el = $('#mapcard'),
+    id = MAP.at,
+    L = mapLv(id);
+  if (!L || (MAP.wiz && MAP.wiz.seg)) {
+    el.hidden = true;
+    return;
+  }
+  const st = curStars()[L.id] || 0,
+    Wd = WORLDS[L.world];
+  const wr = ADV.hard ? null : WANDS.find(x => x.at === L.id);
+  const rw =
+    ADV.hard || st
+      ? ''
+      : L.id === 'l16'
+        ? '📕 Le Codex Interdit + 💀 le mode Difficile'
+        : wr
+          ? '🎁 ' + wr.n
+          : (UNLOCKS[L.id] || []).length
+            ? '📜 ' + UNLOCKS[L.id].length + ' nouveaux dessins'
+            : '';
+  el.innerHTML = '';
+  const h = document.createElement('div');
+  h.className = 'mc-w';
+  h.style.color = Wd.c;
+  h.textContent =
+    (Wd.bonus ? '✦ ' : '') + Wd.n.replace(' (stage bonus)', '') + (L.boss ? ' · Boss' : '');
+  const n = document.createElement('b');
+  n.textContent = L.name;
+  const s = document.createElement('div');
+  s.className = 'mc-s';
+  s.textContent = '★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st);
+  const r = document.createElement('small');
+  r.textContent = rw ? 'Récompense : ' + rw : st ? 'Déjà gagné ! Rejoue pour faire mieux.' : '';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'mbtn big';
+  b.textContent = (ADV.hard && hardUnlocked() ? '💀 ' : '') + 'Jouer ▶';
+  b.addEventListener('click', () => mapPlay());
+  el.append(h, n, s, r, b);
+  el.hidden = false;
+}
+function mapPlay() {
+  const L = mapLv(MAP.at);
+  if (!L || MAP.wiz.seg) return;
+  sfx('click');
+  MAP.stop = true;
+  hideMenu();
+  startLevel(L.i);
+}
+function mapHit(x, y) {
+  for (const k in MAPEGG) {
+    const E = MAPEGG[k];
+    if (E.w && !worldOpen(E.w)) continue;
+    if (Math.hypot(E.x - x, E.y - y) < E.r) return { egg: k };
+  }
+  for (const id of MAPORD) {
+    if (id === 'l16' && !lvUnlocked(15)) continue;
+    const p = MAPN[id];
+    if (Math.hypot(p[0] - x, p[1] - y) < (id === 'home' ? 60 : 34)) return { node: id };
+  }
+  return null;
+}
+function mapClick(x, y) {
+  if (MAP.lift && MAP.lift.length) return;
+  const h = mapHit(x, y);
+  if (!h) return;
+  if (h.egg) return mapEgg(h.egg);
+  if (h.node === MAP.at && !MAP.wiz.seg && mapLv(h.node)) return mapPlay();
+  if (
+    !worldOpen(h.node === 'home' || h.node === 'l16' ? 0 : mapLv(h.node).world) &&
+    h.node !== 'l16'
+  ) {
+    mapSfx('locked');
+    mapSay(MAPN[h.node], 'Le brouillard bloque le passage…');
+    return;
+  }
+  sfx('click');
+  mapWalkTo(h.node);
+}
+function mapKey(e) {
+  if ($('#scr-levels').hidden || menuEl.hidden) return;
+  // Konami code: a rainbow wizard
+  const want = KONAMI[MAP.konami];
+  if (e.key === want || e.key.toLowerCase() === want) {
+    MAP.konami++;
+    if (MAP.konami === KONAMI.length) {
+      MAP.konami = 0;
+      ADV.eggs.konami = 1;
+      MAP.rainbow = !MAP.rainbow;
+      store.set('sw_adv', ADV);
+      mapSfx('magic');
+      mapSay([MAP.wiz.x, MAP.wiz.y - 40], MAP.rainbow ? 'Arc-en-ciel !' : 'Normal…');
+    }
+  } else MAP.konami = e.key === KONAMI[0] ? 1 : 0;
+  if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return;
+  const i = MAPORD.indexOf(MAP.wiz.q.length ? MAP.wiz.q[MAP.wiz.q.length - 1] : MAP.at);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+    const n = MAPORD[i + 1];
+    if (n && mapOpen(n)) {
+      e.preventDefault();
+      mapWalkTo(n);
+    }
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+    const n = MAPORD[i - 1];
+    if (n && (n !== 'l16' || lvUnlocked(15))) {
+      e.preventDefault();
+      mapWalkTo(n);
+    }
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    mapPlay();
+  }
+}
+function mapSay(p, s) {
+  MAP.bubble = { x: p[0], y: p[1] - 50, s, t: 2 };
+}
+
+/* ----- easter eggs ----- */
+function mapEgg(k) {
+  const E = MAPEGG[k];
+  E.n = (E.n || 0) + 1;
+  E.anim = 1.2;
+  if (k === 'frog') {
+    if (MAP.frog) {
+      mapSfx('croak');
+      mapSay([MAP.frog.x, MAP.frog.y], ['Croâ !', 'Croâ croâ !', 'Bisou ?'][E.n % 3]);
       return;
     }
-    d.className = 'world' + (Wd.bonus ? ' bonus' : '') + (open ? '' : ' locked');
-    d.style.setProperty('--wc', Wd.c);
-    d.innerHTML = `<h3>${Wd.bonus ? '✦' : wi + 1 + '.'} ${Wd.n}</h3><div class="nodes"></div>`;
-    LEVELS.filter(L => L.world === wi).forEach(L => {
-      const b = document.createElement('button'),
-        st = curStars()[L.id] || 0;
-      b.type = 'button';
-      b.className = 'node' + (L.boss ? ' boss' : '');
-      b.disabled = !lvUnlocked(L.i);
-      const wr = ADV.hard ? null : WANDS.find(x => x.at === L.id);
-      b.innerHTML = `<span class="num">${L.boss ? '☠' : (L.i % 5) + 1}</span><span class="nm">${L.name}</span><span class="rw" title="${wr ? 'Récompense : ' + wr.n : 'Récompense : nouveaux dessins'}">${ADV.hard ? '' : L.id === 'l16' ? '📕' : wr ? '🪄' : UNLOCKS[L.id] ? '📜' : ''}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`;
-      b.addEventListener('click', () => {
-        sfx('click');
-        hideMenu();
-        startLevel(L.i);
+    mapSfx('splash');
+    for (let i = 0; i < 6; i++)
+      MAP.parts.push({
+        x: E.x,
+        y: E.y - 4,
+        vx: rnd(-60, 60),
+        vy: rnd(-160, -60),
+        l: 0.6,
+        c: '#9fd8ff',
+        s: 3,
+        g: 500,
       });
-      d.querySelector('.nodes').appendChild(b);
-    });
-    box.appendChild(d);
-  });
+    if (E.n < 5) {
+      mapSay(
+        [E.x, E.y - 20],
+        ['Plouf !', 'Il y a quelque chose au fond…', 'Ça bouge !', 'Encore une fois !'][E.n - 1]
+      );
+      return;
+    }
+    MAP.frog = { x: E.x, y: E.y - 10, hop: 0 };
+    mapSfx('croak');
+    mapSay([E.x, E.y - 30], 'Croâ ! Embrasse-moi, je suis un prince !');
+  } else if (k === 'snowman') {
+    mapSfx('boing');
+    mapSay(
+      [E.x, E.y - 70],
+      ['Mon nez ! Où est mon nez ?!', 'Ma tête tourne…', 'Il fait froid, hein ?'][E.n % 3]
+    );
+    for (let i = 0; i < 12; i++)
+      MAP.parts.push({
+        x: E.x,
+        y: E.y - 40,
+        vx: rnd(-120, 120),
+        vy: rnd(-200, -60),
+        l: 0.9,
+        c: '#ffffff',
+        s: 3,
+        g: 300,
+      });
+  } else if (k === 'duck') {
+    mapSfx('quack');
+    mapSay([E.x, E.y - 30], ['Coin coin !', 'COIN !', 'Je suis le roi de la lave.'][E.n % 3]);
+  }
+  if (!ADV.eggs[k]) {
+    ADV.eggs[k] = 1;
+    store.set('sw_adv', ADV);
+    setTimeout(() => {
+      mapSfx('magic');
+      mapEggs();
+    }, 600);
+  }
 }
+
+/* ----- boucle ----- */
+function mapLoop(now) {
+  const dt = Math.min(0.05, (now - MAP.last) / 1000);
+  MAP.last = now;
+  if (MAP.stop || $('#scr-levels').hidden || menuEl.hidden) {
+    MAP.raf = 0;
+    MAP.stop = false;
+    return;
+  }
+  MAP.t += dt;
+  MAP.shake = Math.max(0, MAP.shake - dt);
+  // reveal queue: fog lifting, then the rift opening
+  if (MAP.lift.length) {
+    MAP.liftT -= dt;
+    const k = MAP.lift[0];
+    if (k === 'rift') {
+      if (MAP.liftT <= 0 && !MAP.riftAnim) {
+        MAP.riftAnim = 0.001;
+        mapSfx('rift');
+        mapSay(MAPN.l16, 'La terre se déchire…');
+      }
+      if (MAP.riftAnim) {
+        MAP.riftAnim += dt / 3.2;
+        MAP.rift = Math.min(1, MAP.riftAnim);
+        MAP.shake = Math.max(MAP.shake, 0.4 * (1 - MAP.rift) + 0.1);
+        if (MAP.riftAnim >= 1) {
+          MAP.lift.shift();
+          ADV.fog.push('rift');
+          store.set('sw_adv', ADV);
+          MAP.riftAnim = 0;
+          MAP.liftT = 0.5;
+        }
+      }
+    } else {
+      const f = MAP.fog.find(o => o.wi === k);
+      if (MAP.liftT <= 0) {
+        if (!f.lifting) {
+          f.lifting = true;
+          mapSfx('fog');
+          mapSay([MAPREG[k].x, MAPREG[k].y], 'Le brouillard se lève !');
+        }
+        f.lift = Math.min(1, f.lift + dt / 2.6);
+        if (f.lift >= 1) {
+          MAP.lift.shift();
+          ADV.fog.push(k);
+          store.set('sw_adv', ADV);
+          MAP.liftT = 0.5;
+        }
+      }
+    }
+  } else if (MAP.autoWalk) {
+    MAP.autoWalk = false;
+    // after a win, walk on to the next level by itself
+    const L = mapLv(MAP.at),
+      nx = L && MAPORD[MAPORD.indexOf(MAP.at) + 1];
+    if (L && (curStars()[L.id] || 0) > 0 && nx && mapOpen(nx) && !(curStars()[nx] || 0))
+      setTimeout(() => mapWalkTo(nx), 350);
+    else if (MAP.at === 'home' && !(curStars().l1 || 0)) setTimeout(() => mapWalkTo('l1'), 500);
+  }
+  mapUp(dt);
+  for (const p of MAP.parts) {
+    p.l -= dt;
+    p.vy += (p.g || 0) * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+  MAP.parts = MAP.parts.filter(p => p.l > 0);
+  if (MAP.bubble) {
+    MAP.bubble.t -= dt;
+    if (MAP.bubble.t <= 0) MAP.bubble = null;
+  }
+  for (const k in MAPEGG) MAPEGG[k].anim = Math.max(0, (MAPEGG[k].anim || 0) - dt);
+  mapDraw();
+  MAP.raf = requestAnimationFrame(mapLoop);
+}
+function mapDraw() {
+  mapBuildBG();
+  const c = MAP.c,
+    cv = MAP.cv,
+    t = MAP.t,
+    sx = cv.width / MAP.W,
+    sy = cv.height / MAP.H;
+  c.setTransform(sx, 0, 0, sy, 0, 0);
+  if (MAP.shake > 0) c.translate(rnd(-1, 1) * 14 * MAP.shake, rnd(-1, 1) * 14 * MAP.shake);
+  c.drawImage(MAP.bg, 0, 0);
+  // living details: lava glow, smoke, the volcano's fire
+  const lg = 0.5 + 0.5 * Math.sin(t * 2);
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  const vg = c.createRadialGradient(1360, 230, 4, 1360, 230, 90 + 20 * lg);
+  vg.addColorStop(0, 'rgba(255,160,60,.9)');
+  vg.addColorStop(1, 'rgba(255,60,0,0)');
+  c.fillStyle = vg;
+  c.beginPath();
+  c.arc(1360, 230, 110, 0, TAU);
+  c.fill();
+  c.strokeStyle = `rgba(255,${(110 + 60 * lg) | 0},30,.85)`;
+  c.lineWidth = 8;
+  c.lineCap = 'round';
+  for (const pts of [
+    [
+      [1350, 240],
+      [1300, 330],
+      [1330, 450],
+      [1290, 560],
+      [1330, 690],
+    ],
+    [
+      [1375, 240],
+      [1450, 330],
+      [1440, 430],
+    ],
+  ]) {
+    c.beginPath();
+    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.stroke();
+  }
+  c.restore();
+  if (Math.random() < 0.3)
+    MAP.parts.push({
+      x: 1360 + rnd(-10, 10),
+      y: 225,
+      vx: rnd(-20, 20),
+      vy: rnd(-60, -30),
+      l: 2,
+      c: 'rgba(90,80,90,.5)',
+      s: rnd(6, 12),
+      g: -5,
+    });
+  if (Math.random() < 0.15)
+    MAP.parts.push({
+      x: 140,
+      y: 790,
+      vx: rnd(5, 15),
+      vy: -25,
+      l: 2.4,
+      c: 'rgba(230,230,240,.5)',
+      s: rnd(4, 8),
+      g: -3,
+    });
+  // the snowman and the rubber duck (easter eggs)
+  if (worldOpen(1)) {
+    const E = MAPEGG.snowman,
+      a = E.anim || 0,
+      hop = a > 0 ? Math.sin(((1.2 - a) / 1.2) * Math.PI) * 50 : 0;
+    c.fillStyle = '#fff';
+    c.strokeStyle = '#9ab';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(E.x, E.y, 20, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.arc(E.x, E.y - 26, 14, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.save();
+    c.translate(E.x, E.y - 48 - hop);
+    c.rotate(a * 12);
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(0, 0, 11, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#222';
+    c.beginPath();
+    c.arc(-4, -2, 1.8, 0, TAU);
+    c.arc(4, -2, 1.8, 0, TAU);
+    c.fill();
+    if (!a) {
+      c.fillStyle = '#ff8a3d';
+      c.beginPath();
+      c.moveTo(0, 1);
+      c.lineTo(12, 3);
+      c.lineTo(0, 5);
+      c.fill();
+    }
+    c.fillStyle = '#2a2a3a';
+    c.fillRect(-9, -16, 18, 5);
+    c.fillRect(-6, -26, 12, 11);
+    c.restore();
+  }
+  if (worldOpen(2)) {
+    const E = MAPEGG.duck,
+      a = E.anim || 0,
+      bx = E.x + Math.sin(t * 0.7) * 10 + (a > 0 ? Math.sin((1.2 - a) * 5) * 20 : 0),
+      by = E.y + Math.sin(t * 2.4) * 2;
+    c.fillStyle = `rgba(255,${(120 + 40 * lg) | 0},30,.9)`;
+    c.beginPath();
+    c.ellipse(E.x, E.y + 8, 40, 10, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#ffd400';
+    c.beginPath();
+    c.ellipse(bx, by, 14, 9, 0, 0, TAU);
+    c.fill();
+    c.beginPath();
+    c.arc(bx + 9, by - 9, 7, 0, TAU);
+    c.fill();
+    c.fillStyle = '#ff8a00';
+    c.beginPath();
+    c.moveTo(bx + 15, by - 10);
+    c.lineTo(bx + 22, by - 8);
+    c.lineTo(bx + 15, by - 6);
+    c.fill();
+    c.fillStyle = '#111';
+    c.beginPath();
+    c.arc(bx + 11, by - 11, 1.5, 0, TAU);
+    c.fill();
+    if (ADV.eggs && ADV.eggs.duck) {
+      c.fillStyle = '#ffd76e';
+      c.beginPath();
+      c.moveTo(bx + 3, by - 15);
+      c.lineTo(bx + 5, by - 22);
+      c.lineTo(bx + 8, by - 17);
+      c.lineTo(bx + 11, by - 23);
+      c.lineTo(bx + 14, by - 17);
+      c.lineTo(bx + 15, by - 15);
+      c.fill();
+    }
+  }
+  // the rift at home (final level)
+  if (MAP.rift > 0.6) {
+    const S = mapSeg('l16', 'home');
+    c.strokeStyle = 'rgba(176,77,255,.6)';
+    c.lineWidth = 6;
+    c.setLineDash([2, 12]);
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(S.A[0], S.A[1]);
+    c.quadraticCurveTo(S.C[0], S.C[1], S.B[0], S.B[1]);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  if (MAP.rift > 0) mapRift(c, t);
+  // fog over the worlds that are still locked
+  for (const f of MAP.fog) {
+    if (f.lift >= 1) continue;
+    const lk = f.lift,
+      open = worldOpen(f.wi),
+      g = MAPREG[f.wi];
+    for (const p of f.puffs) {
+      const ox = Math.cos(p.a) * lk * lk * 500,
+        oy = Math.sin(p.a) * lk * lk * 300,
+        dr = Math.sin(t * 0.3 + p.ph) * 14;
+      const x = p.x + ox + dr,
+        y = p.y + oy,
+        r = p.r * (1 + lk * 0.5);
+      const gg = c.createRadialGradient(x, y, r * 0.1, x, y, r);
+      gg.addColorStop(0, `rgba(225,230,245,${0.92 * (1 - lk)})`);
+      gg.addColorStop(1, 'rgba(225,230,245,0)');
+      c.fillStyle = gg;
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    if (!open && lk === 0) {
+      c.fillStyle = 'rgba(70,70,100,.75)';
+      c.font = '900 44px "Cinzel Decorative", serif';
+      c.textAlign = 'center';
+      c.fillText('? ? ?', g.x, g.y);
+      c.font = '800 20px Nunito, sans-serif';
+      c.fillText(f.wi === 1 ? 'Bats le Roi Gloubi' : 'Bats le Grand Yéti', g.x, g.y + 34);
+    }
+  }
+  // nodes
+  for (const id of MAPORD) {
+    if (id === 'home') continue;
+    if (id === 'l16' && MAP.rift < 0.6) continue;
+    const L = mapLv(id),
+      p = MAPN[id],
+      wi = L.world;
+    if (wi > 0 && wi < 3) {
+      const f = MAP.fog.find(o => o.wi === wi);
+      if (f && f.lift < 0.6) continue;
+    }
+    const open = mapOpen(id),
+      st = curStars()[id] || 0,
+      r = L.boss ? 32 : 24,
+      here = MAP.at === id && !MAP.wiz.seg,
+      hov = MAP.hover && MAP.hover.node === id;
+    const bob = open && !st ? Math.sin(t * 4 + p[0]) * 3 : 0;
+    c.save();
+    c.translate(p[0], p[1] + bob);
+    c.fillStyle = 'rgba(0,0,0,.35)';
+    c.beginPath();
+    c.ellipse(3, r * 0.7, r, r * 0.35, 0, 0, TAU);
+    c.fill();
+    const col = id === 'l16' ? '#b04dff' : WORLDS[wi].c;
+    if (here || hov) {
+      c.strokeStyle = `rgba(255,215,110,${0.6 + 0.4 * Math.sin(t * 6)})`;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(0, 0, r + 9, 0, TAU);
+      c.stroke();
+    }
+    const ng = c.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
+    ng.addColorStop(0, open ? '#fff8e0' : '#9a9aa8');
+    ng.addColorStop(1, open ? col : '#55556a');
+    c.fillStyle = ng;
+    c.beginPath();
+    c.arc(0, 0, r, 0, TAU);
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = '#2a1a10';
+    c.stroke();
+    c.fillStyle = '#2a1a10';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    if (!open) {
+      c.font = '900 20px sans-serif';
+      c.fillText('🔒', 0, 1);
+    } else if (L.boss) {
+      c.font = '900 26px sans-serif';
+      c.fillText(id === 'l16' ? '👁' : '☠', 0, 2);
+    } else {
+      c.font = '900 22px "Cinzel Decorative", serif';
+      c.fillText(String((L.i % 5) + 1), 0, 2);
+    }
+    if (open && st)
+      for (let i = 0; i < 3; i++) {
+        c.fillStyle = i < st ? '#ffd76e' : 'rgba(0,0,0,.45)';
+        c.font = '900 16px sans-serif';
+        c.fillText('★', (i - 1) * 15, r + 14);
+      }
+    if (open && !st) {
+      c.fillStyle = '#ffd76e';
+      c.font = '900 22px sans-serif';
+      c.fillText('!', 0, -r - 14 + Math.sin(t * 6) * 3);
+    }
+    c.restore();
+    if (hov && open) {
+      c.font = '800 20px Nunito, sans-serif';
+      c.textAlign = 'center';
+      c.lineWidth = 5;
+      c.strokeStyle = 'rgba(0,0,0,.7)';
+      c.strokeText(L.name, p[0], p[1] - r - 34);
+      c.fillStyle = '#fff';
+      c.fillText(L.name, p[0], p[1] - r - 34);
+    }
+  }
+  // particles, frog, wizard
+  for (const p of MAP.parts) {
+    c.globalAlpha = Math.max(0, Math.min(1, p.l));
+    c.fillStyle = p.c;
+    c.beginPath();
+    c.arc(p.x, p.y, p.s, 0, TAU);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+  if (MAP.frog) {
+    const F = MAP.frog,
+      h = Math.abs(Math.sin(F.hop)) * 8;
+    c.fillStyle = '#3aa83a';
+    c.beginPath();
+    c.ellipse(F.x, F.y - h, 11, 8, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(F.x - 5, F.y - h - 7, 3.5, 0, TAU);
+    c.arc(F.x + 5, F.y - h - 7, 3.5, 0, TAU);
+    c.fill();
+    c.fillStyle = '#111';
+    c.beginPath();
+    c.arc(F.x - 5, F.y - h - 7, 1.6, 0, TAU);
+    c.arc(F.x + 5, F.y - h - 7, 1.6, 0, TAU);
+    c.fill();
+    c.fillStyle = '#ffd76e';
+    c.beginPath();
+    c.moveTo(F.x - 6, F.y - h - 11);
+    c.lineTo(F.x - 4, F.y - h - 17);
+    c.lineTo(F.x, F.y - h - 13);
+    c.lineTo(F.x + 4, F.y - h - 17);
+    c.lineTo(F.x + 6, F.y - h - 11);
+    c.fill();
+  }
+  mapWizard(c, t);
+  if (MAP.bubble) {
+    const B = MAP.bubble;
+    c.font = '800 20px Nunito, sans-serif';
+    const w = c.measureText(B.s).width + 24,
+      x = clamp(B.x - w / 2, 10, MAP.W - w - 10),
+      y = B.y - 40;
+    c.globalAlpha = Math.min(1, B.t * 3);
+    c.fillStyle = '#fff8e8';
+    c.strokeStyle = '#3a1a08';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.roundRect(x, y, w, 34, 12);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#3a1a08';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(B.s, x + w / 2, y + 17);
+    c.globalAlpha = 1;
+  }
+}
+function mapRift(c, t) {
+  const p = MAPN.l16,
+    k = MAP.rift,
+    done = (curStars().l16 || 0) > 0;
+  c.save();
+  c.translate(p[0], p[1]);
+  // glow
+  c.globalCompositeOperation = 'lighter';
+  const g = c.createRadialGradient(0, 0, 4, 0, 0, 200 * k);
+  g.addColorStop(0, done ? 'rgba(255,240,170,.6)' : 'rgba(176,77,255,.7)');
+  g.addColorStop(1, 'rgba(80,0,160,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, 200 * k, 0, TAU);
+  c.fill();
+  c.globalCompositeOperation = 'source-over';
+  // the jagged crack in the ground
+  c.fillStyle = '#05000a';
+  c.beginPath();
+  const n = 14,
+    w = 130 * k,
+    h = 34 * k;
+  for (let i = 0; i <= n; i++) {
+    const f = i / n,
+      x = -w + 2 * w * f,
+      j = (i % 2 ? 1 : 0.4) * h * Math.sin(f * Math.PI);
+    c.lineTo(x, -j);
+  }
+  for (let i = n; i >= 0; i--) {
+    const f = i / n,
+      x = -w + 2 * w * f,
+      j = (i % 2 ? 0.5 : 1) * h * Math.sin(f * Math.PI);
+    c.lineTo(x, j);
+  }
+  c.closePath();
+  c.fill();
+  c.strokeStyle = done ? '#ffd76e' : '#b04dff';
+  c.lineWidth = 3;
+  c.stroke();
+  // stars inside, or eyes and tentacles while the Devourer lives
+  if (done) {
+    for (let i = 0; i < 8; i++) {
+      c.fillStyle = '#fff3b0';
+      c.beginPath();
+      c.arc(-w * 0.8 + i * w * 0.23, Math.sin(t * 2 + i) * h * 0.3, 2.5, 0, TAU);
+      c.fill();
+    }
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const x = -w * 0.6 + i * w * 0.4,
+        o = Math.max(0, Math.sin(t * 0.8 + i * 1.7));
+      c.fillStyle = '#f2e6d0';
+      c.beginPath();
+      c.ellipse(x, 0, 7, 5 * o, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#ff3b6b';
+      c.beginPath();
+      c.arc(x, 0, 2.5 * o, 0, TAU);
+      c.fill();
+    }
+    for (let i = 0; i < 6; i++) {
+      const bx = -w * 0.8 + i * w * 0.32,
+        L = (110 + (i % 3) * 40) * clamp(k * 1.4 - 0.3, 0, 1),
+        s = i % 2 ? 1 : -1;
+      if (L <= 2) continue;
+      c.strokeStyle = '#2a0a48';
+      c.lineWidth = 16 - (i % 3) * 3;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(bx, 0);
+      for (let j = 1; j <= 8; j++) {
+        const f = j / 8;
+        c.lineTo(bx + Math.sin(t * 2 + i + f * 4) * 22 * f + s * f * 30, -L * f);
+      }
+      c.stroke();
+      c.strokeStyle = '#6a2aaa';
+      c.lineWidth = 5;
+      c.stroke();
+    }
+  }
+  if (Math.random() < 0.3 * k)
+    MAP.parts.push({
+      x: p[0] + rnd(-w, w),
+      y: p[1],
+      vx: rnd(-10, 10),
+      vy: rnd(-50, -20),
+      l: 1.6,
+      c: done ? '#fff3b0' : '#c39bff',
+      s: rnd(2, 4),
+      g: 0,
+    });
+  c.restore();
+}
+function mapWizard(c, t) {
+  const W = MAP.wiz;
+  if (!W) return;
+  const walking = !!W.seg,
+    bob = walking ? Math.abs(Math.sin(W.walk)) * 6 : Math.sin(t * 2) * 1.5,
+    rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : WZ[0].robe;
+  c.save();
+  c.translate(W.x, W.y - 8);
+  c.scale(W.dir * 1.6, 1.6);
+  c.fillStyle = 'rgba(0,0,0,.35)';
+  c.beginPath();
+  c.ellipse(0, 6, 16, 5, 0, 0, TAU);
+  c.fill();
+  c.translate(0, -bob);
+  if (walking) {
+    c.strokeStyle = '#2a1a10';
+    c.lineWidth = 4;
+    c.lineCap = 'round';
+    const s = Math.sin(W.walk) * 5;
+    c.beginPath();
+    c.moveTo(-4, 0);
+    c.lineTo(-4 + s, 6);
+    c.moveTo(4, 0);
+    c.lineTo(4 - s, 6);
+    c.stroke();
+  }
+  c.fillStyle = rob;
+  c.strokeStyle = '#1a0a2a';
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.moveTo(-14, 2);
+  c.lineTo(-7, -28);
+  c.lineTo(7, -28);
+  c.lineTo(14, 2);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#ffd76e';
+  c.beginPath();
+  c.arc(-3, -12, 2, 0, TAU);
+  c.arc(5, -6, 1.6, 0, TAU);
+  c.fill();
+  c.fillStyle = '#ffdcb8';
+  c.beginPath();
+  c.arc(0, -33, 8, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#f4f4f8';
+  c.beginPath();
+  c.moveTo(-6, -31);
+  c.quadraticCurveTo(0, -14, 6, -31);
+  c.fill();
+  c.fillStyle = '#222';
+  c.beginPath();
+  c.arc(3, -35, 1.4, 0, TAU);
+  c.fill();
+  const sway = Math.sin(t * 3) * 0.15 + (walking ? Math.sin(W.walk) * 0.1 : 0);
+  c.save();
+  c.translate(0, -39);
+  c.rotate(-sway);
+  c.fillStyle = rob;
+  c.beginPath();
+  c.moveTo(-13, 2);
+  c.lineTo(13, 2);
+  c.lineTo(3, -30);
+  c.lineTo(-2, -24);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#ffd76e';
+  c.font = '10px sans-serif';
+  c.textAlign = 'center';
+  c.fillText('★', 0, -6);
+  c.restore();
+  c.strokeStyle = '#7a4a1a';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(10, -18);
+  c.lineTo(22, -30);
+  c.stroke();
+  c.fillStyle = MAP.rainbow ? '#fff' : '#c39bff';
+  c.beginPath();
+  c.arc(22, -30, 3 + Math.sin(t * 5), 0, TAU);
+  c.fill();
+  c.restore();
+  if (MAP.rainbow && Math.random() < 0.5)
+    MAP.parts.push({
+      x: W.x + rnd(-12, 12),
+      y: W.y - rnd(10, 60),
+      vx: 0,
+      vy: -30,
+      l: 0.8,
+      c: `hsl(${(t * 300) % 360},90%,65%)`,
+      s: 3,
+      g: 0,
+    });
+}
+
 /* ----- reliques : baguettes, Codex Interdit et mode Difficile (chacun sa cérémonie) ----- */
 const RL = { q: [], cur: null, cv: null, c: null, raf: 0, parts: [], last: 0, done: null };
 function relicPlay(list, done) {
