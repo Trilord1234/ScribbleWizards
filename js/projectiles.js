@@ -1069,10 +1069,11 @@ function hitEnemy(e, p, x, y) {
       dmgEnemy(e, e.hp + 1, e.x, true);
     } else dmgEnemy(e, 40, e.x);
   }
-  if (lv('ghost') >= 3 && !e.dead && !e.ko) {
+  if (lv('ghost') >= 3 && !e.dead && !e.ko && !p.possDone) {
+    p.possDone = true;
     if (mage) e.stun = Math.max(e.stun || 0, 1);
     else if (!heavy(e)) {
-      e.poss = 5;
+      e.poss = 3.5;
       e.burn = 0;
       txt(e.x, e.y - e.h - 20, 'Possédé !', '#9dff9d', 26);
       sfx('evil');
@@ -1172,6 +1173,21 @@ function dmgEnemy(e, d, x, silent) {
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
   if (e.shrink > 0) d *= 1.5;
   if (e.kind !== 'mage') d *= weakMul(e);
+  if (EK[e.kind] && EK[e.kind].boss) {
+    const B = e.boss || {};
+    if (B.bank == null) {
+      B.bank = e.max * 0.05;
+      B.bt = G.time;
+    }
+    B.bank = Math.min(e.max * 0.05, B.bank + ((G.time - B.bt) * e.max) / 55);
+    B.bt = G.time;
+    d = Math.min(d, B.bank);
+    B.bank -= d;
+    if (B.bank < 1 && !(B.armT > G.time)) {
+      B.armT = G.time + 1.5;
+      txt(e.x, e.y - e.h - 60, 'Armure du boss !', '#cfd6e6', 26);
+    }
+  }
   if (e.freeze > 0 && e.brittle) {
     d *= 1.3;
     if (!silent && Math.random() < 0.5) txt(e.x, e.y - e.h - 40, 'CRAC !', '#9dffd6', 22);

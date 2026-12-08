@@ -3,6 +3,25 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Drawings unlock through the adventure: 6 at the start, 2 new ones after each level until level 13. Locked drawings show the level that unlocks them, and the result screen shows the new ones.
+- Magic limit in each adventure level, from 6 magic in level 1 to 20 in level 15.
+- Champion monsters (bigger, 2.2× HP, immune to fire, ice or stun) from level 4.
+- Archer goblin: stops at a distance and shoots arrows that you can break in mid-air.
+- New boss attacks: the Slime King spits slime, the Great Yeti drops icicles and calls yetis, the Volcano Dragon fires 3 fireballs at once and rains fire below 30 % HP.
+
+### Changed
+- Levels have more and faster monsters.
+- Bosses have much more HP and a boss armour: their damage is limited per second, so they always last a real fight.
+- Monsters kept frozen, stunned, trapped or dancing for 3 s resist control for 2.5 s.
+- Slowing zones can never stop a monster completely, and lingering zones (cloud, fire, web, hourglass…) are limited per wizard.
+- Ghost ×3 possesses only one monster per ball, for 3.5 s, and no longer kills it at the end.
+
+### Fixed
+- The synergy book and locked drawings were drawn on top of each other (a menu style leaked into the grimoire).
+
 ## [2.0.0]
 
 ### Added
