@@ -322,7 +322,11 @@ function aimInfo(w) {
     sy = (G.mode === 'duel' && w.ent ? w.ent.y : GROUND) - 72;
   let a;
   if (G.sub === 'menu' && w === WZ[0]) a = w.demoA == null ? -0.2 : w.demoA;
-  else if (G.mode === 'arena' && w === WZ[0]) {
+  else if (G.mode === 'arena' && w === WZ[0] && G.level && G.level.center) {
+    w.side = G.aim.x < w.x ? -1 : 1;
+    const la = clamp(Math.atan2(G.aim.y - sy, (G.aim.x - sx) * w.side), -1.45, 1.2);
+    a = w.side > 0 ? la : Math.PI - la;
+  } else if (G.mode === 'arena' && w === WZ[0]) {
     a = Math.atan2(G.aim.y - sy, G.aim.x - sx);
     if (G.aim.x < sx) a = a < 0 ? -1.45 : 1.2;
     a = clamp(a, -1.45, 1.2);
@@ -1135,7 +1139,7 @@ function hitEnemy(e, p, x, y) {
     return;
   }
   const ED = EK[e.kind];
-  if (e.block > 0 && !mage && p.vx > 0 && !k.n.ghost) {
+  if (e.block > 0 && !mage && Math.sign(p.vx) === -(e.dir || -1) && !k.n.ghost) {
     e.block--;
     e.swing = 1;
     sfx('shield');
@@ -1384,6 +1388,14 @@ function dmgEnemy(e, d, x, silent) {
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
   if (e.shrink > 0) d *= 1.5;
   if (e.kind !== 'mage') d *= weakMul(e);
+  if (e.shielded) {
+    if (!(e.shT > G.time)) {
+      e.shT = G.time + 0.8;
+      txt(e.x, e.y - 150, 'Protégé ! Casse ses yeux !', '#c9a6ff', 26);
+    }
+    return;
+  }
+  if (e.wind > 0) e.windDmg = (e.windDmg || 0) + d;
   if (EK[e.kind] && EK[e.kind].boss) {
     const B = e.boss || {};
     if (B.bank == null) {

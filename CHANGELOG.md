@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.0.0]
+
+### Added
+- Bonus stage « Le Néant », unlocked after beating the Volcano Dragon: the wizard stands in the middle of the screen and monsters come from both sides. Aim left or right, the wizard turns around.
+- Secret boss: the Star Devourer, a huge eldritch monster with 4 phases. Its core is protected while its eyes are open: break the eyes, then hit the tentacles while they rise to slam you. It shoots void orbs, calls monsters from both sides and makes the sky rain void in its last phase.
+- You get 8 hearts in the bonus stage.
+- Hard mode for the story, unlocked by beating the Star Devourer: monsters have 3× to 5× more HP (more in later levels). Toggle it on the level map; hard stars are saved separately.
+- New « void » background with floating rocks and purple light.
+
+### Changed
+- Bosses strongly resist debuffs: burn, poison, freeze, slow and stun last much less on them, and slowing never goes under 75 % speed.
+
 ## [2.1.0]
 
 ### Added

@@ -67,20 +67,33 @@ function renderLevels() {
   const box = $('#worlds');
   box.innerHTML = '';
   $('#lvstars').textContent = '★ ' + totalStars() + ' / ' + LEVELS.length * 3;
+  const hb = $('#hardbtn');
+  hb.hidden = !hardUnlocked();
+  hb.classList.toggle('on', !!ADV.hard);
+  hb.textContent = ADV.hard ? '💀 Mode Difficile' : 'Mode Normal';
+  $('#scr-levels').classList.toggle('hardmode', !!ADV.hard && hardUnlocked());
   WORLDS.forEach((Wd, wi) => {
     const d = document.createElement('div'),
       first = wi * 5;
-    d.className = 'world' + (lvUnlocked(first) ? '' : ' locked');
+    const open = lvUnlocked(first);
+    if (Wd.bonus && !open) {
+      d.className = 'world bonus locked';
+      d.style.setProperty('--wc', Wd.c);
+      d.innerHTML = '<h3>??? · Bats le Dragon du volcan pour découvrir ce stage secret…</h3>';
+      box.appendChild(d);
+      return;
+    }
+    d.className = 'world' + (Wd.bonus ? ' bonus' : '') + (open ? '' : ' locked');
     d.style.setProperty('--wc', Wd.c);
-    d.innerHTML = `<h3>${wi + 1}. ${Wd.n}</h3><div class="nodes"></div>`;
+    d.innerHTML = `<h3>${Wd.bonus ? '✦' : wi + 1 + '.'} ${Wd.n}</h3><div class="nodes"></div>`;
     LEVELS.filter(L => L.world === wi).forEach(L => {
       const b = document.createElement('button'),
-        st = ADV.stars[L.id] || 0;
+        st = curStars()[L.id] || 0;
       b.type = 'button';
       b.className = 'node' + (L.boss ? ' boss' : '');
       b.disabled = !lvUnlocked(L.i);
-      const wr = WANDS.find(x => x.at === L.id);
-      b.innerHTML = `<span class="num">${L.boss ? '☠' : (L.i % 5) + 1}</span><span class="nm">${L.name}</span><span class="rw" title="${wr ? 'Récompense : ' + wr.n : 'Récompense : nouveaux dessins'}">${wr ? '🪄' : UNLOCKS[L.id] ? '📜' : ''}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`;
+      const wr = ADV.hard ? null : WANDS.find(x => x.at === L.id);
+      b.innerHTML = `<span class="num">${L.boss ? '☠' : (L.i % 5) + 1}</span><span class="nm">${L.name}</span><span class="rw" title="${wr ? 'Récompense : ' + wr.n : 'Récompense : nouveaux dessins'}">${ADV.hard ? '' : L.id === 'l16' ? '📕' : wr ? '🪄' : UNLOCKS[L.id] ? '📜' : ''}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`;
       b.addEventListener('click', () => {
         sfx('click');
         hideMenu();
@@ -155,18 +168,40 @@ function showResult(win, stars, better) {
         '<span class="rod"></span><span class="paper"><span class="in"></span></span><span class="rod"></span><span class="seal">✦</span>';
       const inn = b.querySelector('.in'),
         isW = k.startsWith('wand:'),
-        wd = isW ? WANDM[k.slice(5)] : null;
+        wd = isW ? WANDM[k.slice(5)] : null,
+        sp = k === 'codex:' ? 'codex' : k === 'hard:' ? 'hard' : null;
       if (isW) {
         b.classList.add('wandscroll');
         b.querySelector('.seal').textContent = '★';
       }
-      inn.append(isW ? wandIcon(wd.id, 64) : icon(k, 64, false));
+      if (sp) {
+        b.classList.add('codexscroll');
+        b.querySelector('.seal').textContent = sp === 'codex' ? '👁' : '💀';
+      }
+      if (sp) {
+        const ic = document.createElement('div');
+        ic.className = 'spicon';
+        ic.textContent = sp === 'codex' ? '📕' : '💀';
+        inn.append(ic);
+      } else inn.append(isW ? wandIcon(wd.id, 64) : icon(k, 64, false));
       const nm = document.createElement('b');
-      nm.textContent = isW ? wd.n : symName(k, false);
+      nm.textContent =
+        sp === 'codex'
+          ? 'Le Codex Interdit'
+          : sp === 'hard'
+            ? 'Mode Difficile'
+            : isW
+              ? wd.n
+              : symName(k, false);
       const ds = document.createElement('small');
-      ds.textContent = isW
-        ? wd.d + ' +' + wd.mana + ' de magie (total : ' + playerMana() + ').'
-        : symDesc(k, false);
+      ds.textContent =
+        sp === 'codex'
+          ? 'Le grimoire savant : écris des règles pour contrôler tes boules comme tu veux. Ouvre ton grimoire !'
+          : sp === 'hard'
+            ? "Rejoue l'aventure avec des monstres 3 à 5 fois plus résistants. Choisis-le sur la carte."
+            : isW
+              ? wd.d + ' +' + wd.mana + ' de magie (total : ' + playerMana() + ').'
+              : symDesc(k, false);
       inn.append(nm, ds);
       b.addEventListener('click', () => {
         if (b.classList.contains('open')) return;
@@ -313,6 +348,12 @@ $('#res-again').addEventListener('click', () => {
   sfx('click');
   hideMenu();
   startLevel(G.level.i);
+});
+$('#hardbtn').addEventListener('click', () => {
+  ADV.hard = !ADV.hard;
+  store.set('sw_adv', ADV);
+  sfx(ADV.hard ? 'evil' : 'click');
+  renderLevels();
 });
 $('#res-map').addEventListener('click', () => {
   sfx('click');
