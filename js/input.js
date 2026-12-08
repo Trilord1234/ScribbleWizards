@@ -52,6 +52,7 @@ arena.addEventListener('pointerdown', e => {
   if (WZ[0].cd <= 0 && !G.over) fire(WZ[0]);
 });
 arena.addEventListener('pointermove', e => {
+  if (G.sub === 'menu' || !document.getElementById('menu').hidden) return;
   G.aim = toWorld(e);
 });
 const stop = () => (G.firing = false);

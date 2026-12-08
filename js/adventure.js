@@ -93,6 +93,18 @@ Object.assign(EK, {
     eth: 1,
     tip: 'Les boules traversent les spectres ! Seuls les fantômes, la foudre, les étoiles, la musique et les explosions les touchent.',
   },
+  archer: {
+    n: 'Archer gobelin',
+    hp: 45,
+    spd: 56,
+    w: 44,
+    h: 64,
+    rad: 24,
+    pow: 8,
+    col: '#8fb44a',
+    ranged: 1,
+    tip: "Les archers s'arrêtent loin et tirent des flèches : casse-les en tirant dessus !",
+  },
   dummy: {
     n: 'Mannequin',
     hp: 1000,
@@ -106,7 +118,7 @@ Object.assign(EK, {
   },
   slimeKing: {
     n: 'Roi Gloubi',
-    hp: 1300,
+    hp: 2300,
     spd: 30,
     w: 170,
     h: 132,
@@ -118,7 +130,7 @@ Object.assign(EK, {
   },
   yetiKing: {
     n: 'Grand Yéti',
-    hp: 1800,
+    hp: 3200,
     spd: 24,
     w: 150,
     h: 200,
@@ -131,7 +143,7 @@ Object.assign(EK, {
   },
   dragon: {
     n: 'Dragon du volcan',
-    hp: 2400,
+    hp: 4300,
     spd: 0,
     w: 220,
     h: 130,
@@ -195,14 +207,14 @@ function weakMul(e) {
 
 /* enemy projectiles (boss attacks) */
 function eShot(kind, x, y, tx, ty, T) {
-  if (kind === 'snow') {
+  if (kind === 'snow' || kind === 'slime') {
     const g = 900,
       vx = (tx - x) / T,
       vy = (ty - y - 0.5 * g * T * T) / T;
-    G.eprojs.push({ kind, x, y, vx, vy, g, r: 22, rot: 0 });
+    G.eprojs.push({ kind, x, y, vx, vy, g, r: kind === 'slime' ? 18 : 22, rot: 0 });
   } else {
     const d = Math.hypot(tx - x, ty - y) || 1,
-      sp = 430;
+      sp = kind === 'arrow' ? 560 : 430;
     G.eprojs.push({
       kind,
       x,
@@ -210,7 +222,7 @@ function eShot(kind, x, y, tx, ty, T) {
       vx: ((tx - x) / d) * sp,
       vy: ((ty - y) / d) * sp,
       g: 0,
-      r: 24,
+      r: kind === 'arrow' ? 12 : 24,
       rot: 0,
     });
   }
@@ -235,7 +247,9 @@ function upEProjs(dt) {
         rnd(10, 18),
         'orange'
       );
-    if (s.kind === 'snow' && Math.random() < 0.4)
+    if (s.kind === 'slime' && Math.random() < 0.4)
+      part('drop', s.x, s.y, rnd(-30, 30), rnd(-30, 30), 0.5, 4, '#7dff6a', { g: 400 });
+    if ((s.kind === 'snow' || s.kind === 'ice') && Math.random() < 0.4)
       part('snow', s.x, s.y, rnd(-30, 30), rnd(-30, 30), 0.6, 4, '#ffffff');
     for (const p of G.projs) {
       if (p.dead || p.owner !== w) continue;
@@ -273,10 +287,76 @@ function upEProjs(dt) {
 }
 function drawEProjs() {
   for (const s of G.eprojs) {
+    const rr = s.r + 14 + Math.sin(G.time * 10) * 3;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(G.time * 2.5);
+    ctx.strokeStyle = 'rgba(255,50,50,.9)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([rr * 0.9, rr * 0.67]);
+    ctx.beginPath();
+    ctx.arc(0, 0, rr, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 2.5;
+    for (let k = 0; k < 4; k++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(rr - 6, 0);
+      ctx.lineTo(rr + 7, 0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,60,60,.18)';
+    ctx.beginPath();
+    ctx.arc(0, 0, rr, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (const s of G.eprojs) {
     ctx.save();
     ctx.translate(s.x, s.y);
     ctx.rotate(s.rot);
-    if (s.kind === 'snow') {
+    if (s.kind === 'arrow') {
+      ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx));
+      ctx.strokeStyle = '#6b4220';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.lineTo(14, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#cfd6e6';
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(12, -6);
+      ctx.lineTo(12, 6);
+      ctx.fill();
+      ctx.fillStyle = '#ff6464';
+      ctx.fillRect(-24, -4, 6, 8);
+    } else if (s.kind === 'ice') {
+      ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx) - Math.PI / 2);
+      ctx.fillStyle = '#d8f4ff';
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.lineTo(-9, -14);
+      ctx.lineTo(0, -22);
+      ctx.lineTo(9, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#6fb8e8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (s.kind === 'slime') {
+      const g = ctx.createRadialGradient(-5, -5, 2, 0, 0, s.r);
+      g.addColorStop(0, '#d8ffc8');
+      g.addColorStop(1, '#3aa83a');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.r * 1.1, s.r * 0.9, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#185a20';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else if (s.kind === 'snow') {
       const g = ctx.createRadialGradient(-7, -7, 3, 0, 0, s.r);
       g.addColorStop(0, '#ffffff');
       g.addColorStop(1, '#a9c8e8');
@@ -342,6 +422,8 @@ function upBoss(e, dt, sf) {
         e.jvy = 0;
         G.shake = Math.max(G.shake, 12);
         sfx('thud');
+        for (let k = 0; k < B.ph; k++)
+          eShot('slime', e.x - 60, e.y - 110, w.x + rnd(-30, 60), GROUND - 70, 1.0 + k * 0.25);
         part('ring', e.x, GROUND, 0, 0, 0.5, 160, '#9dff9d');
         for (let i = 0; i < 10; i++)
           part(
@@ -367,7 +449,7 @@ function upBoss(e, dt, sf) {
     e.y = GROUND + e.jy;
     if ((ratio < 0.66 && B.ph < 1) || (ratio < 0.33 && B.ph < 2)) {
       B.ph++;
-      for (let i = 0; i < 3 + B.ph; i++) {
+      for (let i = 0; i < 4 + B.ph * 2; i++) {
         spawnEnemy('slime');
         const s = G.enemies[G.enemies.length - 1];
         s.x = e.x + rnd(-60, 60);
@@ -399,6 +481,25 @@ function upBoss(e, dt, sf) {
         sfx('whoosh');
       }
     }
+    B.ice = (B.ice || 4) - dt * slow;
+    if (ratio < 0.7 && B.ice <= 0) {
+      B.ice = B.ph ? 4 : 6;
+      txt(w.x + 80, GROUND - 300, 'Attention, des stalactites !', '#9fe3ff', 26);
+      for (let k = 0; k < 4 + B.ph * 2; k++) {
+        const x = w.x + rnd(-90, 260);
+        later(0.25 + k * 0.18, () => {
+          if (!e.dead) eShot('ice', x, -40, x, GROUND);
+        });
+      }
+    }
+    if (ratio < 0.35 && !B.adds) {
+      B.adds = 1;
+      for (let k = 0; k < 3; k++) {
+        spawnEnemy('yeti');
+        G.enemies[G.enemies.length - 1].x = W + 40 + k * 70;
+      }
+      txt(e.x, e.y - 220, 'Les yétis viennent aider !', '#eaf6ff', 30);
+    }
     if (B.ph && Math.random() < dt * 0.5) {
       G.shake = Math.max(G.shake, 6);
       part('snow', rnd(0, W), -10, rnd(-60, 60), rnd(80, 160), 4, 5, '#fff');
@@ -410,6 +511,18 @@ function upBoss(e, dt, sf) {
     e.y += (ty - e.y) * Math.min(1, dt * 1.5 * slow);
     e.cruise = e.y;
     e.dir = -1;
+    B.rain = (B.rain || 5) - dt * slow;
+    if (ratio < 0.3 && B.rain <= 0) {
+      B.rain = 6;
+      txt(W / 2, 200, 'Pluie de feu !', '#ff8a3d', 36);
+      G.shake = 14;
+      for (let k = 0; k < 7; k++) {
+        const x = w.x + rnd(-80, 520);
+        later(k * 0.22, () => {
+          if (!e.dead) eShot('fire', x + 120, -40, x, GROUND);
+        });
+      }
+    }
     if (e.x < W - 80) {
       B.atk -= dt * slow;
       if (B.atk <= 0) {
@@ -423,6 +536,10 @@ function upBoss(e, dt, sf) {
         e.swing = 1;
         B.n = (B.n || 0) + 1;
         eShot('fire', e.x - 100, e.y - 10, w.x, GROUND - 80);
+        if (B.ph) {
+          eShot('fire', e.x - 100, e.y - 10, w.x + 90, GROUND - 150);
+          eShot('fire', e.x - 100, e.y - 10, w.x - 40, GROUND - 10);
+        }
         if (B.ph && B.n % 3 === 0)
           for (let i = 0; i < 2; i++) {
             spawnEnemy('imp');
@@ -642,10 +759,101 @@ LEVELS.forEach((L, i) => {
   L.i = i;
   L.id = 'l' + (i + 1);
   L.theme = WORLDS[L.world].id;
-  L.mul = 1 + i * 0.075;
+  L.mul = 1 + i * 0.11;
+  L.elite = i < 3 ? 0 : i < 5 ? 1 : i < 10 ? 2 : 3;
+  if (i > 0)
+    L.waves = L.waves.map(wv =>
+      wv.map(([k, n]) => [k, EK[k].boss ? n : Math.ceil(n * (i >= 10 ? 1.8 : i >= 5 ? 1.6 : 1.4))])
+    );
+  if (i >= 3)
+    L.waves.forEach(
+      (wv, j) =>
+        j > 0 && !wv.some(([k]) => EK[k].boss) && wv.push(['archer', 1 + (i >= 8) + (i >= 12)])
+    );
 });
 let ADV = store.get('sw_adv', { stars: {} });
 if (!ADV || !ADV.stars) ADV = { stars: {} };
+// Drawings are unlocked by finishing adventure levels.
+const START_SYMS = ['flame', 'snow', 'square', 'arrow', 'heart', 'dots'];
+const UNLOCKS = {
+  l1: ['mountain', 'cushion', 'fish'],
+  l3: ['egg', 'triangle', 'saw'],
+  l4: ['bite', 'zigzag', 'ghost'],
+  l6: ['coin', 'gravity', 'tree'],
+  l8: ['wall', 'bolt', 'bubble'],
+  l9: ['star', 'magnet', 'note'],
+  l11: ['bomb', 'potion', 'web'],
+  l13: ['hourglass', 'cloud', 'tornado'],
+  l14: ['portal', 'shield'],
+};
+// Wands: some levels give a wand instead of drawings. Every wand you own adds magic; you hold the one you like.
+const WANDS = [
+  { id: 'bois', n: 'Baguette de bois', mana: 6, d: 'Ta toute première baguette.' },
+  {
+    id: 'saule',
+    n: 'Baguette de saule',
+    mana: 2,
+    at: 'l2',
+    d: 'Une branche vivante qui fait pousser des feuilles.',
+  },
+  {
+    id: 'royale',
+    n: 'Sceptre du Roi Gloubi',
+    mana: 2,
+    at: 'l5',
+    d: 'Le sceptre doré du Roi Gloubi, encore un peu gluant.',
+  },
+  {
+    id: 'cristal',
+    n: 'Baguette de cristal',
+    mana: 2,
+    at: 'l7',
+    d: 'Taillée dans un seul cristal de glace éternelle.',
+  },
+  {
+    id: 'givre',
+    n: 'Baguette de givre',
+    mana: 2,
+    at: 'l10',
+    d: "Le Grand Yéti l'avait cachée dans sa grotte.",
+  },
+  {
+    id: 'lave',
+    n: 'Baguette de lave',
+    mana: 2,
+    at: 'l12',
+    d: "De la pierre de volcan qui brûle encore à l'intérieur.",
+  },
+  {
+    id: 'dragon',
+    n: 'Baguette du Dragon',
+    mana: 4,
+    at: 'l15',
+    d: 'Le trésor du Dragon du volcan. La plus puissante !',
+  },
+];
+const WANDM = {};
+WANDS.forEach(w => (WANDM[w.id] = w));
+const wandOwned = id => {
+  const w = WANDM[id];
+  return !!w && (!w.at || (ADV.stars[w.at] || 0) > 0);
+};
+const playerMana = () => WANDS.filter(w => wandOwned(w.id)).reduce((a, w) => a + w.mana, 0);
+const unlockAt = k => {
+  for (const id in UNLOCKS) if (UNLOCKS[id].includes(k)) return +id.slice(1);
+  return 0;
+};
+const unlocked = k =>
+  START_SYMS.includes(k) ||
+  Object.keys(UNLOCKS).some(id => UNLOCKS[id].includes(k) && (ADV.stars[id] || 0) > 0);
+function dropLocked(w) {
+  const n = w.layers.length;
+  w.layers = w.layers.filter(unlocked);
+  if (!unlocked('saw')) w.saw = 0;
+  return n - w.layers.length;
+}
+const curBudget = () =>
+  G.mode === 'duel' ? G.budget : G.sub === 'adv' && G.level ? playerMana() : 0;
 const lvUnlocked = i => i === 0 || (ADV.stars[LEVELS[i - 1].id] || 0) > 0;
 const totalStars = () => Object.values(ADV.stars).reduce((a, b) => a + b, 0);
 
@@ -666,6 +874,18 @@ function startLevel(i) {
   banner(L.name, 'Monde ' + (L.world + 1) + ' · niveau ' + ((i % 5) + 1));
   G.tip = L.tip;
   G.tipT = 9;
+  dropLocked(WZ[0]);
+  renderWizard();
+  if (!wandOwned(WZ[0].wand)) WZ[0].wand = 'bois';
+  if (spellCost(WZ[0]) > playerMana()) {
+    G.tip =
+      'Ton sort coûte trop cher (' +
+      spellCost(WZ[0]) +
+      ' / ' +
+      playerMana() +
+      ' de magie). Gagne des baguettes pour avoir plus de magie ! Ouvre le grimoire pour alléger ton sort.';
+    G.tipT = 9;
+  }
   updUI();
 }
 function startAdvWave() {
@@ -675,6 +895,8 @@ function startAdvWave() {
   for (const [k, n] of L.waves[G.advWave]) for (let j = 0; j < n; j++) q.push(k);
   const bosses = q.filter(k => EK[k].boss),
     rest = q.filter(k => !EK[k].boss).sort(() => Math.random() - 0.5);
+  for (let j = 0; j < Math.min(L.elite, rest.length); j++) rest[j] += '!';
+  rest.sort(() => Math.random() - 0.5);
   G.spawnQ = rest.concat(bosses);
   G.spawnT = 1;
   G.waveActive = true;
@@ -704,6 +926,8 @@ function levelWin() {
     lost = G.maxHearts - G.hearts,
     stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
   const old = ADV.stars[L.id] || 0;
+  G.newSyms = old ? [] : (UNLOCKS[L.id] || []).slice();
+  G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;
   ADV.stars[L.id] = Math.max(old, stars);
   store.set('sw_adv', ADV);
   G.over = true;
@@ -721,7 +945,11 @@ function levelWin() {
       { g: 300 }
     );
   sfx('win');
-  later(1.2, () => showResult(true, stars, stars > old && old > 0));
+  later(1.2, () => {
+    showResult(true, stars, stars > old && old > 0);
+    if (G.newSyms.length) buildPalette();
+    if (G.newWand) renderWands();
+  });
 }
 function levelFail() {
   later(1, () => showResult(false, 0));

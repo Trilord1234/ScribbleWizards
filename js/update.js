@@ -7,7 +7,19 @@ function update(dt) {
   if (G.mode === 'arena') {
     w0.cd -= dt;
     w0.haste = Math.max(0, w0.haste - dt);
-    if (G.firing && w0.cd <= 0 && !G.over && G.sub !== 'menu') fire(w0);
+    w0.hurt = Math.max(0, (w0.hurt || 0) - dt);
+    w0.recoil = Math.max(0, (w0.recoil || 0) - dt * 5);
+    if (G.firing && w0.cd <= 0 && !G.over && G.sub !== 'menu') {
+      if (G.sub === 'adv' && spellCost(w0) > curBudget()) {
+        G.firing = false;
+        banner(
+          'Sort trop cher !',
+          'Ce niveau autorise ' + curBudget() + ' de magie : retire des dessins.'
+        );
+        sfx('remove');
+        openBook(0);
+      } else fire(w0);
+    }
     w0.recoil = Math.max(0, w0.recoil - dt * 5);
     w0.hurt = Math.max(0, w0.hurt - dt);
     w0.shield = Math.max(0, (w0.shield || 0) - dt);
@@ -98,6 +110,7 @@ function update(dt) {
   if (G.sub === 'menu') attract(dt);
   upEProjs(dt);
   upFx(dt);
+  upWands(dt);
   for (const m of G.minions) upMinion(m, dt);
   G.minions = G.minions.filter(m => m.life > 0);
   for (const e of G.enemies) if (!e.dead) upEnemy(e, dt);
@@ -216,6 +229,7 @@ function update(dt) {
     }
   }
   G.zones = G.zones.filter(z => z.l > 0);
+  capZones();
   for (const b of G.bolts) b.l -= dt;
   G.bolts = G.bolts.filter(b => b.l > 0);
   for (const p of G.parts) {

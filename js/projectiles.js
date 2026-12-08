@@ -6,9 +6,199 @@ function projSpeed(spec, o = {}) {
   if (spec.syn.has('ram')) s *= 1.3;
   return o.speed == null ? Math.min(s, 2300) : s;
 }
+// The wand heats up when you cast too fast. At 100 % it explodes: the wizard throws it away and takes a new one.
+function overheat(w) {
+  if (w.broke > 0) return;
+  const { sx, sy, a } = aimInfo(w),
+    tx = sx + Math.cos(a) * 62,
+    ty = sy + Math.sin(a) * 62;
+  w.broke = 2;
+  w.surp = 1;
+  w.heat = 100;
+  w.firing = false;
+  if (w === WZ[0]) G.firing = false;
+  G.shake = Math.max(G.shake, 12);
+  G.hitstop = Math.max(G.hitstop || 0, 0.06);
+  sfx('boom');
+  sfx('break');
+  part('sring', tx, ty, 0, 0, 0.45, 170, '#ffb36b');
+  burst(tx, ty, '#ffd76e', 30, 420, 'spark', 6);
+  burst(tx, ty, '#ff6a2a', 20, 300);
+  for (let i = 0; i < 14; i++)
+    part(
+      'smoke',
+      tx + rnd(-14, 14),
+      ty + rnd(-14, 14),
+      rnd(-90, 90),
+      rnd(-160, -40),
+      rnd(0.8, 1.6),
+      rnd(14, 30),
+      'rgba(60,50,50,.55)'
+    );
+  if (G.lights) light(tx, ty, 260, '#ffb36b', 0.4);
+  G.wands.push({
+    x: tx,
+    y: ty,
+    vx: -w.side * rnd(260, 360),
+    vy: -rnd(560, 680),
+    rot: a,
+    vr: -w.side * rnd(11, 15),
+    l: 5,
+    ground: 0,
+    dk: w.dark,
+    id: w.wand || 'bois',
+  });
+  txt(
+    clamp(w.x + 140 * w.side, 200, W - 200),
+    GROUND - 270,
+    'Baguette surchauffée !',
+    '#ff8a3d',
+    30
+  );
+  G.flash = Math.max(G.flash, 0.18);
+  for (let i = 0; i < 10; i++)
+    part('fire', tx, ty, rnd(-260, 260), rnd(-300, 60), rnd(0.3, 0.6), rnd(14, 26), 'orange', {
+      drag: 3,
+    });
+  if (w === WZ[0] && !G.heatTip) {
+    G.heatTip = 1;
+    later(0.8, () =>
+      banner('Ta baguette a explosé !', 'Tire un peu moins vite : regarde la jauge de chaleur.')
+    );
+  }
+}
+function upWands(dt) {
+  for (const w of WZ) {
+    if (G.time - (w.heatT || 0) > 0.25) w.heat = Math.max(0, (w.heat || 0) - 30 * dt);
+    w.surp = Math.max(0, (w.surp || 0) - dt);
+    if (w.broke > 0) {
+      const was = w.broke;
+      w.broke -= dt;
+      if (was > 0.6 && w.broke <= 0.6) {
+        sfx('lvl');
+        txt(
+          clamp(w.x + 120 * w.side, 200, W - 200),
+          GROUND - 250,
+          'Nouvelle baguette !',
+          '#9fe3ff',
+          24
+        );
+      }
+      if (w.broke <= 0) {
+        w.broke = 0;
+        w.heat = 0;
+      }
+    } else if (
+      w.heat > 65 &&
+      Math.random() < (dt * w.heat) / 10 &&
+      (G.mode === 'duel' ? w.ent && !w.ent.ko : w === WZ[0])
+    ) {
+      const { sx, sy, a } = aimInfo(w);
+      part(
+        'smoke',
+        sx + Math.cos(a) * 62,
+        sy + Math.sin(a) * 62,
+        rnd(-15, 15),
+        rnd(-70, -40),
+        0.8,
+        rnd(8, 14),
+        'rgba(230,230,240,.45)'
+      );
+    }
+  }
+  for (const b of G.wands) {
+    b.l -= dt;
+    if (!b.ground) {
+      b.vy += 1500 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.rot += b.vr * dt;
+      if (b.y > GROUND - 4) {
+        b.y = GROUND - 4;
+        if (Math.abs(b.vy) > 220) {
+          b.vy *= -0.32;
+          b.vx *= 0.5;
+          b.vr *= 0.5;
+          sfx('thud');
+        } else {
+          b.ground = 1;
+          b.rot = Math.round(b.rot / Math.PI) * Math.PI;
+        }
+      }
+    }
+    if (b.l > 3 && Math.random() < dt * 10)
+      part(
+        'smoke',
+        b.x + Math.cos(b.rot) * 30,
+        b.y + Math.sin(b.rot) * 30,
+        rnd(-10, 10),
+        -50,
+        0.7,
+        8,
+        'rgba(60,50,50,.5)'
+      );
+  }
+  G.wands = G.wands.filter(b => b.l > 0);
+}
+function drawWands() {
+  for (const b of G.wands) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, b.l);
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.rot);
+    ctx.translate(-24, 0);
+    ctx.filter = 'brightness(.45) saturate(.6)';
+    paintWand(ctx, b.id || 'bois', '#3a3a40', 0, false);
+    ctx.filter = 'none';
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(255,120,40,${0.4 + 0.4 * Math.sin(G.time * 20)})`;
+    ctx.beginPath();
+    ctx.arc(38, 0, 5, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+function drawHeat(w, x, g) {
+  const h = w.heat || 0;
+  if (h < 4 && !(w.broke > 0)) return;
+  const bw = 78,
+    y = g - 200;
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,6,30,.6)';
+  rrect(ctx, x - bw / 2 - 4, y - 6, bw + 8, 12, 6);
+  ctx.fill();
+  if (w.broke > 0) {
+    const k = 1 - w.broke / 2;
+    ctx.fillStyle = '#9fe3ff';
+    rrect(ctx, x - bw / 2, y - 3, bw * k, 6, 3);
+    ctx.fill();
+  } else {
+    const gr = ctx.createLinearGradient(x - bw / 2, 0, x + bw / 2, 0);
+    gr.addColorStop(0, '#62c8ff');
+    gr.addColorStop(0.55, '#ffd76e');
+    gr.addColorStop(1, '#ff3b2a');
+    ctx.fillStyle = gr;
+    rrect(ctx, x - bw / 2, y - 3, bw * Math.min(1, h / 100), 6, 3);
+    ctx.fill();
+    if (h > 75 && Math.floor(G.time * 8) % 2) {
+      ctx.strokeStyle = '#ff3b2a';
+      ctx.lineWidth = 2;
+      rrect(ctx, x - bw / 2 - 4, y - 6, bw + 8, 12, 6);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = w.broke > 0 ? '#9fe3ff' : h > 75 ? '#ff6a4a' : '#ffd76e';
+  ctx.beginPath();
+  ctx.moveTo(x - bw / 2 - 14, y + 5);
+  ctx.quadraticCurveTo(x - bw / 2 - 20, y - 2, x - bw / 2 - 14, y - 9);
+  ctx.quadraticCurveTo(x - bw / 2 - 12, y - 3, x - bw / 2 - 8, y - 6);
+  ctx.quadraticCurveTo(x - bw / 2 - 6, y + 2, x - bw / 2 - 14, y + 5);
+  ctx.fill();
+  ctx.restore();
+}
 function projGrav(spec) {
-  let g = 0;
   const n = spec.n;
+  let g = n.bubble || n.magnet || n.cloud ? 0 : 90;
   if (n.square) g += 650;
   else if (n.coin) g += 520;
   else if (n.fish) g += 300;
@@ -131,7 +321,8 @@ function aimInfo(w) {
   const sx = w.x + 12 * w.side,
     sy = (G.mode === 'duel' && w.ent ? w.ent.y : GROUND) - 72;
   let a;
-  if (G.mode === 'arena' && w === WZ[0]) {
+  if (G.sub === 'menu' && w === WZ[0]) a = w.demoA == null ? -0.2 : w.demoA;
+  else if (G.mode === 'arena' && w === WZ[0]) {
     a = Math.atan2(G.aim.y - sy, G.aim.x - sx);
     if (G.aim.x < sx) a = a < 0 ? -1.45 : 1.2;
     a = clamp(a, -1.45, 1.2);
@@ -154,12 +345,27 @@ function shoot(spec, x, y, a, o) {
   return grp;
 }
 function fire(w, ang) {
+  if (w.broke > 0) return;
   const spec = compW(w),
     { sx, sy, a: a0 } = aimInfo(w),
     a = ang != null ? ang : a0,
     tx = sx + Math.cos(a) * 58,
     ty = sy + Math.sin(a) * 58;
-  G.cast.push({ x: tx, y: ty, t: 0, a, w });
+  const synHl = [...spec.syn].filter(id => discovered.has(id) && SYNM[id]);
+  G.cast.push({ x: tx, y: ty, t: 0, a, w, hl: synHl.length ? 1 : 0 });
+  if (synHl.length && G.sub !== 'menu') {
+    if (w === WZ[0]) G.synFlash = 1;
+    if (!(w.synTxtT > G.time)) {
+      w.synTxtT = G.time + 1.6;
+      txt(
+        w.x + 70 * w.side,
+        GROUND - 240,
+        synHl.map(id => SYNM[id].n).join(' + ') + ' !',
+        '#ffd76e',
+        26
+      );
+    }
+  }
   if (G.lights) light(tx, ty, 90, spec.dark ? '#b04dff' : spellCol(spec), 0.25);
   if (G.sub !== 'menu')
     for (const s of spec.syn)
@@ -271,6 +477,11 @@ function fire(w, ang) {
   }
   w.cd = w.haste > 0 ? 0.15 : 0.3;
   w.recoil = 1;
+  if (G.sub !== 'menu') {
+    w.heat = (w.heat || 0) + 9 + spellCost(w) * 0.9;
+    w.heatT = G.time;
+    if (w.heat >= 100) later(0, () => overheat(w));
+  }
   sfx(spec.dark ? 'dcast' : 'cast');
   burst(tx, ty, spellCol(spec), 14, 220);
 }
@@ -1069,10 +1280,11 @@ function hitEnemy(e, p, x, y) {
       dmgEnemy(e, e.hp + 1, e.x, true);
     } else dmgEnemy(e, 40, e.x);
   }
-  if (lv('ghost') >= 3 && !e.dead && !e.ko) {
+  if (lv('ghost') >= 3 && !e.dead && !e.ko && !p.possDone) {
+    p.possDone = true;
     if (mage) e.stun = Math.max(e.stun || 0, 1);
     else if (!heavy(e)) {
-      e.poss = 5;
+      e.poss = 3.5;
       e.burn = 0;
       txt(e.x, e.y - e.h - 20, 'Possédé !', '#9dff9d', 26);
       sfx('evil');
@@ -1172,6 +1384,21 @@ function dmgEnemy(e, d, x, silent) {
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
   if (e.shrink > 0) d *= 1.5;
   if (e.kind !== 'mage') d *= weakMul(e);
+  if (EK[e.kind] && EK[e.kind].boss) {
+    const B = e.boss || {};
+    if (B.bank == null) {
+      B.bank = e.max * 0.05;
+      B.bt = G.time;
+    }
+    B.bank = Math.min(e.max * 0.05, B.bank + ((G.time - B.bt) * e.max) / 55);
+    B.bt = G.time;
+    d = Math.min(d, B.bank);
+    B.bank -= d;
+    if (B.bank < 1 && !(B.armT > G.time)) {
+      B.armT = G.time + 1.5;
+      txt(e.x, e.y - e.h - 60, 'Armure du boss !', '#cfd6e6', 26);
+    }
+  }
   if (e.freeze > 0 && e.brittle) {
     d *= 1.3;
     if (!silent && Math.random() < 0.5) txt(e.x, e.y - e.h - 40, 'CRAC !', '#9dffd6', 22);

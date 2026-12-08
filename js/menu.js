@@ -57,7 +57,8 @@ function attract(dt) {
   w.dark = Math.random() < 0.2;
   const sy = GROUND - 72,
     a = tg ? Math.atan2(tg.y + tg.h / 2 - sy, tg.x + tg.w / 2 - w.x) - 0.12 : -0.1;
-  fire(w, clamp(a, -1.2, 0.6));
+  w.demoA = clamp(a, -1.2, 0.6);
+  fire(w, w.demoA);
   [w.layers, w.saw, w.dark] = keep;
 }
 const UI_SFX = new Set(['click', 'page', 'whoosh', 'remove', 'win', 'lvl', 'shield']);
@@ -78,7 +79,8 @@ function renderLevels() {
       b.type = 'button';
       b.className = 'node' + (L.boss ? ' boss' : '');
       b.disabled = !lvUnlocked(L.i);
-      b.innerHTML = `<span class="num">${L.boss ? '☠' : (L.i % 5) + 1}</span><span class="nm">${L.name}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`;
+      const wr = WANDS.find(x => x.at === L.id);
+      b.innerHTML = `<span class="num">${L.boss ? '☠' : (L.i % 5) + 1}</span><span class="nm">${L.name}</span><span class="rw" title="${wr ? 'Récompense : ' + wr.n : 'Récompense : nouveaux dessins'}">${wr ? '🪄' : UNLOCKS[L.id] ? '📜' : ''}</span><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`;
       b.addEventListener('click', () => {
         sfx('click');
         hideMenu();
@@ -88,6 +90,20 @@ function renderLevels() {
     });
     box.appendChild(d);
   });
+}
+function lockResult(on) {
+  for (const id of ['#res-next', '#res-again', '#res-map']) {
+    const b = $(id);
+    b.disabled = on;
+    b.classList.toggle('waiting', on);
+  }
+  $('#scr-result').classList.toggle('locked', on);
+}
+function unlockResult() {
+  lockResult(false);
+  sfx('win');
+  const f = $('#res-next').hidden ? $('#res-again') : $('#res-next');
+  f.focus({ preventScroll: true });
 }
 function showResult(win, stars, better) {
   const L = G.level;
@@ -112,7 +128,59 @@ function showResult(win, stars, better) {
       (better ? ' Nouveau record !' : '') +
       (!next && L.boss ? " Tu as fini l'aventure, grand sorcier !" : '')
     : 'Les monstres ont été plus forts cette fois. Change ton cercle et réessaie !';
+  const nb = $('#res-new'),
+    ns = win ? (G.newSyms || []).slice() : [],
+    nw = win ? G.newWand : null;
+  if (nw) ns.unshift('wand:' + nw.id);
+  nb.hidden = !ns.length;
+  nb.textContent = '';
+  if (ns.length) {
+    const t = document.createElement('p');
+    t.className = 'ns-t';
+    t.textContent =
+      ns.length > 1
+        ? 'Tu as gagné des parchemins ! Clique pour les dérouler.'
+        : 'Tu as gagné un parchemin ! Clique pour le dérouler.';
+    nb.append(t);
+    const row = document.createElement('div');
+    row.className = 'scrolls';
+    nb.append(row);
+    ns.forEach((k, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'scroll';
+      b.style.animationDelay = 0.8 + i * 0.2 + 's';
+      b.setAttribute('aria-label', 'Dérouler le parchemin');
+      b.innerHTML =
+        '<span class="rod"></span><span class="paper"><span class="in"></span></span><span class="rod"></span><span class="seal">✦</span>';
+      const inn = b.querySelector('.in'),
+        isW = k.startsWith('wand:'),
+        wd = isW ? WANDM[k.slice(5)] : null;
+      if (isW) {
+        b.classList.add('wandscroll');
+        b.querySelector('.seal').textContent = '★';
+      }
+      inn.append(isW ? wandIcon(wd.id, 64) : icon(k, 64, false));
+      const nm = document.createElement('b');
+      nm.textContent = isW ? wd.n : symName(k, false);
+      const ds = document.createElement('small');
+      ds.textContent = isW
+        ? wd.d + ' +' + wd.mana + ' de magie (total : ' + playerMana() + ').'
+        : symDesc(k, false);
+      inn.append(nm, ds);
+      b.addEventListener('click', () => {
+        if (b.classList.contains('open')) return;
+        b.classList.add('open');
+        sfx('page');
+        setTimeout(() => sfx('lvl'), 500);
+        if (![...row.children].some(x => !x.classList.contains('open')))
+          setTimeout(unlockResult, 900);
+      });
+      row.append(b);
+    });
+  }
   $('#res-next').hidden = !win || !next;
+  lockResult(ns.length > 0);
   $('#res-again').textContent = win ? 'Rejouer' : 'Réessayer';
   showScr('result');
   if (win) [0, 1, 2].forEach(i => i < stars && setTimeout(() => sfx('lvl'), 300 + i * 250));

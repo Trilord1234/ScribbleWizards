@@ -24,13 +24,14 @@ function renderPreview(t) {
   pctx.translate(w / 2, h / 2);
   drawCircle(
     pctx,
-    (w * 0.4) / (1 + 0.09 * Math.max(0, cw.saw - 1)),
+    (w * 0.4) / (1 + 0.1 * Math.max(0, cw.saw)),
     cw.layers,
     cw.saw,
     t,
     1,
     true,
-    cw.dark
+    cw.dark,
+    0.2
   );
 }
 function icon(k, px, dk) {
@@ -84,13 +85,21 @@ function buildPalette() {
 }
 function addLayer(k) {
   const w = CW();
-  if (G.mode === 'duel' && G.budget && spellCost(w) + (COST[k] || 1) > G.budget) {
+  if (!unlocked(k)) {
+    $('#hint').textContent =
+      symName(k, w.dark) + ' : débloqué en finissant le niveau ' + unlockAt(k) + " de l'aventure.";
+    sfx('shield');
+    return;
+  }
+  if (curBudget() && spellCost(w) + (k === 'saw' ? 3 : COST[k] || 1) > curBudget()) {
     $('#hint').textContent =
       'Pas assez de magie ! Ce dessin coûte ' +
-      (COST[k] || 1) +
+      (k === 'saw' ? 3 : COST[k] || 1) +
       ' et il reste ' +
-      Math.max(0, G.budget - spellCost(w)) +
-      '. Retire un dessin ou choisis un budget plus grand.';
+      Math.max(0, curBudget() - spellCost(w)) +
+      (G.mode === 'duel'
+        ? '. Retire un dessin ou choisis un budget plus grand.'
+        : '. Ce niveau autorise ' + curBudget() + ' de magie.');
     sfx('remove');
     const m = $('#mana');
     m.animate &&
@@ -151,22 +160,24 @@ function changed() {
 function renderMana() {
   const m = $('#mana'),
     w = CW(),
-    on = G.mode === 'duel' && G.budget > 0;
+    B = curBudget(),
+    on = B > 0;
   m.hidden = !on;
-  document
-    .querySelectorAll('.sym')
-    .forEach(b =>
-      b.classList.toggle('too', on && spellCost(w) + (COST[b.dataset.k] || 1) > G.budget)
-    );
+  document.querySelectorAll('.sym').forEach(b => {
+    b.classList.toggle('too', on && spellCost(w) + (COST[b.dataset.k] || 1) > B);
+    const lk = !unlocked(b.dataset.k);
+    b.classList.toggle('lock', lk);
+    b.dataset.lv = lk ? 'Niv. ' + unlockAt(b.dataset.k) : '';
+  });
   if (!on) return;
   const c = spellCost(w);
-  m.classList.toggle('over', c > G.budget);
+  m.classList.toggle('over', c > B);
   m.textContent = '';
   const lab = document.createElement('span');
-  lab.textContent = 'Magie : ' + c + ' / ' + G.budget + (c > G.budget ? ' (trop cher !)' : '');
+  lab.textContent = 'Magie : ' + c + ' / ' + B + (c > B ? ' (trop cher !)' : '');
   const g = document.createElement('div');
   g.className = 'gems';
-  for (let i = 0; i < Math.max(G.budget, c); i++) {
+  for (let i = 0; i < Math.max(B, c); i++) {
     const d = document.createElement('span');
     d.className = 'gem' + (i < c ? ' on' : '');
     g.append(d);
@@ -236,6 +247,38 @@ function renderLayers() {
     );
     ol.append(li);
   });
+  const rowSyn = new Map();
+  synPairs(w.layers, w.saw).forEach((q, qi) => {
+    for (const d of [0, 1]) {
+      const li = ol.children[q.i + d + (w.saw ? 1 : 0)];
+      if (!li) continue;
+      if (!rowSyn.has(li)) rowSyn.set(li, []);
+      rowSyn
+        .get(li)
+        .push({
+          n: SYNM[q.id].n,
+          c: SYNCOL[qi % SYNCOL.length],
+          other: d ? 'précédent' : 'suivant',
+        });
+    }
+  });
+  for (const [li, arr] of rowSyn) {
+    const box = document.createElement('span');
+    box.className = 'synlinks';
+    for (const t of arr) {
+      const tag = document.createElement('span');
+      tag.className = 'synlink';
+      tag.style.setProperty('--sc', t.c);
+      tag.textContent = '🔗 ' + t.n;
+      tag.title = 'Synergie ' + t.n + ' avec le dessin ' + t.other;
+      box.append(tag);
+    }
+    li.append(box);
+    li.classList.add('haslink');
+    li.style.boxShadow =
+      arr.map((t, i) => '0 0 0 ' + (2 + i * 3) + 'px ' + t.c).join(',') + ',0 0 12px ' + arr[0].c;
+    li.style.borderColor = arr[0].c;
+  }
 }
 function mini(t, label, fn) {
   const b = document.createElement('button');
@@ -380,8 +423,14 @@ function renderGrim() {
       w.layers = cleanL(g.l);
       w.saw = clamp(Number(g.s) || 0, 0, 3);
       w.dark = !!g.d;
+      const lost = dropLocked(w);
       saveW(w);
       renderWizard();
+      if (lost) {
+        $('#hint').textContent =
+          lost + ' dessin(s) de ce sort ne sont pas encore débloqués : ils ont été retirés.';
+        return;
+      }
       $('#hint').textContent = 'Sort « ' + g.n + ' » chargé pour ' + w.name + '.';
     });
     const x = document.createElement('button');
@@ -470,8 +519,44 @@ function renderTabs() {
     t.hidden = i === 1 && G.mode !== 'duel';
   });
 }
+function renderWands() {
+  const el = $('#wandsel');
+  if (!el) return;
+  const w = CW();
+  el.textContent = '';
+  const lab = document.createElement('div');
+  lab.className = 'wl';
+  lab.textContent = 'Baguette · magie de tes baguettes : ' + playerMana();
+  el.append(lab);
+  for (const W2 of WANDS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const own = wandOwned(W2.id);
+    b.className = 'wandb' + (w.wand === W2.id ? ' on' : '') + (own ? '' : ' lock');
+    b.title = own
+      ? W2.n + ' (+' + W2.mana + ' magie) : ' + W2.d
+      : W2.n + ' : gagnée au niveau ' + W2.at.slice(1) + " de l'aventure";
+    b.append(wandIcon(W2.id, 36));
+    b.addEventListener('click', () => {
+      if (!own) {
+        $('#hint').textContent =
+          W2.n + ' : gagne-la en finissant le niveau ' + W2.at.slice(1) + " de l'aventure.";
+        sfx('shield');
+        return;
+      }
+      w.wand = W2.id;
+      saveW(w);
+      sfx('click');
+      $('#hint').textContent = W2.n + ' : ' + W2.d;
+      renderWands();
+    });
+    el.append(b);
+  }
+}
 function renderWizard() {
   const w = CW();
+  if (!wandOwned(w.wand)) w.wand = 'bois';
+  renderWands();
   if (document.activeElement !== wn) wn.value = w.name;
   $('#darkbtn').textContent = w.dark ? 'Redevenir mage blanc' : 'Devenir mage noir';
   $('#tome').classList.toggle('is-dark', w.dark);
@@ -561,10 +646,14 @@ function setMode(m, sub) {
   G.plants.length = 0;
   G.parts = [];
   G.texts = [];
+  G.wands = [];
   WZ.forEach(w => {
     w.ent = null;
     w.haste = 0;
     w.hurt = 0;
+    w.heat = 0;
+    w.broke = 0;
+    w.surp = 0;
     w.x = w.i ? W - 150 : 150;
     w.vx = 0;
     w.shield = 0;
@@ -579,6 +668,7 @@ function setMode(m, sub) {
     G.props = buildArena();
     ed = 0;
   }
+  WZ.forEach(dropLocked);
   applyTheme();
   renderWizard();
   updUI();

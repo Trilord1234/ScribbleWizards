@@ -19,6 +19,11 @@ const EK = {
   mage: { n: 'Sorcier', hp: 400, spd: 0, w: 60, h: 170, rad: 46, pow: 0, col: '#c39bff' },
 };
 function spawnEnemy(kind) {
+  let elite = false;
+  if (kind.endsWith('!')) {
+    kind = kind.slice(0, -1);
+    elite = true;
+  }
   const D = EK[kind],
     m = D.boss || D.dummy ? 1 : G.sub === 'adv' && G.level ? G.level.mul : 1 + 0.12 * (G.wave - 1);
   if (!D.dummy) sfx(kind === 'golem' ? 'horn' : kind === 'bat' ? 'squeak' : 'spawn');
@@ -54,7 +59,15 @@ function spawnEnemy(kind) {
     dead: false,
   });
   const e = G.enemies[G.enemies.length - 1];
+  if (D.ranged) e.stopX = rnd(W - 430, W - 230);
+  if (G.sub === 'adv' && G.level) e.sm = 1 + G.level.i * 0.025;
   if (D.block) e.block = D.block;
+  if (elite && !D.boss) {
+    e.elite = ['burn', 'freeze', 'stun'][(Math.random() * 3) | 0];
+    e.hp *= 2.2;
+    e.max *= 2.2;
+    txt(W - 120, GROUND - 160, 'Champion !', '#ffd76e', 30);
+  }
   if (D.dummy) {
     e.homeX = e.x = 1050;
     e.dps = [];
@@ -123,6 +136,110 @@ function hurtWizard() {
     sfx('sad');
     if (G.sub === 'adv') levelFail();
   }
+}
+const ZCAP = {
+  cloud: 2,
+  slow: 2,
+  web: 2,
+  fire: 5,
+  ice: 2,
+  blizzard: 1,
+  poison: 3,
+  thorns: 3,
+  firewall: 2,
+  tri: 2,
+  hole: 1,
+  tornado: 2,
+  pull: 2,
+};
+function capZones() {
+  const cnt = new Map();
+  for (let i = G.zones.length - 1; i >= 0; i--) {
+    const z = G.zones[i],
+      cap = ZCAP[z.t];
+    if (!cap) continue;
+    const k = z.t + '|' + (z.own && z.own.i);
+    const n = (cnt.get(k) || 0) + 1;
+    cnt.set(k, n);
+    if (n > cap && z.l > 0.4) z.l = 0.4;
+  }
+}
+// Crowd control wears off: a monster kept frozen, stunned, trapped or dancing for 3 s resists for 2.5 s.
+// After a control effect ends, the monster is immune to that same effect for 3 s.
+const CCS = [
+  'freeze',
+  'stun',
+  'bubble',
+  'dance',
+  'cocoon',
+  'moonwalk',
+  'fear',
+  'happy',
+  'poss',
+  'hug',
+  'shrink',
+];
+function ccLock(e) {
+  const L = e.ccL || (e.ccL = {}),
+    A = e.ccA || (e.ccA = {});
+  let blocked = false;
+  for (const k of CCS) {
+    const v = e[k] > 0;
+    if (v && L[k] > G.time && !A[k]) {
+      if (k === 'shrink') unshrink(e);
+      if (k === 'bubble') {
+        e.bubble = 0.01;
+        continue;
+      }
+      e[k] = 0;
+      if (k === 'freeze') e.brittle = false;
+      blocked = true;
+    } else if (v) A[k] = 1;
+    else if (A[k]) {
+      A[k] = 0;
+      L[k] = G.time + 3;
+    }
+  }
+  if (blocked && !(e.immT > 0)) {
+    e.immT = 1;
+    txt(e.x, e.y - e.h - 30, 'Immunisé !', '#cfd6e6', 22);
+  }
+}
+function ccDR(e, dt) {
+  const c =
+    e.freeze > 0 ||
+    e.stun > 0 ||
+    e.bubble > 0 ||
+    e.dance > 0 ||
+    e.cocoon > 0 ||
+    e.happy > 0 ||
+    e.moonwalk > 0 ||
+    e.fear > 0;
+  if (e.ccImm > 0) {
+    e.ccImm -= dt;
+    if (c) {
+      e.freeze = 0;
+      e.brittle = false;
+      e.stun = 0;
+      e.sleep = 0;
+      if (e.bubble > 0.02) e.bubble = 0.01;
+      e.dance = 0;
+      e.cocoon = 0;
+      e.happy = 0;
+      e.moonwalk = 0;
+      e.fear = 0;
+    }
+    return;
+  }
+  if (c) {
+    e.ccAcc = (e.ccAcc || 0) + dt;
+    if (e.ccAcc > 3) {
+      e.ccAcc = 0;
+      e.ccImm = 2.5;
+      txt(e.x, e.y - e.h - 30, 'Résiste !', '#ffe7a8', 24);
+      burst(e.x, e.y - e.h / 2, '#ffe7a8', 12, 200);
+    }
+  } else e.ccAcc = Math.max(0, (e.ccAcc || 0) - dt * 0.5);
 }
 function zoneFx(e, dt, isMage) {
   let sf = 1;
@@ -217,7 +334,7 @@ function zoneFx(e, dt, isMage) {
       }
     }
   }
-  return sf;
+  return Math.max(sf, 0.4);
 }
 function upMage(e, dt) {
   const w = e.wz;
@@ -315,6 +432,19 @@ function upEnemy(e, dt) {
   }
   const D = EK[e.kind];
   if (D.imm) immuneFx(e, D);
+  if (e.elite && e[e.elite] > 0) {
+    e[e.elite] = 0;
+    if (e.elite === 'freeze') e.brittle = false;
+    if (!(e.immT > 0)) {
+      e.immT = 1.2;
+      txt(e.x, e.y - e.h - 30, 'Immunisé !', '#cfd6e6', 24);
+    }
+  }
+  e.immT = Math.max(0, (e.immT || 0) - dt);
+  if (!D.boss && !D.dummy) {
+    ccLock(e);
+    ccDR(e, dt);
+  }
   e.t += dt;
   e.flash = Math.max(0, e.flash - dt);
   e.swing = Math.max(0, e.swing - dt * 3);
@@ -491,7 +621,19 @@ function upEnemy(e, dt) {
     e.x += e.vx * dt;
     e.vx *= Math.pow(0.004, dt);
   }
-  const spd = D.spd * sf * (e.burn > 0 ? 1.6 : 1) * (e.slowT > 0 ? 0.5 : 1);
+  if (D.ranged && e.stopX && e.x <= e.stopX && !e.charmed && !(e.poss > 0)) {
+    e.aiming = true;
+    e.dir = -1;
+    e.atkT = (e.atkT == null ? 1.2 : e.atkT) - dt * sf;
+    if (e.atkT <= 0) {
+      e.atkT = 2.6;
+      e.swing = 1;
+      eShot('arrow', e.x - 24, e.y - 40, WZ[0].x, GROUND - 80);
+      sfx('whoosh');
+    }
+    return;
+  }
+  const spd = (e.sm || 1) * D.spd * sf * (e.burn > 0 ? 1.6 : 1) * (e.slowT > 0 ? 0.5 : 1);
   if (e.charmed) {
     e.dir = 1;
     e.x += spd * 1.3 * dt;
@@ -508,7 +650,9 @@ function upEnemy(e, dt) {
     if (Math.random() < 0.2)
       part('smoke', e.x, e.y - e.h / 2, rnd(-20, 20), -40, 0.6, 10, 'rgba(150,255,150,.3)');
     if (e.poss <= 0) {
-      kill(e);
+      e.stun = 0.6;
+      dmgEnemy(e, e.max * 0.35, e.x);
+      txt(e.x, e.y - e.h - 20, 'Libéré !', '#9dff9d', 22);
       return;
     }
     let t = null,
@@ -529,7 +673,7 @@ function upEnemy(e, dt) {
         if (e.atk > 0.6) {
           e.atk = 0;
           e.swing = 1;
-          dmgEnemy(t, D.pow * 2 + 12, t.x);
+          dmgEnemy(t, D.pow + 8, t.x);
           burst(t.x, t.y - t.h / 2, '#9dff9d', 8, 200);
         }
       }
