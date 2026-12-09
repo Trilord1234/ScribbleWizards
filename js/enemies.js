@@ -24,6 +24,7 @@ function spawnEnemy(kind) {
     kind = kind.slice(0, -1);
     elite = true;
   }
+  kind = biomeKind(kind);
   const D = EK[kind],
     m =
       (D.boss || D.dummy ? 1 : G.sub === 'adv' && G.level ? G.level.mul : 1 + 0.12 * (G.wave - 1)) *
@@ -433,12 +434,42 @@ function upMage(e, dt) {
       part('zz', e.x + 10, e.y - 150, 20, -30, 1.2, 18, '#c8d8ff');
   }
 }
+function keepIn(e) {
+  // once a monster is on screen, spells can push it around but never out of the arena
+  const D = EK[e.kind];
+  if (!D || D.boss || D.part || D.dummy || G.mode !== 'arena') return;
+  const m = Math.max(20, e.w / 2);
+  if (!e.inside) {
+    if (e.x > m + 10 && e.x < W - m - 10) e.inside = 1;
+    else return;
+  }
+  if (e.x < m) {
+    e.x = m;
+    if (e.vx < 0) e.vx = 0;
+    e.kb = 0;
+  } else if (e.x > W - m) {
+    e.x = W - m;
+    if (e.vx > 0) e.vx = 0;
+    e.kb = 0;
+  }
+  if (e.y - e.h < -10 && D.fly) {
+    e.y = e.h - 10;
+  }
+}
 function upEnemy(e, dt) {
   if (e.kind === 'mage') {
     upMage(e, dt);
     return;
   }
   const D = EK[e.kind];
+  if (D.noDebuff) {
+    cleanse(e);
+    e.slow = 1;
+  }
+  if (e.ward > 0) {
+    e.ward -= dt;
+    cleanse(e);
+  }
   if (D.imm) immuneFx(e, D);
   if (e.elite && e[e.elite] > 0) {
     e[e.elite] = 0;
@@ -642,6 +673,10 @@ function upEnemy(e, dt) {
   ) {
     e.aiming = true;
     e.dir = e.fromL ? 1 : -1;
+    if (D.support) {
+      supportAct(e, D, dt, sf);
+      e.atkT = 99;
+    }
     e.atkT = (e.atkT == null ? 1.2 : e.atkT) - dt * sf;
     if (e.atkT <= 0) {
       e.atkT = 2.6;

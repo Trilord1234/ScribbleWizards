@@ -118,7 +118,7 @@ Object.assign(EK, {
   },
   slimeKing: {
     n: 'Roi Gloubi',
-    hp: 2300,
+    hp: 3200,
     spd: 30,
     w: 170,
     h: 132,
@@ -130,7 +130,7 @@ Object.assign(EK, {
   },
   yetiKing: {
     n: 'Grand Yéti',
-    hp: 3200,
+    hp: 6400,
     spd: 24,
     w: 150,
     h: 200,
@@ -143,7 +143,7 @@ Object.assign(EK, {
   },
   dragon: {
     n: 'Dragon du volcan',
-    hp: 4300,
+    hp: 12000,
     spd: 0,
     w: 220,
     h: 130,
@@ -159,7 +159,8 @@ Object.assign(EK, {
 Object.assign(EK, {
   devourer: {
     n: "Le Dévoreur d'Étoiles",
-    hp: 7000,
+    noDebuff: 1,
+    hp: 9000,
     spd: 0,
     w: 300,
     h: 300,
@@ -172,6 +173,7 @@ Object.assign(EK, {
     core: 1,
   },
   vEye: {
+    noDebuff: 1,
     n: 'Œil du Néant',
     hp: 520,
     spd: 0,
@@ -185,6 +187,7 @@ Object.assign(EK, {
     imm: BOSSIMM.concat('freeze'),
   },
   vTent: {
+    noDebuff: 1,
     n: 'Tentacule',
     hp: 900,
     spd: 0,
@@ -260,7 +263,17 @@ function eShot(kind, x, y, tx, ty, T) {
     const g = 900,
       vx = (tx - x) / T,
       vy = (ty - y - 0.5 * g * T * T) / T;
-    G.eprojs.push({ kind, x, y, vx, vy, g, r: kind === 'slime' ? 18 : 22, rot: 0 });
+    G.eprojs.push({
+      kind,
+      x,
+      y,
+      vx,
+      vy,
+      g,
+      r: kind === 'slime' ? 18 : 22,
+      rot: 0,
+      sky: y < 80 || vy < -200,
+    });
   } else {
     const d = Math.hypot(tx - x, ty - y) || 1,
       sp = kind === 'arrow' ? 560 : kind === 'void' ? 250 : 430;
@@ -273,6 +286,7 @@ function eShot(kind, x, y, tx, ty, T) {
       g: 0,
       r: kind === 'arrow' ? 12 : kind === 'void' ? 30 : 24,
       rot: 0,
+      sky: y < 80,
     });
   }
 }
@@ -337,6 +351,54 @@ function upEProjs(dt) {
   G.eprojs = G.eprojs.filter(s => !s.dead);
 }
 function drawEProjs() {
+  // warnings for attacks falling from the sky: a red mark where they will land, and a "!" at the top of the screen
+  if (G.boss && G.boss.boss && G.boss.boss.mega && G.boss.jy < 0) {
+    const lx = G.boss.boss.land,
+      pul = 0.5 + 0.5 * Math.sin(G.time * 14);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,40,40,.25)';
+    ctx.strokeStyle = `rgba(255,60,60,${0.5 + 0.4 * pul})`;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.ellipse(lx, GROUND + 2, 110, 18, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (const s of G.eprojs) {
+    if (!s.sky || s.dead || (s.vy <= 0 && !s.g) || s.y > GROUND - 140) continue;
+    const g = s.g || 0,
+      dy = GROUND - 30 - s.y,
+      tl = g ? (-s.vy + Math.sqrt(s.vy * s.vy + 2 * g * dy)) / g : dy / s.vy,
+      lx = s.x + s.vx * tl,
+      k = clamp(1 - tl / 2, 0.15, 1),
+      pul = 0.5 + 0.5 * Math.sin(G.time * 14);
+    ctx.save();
+    ctx.fillStyle = `rgba(255,40,40,${0.16 + 0.2 * k})`;
+    ctx.strokeStyle = `rgba(255,60,60,${0.5 + 0.4 * pul})`;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.ellipse(lx, GROUND + 2, 26 + 24 * k, 8 + 6 * k, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (s.y < 30) {
+      ctx.fillStyle = '#ff4a4a';
+      ctx.beginPath();
+      ctx.moveTo(s.x - 14, 8);
+      ctx.lineTo(s.x + 14, 8);
+      ctx.lineTo(s.x, 30);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '900 16px Nunito, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', s.x, 22);
+    }
+    ctx.restore();
+  }
   for (const s of G.eprojs) {
     const rr = s.r + 14 + Math.sin(G.time * 10) * 3;
     ctx.save();
@@ -515,6 +577,17 @@ function upBoss(e, dt, sf) {
         e.jvy = 0;
         G.shake = Math.max(G.shake, 12);
         sfx('thud');
+        if (B.mega) {
+          B.mega = 0;
+          G.shake = 26;
+          for (let k = 0; k < 3; k++)
+            eShot('slime', e.x - 40, e.y - 120, w.x + rnd(-60, 120), GROUND - 60, 0.9 + k * 0.3);
+          part('sring', e.x, GROUND, 0, 0, 0.6, 300, '#9dff9d');
+          B.hvx = 0;
+          e.jvy = -700;
+          e.jy = -1;
+          B.hvx = 260;
+        }
         for (let k = 0; k < B.ph; k++)
           eShot('slime', e.x - 60, e.y - 110, w.x + rnd(-30, 60), GROUND - 70, 1.0 + k * 0.25);
         part('ring', e.x, GROUND, 0, 0, 0.5, 160, '#9dff9d');
@@ -534,9 +607,22 @@ function upBoss(e, dt, sf) {
       B.hop -= dt * slow;
       if (B.hop <= 0) {
         B.hop = 1.5 - B.ph * 0.3;
-        e.jvy = -760;
-        e.jy = -1;
-        B.hvx = -rnd(110, 160) * slow;
+        B.n = (B.n || 0) + 1;
+        if (B.ph >= 2 && B.n % 4 === 0) {
+          B.mega = 1;
+          e.jvy = -1300;
+          e.jy = -1;
+          const T = (2 * 1300) / 1800,
+            tx = w.x + 330;
+          B.hvx = (tx - e.x) / T;
+          B.land = tx;
+          txt(e.x, e.y - e.h - 50, 'MÉGA SAUT !', '#9dff9d', 34);
+          sfx('boing');
+        } else {
+          e.jvy = -760;
+          e.jy = -1;
+          B.hvx = -rnd(110, 160) * slow;
+        }
       }
     }
     e.y = GROUND + e.jy;
@@ -585,6 +671,41 @@ function upBoss(e, dt, sf) {
         });
       }
     }
+    // roll: he curls into a giant snowball and rolls at you; hit him hard to stop him
+    if (B.roll > 0) {
+      B.roll -= dt;
+      e.x -= 300 * dt * slow;
+      e.swing = 0;
+      if (Math.random() < 0.5)
+        part('snow', e.x + 60, GROUND - rnd(0, 40), rnd(40, 120), rnd(-80, -20), 0.6, 4, '#fff');
+      if (B.chk >= e.max * 0.05) {
+        B.roll = 0;
+        e.stun = 1.4;
+        txt(e.x, e.y - 220, 'Arrêté !', '#9fe3ff', 34);
+        sfx('break');
+        G.shake = 12;
+      } else if (e.x < w.x + 200 + e.w / 2 + 10) {
+        B.roll = 0;
+        G.shake = 24;
+        sfx('thud');
+        if (w.shield > 0) {
+          txt(w.x, GROUND - 230, 'BLOQUÉ !', '#9fe3ff', 28);
+          sfx('shield');
+        } else hurtWizard();
+        e.x += 160;
+      }
+      return;
+    }
+    if (B.ph) {
+      B.rollT = (B.rollT == null ? 5 : B.rollT) - dt * slow;
+      if (B.rollT <= 0 && e.x <= home + 10) {
+        B.rollT = 10;
+        B.roll = 3.2;
+        B.chk = 0;
+        banner('Il roule vers toi !', 'Frappe-le fort pour l’arrêter');
+        sfx('rumble');
+      }
+    }
     if (ratio < 0.35 && !B.adds) {
       B.adds = 1;
       for (let k = 0; k < 3; k++) {
@@ -598,49 +719,166 @@ function upBoss(e, dt, sf) {
       part('snow', rnd(0, W), -10, rnd(-60, 60), rnd(80, 160), 4, 5, '#fff');
     }
   } else if (e.kind === 'dragon') {
+    // the dragon fights in patterns: volley, fire breath, meteors, a swoop and walls of fire
+    if (ratio < 0.5 && !B.ph) {
+      B.ph = 1;
+      banner('Le dragon se met en colère !', 'Ses attaques deviennent plus rapides');
+      G.shake = 20;
+      sfx('horn');
+    }
+    const PATS = B.ph
+      ? ['breath', 'wall', 'meteor', 'swoop', 'volley', 'wall', 'breath', 'swoop']
+      : ['volley', 'breath', 'volley', 'meteor', 'swoop', 'wall'];
+    if (B.swoop > 0) {
+      // swoop: he dives down in front of you; push him back or he bites
+      B.swoop -= dt * slow;
+      const sx = w.x + 360,
+        sy = GROUND - 150;
+      e.x += (sx - e.x) * Math.min(1, dt * 4);
+      e.y += (sy - e.y) * Math.min(1, dt * 4);
+      e.cruise = e.y;
+      e.dir = -1;
+      if (B.chk >= e.max * 0.045) {
+        B.swoop = 0;
+        B.pat = null;
+        B.patT = 1.6;
+        txt(e.x, e.y - 140, 'Repoussé !', '#9fe3ff', 34);
+        sfx('shield');
+        G.shake = 10;
+        e.stun = 0.6;
+      } else if (B.swoop <= 0) {
+        B.pat = null;
+        B.patT = 1.4;
+        e.swing = 1;
+        sfx('boom');
+        G.shake = 22;
+        if (w.shield > 0) {
+          txt(w.x, GROUND - 230, 'BLOQUÉ !', '#9fe3ff', 28);
+          sfx('shield');
+        } else hurtWizard();
+        txt(e.x, e.y - 140, 'CROC !', '#ff6a3a', 36);
+      }
+      return;
+    }
     const tx = W - 300 + Math.sin(B.t * 0.7) * 120,
       ty = 330 + Math.sin(B.t * 1.3) * 90;
     e.x += (tx - e.x) * Math.min(1, dt * 1.2 * slow);
     e.y += (ty - e.y) * Math.min(1, dt * 1.5 * slow);
     e.cruise = e.y;
     e.dir = -1;
-    B.rain = (B.rain || 5) - dt * slow;
-    if (ratio < 0.3 && B.rain <= 0) {
-      B.rain = 6;
-      txt(W / 2, 200, 'Pluie de feu !', '#ff8a3d', 36);
-      G.shake = 14;
-      for (let k = 0; k < 7; k++) {
-        const x = w.x + rnd(-80, 520);
-        later(k * 0.22, () => {
-          if (!e.dead) eShot('fire', x + 120, -40, x, GROUND);
-        });
-      }
-    }
-    if (e.x < W - 80) {
-      B.atk -= dt * slow;
-      if (B.atk <= 0) {
-        if (ratio < 0.5 && !B.ph) {
-          B.ph = 1;
-          txt(e.x, e.y - 120, 'Le dragon se met en colère !', '#ff8a3d', 34);
-          G.shake = 20;
-          sfx('horn');
-        }
-        B.atk = B.ph ? 1.5 : 2.3;
-        e.swing = 1;
-        B.n = (B.n || 0) + 1;
-        eShot('fire', e.x - 100, e.y - 10, w.x, GROUND - 80);
-        if (B.ph) {
-          eShot('fire', e.x - 100, e.y - 10, w.x + 90, GROUND - 150);
-          eShot('fire', e.x - 100, e.y - 10, w.x - 40, GROUND - 10);
-        }
-        if (B.ph && B.n % 3 === 0)
+    if (e.x > W - 80) return;
+    if (!B.pat) {
+      B.patT = (B.patT == null ? 2.5 : B.patT) - dt * slow;
+      if (B.patT <= 0) {
+        B.pi = (B.pi || 0) + 1;
+        B.pat = PATS[B.pi % PATS.length];
+        B.pt = 0;
+        B.k = 0;
+        if (B.ph && B.pi % 3 === 0)
           for (let i = 0; i < 2; i++) {
             spawnEnemy('imp');
-            const s = G.enemies[G.enemies.length - 1];
-            s.x = e.x + rnd(-40, 40);
+            G.enemies[G.enemies.length - 1].x = e.x + rnd(-40, 40);
           }
+      }
+      return;
+    }
+    B.pt += dt * slow;
+    const mouth = () => [e.x - 130 * 1.3, e.y - 60];
+    if (B.pat === 'volley') {
+      const n = B.ph ? 5 : 3;
+      if (B.pt > 0.3 + B.k * 0.35 && B.k < n) {
+        B.k++;
+        e.swing = 1;
+        const [mx, my] = mouth();
+        eShot('fire', mx, my, w.x + rnd(-40, 90), GROUND - rnd(20, 150));
         sfx('boom');
       }
+      if (B.k >= n && B.pt > 0.4 + n * 0.35) {
+        B.pat = null;
+        B.patT = B.ph ? 1.4 : 2.2;
+      }
+    } else if (B.pat === 'breath') {
+      if (B.k === 0) {
+        B.k = 1;
+        B.charge = 1.3;
+        txt(e.x - 120, e.y - 150, 'Il prend son souffle !', '#ffb36b', 30);
+        sfx('fireup');
+      }
+      if (B.charge > 0) {
+        B.charge -= dt * slow;
+        if (Math.random() < 0.6) {
+          const [mx, my] = mouth();
+          part(
+            'fire',
+            mx + rnd(-30, 30),
+            my + rnd(-20, 20),
+            rnd(40, 120),
+            rnd(-20, 20),
+            0.4,
+            8,
+            'orange'
+          );
+        }
+        return;
+      }
+      const n = B.ph ? 12 : 9,
+        st = Math.floor((B.pt - 1.3) / 0.11);
+      if (st >= B.k - 1 && B.k - 1 < n) {
+        const i = B.k - 1;
+        B.k++;
+        e.swing = 1;
+        const [mx, my] = mouth(),
+          f = i / (n - 1);
+        eShot('fire', mx, my, w.x + 560 - f * 560, GROUND - 30);
+        G.eprojs[G.eprojs.length - 1].r = 20;
+        if (i % 3 === 0) sfx('fireup');
+      }
+      if (B.k - 1 >= n) {
+        B.pat = null;
+        B.patT = B.ph ? 1.4 : 2.2;
+      }
+    } else if (B.pat === 'meteor') {
+      if (B.k === 0) {
+        B.k = 1;
+        txt(W / 2, 180, 'Pluie de météores !', '#ff8a3d', 36);
+        G.shake = 14;
+        sfx('horn');
+        e.swing = 1;
+        const n = B.ph ? 8 : 6;
+        for (let k = 0; k < n; k++) {
+          const x = clamp(w.x + rnd(-60, 560), 60, W - 60);
+          later(0.6 + k * 0.3, () => {
+            if (!e.dead) eShot('fire', x + 140, -40, x, GROUND);
+          });
+        }
+      }
+      if (B.pt > 1 + (B.ph ? 8 : 6) * 0.3) {
+        B.pat = null;
+        B.patT = B.ph ? 1.2 : 2;
+      }
+    } else if (B.pat === 'swoop') {
+      B.swoop = 2.6;
+      B.chk = 0;
+      banner('Il fonce sur toi !', 'Frappe-le fort pour le repousser');
+      sfx('whoosh');
+      B.pat = 'swooping';
+    } else if (B.pat === 'wall') {
+      if (B.k === 0) {
+        B.k = 1;
+        spawnEnemy('flameWall');
+        const f = G.enemies[G.enemies.length - 1];
+        f.x = W - 40;
+        txt(W - 200, GROUND - 220, 'Mur de flammes !', '#ff8a3d', 32);
+        sfx('fireup');
+        e.swing = 1;
+      }
+      if (B.pt > 1.2) {
+        B.pat = null;
+        B.patT = B.ph ? 1.6 : 2.4;
+      }
+    } else {
+      B.pat = null;
+      B.patT = 1;
     }
   }
   const minX = w.x + 200 + e.w / 2;
@@ -693,6 +931,293 @@ function aoeFx(x, y, R, col) {
 }
 
 /* levels */
+/* ----- v3.2 : monstres de soutien, chevalier d'élite et variantes par biome ----- */
+Object.assign(EK, {
+  shaman: {
+    n: 'Chaman gobelin',
+    hp: 70,
+    spd: 48,
+    w: 46,
+    h: 74,
+    rad: 24,
+    pow: 8,
+    col: '#7ac46a',
+    ranged: 1,
+    support: 'heal',
+    tip: 'Le chaman soigne les monstres autour de lui : élimine-le en premier !',
+  },
+  totem: {
+    n: 'Totem de purification',
+    hp: 150,
+    spd: 38,
+    w: 46,
+    h: 100,
+    rad: 24,
+    pow: 6,
+    col: '#62f0dd',
+    ranged: 1,
+    support: 'cleanse',
+    imm: ['burn', 'freeze', 'pois'],
+    tip: 'Le totem enlève les malus des monstres autour de lui et les protège un moment. Casse-le vite !',
+  },
+  flameWall: {
+    n: 'Mur de flammes',
+    hp: 260,
+    spd: 62,
+    w: 70,
+    h: 150,
+    rad: 34,
+    pow: 14,
+    col: '#ff8a3d',
+    imm: [
+      'burn',
+      'stun',
+      'bubble',
+      'poss',
+      'charm',
+      'fear',
+      'happy',
+      'moonwalk',
+      'air',
+      'hug',
+      'shrink',
+      'dance',
+      'cocoon',
+    ],
+    weak: 'ice',
+    tip: 'Un mur de feu avance vers toi : éteins-le avant qu’il arrive !',
+  },
+  paladin: {
+    n: "Chevalier d'élite",
+    hp: 170,
+    spd: 34,
+    w: 62,
+    h: 104,
+    rad: 32,
+    pow: 18,
+    col: '#e8ecf4',
+    guard: 120,
+    tip: 'Sa garde bloque tous les dégâts. Brise-la avec un gros coup… ou avec plein de petits coups ! Quand elle casse, il est sonné et prend beaucoup plus de dégâts.',
+  },
+});
+// biome variants: same behaviour, new look and new strengths
+const VARIANT = (base, o) => {
+  const v = Object.assign({}, EK[base], { base, tip: undefined }, o);
+  if (o.hpMul) v.hp = EK[base].hp * o.hpMul;
+  return v;
+};
+Object.assign(EK, {
+  frostGloubi: VARIANT('slime', {
+    n: 'Gloubi givré',
+    hpMul: 1.2,
+    imm: ['freeze'],
+    weak: 'fire',
+    tint: 'hue-rotate(150deg) saturate(.7) brightness(1.25)',
+    fx: 'frost',
+    tip: 'Le gloubi givré ne gèle pas, mais il fond au feu !',
+  }),
+  frostBat: VARIANT('bat', {
+    n: 'Chauve-souris de glace',
+    imm: ['freeze'],
+    weak: 'fire',
+    tint: 'hue-rotate(170deg) brightness(1.6) saturate(.8)',
+    fx: 'frost',
+  }),
+  magmaGloubi: VARIANT('slime', {
+    n: 'Gloubi de magma',
+    hpMul: 1.3,
+    imm: ['burn'],
+    weak: 'ice',
+    tint: 'hue-rotate(-95deg) saturate(1.8) brightness(1.05)',
+    fx: 'fire',
+    tip: 'Le gloubi de magma ne brûle pas, mais la glace le durcit et le casse !',
+  }),
+  emberBat: VARIANT('bat', {
+    n: 'Chauve-souris de braise',
+    imm: ['burn'],
+    weak: 'ice',
+    tint: 'hue-rotate(-60deg) saturate(2.4) brightness(1.5)',
+    fx: 'fire',
+  }),
+  ashShroom: VARIANT('shroom', {
+    n: 'Champignon de cendre',
+    imm: ['burn'],
+    split: 'shroomlet',
+    tint: 'grayscale(.7) brightness(.85) sepia(.4)',
+    fx: 'ember',
+  }),
+  fireYeti: VARIANT('yeti', {
+    n: 'Yéti de feu',
+    hp: 150,
+    imm: ['burn'],
+    weak: 'ice',
+    col: '#ff8a3d',
+    pal: 'fire',
+    fx: 'fire',
+    tip: 'Le yéti de feu ne brûle jamais, mais la glace l’éteint !',
+  }),
+});
+const BIOME = {
+  snow: { gloubi: 'frostGloubi', bat: 'frostBat' },
+  volcano: { yeti: 'fireYeti', bat: 'emberBat', gloubi: 'magmaGloubi', shroom: 'ashShroom' },
+};
+function biomeKind(kind) {
+  const th = G.sub === 'adv' && G.level ? G.level.theme : null,
+    m = th && BIOME[th];
+  return (m && m[kind]) || kind;
+}
+
+// support monsters: the shaman heals, the totem cleanses and protects
+function supportAct(e, D, dt, sf) {
+  e.supT = (e.supT == null ? 1.5 : e.supT) - dt * sf;
+  e.glow = Math.max(0, (e.glow || 0) - dt * 2);
+  if (e.supT > 0) return;
+  const R = D.support === 'heal' ? 280 : 250,
+    who = G.enemies.filter(
+      o =>
+        o !== e &&
+        !o.dead &&
+        !o.charmed &&
+        EK[o.kind] &&
+        !EK[o.kind].dummy &&
+        Math.hypot(o.x - e.x, o.y - e.y) < R
+    );
+  if (D.support === 'heal') {
+    const hurt = who.filter(o => o.hp < o.max * 0.97);
+    if (!hurt.length) {
+      e.supT = 0.6;
+      return;
+    }
+    e.supT = 3.2;
+    e.swing = 1;
+    e.glow = 1;
+    for (const o of hurt) {
+      const amt = o.max * (EK[o.kind].boss ? 0.02 : 0.25);
+      o.hp = Math.min(o.max, o.hp + amt);
+      for (let k = 1; k < 8; k++) {
+        const f = k / 8;
+        part(
+          'spark',
+          e.x + (o.x - e.x) * f,
+          e.y - e.h + 10 + (o.y - o.h / 2 - e.y + e.h - 10) * f,
+          0,
+          -20,
+          0.45,
+          4,
+          '#8dff7a',
+          { drag: 1 }
+        );
+      }
+      for (let i = 0; i < 6; i++)
+        part(
+          'heart',
+          o.x + rnd(-14, 14),
+          o.y - o.h / 2,
+          rnd(-30, 30),
+          rnd(-120, -60),
+          0.8,
+          7,
+          '#8dff7a',
+          { g: -40 }
+        );
+    }
+    txt(e.x, e.y - e.h - 34, 'Soin !', '#8dff7a', 24);
+    sfx('potion');
+  } else {
+    const deb = who.filter(
+      o =>
+        o.burn > 0 ||
+        o.freeze > 0 ||
+        o.pois > 0 ||
+        o.slowT > 0 ||
+        o.stun > 0 ||
+        o.bubble > 0 ||
+        o.brittle
+    );
+    e.supT = deb.length ? 2.6 : 0.5;
+    if (!deb.length) return;
+    e.swing = 1;
+    e.glow = 1;
+    part('sring', e.x, e.y - e.h / 2, 0, 0, 0.5, R, '#62f0dd');
+    for (const o of deb) {
+      cleanse(o);
+      o.ward = 1.6;
+      for (let i = 0; i < 6; i++)
+        part(
+          'spark',
+          o.x + rnd(-16, 16),
+          o.y - o.h / 2 + rnd(-16, 16),
+          rnd(-60, 60),
+          rnd(-90, -20),
+          0.6,
+          4,
+          '#9ffff0',
+          { drag: 2 }
+        );
+    }
+    txt(e.x, e.y - e.h - 34, 'Purification !', '#62f0dd', 24);
+    sfx('shield');
+  }
+}
+function cleanse(o) {
+  o.burn = 0;
+  o.burnS = 0;
+  o.freeze = 0;
+  o.brittle = false;
+  o.pois = 0;
+  o.slowT = 0;
+  o.stun = 0;
+  if (o.bubble > 0) o.bubble = 0;
+}
+// paladin guard: blocks all damage; big hits or many small hits break it
+function guardHit(e, D, d) {
+  const k = e.max / D.hp;
+  if (e.gmax == null) {
+    e.gmax = D.guard * k;
+    e.guard = e.gmax;
+  }
+  if (e.gBroken) {
+    if (G.time < e.gBroken) return d * 1.6;
+    e.gBroken = 0;
+    e.guard = e.gmax;
+    txt(e.x, e.y - e.h - 40, 'Garde levée !', '#9fd8ff', 24);
+  }
+  const chip = Math.max(d, e.gmax * 0.035);
+  e.guard -= chip;
+  e.gHit = 0.15;
+  part(
+    'spark',
+    e.x - 20 * (e.dir || -1),
+    e.y - e.h * 0.55,
+    rnd(-120, 120),
+    rnd(-160, -40),
+    0.3,
+    3,
+    '#e8f4ff',
+    { drag: 3 }
+  );
+  if (e.guard <= 0) {
+    e.guard = 0;
+    e.gBroken = G.time + 3.5;
+    e.stun = Math.max(e.stun || 0, 1.8);
+    txt(e.x, e.y - e.h - 40, 'Garde brisée !', '#ffd76e', 32);
+    sfx('break');
+    G.shake = Math.max(G.shake, 8);
+    for (let i = 0; i < 16; i++)
+      part('chunk', e.x, e.y - e.h * 0.55, rnd(-260, 260), rnd(-320, -80), 1, 0, '#c9d2e2', {
+        g: 900,
+        w: rnd(5, 10),
+        h: rnd(4, 8),
+        vr: rnd(-10, 10),
+      });
+  } else if (!(e.gTxt > G.time)) {
+    e.gTxt = G.time + 0.7;
+    txt(e.x, e.y - e.h - 40, 'Paré !', '#cfd6e6', 20);
+    sfx('clash');
+  }
+  return 0;
+}
+
 const WORLDS = [
   { id: 'forest', n: 'La forêt enchantée', c: '#6fe36b' },
   { id: 'snow', n: 'Les montagnes gelées', c: '#9fe3ff' },
@@ -793,26 +1318,30 @@ const LEVELS = [
     'Le Roi Gloubi saute vers toi et se divise quand il est blessé !',
     { boss: 1 }
   ),
-  LV_(1, 'Le col glacé', 'open', ['yeti:2 slime:4', 'yeti:3 bat:4'], EK.yeti.tip),
+  LV_(1, 'Le col glacé', 'open', ['yeti:2 slime:4', 'yeti:3 bat:4 shaman:1'], EK.yeti.tip),
   LV_(
     1,
     'La forteresse de glace',
     'ruins',
-    ['knight:2 goblin:3', 'knight:3 shieldgob:3', 'knight:4 yeti:2'],
+    ['knight:2 goblin:3', 'knight:3 shieldgob:3 shaman:1', 'paladin:1 knight:3 yeti:2'],
     EK.knight.tip
   ),
   LV_(
     1,
     'Le cimetière des neiges',
     'open',
-    ['specter:3 bat:3', 'specter:4 knight:2', 'specter:5 yeti:2'],
+    ['specter:3 bat:3', 'specter:4 knight:2 totem:1', 'specter:5 yeti:2 shaman:1'],
     EK.specter.tip
   ),
   LV_(
     1,
     "L'avalanche",
     'barricade',
-    ['yeti:4 shroom:4', 'knight:3 specter:3 golem:1', 'yeti:4 shieldgob:4 golem:1'],
+    [
+      'yeti:4 shroom:4',
+      'knight:3 specter:3 golem:1 totem:1',
+      'yeti:4 shieldgob:4 golem:1 paladin:1',
+    ],
     'Tout le monde arrive en même temps : prépare un sort qui touche beaucoup de monstres !'
   ),
   LV_(
@@ -823,26 +1352,32 @@ const LEVELS = [
     'Le Grand Yéti lance des boules de neige : tire dessus pour les casser, ou utilise un bouclier !',
     { boss: 1 }
   ),
-  LV_(2, 'Les rivières de lave', 'open', ['imp:5 bat:3', 'imp:6 goblin:4'], EK.imp.tip),
+  LV_(
+    2,
+    'Les rivières de lave',
+    'open',
+    ['imp:5 bat:3 yeti:1', 'imp:6 goblin:4 shaman:1'],
+    EK.imp.tip
+  ),
   LV_(
     2,
     'Le pont de basalte',
     'towers',
-    ['imp:4 knight:3', 'shieldgob:4 imp:4', 'knight:4 specter:3'],
+    ['imp:4 knight:3', 'shieldgob:4 imp:4 totem:1', 'paladin:1 knight:3 specter:3'],
     'Diablotins et chevaliers ensemble : un sort de glace bien lourd marche sur les deux !'
   ),
   LV_(
     2,
     'La forge des chevaliers',
     'ruins',
-    ['knight:5 shroom:4', 'knight:4 golem:2', 'imp:6 specter:4 knight:3'],
+    ['knight:5 shroom:4', 'paladin:2 golem:1 shaman:1', 'imp:6 specter:4 knight:3 totem:1'],
     'Les chevaliers sont nombreux : le parpaing, la flèche et la foudre traversent leur armure.'
   ),
   LV_(
     2,
     'Le cratère',
     'barricade',
-    ['imp:6 yeti:3 specter:3', 'golem:2 shieldgob:5', 'imp:8 knight:4 golem:2'],
+    ['imp:6 yeti:3 specter:3', 'golem:2 shieldgob:5 shaman:2', 'imp:8 paladin:2 golem:2 totem:1'],
     'Le dernier combat avant le dragon. Bonne chance !'
   ),
   LV_(
@@ -1218,6 +1753,7 @@ function upVoidPart(e, dt) {
     // tentacle: bursts from the ground at one side and slams the wizard after a wind-up that can be interrupted
     e.x = h.x + e.dx;
     e.y = GROUND;
+    if (e.slamT > 0) e.slamT -= dt;
     if (e.wind > 0) {
       e.wind -= dt;
       if (e.windDmg >= 90) {
@@ -1227,6 +1763,7 @@ function upVoidPart(e, dt) {
         txt(e.x, GROUND - 300, 'Interrompu !', '#9fe3ff', 28);
         sfx('shield');
       } else if (e.wind <= 0) {
+        e.slamT = 0.7;
         G.shake = 26;
         sfx('thud');
         dvSfx('slam');
@@ -1247,7 +1784,7 @@ function upVoidPart(e, dt) {
           txt(WZ[0].x, GROUND - 220, 'BLOQUÉ !', '#9fe3ff', 28);
           sfx('shield');
         } else hurtWizard();
-        e.atkT = V.ph >= 4 ? 4.2 : 4.8;
+        e.atkT = V.ph >= 4 ? 4.6 : 5.4;
       }
     } else if (!(e.stun > 0)) {
       e.atkT -= dt;
@@ -1470,9 +2007,9 @@ function upDevourer(e, dt) {
   if (
     V.spawn <= 0 &&
     G.enemies.filter(o => !o.dead && !EK[o.kind].boss && !EK[o.kind].part).length <
-      (V.ph >= 5 ? 7 : 5)
+      (V.ph >= 5 ? 6 : 4)
   ) {
-    V.spawn = V.ph === 3 ? 5 : V.ph >= 4 ? 3.8 : 5.2;
+    V.spawn = V.ph === 3 ? 5.5 : V.ph >= 4 ? 4.4 : 6;
     const k = VOIDADDS[(Math.random() * VOIDADDS.length) | 0] + (Math.random() < 0.15 ? '!' : '');
     spawnEnemy(k);
   }
@@ -1581,7 +2118,11 @@ function upQTE(dt) {
     if (Q.t > 2.4) {
       Q.st = 'runes';
       Q.t = 0;
-      Q.next = 0.2;
+      Q.next = 0.5;
+      dvSfx('beam');
+      G.flash = 0.6;
+      G.shake = 30;
+      banner('MÉGA RAYON !', 'Clique sur les runes pour renforcer ton bouclier !');
     }
   } else if (Q.st === 'runes') {
     Q.next -= dt;
@@ -1621,15 +2162,18 @@ function upQTE(dt) {
         txt(r.x, r.y - 40, 'CRAC !', '#ff6a8a', 28);
       }
     }
+    G.shake = Math.max(G.shake, 6);
+    if (Math.random() < dt * 3) dvSfx('beam');
     if (Q.spawned >= Q.n && Q.runes.every(r => r.done)) {
       Q.st = 'fire';
       Q.t = 0;
       dvSfx('beam');
+      dvSfx('roar');
       G.shake = 30;
     }
   } else if (Q.st === 'fire') {
     G.shake = Math.max(G.shake, 12);
-    if (Q.t > 1.6) {
+    if (Q.t > 1.3) {
       Q.st = 'end';
       Q.t = 0;
       if (Q.miss >= 3) {
@@ -1681,6 +2225,39 @@ function upQTE(dt) {
     }
   }
 }
+function dvHitFx(e, d) {
+  if (e.mexT > G.time) return;
+  e.mexT = G.time + 0.12;
+  e.dv.hurt = 1;
+  const h = DVH(e),
+    big = d >= 60;
+  part(
+    'ring',
+    h.x + rnd(-20, 20),
+    h.y + rnd(-20, 20),
+    0,
+    0,
+    0.35,
+    big ? 110 : 60,
+    big ? '#ffffff' : '#ffb070'
+  );
+  burst(h.x, h.y, big ? '#fff3b0' : '#ff9de2', big ? 26 : 12, big ? 520 : 320);
+  for (let i = 0; i < (big ? 8 : 3); i++)
+    part(
+      'fire',
+      h.x + rnd(-30, 30),
+      h.y + rnd(-30, 30),
+      rnd(-200, 200),
+      rnd(-200, 100),
+      0.5,
+      rnd(8, 14),
+      'orange'
+    );
+  if (big) {
+    G.shake = Math.max(G.shake, 8);
+    sfx('boom');
+  }
+}
 function upCosmetic(dt) {
   for (const p of G.parts) {
     p.l -= dt;
@@ -1728,7 +2305,7 @@ function drawQTE() {
   ctx.fillRect(0, 0, W, H);
   // charging orb in the mouth
   const ch = Q.st === 'charge' ? Q.t / 2.4 : 1,
-    cr = 30 + 70 * ch + Math.sin(t * 20) * 6;
+    cr = 40 + 110 * ch + Math.sin(t * 20) * 8;
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, cr * 2);
   g.addColorStop(0, 'rgba(255,255,255,.95)');
@@ -1738,58 +2315,74 @@ function drawQTE() {
   ctx.beginPath();
   ctx.arc(h.x, h.y, cr * 2, 0, TAU);
   ctx.fill();
-  // shards flying from the mouth to each rune
-  for (const s of Q.shards) {
-    const r = s.r;
-    if (r.done && !r.ok && r.t > r.life + 0.2) continue;
-    if (r.ok) continue;
-    const k = Math.min(1, r.t / r.life),
-      x = h.x + (r.x - h.x) * k,
-      y = h.y + (r.y - h.y) * k;
-    ctx.strokeStyle = 'rgba(255,80,160,.5)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([8, 10]);
-    ctx.beginPath();
-    ctx.moveTo(h.x, h.y);
-    ctx.lineTo(r.x, r.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#ff9de2';
-    ctx.beginPath();
-    ctx.arc(x, y, 9, 0, TAU);
-    ctx.fill();
-  }
-  // final beam
-  if (Q.st === 'fire') {
-    const k = Math.min(1, Q.t / 0.3),
-      wdt = (40 + Math.sin(t * 40) * 8) * k;
+  // the mega laser: it fires from the mouth onto your shield during the whole attack
+  if (Q.st === 'runes' || Q.st === 'fire') {
+    const surge = Q.st === 'fire',
+      k = surge ? 1 : Math.min(1, Q.t / 0.35),
+      wob = Math.sin(t * 50) * 10,
+      W0 = (surge ? 230 : 150) * k + wob;
     const ex = Q.cx,
-      ey = Q.cy - 175 * Q.dome;
-    const bg = ctx.createLinearGradient(h.x, h.y, ex, ey);
-    bg.addColorStop(0, 'rgba(255,255,255,.95)');
-    bg.addColorStop(1, 'rgba(255,80,200,.9)');
-    ctx.strokeStyle = bg;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = wdt;
+      ey = Q.cy - 175 * Q.dome,
+      ang = Math.atan2(ey - h.y, ex - h.x),
+      L = Math.hypot(ex - h.x, ey - h.y);
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    ctx.rotate(ang);
+    for (const [wd, col] of [
+      [W0 * 1.6, 'rgba(176,77,255,.25)'],
+      [W0, 'rgba(255,80,200,.7)'],
+      [W0 * 0.55, 'rgba(255,180,240,.9)'],
+      [W0 * 0.22, 'rgba(255,255,255,1)'],
+    ]) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, -wd * 0.35);
+      ctx.lineTo(L, -wd / 2);
+      ctx.lineTo(L, wd / 2);
+      ctx.lineTo(0, wd * 0.35);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // energy rings racing along the beam
+    ctx.strokeStyle = 'rgba(255,255,255,.7)';
+    ctx.lineWidth = 4;
+    for (let r = 0; r < 6; r++) {
+      const f = (t * 2.2 + r / 6) % 1,
+        x = f * L,
+        wd = (0.7 + 0.3 * f) * W0 * 0.6;
+      ctx.globalAlpha = 1 - f * 0.6;
+      ctx.beginPath();
+      ctx.ellipse(x, 0, 10, wd / 2, 0, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    // blast where it hits the shield
+    const fl = ctx.createRadialGradient(ex, ey, 4, ex, ey, W0 * 1.2);
+    fl.addColorStop(0, 'rgba(255,255,255,1)');
+    fl.addColorStop(0.4, 'rgba(255,120,220,.7)');
+    fl.addColorStop(1, 'rgba(120,40,255,0)');
+    ctx.fillStyle = fl;
     ctx.beginPath();
-    ctx.moveTo(h.x, h.y);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.9)';
-    ctx.lineWidth = wdt * 0.35;
-    ctx.stroke();
-    for (let i = 0; i < 3; i++)
+    ctx.arc(ex, ey, W0 * 1.2, 0, TAU);
+    ctx.fill();
+    for (let i = 0; i < (surge ? 6 : 3); i++)
       part(
         'spark',
-        ex + rnd(-40, 40),
+        ex + rnd(-30, 30),
         ey + rnd(-20, 20),
-        rnd(-500, 500),
-        rnd(-300, 100),
-        0.4,
-        4,
-        '#ff9de2',
+        rnd(-600, 600),
+        rnd(-500, 150),
+        0.45,
+        rnd(3, 6),
+        i % 2 ? '#ff9de2' : '#ffffff',
         { drag: 2 }
       );
+    // pink tint over the whole screen
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = `rgba(255,60,180,${surge ? 0.14 : 0.07})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
   }
   if (Q.res === 'perfect' && Q.st === 'end' && Q.t < 0.5) {
     ctx.strokeStyle = 'rgba(255,240,150,.95)';
@@ -2488,6 +3081,70 @@ function drawVoidPart(e) {
       ctx.globalCompositeOperation = 'source-over';
     }
   } else {
+    if (e.slamT > 0) {
+      // whip: the tentacle lashes across the ground onto the wizard
+      const k = 1 - e.slamT / 0.7,
+        reach = k < 0.25 ? k / 0.25 : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4,
+        wx = (WZ[0].x - e.x) * reach,
+        ap = -260 * (1 - reach) - 60;
+      ctx.restore();
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      const pt = f => {
+          const x = wx * f,
+            y =
+              ap * Math.sin(Math.PI * f * 0.9) * (1 - f * 0.4) + (f > 0.85 ? (f - 0.85) * 160 : 0);
+          return [x, Math.min(0, y)];
+        },
+        kk = 0;
+      for (const [lw, col] of [
+        [56, '#12031f'],
+        [42, '#3a1260'],
+        [16, '#8a4cff'],
+      ]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const [x, y] = pt(i / 24);
+          const taper = 1 - (i / 24) * 0.55;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#e0c2ff';
+      for (let i = 2; i < 22; i += 2) {
+        const [x, y] = pt(i / 24);
+        ctx.beginPath();
+        ctx.arc(x, y + 14, 6 * (1 - i / 30), 0, TAU);
+        ctx.fill();
+      }
+      if (k > 0.2 && k < 0.45) {
+        ctx.fillStyle = 'rgba(255,255,255,.5)';
+        ctx.beginPath();
+        ctx.ellipse(wx, -4, 120 * (k - 0.2) * 5, 18, 0, 0, TAU);
+        ctx.fill();
+      }
+      if (k > 0.2 && k < 0.3 && !e.slamFx) {
+        e.slamFx = 1;
+        for (let i = 0; i < 16; i++)
+          part(
+            'chunk',
+            WZ[0].x + rnd(-60, 60),
+            GROUND - 6,
+            rnd(-300, 300),
+            rnd(-420, -120),
+            1,
+            0,
+            '#2a1040',
+            { g: 1100, w: rnd(5, 10), h: rnd(4, 8), vr: rnd(-10, 10) }
+          );
+      }
+      if (k > 0.9) e.slamFx = 0;
+      ctx.restore();
+      return;
+    }
     const up = e.wind > 0 ? 1 - e.wind / 2.2 : 0,
       lean = WZ[0].x - e.x > 0 ? 1 : -1,
       H2 = 300 + up * 60;
