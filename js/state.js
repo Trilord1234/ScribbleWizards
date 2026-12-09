@@ -64,8 +64,8 @@ function reloadW0() {
     w = WZ[0];
   for (const k of ['layers', 'saw', 'wand', 'codex', 'dark']) w[k] = n[k];
 }
-const cvs = $('#game'),
-  ctx = cvs.getContext('2d');
+const cvs = $('#game');
+let ctx = cvs.getContext('2d');
 const G = {
   mode: 'arena',
   projs: [],

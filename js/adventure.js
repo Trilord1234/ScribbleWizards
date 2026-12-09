@@ -613,7 +613,7 @@ function bossIntro(e) {
   }
   G.boss = e;
   G.letterbox = 2.6;
-  banner(EK[e.kind].n, 'Le boss arrive !');
+  banner(bossName(e), G.hard ? 'Il revient, plus terrible encore !' : 'Le boss arrive !');
   sfx('horn');
   G.shake = 18;
 }

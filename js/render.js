@@ -734,7 +734,89 @@ function drawWizard(w, gy, e) {
     }
   }
 }
+// Hard mode: the bosses come back with a darker, alternative look and a new name.
+const HSKIN = {
+  slimeKing: {
+    n: 'Roi Gloubi Maudit',
+    f: 'hue-rotate(150deg) saturate(1.35) brightness(.82)',
+    aura: '176,77,255',
+  },
+  yetiKing: {
+    n: 'Yéti des Abysses',
+    f: 'sepia(.9) hue-rotate(205deg) saturate(3.2) brightness(.7) contrast(1.1)',
+    aura: '70,110,255',
+  },
+  dragon: {
+    n: 'Dragon des Ténèbres',
+    f: 'hue-rotate(235deg) saturate(1.25) brightness(.72)',
+    aura: '130,50,255',
+  },
+  devourer: {
+    n: 'Le Dévoreur Écarlate',
+    f: 'hue-rotate(80deg) saturate(1.45) brightness(.95)',
+    aura: '255,40,70',
+  },
+};
+const hardSkin = e => (G.hard && G.sub === 'adv' ? HSKIN[e.kind] || null : null);
+const bossName = e => {
+  const H = hardSkin(e);
+  return H ? H.n : EK[e.kind].n;
+};
+function hardAura(e, H) {
+  const r = Math.max(e.w, e.h) * 0.85,
+    cy = e.y - e.h / 2,
+    p = 0.75 + 0.25 * Math.sin(G.time * 3);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(e.x, cy, r * 0.15, e.x, cy, r * 1.25);
+  g.addColorStop(0, `rgba(${H.aura},${0.28 * p})`);
+  g.addColorStop(1, `rgba(${H.aura},0)`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(e.x, cy, r * 1.25, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  if (!G.paused && Math.random() < 0.35)
+    part(
+      'smoke',
+      e.x + rnd(-e.w / 2, e.w / 2),
+      e.y - rnd(0, e.h),
+      rnd(-12, 12),
+      rnd(-50, -20),
+      1.1,
+      rnd(10, 18),
+      `rgba(${H.aura},.35)`
+    );
+}
+// The alternative look is drawn on a layer, then recoloured in one go (a filter on every shape is far too slow).
 function drawEnemy(e) {
+  const HS = hardSkin(e);
+  if (!HS) return drawEnemy0(e);
+  hardAura(e, HS);
+  const main = ctx,
+    cv = G.hsCv || (G.hsCv = document.createElement('canvas'));
+  if (cv.width !== cvs.width || cv.height !== cvs.height) {
+    cv.width = cvs.width;
+    cv.height = cvs.height;
+  }
+  const o = cv.getContext('2d');
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, cv.width, cv.height);
+  o.setTransform(main.getTransform());
+  ctx = o;
+  try {
+    drawEnemy0(e);
+  } finally {
+    ctx = main;
+  }
+  main.save();
+  main.setTransform(1, 0, 0, 1, 0, 0);
+  main.filter = HS.f;
+  main.drawImage(cv, 0, 0);
+  main.filter = 'none';
+  main.restore();
+}
+function drawEnemy0(e) {
   const D = EK[e.kind],
     frozen = e.freeze > 0,
     still = frozen || e.stun > 0;
