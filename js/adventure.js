@@ -386,11 +386,26 @@ function upEProjs(dt) {
       part('snow', s.x, s.y, rnd(-30, 30), rnd(-30, 30), 0.6, 4, '#ffffff');
     for (const p of G.projs) {
       if (p.dead || p.owner !== w) continue;
-      if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r) {
+      if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 6) {
+        // shooting an enemy projectile blows it up, and your spell explodes there too (piercing spells fly on)
         s.dead = true;
-        burst(s.x, s.y, s.kind === 'fire' ? '#ffb36b' : '#e8f6ff', 18, 260);
-        txt(s.x, s.y - 30, 'Paré !', '#9fe3ff', 24);
-        sfx('pop');
+        const col =
+          s.kind === 'fire'
+            ? '#ffb36b'
+            : s.kind === 'void'
+              ? '#c9a6ff'
+              : s.kind === 'slime'
+                ? '#7dff6a'
+                : '#e8f6ff';
+        burst(s.x, s.y, col, 30, 420);
+        burst(s.x, s.y, '#ffffff', 10, 200);
+        part('ring', s.x, s.y, 0, 0, 0.35, 70, col);
+        light(s.x, s.y, 160, col, 0.3);
+        G.shake = Math.max(G.shake, 4);
+        txt(s.x, s.y - 30, 'BOUM ! Paré !', '#9fe3ff', 24);
+        sfx('boom');
+        if ((p.pierce || 0) > 0) p.pierce--;
+        else end(p, s.x, s.y, 'air');
         break;
       }
     }
