@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - Alternative looks for the bosses in hard mode, each with its own name, colours and a dark aura: the **Cursed Slime King**, the **Yeti of the Abyss**, the **Dragon of Darkness** and the **Scarlet Star Devourer**.
+- Finishing hard mode (beating the Scarlet Star Devourer) now unlocks the **power of the dark mage**, with its own ceremony: crack the orb of darkness three times and the dark mage rises from purple flames. Until then, the « Devenir mage noir » button stays locked.
 
 ### Changed
 - **Hard mode is now a new game.** The first time you switch to it, a red vortex swallows every drawing and wand you have won: in hard mode you start again with the 6 first drawings and the wooden wand, and win everything back level by level. Your normal game keeps its own spells and wand, and you get them back as soon as you switch to normal mode.

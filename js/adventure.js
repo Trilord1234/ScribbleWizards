@@ -1568,7 +1568,9 @@ const unlockAt = k => {
 const unlocked = k =>
   START_SYMS.includes(k) ||
   Object.keys(UNLOCKS).some(id => UNLOCKS[id].includes(k) && (progStars()[id] || 0) > 0);
+const darkUnlocked = () => ((ADV.hstars || {}).l16 || 0) > 0;
 function dropLocked(w) {
+  if (!darkUnlocked()) w.dark = false;
   const n = w.layers.length;
   w.layers = w.layers.filter(unlocked);
   if (!unlocked('saw')) w.saw = 0;
@@ -1661,6 +1663,7 @@ function levelWin() {
   S[L.id] = Math.max(old, stars);
   store.set('sw_adv', ADV);
   if (!old && !G.hard && L.id === 'l16') G.newSyms.push('codex:', 'hard:');
+  if (!old && G.hard && L.id === 'l16') G.newSyms.push('dark:');
   G.over = true;
   G.flash = 0.6;
   for (let i = 0; i < 30; i++)
