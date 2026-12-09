@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - **Hard mode is now a new game.** The first time you switch to it, a red vortex swallows every drawing and wand you have won: in hard mode you start again with the 6 first drawings and the wooden wand, and win everything back level by level. Your normal game keeps its own spells and wand, and you get them back as soon as you switch to normal mode.
+- The shield quick-time event against the Star Devourer looks better: a honeycomb dome of light over a spinning rune circle, ripples where the laser hits, a beam of magic from your wand, and a wavier, crackling mega laser that splits on the shield and pours down both sides to the ground.
 
 ### Fixed
 - Gold coins no longer pull every monster on the screen: each coin only lures the closest greedy monster (two for a cursed coin), and the treasure chest lures five. Bosses, flying monsters, shooters and support monsters ignore them.
