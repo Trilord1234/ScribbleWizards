@@ -196,10 +196,10 @@ function drawComboAndBoss() {
       );
     }
     outlined(
-      D.n + (b.shielded ? '  (protégé)' : ''),
+      bossName(b) + (b.shielded ? '  (protégé)' : ''),
       W / 2,
       y - 6,
-      b.shielded ? '#c9a6ff' : '#fff',
+      b.shielded ? '#c9a6ff' : hardSkin(b) ? '#ff8a9a' : '#fff',
       '900 30px "Cinzel Decorative", serif',
       'center',
       6

@@ -1032,6 +1032,12 @@ wn.addEventListener('input', () => {
 });
 $('#darkbtn').addEventListener('click', () => {
   const w = CW();
+  if (!darkUnlocked()) {
+    $('#hint').textContent =
+      "Le pouvoir du mage noir se débloque en finissant le mode Difficile de l'aventure.";
+    sfx('shield');
+    return;
+  }
   w.dark = !w.dark;
   saveW(w);
   sfx(w.dark ? 'evil' : 'win');
@@ -1099,7 +1105,13 @@ function renderWizard() {
   if (!wandOwned(w.wand)) w.wand = 'bois';
   renderWands();
   if (document.activeElement !== wn) wn.value = w.name;
-  $('#darkbtn').textContent = w.dark ? 'Redevenir mage blanc' : 'Devenir mage noir';
+  if (!darkUnlocked()) w.dark = false;
+  $('#darkbtn').textContent = !darkUnlocked()
+    ? '🔒 Mage noir'
+    : w.dark
+      ? 'Redevenir mage blanc'
+      : 'Devenir mage noir';
+  $('#darkbtn').classList.toggle('lock', !darkUnlocked());
   $('#tome').classList.toggle('is-dark', w.dark);
   document.querySelectorAll('.robe').forEach(b => b.classList.toggle('on', b.dataset.c === w.robe));
   renderTabs();

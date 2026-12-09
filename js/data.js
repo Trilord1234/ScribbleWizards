@@ -290,7 +290,7 @@ const STACK_LEVELS = {
   ],
   coin: [
     ["Pluie d'or", 'des pièces tombent du ciel'],
-    ['Coffre au trésor', 'un coffre que tous les monstres veulent ouvrir'],
+    ['Coffre au trésor', 'un coffre que plein de monstres veulent ouvrir'],
   ],
   wall: [
     ['Rangée de murs', 'plusieurs murs côte à côte'],
