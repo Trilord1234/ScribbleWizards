@@ -324,12 +324,9 @@ function aimInfo(w) {
   if (G.sub === 'menu' && w === WZ[0]) a = w.demoA == null ? -0.2 : w.demoA;
   else if (G.mode === 'arena' && w === WZ[0] && G.level && G.level.center) {
     w.side = G.aim.x < w.x ? -1 : 1;
-    const la = clamp(Math.atan2(G.aim.y - sy, (G.aim.x - sx) * w.side), -1.45, 1.2);
-    a = w.side > 0 ? la : Math.PI - la;
+    a = Math.atan2(G.aim.y - sy, G.aim.x - sx);
   } else if (G.mode === 'arena' && w === WZ[0]) {
     a = Math.atan2(G.aim.y - sy, G.aim.x - sx);
-    if (G.aim.x < sx) a = a < 0 ? -1.45 : 1.2;
-    a = clamp(a, -1.45, 1.2);
   } else a = w.aim;
   return { sx, sy, a };
 }
@@ -1447,6 +1444,10 @@ function dmgEnemy(e, d, x, silent) {
   if (e.shrink > 0) d *= 1.5;
   if (e.kind !== 'mage') d *= weakMul(e);
   if (e.dv && e.dv.intro > 0) return;
+  if (EK[e.kind] && EK[e.kind].guard) {
+    d = guardHit(e, EK[e.kind], d);
+    if (d <= 0) return;
+  }
   const maw = e.dv && e.dv.mouth > 0.6 && e.dv.inhale > 0;
   if (maw) {
     d *= 1.5;
@@ -1462,28 +1463,16 @@ function dmgEnemy(e, d, x, silent) {
     }
     return;
   }
+  if (e.boss && e.boss.swoop > 0) d *= 1.5;
+  if (e.boss && (e.boss.roll > 0 || e.boss.swoop > 0)) e.boss.chk = (e.boss.chk || 0) + d;
   if (e.wind > 0) e.windDmg = (e.windDmg || 0) + d;
   if (e.laser > 0) e.lzDmg = (e.lzDmg || 0) + d;
-  if (EK[e.kind] && EK[e.kind].boss && !maw) {
-    const B = e.boss || {};
-    if (B.bank == null) {
-      B.bank = e.max * 0.05;
-      B.bt = G.time;
-    }
-    B.bank = Math.min(e.max * 0.05, B.bank + ((G.time - B.bt) * e.max) / 55);
-    B.bt = G.time;
-    d = Math.min(d, B.bank);
-    B.bank -= d;
-    if (B.bank < 1 && !(B.armT > G.time)) {
-      B.armT = G.time + 1.5;
-      txt(e.x, e.y - e.h - 60, 'Armure du boss !', '#cfd6e6', 26);
-    }
-  }
   if (e.freeze > 0 && e.brittle) {
     d *= 1.3;
     if (!silent && Math.random() < 0.5) txt(e.x, e.y - e.h - 40, 'CRAC !', '#9dffd6', 22);
   }
   e.hp -= d;
+  if (e.dv && d > 0) dvHitFx(e, d);
   if (!silent) {
     e.flash = 0.12;
     if (OPT.nums) {

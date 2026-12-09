@@ -3,6 +3,40 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.2.0]
+
+### Added
+- New support monsters: the **goblin shaman** heals the monsters around him, and the **purification totem** removes their debuffs and protects them for a moment. Take them out first!
+- The **elite knight** has a guard that blocks all damage. Break it with a big hit or with many small hits: he is then stunned and takes much more damage for a few seconds.
+- Monsters change with the biome: frosted gloubis and ice bats in the mountains; magma gloubis, ember bats, ash mushrooms and **fire yetis** in the volcano, each with its own immunity and weakness.
+- New boss patterns:
+  - **Dragon**: fireball volleys, a fire breath sweeping the ground, meteor showers, a swoop where you must hit him hard to push him back, and walls of fire walking towards you.
+  - **Great Yeti**: curls into a giant snowball and rolls at you; hit him hard to stop him.
+  - **Slime King**: a mega jump with a red mark where he will land.
+- Red marks on the ground (and a « ! » at the top of the screen) show where attacks falling from the sky will land.
+- **Star Devourer**: the shield attack is now a real **mega laser** fired from its mouth onto your shield; the heart explodes with sparks and fire each time you hit it; its tentacles whip across the ground onto your wizard.
+
+### Changed
+- New look for the monsters and bosses from world 2: shaggy horned yetis, knights in full armour with shield and sword, hooded specters with a lantern, winged imps with a pitchfork, a Great Yeti with ice armour, crown and club, and a dragon with horns, spines, claws and an opening jaw.
+- Bosses no longer have a damage shield (« Armure du boss »): they have more HP instead, so strong spells feel strong.
+- Your wizard can aim anywhere, including behind and straight up, to shoot down every attack.
+- The Star Devourer and its eyes and tentacles are immune to debuffs.
+
+
+### Fixed
+- Monsters can no longer be pushed out of the arena once they are in.
+- Mountains no longer get cut by the sea: their peaks always stay on the island, and they are drawn from back to front.
+- The wizard's house was in the water: the house, the first level and the path to the final level are now on land, so you can walk freely from the start.
+- The sailing boat no longer floats over the land: it follows the coast out at sea.
+- The icicles of the Yeti's cave now hang inside the entrance instead of covering everything.
+
+### Changed (map)
+- **Continue** after a win brings you back to the map, where your wizard walks to the next level and lets you choose when to start it. **Map** brings you back without moving.
+- The snowman now hides behind a big mountain, and the treasure X moved to the south of the island.
+- The rift starts a little further north, so it doesn't cover the house.
+- Nessie has a real animation: ripples and bubbles, she rises with a splash, looks around and blinks, then dives back.
+- The Codex reward no longer says « grimoire savant ».
+
 ## [3.1.0]
 
 ### Added
