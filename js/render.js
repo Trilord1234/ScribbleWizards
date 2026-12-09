@@ -738,18 +738,14 @@ function drawWizard(w, gy, e) {
 const HSKIN = {
   slimeKing: {
     n: 'Roi Gloubi Maudit',
-    f: 'hue-rotate(150deg) saturate(1.35) brightness(.82)',
-    aura: '176,77,255',
+    f: 'hue-rotate(245deg) saturate(2.2) brightness(.4) contrast(1.8)',
+    aura: '255,30,40',
   },
-  yetiKing: {
-    n: 'Yéti des Abysses',
-    f: 'sepia(.9) hue-rotate(205deg) saturate(3.2) brightness(.7) contrast(1.1)',
-    aura: '70,110,255',
-  },
+  yetiKing: { n: 'Yéti des Abysses', f: null, aura: '70,110,255' },
   dragon: {
     n: 'Dragon des Ténèbres',
-    f: 'hue-rotate(235deg) saturate(1.25) brightness(.72)',
-    aura: '130,50,255',
+    f: 'hue-rotate(272deg) saturate(1.3) brightness(.45) contrast(1.35)',
+    aura: '150,60,255',
   },
   devourer: {
     n: 'Le Dévoreur Écarlate',
@@ -793,6 +789,7 @@ function drawEnemy(e) {
   const HS = hardSkin(e);
   if (!HS) return drawEnemy0(e);
   hardAura(e, HS);
+  if (!HS.f) return drawEnemy0(e);
   const main = ctx,
     cv = G.hsCv || (G.hsCv = document.createElement('canvas'));
   if (cv.width !== cvs.width || cv.height !== cvs.height) {
@@ -2121,6 +2118,7 @@ const DRAW2 = {
 
 /* ----- nouveaux dessins (monde 2 et 3) ----- */
 const YPAL = {
+  abyss: ['#6a58b8', '#2e1f66', '#140a2e', '#8a78d0', '#3a2a7a', '#07021a'],
   snow: ['#ffffff', '#b8d4ea', '#7fa6c8', '#cfe2f2', '#a8c4dc', '#203048'],
   fire: ['#ffe0a0', '#ff7a2a', '#8a2a10', '#c8541a', '#ffb347', '#2a0800'],
 };
@@ -3296,7 +3294,13 @@ function drawYetiShape(P, o) {
   ctx.fill();
   inkStroke(2.5, P[5]);
   // curled ram horns
-  ctx.strokeStyle = king ? '#9fe3ff' : P === YPAL.fire ? '#2a0800' : '#e8dcc0';
+  ctx.strokeStyle = king
+    ? P === YPAL.abyss
+      ? '#c9a6ff'
+      : '#9fe3ff'
+    : P === YPAL.fire
+      ? '#2a0800'
+      : '#e8dcc0';
   ctx.lineWidth = king ? 7 : 6;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -3368,6 +3372,98 @@ function drawYetiShape(P, o) {
   }
   ctx.restore();
 }
+// One plate of the dragon's dried-lava armour: cracked basalt with molten seams that glow and pulse.
+function lavaPlate(x, y, rx, ry, rot, seed, k, t) {
+  const rr = seeded(seed * 9973 + 1),
+    n = 9,
+    pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + (rr() - 0.5) * 0.4,
+      f = 0.78 + rr() * 0.3;
+    pts.push([Math.cos(a) * rx * f, Math.sin(a) * ry * f]);
+  }
+  const heat = 0.55 + 0.45 * Math.sin(t * 3 + seed),
+    hot = 1 - k;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  const path = s => {
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => (i ? ctx.lineTo(px * s, py * s) : ctx.moveTo(px * s, py * s)));
+    ctx.closePath();
+  };
+  // molten seam glowing under the plate
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = `rgba(255,${(90 + 60 * heat) | 0},20,${0.45 + 0.35 * hot})`;
+  path(1.16);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  // basalt body with a lit upper bevel
+  const g = ctx.createLinearGradient(0, -ry, 0, ry);
+  g.addColorStop(0, '#5a4a42');
+  g.addColorStop(0.35, '#3a2c26');
+  g.addColorStop(1, '#140d0b');
+  ctx.fillStyle = g;
+  path(1);
+  ctx.fill();
+  ctx.strokeStyle = '#0a0504';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.save();
+  path(1);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(160,140,130,.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  pts
+    .slice(n - 3)
+    .concat(pts.slice(0, 2))
+    .forEach(([px, py], i) =>
+      i ? ctx.lineTo(px * 0.88, py * 0.88 - 1) : ctx.moveTo(px * 0.88, py * 0.88 - 1)
+    );
+  ctx.stroke();
+  // pores and grit
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.arc((rr() - 0.5) * rx * 1.3, (rr() - 0.5) * ry * 1.2, 1 + rr() * 2, 0, TAU);
+    ctx.fill();
+  }
+  // branching cracks of lava, wider as the crust weakens
+  const cracks = [];
+  for (let c = 0; c < 2 + (hot > 0.5 ? 1 : 0); c++) {
+    let cx = (rr() - 0.5) * rx * 0.4,
+      cy = (rr() - 0.5) * ry * 0.4,
+      a = rr() * TAU;
+    const seg = [[cx, cy]];
+    for (let j = 0; j < 4; j++) {
+      a += (rr() - 0.5) * 1.4;
+      cx += Math.cos(a) * rx * 0.3;
+      cy += Math.sin(a) * ry * 0.3;
+      seg.push([cx, cy]);
+    }
+    cracks.push(seg);
+  }
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const [w2, col] of [
+    [6 + 6 * hot, `rgba(255,${(70 + 40 * heat) | 0},10,${0.35 + 0.3 * heat})`],
+    [2.5 + 2 * hot, `rgba(255,${(150 + 60 * heat) | 0},40,.95)`],
+    [1, `rgba(255,240,170,${0.6 + 0.4 * heat})`],
+  ]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w2;
+    if (w2 > 4) ctx.globalCompositeOperation = 'lighter';
+    for (const seg of cracks) {
+      ctx.beginPath();
+      seg.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+  ctx.restore();
+}
 Object.assign(DRAW2, {
   yeti(e, dir, still) {
     const P = YPAL[(EK[e.kind] || {}).pal || 'snow'],
@@ -3430,7 +3526,7 @@ Object.assign(DRAW2, {
     }
     ctx.save();
     ctx.scale(2.05, 2.05);
-    drawYetiShape(YPAL.snow, {
+    drawYetiShape(hardSkin(e) ? YPAL.abyss : YPAL.snow, {
       t: e.t,
       walk: still ? 0 : Math.sin(e.t * 3),
       sw: e.swing || 0,
@@ -3644,27 +3740,54 @@ Object.assign(DRAW2, {
       ctx.fill();
     }
     if (B.arm && B.arm.hp > 0) {
-      const k2 = B.arm.hp / B.arm.max;
-      for (let i = 2; i < N - 2; i += 3) {
+      // the neck is covered in plates of dried lava; they fall off one by one as the crust weakens
+      const k2 = B.arm.hp / B.arm.max,
+        list = [];
+      for (let i = 2; i < N - 1; i += 2) list.push(i);
+      const keep = Math.ceil(list.length * (0.35 + 0.65 * k2));
+      list.forEach((i, j) => {
+        if (j >= keep) return;
         const [x, y] = Rr[i],
           [x2, y2] = L[i];
-        const cx = x * 0.65 + x2 * 0.35,
-          cy = y * 0.65 + y2 * 0.35;
-        ctx.globalAlpha = 0.5 + 0.5 * k2;
-        ctx.fillStyle = '#2e2420';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 30, 20, Math.atan2(y2 - y, x2 - x), 0, TAU);
-        ctx.fill();
-        inkStroke(2, '#120806');
-        ctx.strokeStyle = `rgba(255,${(130 + 60 * Math.sin(t * 3 + i)) | 0},30,.9)`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx - 16, cy);
-        ctx.lineTo(cx - 2, cy - 8);
-        ctx.lineTo(cx + 10, cy + 4);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+        const cx = x * 0.6 + x2 * 0.4,
+          cy = y * 0.6 + y2 * 0.4,
+          a = Math.atan2(y2 - y, x2 - x);
+        lavaPlate(cx, cy, 34 + (i % 3) * 4, 24, a + Math.PI / 2, i + 7, k2, t);
+      });
+      if (B.lavaKeep != null && keep < B.lavaKeep) {
+        for (let i = 0; i < 14; i++)
+          part(
+            'chunk',
+            e.x + rnd(60, 260),
+            e.y + rnd(-40, 160),
+            rnd(-200, 200),
+            rnd(-300, -60),
+            1.3,
+            0,
+            Math.random() < 0.5 ? '#2e2420' : '#ff6a1a',
+            { g: 1100, w: rnd(6, 14), h: rnd(5, 10), vr: rnd(-8, 8) }
+          );
+        sfx('break');
       }
+      B.lavaKeep = keep;
+      if (!still && Math.random() < 0.3) {
+        const i = list[(Math.random() * Math.min(keep, list.length)) | 0],
+          [x, y] = Rr[i];
+        part('drop', e.x + x, e.y + y + 10, rnd(-10, 10), rnd(30, 80), 0.9, 4, '#ff7a1a', {
+          g: 800,
+        });
+      }
+      if (!still && Math.random() < 0.2)
+        part(
+          'smoke',
+          e.x + rnd(40, 240),
+          e.y + rnd(-60, 100),
+          rnd(-10, 10),
+          rnd(-50, -20),
+          1.2,
+          rnd(8, 14),
+          'rgba(60,50,50,.45)'
+        );
     }
     // head (facing left)
     ctx.save();
@@ -3815,43 +3938,49 @@ Object.assign(DRAW2, {
     const A = B.arm,
       crust = A && A.hp > 0 ? A.hp / A.max : 0;
     if (crust > 0) {
-      ctx.save();
-      ctx.globalAlpha = 0.55 + 0.45 * crust;
-      for (const [x, y, rx, ry, r] of [
-        [-150, -30, 30, 14, -0.3],
-        [-100, -50, 32, 16, -0.2],
-        [-40, -66, 30, 14, -0.1],
-        [30, -66, 34, 16, 0.2],
-        [80, -40, 26, 18, 0.6],
-      ]) {
-        ctx.fillStyle = '#2e2420';
-        ctx.beginPath();
-        for (let i = 0; i < 7; i++) {
-          const a = (i / 7) * TAU,
-            rr = 0.8 + ((i * 37 + x) % 5) * 0.06;
-          ctx.lineTo(x + Math.cos(a + r) * rx * rr, y + Math.sin(a + r) * ry * rr);
-        }
-        ctx.closePath();
-        ctx.fill();
-        inkStroke(2, '#120806');
-        ctx.strokeStyle = `rgba(255,${(120 + 60 * Math.sin(t * 3 + x)) | 0},30,.9)`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x - rx * 0.6, y);
-        ctx.lineTo(x - rx * 0.1, y - ry * 0.4);
-        ctx.lineTo(x + rx * 0.3, y + ry * 0.2);
-        ctx.lineTo(x + rx * 0.6, y - ry * 0.2);
-        ctx.stroke();
-      }
+      // a helmet of dried lava over the skull and snout
+      const plates = [
+        [-170, -16, 26, 13, -0.35],
+        [-130, -32, 30, 15, -0.3],
+        [-88, -46, 30, 15, -0.22],
+        [-50, -66, 24, 12, -0.12],
+        [-2, -76, 28, 12, 0],
+        [44, -68, 30, 16, 0.2],
+        [84, -44, 26, 18, 0.6],
+        [-110, -6, 24, 11, -0.1],
+        [-60, -26, 26, 12, -0.15],
+        [20, -38, 30, 16, 0.1],
+      ];
+      const keep = Math.ceil(plates.length * (0.35 + 0.65 * crust));
+      plates.forEach(([x, y, rx, ry, r], i) => {
+        if (i < keep) lavaPlate(x, y, rx, ry, r, i + 31, crust, t);
+      });
+      // the eye glares out of a slit in the helmet
+      ctx.fillStyle = '#0a0504';
+      ctx.beginPath();
+      ctx.ellipse(-14, -52, 26, 10, -0.1, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = mad ? '#ffffff' : '#ffe14a';
+      ctx.shadowColor = '#ffb000';
+      ctx.shadowBlur = Q().glow ? 16 : 0;
+      ctx.beginPath();
+      ctx.moveTo(-36, -50);
+      ctx.quadraticCurveTo(-14, -64, 8, -54);
+      ctx.quadraticCurveTo(-14, -42, -36, -50);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.ellipse(-12, -53, 2.5, 6, 0, 0, TAU);
+      ctx.fill();
       if (A.hit > 0) {
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = 'rgba(255,140,60,.35)';
+        ctx.fillStyle = `rgba(255,140,60,${(0.35 * A.hit) / 0.15})`;
         ctx.beginPath();
         ctx.ellipse(-40, -40, 170, 60, 0, 0, TAU);
         ctx.fill();
         ctx.globalCompositeOperation = 'source-over';
       }
-      ctx.restore();
     }
     if (ch > 0.3 && Math.random() < 0.5)
       part(
