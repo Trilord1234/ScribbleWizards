@@ -307,7 +307,7 @@ function nearestEnemy(x, y, R, own) {
   let b = null,
     bd = R * R;
   for (const e of G.enemies) {
-    if (!isFoe(e, own)) continue;
+    if (!isFoe(e, own) || (e.shielded && EK[e.kind] && EK[e.kind].core)) continue;
     const d = (e.x - x) ** 2 + (e.y - e.h / 2 - y) ** 2;
     if (d < bd) {
       bd = d;
@@ -993,6 +993,13 @@ function collide(p, b) {
       dy = y - (e.y - e.h / 2),
       rr = r + e.rad;
     if (dx * dx + dy * dy > rr * rr || p.hit.has(e)) continue;
+    if (e.shielded && EK[e.kind].core && !(e.dv && e.dv.mouth > 0.6 && e.dv.inhale > 0)) {
+      if (!(e.shT > G.time)) {
+        e.shT = G.time + 1.2;
+        txt(e.x, e.y - 150, 'Protégé ! Casse ses yeux !', '#c9a6ff', 26);
+      }
+      continue;
+    }
     if (EK[e.kind] && EK[e.kind].eth && !(k.n.ghost || k.n.bolt || k.n.star || k.n.note)) {
       p.hit.set(e, 1);
       if (!(e.ethT > G.time)) {

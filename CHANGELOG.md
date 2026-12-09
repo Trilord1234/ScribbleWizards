@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - Gold coins no longer pull every monster on the screen: each coin only lures the closest greedy monster (two for a cursed coin), and the treasure chest lures five. Bosses, flying monsters, shooters and support monsters ignore them.
+- On the Star Devourer, spells now fly through the core while it is protected, instead of getting stuck in it, so they can reach the eyes and the rest of the body. Homing spells no longer aim at the protected core.
 
 ## [3.2.1]
 
