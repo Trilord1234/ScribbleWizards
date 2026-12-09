@@ -51,7 +51,7 @@ Press <kbd>Esc</kbd> or the **Menu** button to pause.
 - **Dark mage**: a summoner with 25 % less direct damage, whose spells call skeletons, bats, spiders and ghosts; 18 drawings get a dark variant
 - 31 secret **synergies**, revealed in the synergy book when discovered
 - **The Forbidden Codex**: an expert grimoire where you program your balls with rules (QUAND / DÈS QUE / TANT QUE, ET / OU / NON, steps, vials, children, bells and 9 ready-made powers)
-- 11 kinds of monsters (some with immunities, weaknesses, armour, shields or bows), champions 3 bosses with several attacks and a colossal 5-phase eldritch final boss
+- Over 20 kinds of monsters (some with immunities, weaknesses, armour, shields, guards or bows, healers and cleansers, and versions that change with the biome), champions 3 bosses with several attack patterns and a colossal 5-phase eldritch final boss
 - 6 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
 - Options: volumes, background, screen shake, damage numbers, quality
 - Breakable props that crack progressively, status effects that stack on targets (fire, ice…)

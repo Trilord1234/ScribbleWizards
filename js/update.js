@@ -123,7 +123,11 @@ function update(dt) {
   upDevDeath(dt);
   for (const m of G.minions) upMinion(m, dt);
   G.minions = G.minions.filter(m => m.life > 0);
-  for (const e of G.enemies) if (!e.dead) upEnemy(e, dt);
+  for (const e of G.enemies)
+    if (!e.dead) {
+      upEnemy(e, dt);
+      keepIn(e);
+    }
   G.enemies = G.enemies.filter(e => !e.dead);
   for (const c of G.pickups) {
     c.t += dt;
