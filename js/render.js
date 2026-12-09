@@ -3627,7 +3627,8 @@ Object.assign(DRAW2, {
       part('snow', e.x + rnd(-60, 60), e.y - 200, rnd(-20, 20), rnd(10, 40), 1.5, 3, '#fff');
   },
   dragon(e, dir, still) {
-    // a colossal dragon: only its head and its long neck come into the arena from the bottom right
+    // a colossal dragon: its head and neck come into the arena from the bottom right, with a shoulder,
+    // a half-open wing behind, and a front claw gripping a rock
     const B = e.boss || {},
       mad = B.ph,
       t = e.t,
@@ -3638,18 +3639,23 @@ Object.assign(DRAW2, {
         sw * 0.45 + ch * 0.7 + (B.swoop > 0 ? 0.35 : 0) + 0.06 + 0.04 * Math.sin(t * 2)
       );
     const hy = -e.h / 2,
-      red = mad ? '#c8180c' : '#d8301c',
-      dark = '#5a0a06',
-      belly = '#ff9a3a',
-      ink = '#2a0604';
-    // neck from far away: its base stays under the ground on the right
-    const bx = Math.max(W + 90, e.x + 560) - e.x,
-      by = GROUND + 140 - e.y,
+      ink = '#1e0403',
+      red = mad ? '#b01a0e' : '#9a1a10',
+      red2 = mad ? '#e8461e' : '#d23c1c',
+      dark = '#4a0806',
+      amber = '#e8902e',
+      amber2 = '#a8501a';
+    // the shoulder sits low against the right edge of the arena, the neck grows out of it
+    const gy = GROUND - e.y,
+      sx0 = Math.max(W - 170, e.x + 300) - e.x,
+      sy0 = gy - 150,
+      bx = sx0 + 40,
+      by = sy0 + 30,
       nx = 115,
       ny = hy + 30;
-    const c1x = nx + 140,
-      c1y = ny + 60,
-      c2x = bx - 120,
+    const c1x = nx + 130,
+      c1y = ny + 30,
+      c2x = bx - 40,
       c2y = by - 260;
     const P = k => {
       const u = 1 - k;
@@ -3658,37 +3664,170 @@ Object.assign(DRAW2, {
         u * u * u * ny + 3 * u * u * k * c1y + 3 * u * k * k * c2y + k * k * k * by,
       ];
     };
-    // wing behind the neck
-    ctx.save();
-    ctx.translate(bx - 160, by - 330);
-    ctx.rotate(-0.2 + Math.sin(t * 1.4) * 0.08);
-    ctx.fillStyle = '#6a0e08';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-120, -260);
-    ctx.quadraticCurveTo(-60, -170, -40, -150);
-    ctx.lineTo(60, -300);
-    ctx.quadraticCurveTo(70, -180, 90, -140);
-    ctx.lineTo(220, -220);
-    ctx.quadraticCurveTo(170, -80, 150, 20);
-    ctx.closePath();
-    ctx.fill();
-    inkStroke(3, ink);
-    ctx.strokeStyle = '#3a0604';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-120, -260);
-    ctx.moveTo(10, -10);
-    ctx.lineTo(60, -300);
-    ctx.moveTo(20, -10);
-    ctx.lineTo(220, -220);
-    ctx.stroke();
-    ctx.restore();
-    // neck: thick red tube, orange segmented throat on the front, spikes on the back
-    const N = 26,
+    const breathe = Math.sin(t * 1.6),
+      sx = sx0,
+      sy = sy0 + breathe * 3;
+    const rim = (pts, w = 3, a = 0.55) => {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(255,130,40,${a})`;
+      ctx.lineWidth = w;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+      ctx.restore();
+    };
+    // ---- the wing, half open behind everything ----
+    {
+      const fl = Math.sin(t * 1.3) * 0.07 + (B.swoop > 0 ? -0.25 : 0);
+      ctx.save();
+      ctx.translate(sx + 40, sy - 70);
+      ctx.rotate(0.8 + fl);
+      ctx.scale(0.8, 0.8);
+      ctx.globalAlpha = 0.95;
+      const elb = [-150, -190],
+        wr = [-60, -400];
+      const fingers = [
+        [-330, -470],
+        [-420, -330],
+        [-440, -180],
+        [-360, -40],
+      ];
+      // membrane panels between the fingers, darker near the bones
+      const mem = (a, b2, c) => {
+        const g = ctx.createLinearGradient(wr[0], wr[1], (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2);
+        g.addColorStop(0, '#3a0604');
+        g.addColorStop(1, '#6a120c');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(wr[0], wr[1]);
+        ctx.lineTo(a[0], a[1]);
+        ctx.quadraticCurveTo((a[0] + b2[0]) / 2 + c[0], (a[1] + b2[1]) / 2 + c[1], b2[0], b2[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      };
+      for (let i = 0; i < fingers.length - 1; i++) mem(fingers[i], fingers[i + 1], [40, 30]);
+      ctx.fillStyle = '#4a0a06';
+      ctx.beginPath();
+      ctx.moveTo(wr[0], wr[1]);
+      ctx.lineTo(fingers[3][0], fingers[3][1]);
+      ctx.quadraticCurveTo(-200, 10, 0, 0);
+      ctx.lineTo(elb[0], elb[1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      // veins in the membrane
+      ctx.strokeStyle = 'rgba(30,0,0,.35)';
+      ctx.lineWidth = 1.5;
+      for (const f of fingers) {
+        ctx.beginPath();
+        ctx.moveTo((wr[0] + f[0]) / 2, (wr[1] + f[1]) / 2);
+        ctx.quadraticCurveTo(
+          (wr[0] + f[0]) / 2 - 30,
+          (wr[1] + f[1]) / 2 + 50,
+          (wr[0] + f[0]) / 2 - 10,
+          (wr[1] + f[1]) / 2 + 90
+        );
+        ctx.stroke();
+      }
+      // arm and finger bones
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3a0604';
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(elb[0], elb[1]);
+      ctx.lineTo(wr[0], wr[1]);
+      ctx.stroke();
+      ctx.strokeStyle = red;
+      ctx.lineWidth = 15;
+      ctx.stroke();
+      for (const f of fingers) {
+        ctx.strokeStyle = '#3a0604';
+        ctx.lineWidth = 11;
+        ctx.beginPath();
+        ctx.moveTo(wr[0], wr[1]);
+        ctx.lineTo(f[0], f[1]);
+        ctx.stroke();
+        ctx.strokeStyle = red2;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+      // thumb claw at the wrist
+      ctx.fillStyle = '#efe4cc';
+      ctx.beginPath();
+      ctx.moveTo(wr[0] - 8, wr[1]);
+      ctx.quadraticCurveTo(wr[0] - 10, wr[1] - 40, wr[0] + 14, wr[1] - 52);
+      ctx.quadraticCurveTo(wr[0] + 2, wr[1] - 30, wr[0] + 10, wr[1] + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    // ---- the shoulder the neck grows out of ----
+    {
+      const r1 = 175,
+        r2 = 118;
+      const sg = ctx.createRadialGradient(sx - 40, sy - 60, 20, sx, sy, r1 * 1.1);
+      sg.addColorStop(0, red2);
+      sg.addColorStop(0.6, red);
+      sg.addColorStop(1, '#4a0806');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(sx + 30, sy + 20, r1, r2, -0.55, 0, TAU);
+      ctx.fill();
+      inkStroke(4, ink);
+      const shd = ctx.createLinearGradient(0, sy - 40, 0, sy + 140);
+      shd.addColorStop(0, 'rgba(0,0,0,0)');
+      shd.addColorStop(1, 'rgba(20,0,0,.45)');
+      ctx.fillStyle = shd;
+      ctx.beginPath();
+      ctx.ellipse(sx + 30, sy + 20, r1, r2, -0.55, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(30,0,0,.4)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sx - 20, sy + 40, 90, -0.4, 1.2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(40,0,0,.35)';
+      ctx.lineWidth = 2;
+      for (let r = 0; r < 5; r++)
+        for (let j = 0; j < 6; j++) {
+          const a = -2.6 + j * 0.42,
+            rr = 40 + r * 22;
+          ctx.beginPath();
+          ctx.arc(sx + 20 + Math.cos(a) * rr, sy + 10 + Math.sin(a) * rr * 0.8, 9, a - 1, a + 1);
+          ctx.stroke();
+        }
+      ctx.fillStyle = dark;
+      for (let j = 0; j < 4; j++) {
+        const a = -2.3 + j * 0.35,
+          x = sx + 20 + Math.cos(a) * r1 * 0.95,
+          y = sy + 10 + Math.sin(a) * r2 * 0.95;
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y + 4);
+        ctx.lineTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30);
+        ctx.lineTo(x + 12, y - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+    // ---- the neck: thick and muscular, with belly plates, scales and a row of spines ----
+    const N = 30,
       L = [],
-      Rr = [];
+      Rr = [],
+      C = [];
     for (let i = 0; i <= N; i++) {
       const k = i / N,
         [x, y] = P(k),
@@ -3696,7 +3835,8 @@ Object.assign(DRAW2, {
         dx = x2 - x,
         dy = y2 - y,
         d = Math.hypot(dx, dy) || 1,
-        wd = 44 + k * 40;
+        wd = 46 + k * 52 + Math.sin(k * Math.PI * 4 + 0.6) * 5 + breathe * 2;
+      C.push([x, y, dx / d, dy / d]);
       L.push([x - (dy / d) * wd, y + (dx / d) * wd]);
       Rr.push([x + (dy / d) * wd, y - (dx / d) * wd]);
     }
@@ -3706,38 +3846,229 @@ Object.assign(DRAW2, {
       for (let i = Bb.length - 1; i >= 0; i--) ctx.lineTo(Bb[i][0], Bb[i][1]);
       ctx.closePath();
     };
-    ctx.fillStyle = red;
+    // dorsal spines (behind the neck)
+    for (let i = 3; i < N; i += 2) {
+      const [x, y] = Rr[i],
+        [, , ux, uy] = C[i],
+        ox = uy,
+        oy = -ux,
+        Ls = 30 + (i / N) * 34;
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.moveTo(x - ux * 14, y - uy * 14);
+      ctx.quadraticCurveTo(
+        x + ox * Ls * 0.6 + ux * 6,
+        y + oy * Ls * 0.6 + uy * 6,
+        x + ox * Ls + ux * 22,
+        y + oy * Ls + uy * 22
+      );
+      ctx.lineTo(x + ux * 16, y + uy * 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    const ng = ctx.createLinearGradient(nx, ny - 60, bx, by);
+    ng.addColorStop(0, red2);
+    ng.addColorStop(0.5, red);
+    ng.addColorStop(1, '#6a0e08');
+    ctx.fillStyle = ng;
     poly(L, Rr);
     ctx.fill();
     inkStroke(4, ink);
-    // throat plates on the inner (left) side
-    const mid = L.map((p, i) => [p[0] * 0.55 + Rr[i][0] * 0.45, p[1] * 0.55 + Rr[i][1] * 0.45]);
-    ctx.fillStyle = belly;
+    // scales: rows of small overlapping arcs along the back half
+    ctx.strokeStyle = 'rgba(40,0,0,.35)';
+    ctx.lineWidth = 2;
+    for (let i = 1; i < N; i++)
+      for (let r = 0; r < 3; r++) {
+        const f = 0.55 + r * 0.14,
+          [x, y] = Rr[i],
+          [x2, y2] = L[i],
+          px = x * f + x2 * (1 - f) + (r % 2) * 4,
+          py = y * f + y2 * (1 - f),
+          s = 6 + (i / N) * 6;
+        ctx.beginPath();
+        ctx.arc(px, py, s, Math.atan2(y2 - y, x2 - x) - 1.2, Math.atan2(y2 - y, x2 - x) + 1.2);
+        ctx.stroke();
+      }
+    // vertebra bumps along the back
+    ctx.fillStyle = 'rgba(255,120,70,.18)';
+    for (let i = 2; i < N; i += 2) {
+      const [x, y] = Rr[i],
+        [x2, y2] = L[i];
+      ctx.beginPath();
+      ctx.ellipse(
+        x * 0.85 + x2 * 0.15,
+        y * 0.85 + y2 * 0.15,
+        10 + i * 0.4,
+        6,
+        Math.atan2(y2 - y, x2 - x),
+        0,
+        TAU
+      );
+      ctx.fill();
+    }
+    // belly plates on the throat
+    const mid = L.map((p, i) => [p[0] * 0.58 + Rr[i][0] * 0.42, p[1] * 0.58 + Rr[i][1] * 0.42]);
+    const bgd = ctx.createLinearGradient(nx, ny, bx, by);
+    bgd.addColorStop(0, '#f0a040');
+    bgd.addColorStop(1, amber2);
+    ctx.fillStyle = bgd;
     poly(L, mid);
     ctx.fill();
-    ctx.strokeStyle = '#b85a1a';
-    ctx.lineWidth = 2.5;
-    for (let i = 1; i < N; i += 2) {
+    for (let i = 1; i < N; i++) {
+      ctx.strokeStyle = amber2;
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(L[i][0], L[i][1]);
       ctx.quadraticCurveTo(
-        (L[i][0] + mid[i][0]) / 2 - 6,
-        (L[i][1] + mid[i][1]) / 2 + 6,
+        (L[i][0] + mid[i][0]) / 2 - C[i][2] * 8,
+        (L[i][1] + mid[i][1]) / 2 - C[i][3] * 8,
         mid[i][0],
         mid[i][1]
       );
       ctx.stroke();
-    }
-    ctx.fillStyle = dark;
-    for (let i = 2; i < N; i += 2) {
-      const [x, y] = Rr[i],
-        [x2, y2] = Rr[i + 1] || Rr[i],
-        a = Math.atan2(y2 - y, x2 - x) - Math.PI / 2;
+      ctx.strokeStyle = 'rgba(255,220,150,.35)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + Math.cos(a) * 26, y + Math.sin(a) * 26);
-      ctx.lineTo(x2, y2);
+      ctx.moveTo(L[i][0] + C[i][2] * 4, L[i][1] + C[i][3] * 4);
+      ctx.quadraticCurveTo(
+        (L[i][0] + mid[i][0]) / 2 - C[i][2] * 4,
+        (L[i][1] + mid[i][1]) / 2 - C[i][3] * 4,
+        mid[i][0] + C[i][2] * 4,
+        mid[i][1] + C[i][3] * 4
+      );
+      ctx.stroke();
+    }
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    mid.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+    rim(L, 4, 0.5);
+    // ---- the front leg and its claw gripping a rock ----
+    {
+      const rx = sx - 230,
+        ry = gy - 6,
+        el = [sx - 30, gy - 70 + breathe * 2],
+        wr = [rx + 40, ry - 82];
+      // the rock (basalt with glowing cracks)
+      ctx.fillStyle = '#2a201e';
+      ctx.beginPath();
+      ctx.moveTo(rx - 110, ry + 20);
+      ctx.lineTo(rx - 90, ry - 40);
+      ctx.lineTo(rx - 30, ry - 70);
+      ctx.lineTo(rx + 50, ry - 64);
+      ctx.lineTo(rx + 120, ry - 30);
+      ctx.lineTo(rx + 140, ry + 20);
+      ctx.closePath();
       ctx.fill();
+      inkStroke(3, ink);
+      ctx.fillStyle = '#4a3a34';
+      ctx.beginPath();
+      ctx.moveTo(rx - 88, ry - 38);
+      ctx.lineTo(rx - 30, ry - 66);
+      ctx.lineTo(rx + 48, ry - 60);
+      ctx.lineTo(rx + 10, ry - 40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(255,110,20,${0.6 + 0.3 * Math.sin(t * 3)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(rx - 60, ry + 10);
+      ctx.lineTo(rx - 30, ry - 20);
+      ctx.lineTo(rx - 40, ry - 44);
+      ctx.moveTo(rx + 70, ry + 12);
+      ctx.lineTo(rx + 90, ry - 20);
+      ctx.stroke();
+      ctx.restore();
+      // upper arm and forearm: thick, scaled, with the elbow pointing back
+      const sh0 = [sx - 50, sy + 30];
+      const seg = (a, b2, w) => {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = w + 7;
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b2[0], b2[1]);
+        ctx.stroke();
+        const g2 = ctx.createLinearGradient(a[0], a[1] - w, a[0], a[1] + w);
+        g2.addColorStop(0, red2);
+        g2.addColorStop(1, red);
+        ctx.strokeStyle = red;
+        ctx.lineWidth = w;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(40,0,0,.35)';
+        ctx.lineWidth = 2;
+        const n = 5;
+        for (let i = 1; i < n; i++) {
+          const f = i / n,
+            x = a[0] + (b2[0] - a[0]) * f,
+            y = a[1] + (b2[1] - a[1]) * f;
+          ctx.beginPath();
+          ctx.arc(x, y - w * 0.15, w * 0.3, 0.3, Math.PI - 0.3);
+          ctx.stroke();
+        }
+      };
+      seg(sh0, el, 70);
+      seg(el, wr, 50);
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.moveTo(el[0] + 14, el[1] - 16);
+      ctx.lineTo(el[0] + 58, el[1] - 6);
+      ctx.lineTo(el[0] + 18, el[1] + 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      rim(
+        [
+          [sh0[0] - 30, sh0[1] + 30],
+          [el[0] - 20, el[1] + 26],
+          [wr[0] + 10, wr[1] + 26],
+        ],
+        4,
+        0.55
+      );
+      // hand and four hooked talons digging into the rock
+      ctx.fillStyle = red;
+      ctx.beginPath();
+      ctx.ellipse(wr[0], wr[1] + 8, 40, 24, 0, 0, TAU);
+      ctx.fill();
+      inkStroke(3, ink);
+      for (let i = 0; i < 4; i++) {
+        const fx = wr[0] - 54 + i * 32,
+          fy = wr[1] + 20,
+          tx = fx - 14 + i * 4,
+          ty = ry - 52 + Math.abs(i - 1.5) * 6;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 16;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(fx + 10, fy - 4);
+        ctx.quadraticCurveTo(fx - 4, fy + 8, tx + 6, ty - 8);
+        ctx.stroke();
+        ctx.strokeStyle = red;
+        ctx.lineWidth = 11;
+        ctx.stroke();
+        const cg = ctx.createLinearGradient(tx, ty - 10, tx - 12, ty + 22);
+        cg.addColorStop(0, '#d8ccb4');
+        cg.addColorStop(1, '#3a2e28');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(tx - 2, ty - 12);
+        ctx.quadraticCurveTo(tx - 20, ty + 2, tx - 10, ty + 26);
+        ctx.quadraticCurveTo(tx - 2, ty + 6, tx + 12, ty - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
     if (B.arm && B.arm.hp > 0) {
       // the neck is covered in plates of dried lava; they fall off one by one as the crust weakens
@@ -3752,8 +4083,10 @@ Object.assign(DRAW2, {
         const cx = x * 0.6 + x2 * 0.4,
           cy = y * 0.6 + y2 * 0.4,
           a = Math.atan2(y2 - y, x2 - x);
-        lavaPlate(cx, cy, 34 + (i % 3) * 4, 24, a + Math.PI / 2, i + 7, k2, t);
+        lavaPlate(cx, cy, 34 + (i % 3) * 4 + i * 0.6, 24 + i * 0.4, a + Math.PI / 2, i + 7, k2, t);
       });
+      lavaPlate(sx - 10, sy - 30, 70, 44, -0.4, 77, k2, t);
+      lavaPlate(sx + 70, sy + 30, 54, 36, 0.3, 78, k2, t);
       if (B.lavaKeep != null && keep < B.lavaKeep) {
         for (let i = 0; i < 14; i++)
           part(
@@ -3789,16 +4122,60 @@ Object.assign(DRAW2, {
           'rgba(60,50,50,.45)'
         );
     }
-    // head (facing left)
+    // ---- the head (facing left): a massive horned wedge ----
     ctx.save();
     ctx.translate(45, hy);
     ctx.rotate(-0.05 + sw * 0.12 - ch * 0.1);
+    const bone = (x, y, L2, a, w, curl) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      const g = ctx.createLinearGradient(0, 0, L2, -curl);
+      g.addColorStop(0, '#5a4a3a');
+      g.addColorStop(0.35, '#cbbd9e');
+      g.addColorStop(1, '#f6eedb');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, -w);
+      ctx.quadraticCurveTo(L2 * 0.55, -w - curl * 0.3, L2, -curl);
+      ctx.quadraticCurveTo(L2 * 0.5, w * 0.4 - curl * 0.1, 0, w);
+      ctx.closePath();
+      ctx.fill();
+      inkStroke(2.5, ink);
+      ctx.strokeStyle = 'rgba(60,40,20,.45)';
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i < 5; i++) {
+        const f = i / 5,
+          px = L2 * f * 0.9,
+          py = -curl * f * f * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(px - 3, py - w * (1 - f) - 2);
+        ctx.lineTo(px + 3, py + w * (1 - f) * 0.6 + 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    // cheek frill behind the jaw: spines with membrane
+    {
+      const sp = [0.15, 0.45, 0.75, 1.05, 1.35];
+      ctx.fillStyle = '#7a120a';
+      ctx.beginPath();
+      ctx.moveTo(70, -10);
+      sp.forEach(a => ctx.lineTo(70 + Math.cos(a) * 110, -10 + Math.sin(a) * 90));
+      ctx.closePath();
+      ctx.fill();
+      inkStroke(2.5, ink);
+      for (const a of sp) bone(70, -10, 112, a, 5, 6);
+    }
+    // big swept-back horns
+    bone(30, -82, 150, -0.62, 15, 40);
+    bone(70, -66, 120, -0.28, 12, 30);
     // mouth inside (seen when open)
-    ctx.fillStyle = '#4a0408';
+    ctx.fillStyle = '#3a0306';
     ctx.beginPath();
     ctx.moveTo(50, 6);
-    ctx.lineTo(-150, 8);
-    ctx.lineTo(50 - Math.cos(jaw) * 175, 10 + Math.sin(jaw) * 175);
+    ctx.lineTo(-160, 8);
+    ctx.lineTo(50 - Math.cos(jaw) * 185, 10 + Math.sin(jaw) * 185);
     ctx.lineTo(50 - Math.cos(jaw) * 40, 10 + Math.sin(jaw) * 40);
     ctx.closePath();
     ctx.fill();
@@ -3821,135 +4198,224 @@ Object.assign(DRAW2, {
       ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
     }
-    // lower jaw hinged at the back
+    // lower jaw hinged at the back, with chin spikes and fangs
     ctx.save();
     ctx.translate(50, 10);
     ctx.rotate(-jaw);
-    ctx.fillStyle = belly;
+    ctx.fillStyle = '#fffaf0';
+    for (let i = 0; i < 8; i++) {
+      const x = -176 + i * 22,
+        big = i === 1;
+      ctx.beginPath();
+      ctx.moveTo(x, 2);
+      ctx.lineTo(x + 6, big ? -30 : -12 - (i % 2) * 5);
+      ctx.lineTo(x + (big ? 14 : 11), 2);
+      ctx.fill();
+    }
+    const jg = ctx.createLinearGradient(0, -4, 0, 40);
+    jg.addColorStop(0, red2);
+    jg.addColorStop(1, red);
+    ctx.fillStyle = jg;
     ctx.beginPath();
-    ctx.moveTo(10, -4);
-    ctx.lineTo(-180, 0);
-    ctx.quadraticCurveTo(-176, 16, -150, 22);
-    ctx.lineTo(-40, 34);
-    ctx.quadraticCurveTo(10, 30, 20, 10);
+    ctx.moveTo(14, -8);
+    ctx.lineTo(-186, -2);
+    ctx.quadraticCurveTo(-194, 14, -170, 24);
+    ctx.lineTo(-40, 40);
+    ctx.quadraticCurveTo(14, 36, 22, 8);
     ctx.closePath();
     ctx.fill();
     inkStroke(3.5, ink);
-    ctx.fillStyle = '#fffaf0';
-    for (let i = 0; i < 7; i++) {
-      const x = -168 + i * 24;
+    ctx.fillStyle = amber;
+    ctx.beginPath();
+    ctx.moveTo(-170, 18);
+    ctx.lineTo(-40, 34);
+    ctx.quadraticCurveTo(0, 32, 8, 20);
+    ctx.lineTo(-40, 26);
+    ctx.closePath();
+    ctx.fill();
+    rim(
+      [
+        [-168, 26],
+        [-40, 42],
+        [16, 30],
+      ],
+      3,
+      0.6
+    );
+    for (const [x, y, L2] of [
+      [-150, 22, 22],
+      [-118, 28, 26],
+      [-84, 33, 22],
+    ]) {
+      ctx.fillStyle = '#e8dcc4';
       ctx.beginPath();
-      ctx.moveTo(x, 2);
-      ctx.lineTo(x + 6, -14 - (i % 2) * 4);
-      ctx.lineTo(x + 12, 2);
+      ctx.moveTo(x - 6, y);
+      ctx.lineTo(x - 2, y + L2);
+      ctx.lineTo(x + 6, y + 2);
+      ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     }
     ctx.restore();
-    // upper skull: long snout with a jagged row of teeth
-    const g = ctx.createLinearGradient(0, -80, 0, 10);
-    g.addColorStop(0, mad ? '#ff5a2a' : '#ff6a3a');
+    // upper skull: a broad wedge with a heavy brow
+    const g = ctx.createLinearGradient(0, -90, 0, 10);
+    g.addColorStop(0, red2);
     g.addColorStop(1, red);
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(110, -30);
-    ctx.quadraticCurveTo(80, -86, 20, -78);
-    ctx.lineTo(-20, -66);
-    ctx.quadraticCurveTo(-110, -48, -196, -10);
-    ctx.quadraticCurveTo(-204, 4, -192, 8);
-    for (let i = 0; i < 8; i++) {
-      const x = -188 + i * 28;
-      ctx.lineTo(x + 8, 8);
-      ctx.lineTo(x + 14, 26 + (i % 2) * 6);
-      ctx.lineTo(x + 20, 8);
+    ctx.moveTo(120, -10);
+    ctx.quadraticCurveTo(112, -80, 40, -90);
+    ctx.lineTo(-24, -88);
+    ctx.quadraticCurveTo(-50, -84, -62, -64);
+    ctx.lineTo(-118, -48);
+    ctx.quadraticCurveTo(-176, -38, -204, -14);
+    ctx.quadraticCurveTo(-214, 0, -200, 8);
+    for (let i = 0; i < 9; i++) {
+      const x = -196 + i * 26;
+      ctx.lineTo(x + 6, 8);
     }
     ctx.lineTo(60, 8);
-    ctx.quadraticCurveTo(100, 10, 110, -30);
+    ctx.quadraticCurveTo(110, 12, 120, -10);
     ctx.closePath();
     ctx.fill();
     inkStroke(4, ink);
+    // upper teeth, with two long fangs
     ctx.fillStyle = '#fffaf0';
-    for (let i = 0; i < 8; i++) {
-      const x = -188 + i * 28;
+    for (let i = 0; i < 9; i++) {
+      const x = -194 + i * 24,
+        fang = i === 1 || i === 2;
       ctx.beginPath();
-      ctx.moveTo(x + 8, 8);
-      ctx.lineTo(x + 14, 24 + (i % 2) * 6);
-      ctx.lineTo(x + 20, 8);
+      ctx.moveTo(x, 8);
+      ctx.lineTo(x + 6, fang ? 38 : 20 + (i % 2) * 5);
+      ctx.lineTo(x + (fang ? 14 : 11), 8);
       ctx.fill();
-    }
-    // scale lines, nostril, brow ridge and eye
-    ctx.strokeStyle = 'rgba(90,10,6,.45)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 5; i++) {
-      ctx.beginPath();
-      ctx.arc(-120 + i * 34, -26 + i * -6, 12, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.strokeStyle = 'rgba(30,0,0,.4)';
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
+    // scales over the snout and skull
+    ctx.strokeStyle = 'rgba(40,0,0,.4)';
+    ctx.lineWidth = 2;
+    for (let r = 0; r < 3; r++)
+      for (let i = 0; i < 7; i++) {
+        const x = -176 + i * 30 + r * 10,
+          y = -26 - i * 7 + r * 14;
+        if (y > 2) continue;
+        ctx.beginPath();
+        ctx.arc(x, y, 9, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.stroke();
+      }
+    // nose horn and nostril
+    bone(-176, -30, 40, -2.2, 7, -10);
     ctx.fillStyle = ink;
     ctx.beginPath();
-    ctx.ellipse(-178, -8, 7, 4, -0.4, 0, TAU);
+    ctx.ellipse(-186, -6, 8, 4, -0.4, 0, TAU);
     ctx.fill();
     if (!still && Math.random() < 0.25)
       part(
         'smoke',
-        e.x - 133,
-        e.y + hy - 10,
+        e.x - 141,
+        e.y + hy - 8,
         rnd(-40, -10),
         rnd(-40, -10),
         0.9,
         9,
         'rgba(70,60,60,.5)'
       );
-    ctx.fillStyle = dark;
-    ctx.beginPath();
-    ctx.moveTo(-60, -58);
-    ctx.lineTo(10, -80);
-    ctx.lineTo(40, -70);
-    ctx.lineTo(0, -60);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = mad ? '#ffffff' : '#ffe14a';
-    ctx.shadowColor = '#ffb000';
-    ctx.shadowBlur = Q().glow ? 16 : 0;
-    ctx.beginPath();
-    ctx.moveTo(-36, -50);
-    ctx.quadraticCurveTo(-14, -64, 8, -54);
-    ctx.quadraticCurveTo(-14, -42, -36, -50);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(-12, -53, 2.5, 6, 0, 0, TAU);
-    ctx.fill();
-    // armoured scales on top of the head, and a crust of dried lava when armoured
-    ctx.fillStyle = 'rgba(120,10,6,.55)';
-    for (let i = 0; i < 6; i++) {
-      ctx.beginPath();
-      ctx.ellipse(-150 + i * 30, -34 - i * 7, 11, 6, -0.3, 0, TAU);
-      ctx.fill();
-    }
     if (mad || ch > 0) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = `rgba(255,160,40,${0.5 + 0.4 * Math.sin(t * 10)})`;
       ctx.beginPath();
-      ctx.arc(-178, -8, 6, 0, TAU);
+      ctx.arc(-186, -6, 7, 0, TAU);
       ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
     }
+    // deep eye socket under the overhanging brow
+    ctx.fillStyle = '#2a0402';
+    ctx.beginPath();
+    ctx.ellipse(-24, -50, 30, 14, -0.12, 0, TAU);
+    ctx.fill();
+    const eyeCol = mad ? '#ffffff' : '#ffd23a';
+    ctx.fillStyle = eyeCol;
+    ctx.shadowColor = '#ffb000';
+    ctx.shadowBlur = Q().glow ? 18 : 0;
+    ctx.beginPath();
+    ctx.moveTo(-46, -48);
+    ctx.quadraticCurveTo(-22, -62, 2, -52);
+    ctx.quadraticCurveTo(-22, -40, -46, -48);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(-20, -51, 2.5, 7, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath();
+    ctx.arc(-28, -54, 2, 0, TAU);
+    ctx.fill();
+    // heavy brow ridge with spikes
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.moveTo(-70, -56);
+    ctx.quadraticCurveTo(-40, -76, 0, -74);
+    ctx.lineTo(30, -86);
+    ctx.lineTo(24, -70);
+    ctx.quadraticCurveTo(-20, -60, -70, -56);
+    ctx.closePath();
+    ctx.fill();
+    inkStroke(2.5, ink);
+    for (const [x, y, s2] of [
+      [-50, -66, 14],
+      [-24, -72, 18],
+      [4, -76, 22],
+    ]) {
+      ctx.fillStyle = '#e8dcc4';
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y);
+      ctx.lineTo(x + 6, y - s2);
+      ctx.lineTo(x + 8, y + 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    // a scar across the snout
+    ctx.strokeStyle = 'rgba(255,170,140,.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-130, -40);
+    ctx.lineTo(-100, -20);
+    ctx.moveTo(-124, -30);
+    ctx.lineTo(-114, -36);
+    ctx.stroke();
+    rim(
+      [
+        [-200, 8],
+        [-60, 8],
+        [60, 8],
+      ],
+      2,
+      0.4
+    );
     const A = B.arm,
       crust = A && A.hp > 0 ? A.hp / A.max : 0;
     if (crust > 0) {
       // a helmet of dried lava over the skull and snout
       const plates = [
-        [-170, -16, 26, 13, -0.35],
-        [-130, -32, 30, 15, -0.3],
-        [-88, -46, 30, 15, -0.22],
-        [-50, -66, 24, 12, -0.12],
-        [-2, -76, 28, 12, 0],
-        [44, -68, 30, 16, 0.2],
-        [84, -44, 26, 18, 0.6],
-        [-110, -6, 24, 11, -0.1],
-        [-60, -26, 26, 12, -0.15],
-        [20, -38, 30, 16, 0.1],
+        [-176, -18, 24, 12, -0.4],
+        [-140, -32, 28, 14, -0.3],
+        [-100, -44, 28, 14, -0.22],
+        [-56, -74, 22, 10, -0.2],
+        [-6, -84, 28, 12, 0],
+        [46, -76, 30, 16, 0.2],
+        [90, -46, 26, 18, 0.6],
+        [-120, -10, 22, 10, -0.1],
+        [-74, -26, 24, 12, -0.15],
+        [24, -40, 30, 16, 0.1],
+        [80, -10, 24, 14, 0.4],
       ];
       const keep = Math.ceil(plates.length * (0.35 + 0.65 * crust));
       plates.forEach(([x, y, rx, ry, r], i) => {
@@ -3958,20 +4424,20 @@ Object.assign(DRAW2, {
       // the eye glares out of a slit in the helmet
       ctx.fillStyle = '#0a0504';
       ctx.beginPath();
-      ctx.ellipse(-14, -52, 26, 10, -0.1, 0, TAU);
+      ctx.ellipse(-22, -50, 28, 11, -0.1, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = mad ? '#ffffff' : '#ffe14a';
+      ctx.fillStyle = eyeCol;
       ctx.shadowColor = '#ffb000';
-      ctx.shadowBlur = Q().glow ? 16 : 0;
+      ctx.shadowBlur = Q().glow ? 18 : 0;
       ctx.beginPath();
-      ctx.moveTo(-36, -50);
-      ctx.quadraticCurveTo(-14, -64, 8, -54);
-      ctx.quadraticCurveTo(-14, -42, -36, -50);
+      ctx.moveTo(-46, -48);
+      ctx.quadraticCurveTo(-22, -62, 2, -52);
+      ctx.quadraticCurveTo(-22, -40, -46, -48);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#000';
       ctx.beginPath();
-      ctx.ellipse(-12, -53, 2.5, 6, 0, 0, TAU);
+      ctx.ellipse(-20, -51, 2.5, 7, 0, 0, TAU);
       ctx.fill();
       if (A.hit > 0) {
         ctx.globalCompositeOperation = 'lighter';
@@ -3994,33 +4460,6 @@ Object.assign(DRAW2, {
         '#ff8a2a',
         { g: 900 }
       );
-    // horns and cheek spikes swept back
-    ctx.fillStyle = '#f0e6d0';
-    for (const [x, y, L2, a] of [
-      [40, -74, 90, -0.5],
-      [74, -58, 80, -0.2],
-      [96, -34, 60, 0.15],
-    ]) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(a);
-      ctx.beginPath();
-      ctx.moveTo(0, -10);
-      ctx.quadraticCurveTo(L2 * 0.6, -18, L2, -34);
-      ctx.quadraticCurveTo(L2 * 0.5, -2, 0, 8);
-      ctx.closePath();
-      ctx.fill();
-      inkStroke(2.5, ink);
-      ctx.restore();
-    }
-    ctx.fillStyle = dark;
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(70 + i * 10, 0 + i * 8);
-      ctx.lineTo(110 + i * 12, 8 + i * 14);
-      ctx.lineTo(74 + i * 10, 14 + i * 8);
-      ctx.fill();
-    }
     ctx.restore();
     // embers around the head when angry
     if (mad && !still && Math.random() < 0.4)
