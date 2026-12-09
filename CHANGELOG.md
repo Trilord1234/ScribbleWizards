@@ -10,12 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A new wand is equipped right away when you win it.
 
 ### Added
+- Armour phases for the bosses after the Slime King: at half health, the **Great Yeti** grows an **ice armour** and the **dragon** gets a **crust of dried lava**. The armour takes 70 % of the damage and has its own bar under the boss bar; fire melts the ice three times faster, and ice cracks the lava three times faster. Once broken, it grows back after 12 s.
 - After being hit, your wizard is invincible for a short moment (1.3 s) and blinks.
 - New drawings now come in a magic scroll ceremony, like the other rewards: break the wax seal, the scroll unrolls and the drawings appear in glowing ink.
 
 ### Changed (look)
 - New Yeti and Great Yeti: a hunched snow ape with long arms resting on its knuckles, a small head with curled horns, glowing eyes and tusks (the Great Yeti keeps its ice crown, armour and rune).
-- New Dragon: a colossal dragon whose huge head and long neck come into the arena from the bottom right, with a long snout full of jagged teeth, an opening jaw that glows before breathing fire, horns and spikes, an orange plated throat and a wing behind.
+- New Dragon: a colossal dragon whose huge head and long neck come into the arena from the bottom right, with a long snout full of jagged teeth, a jaw that opens downward with a glowing throat and a tongue before breathing fire, scales on the head, glowing nostrils when angry, dripping lava, horns and spikes, an orange plated throat and a wing behind.
+- The dragon is now immune to freezing.
 - The lid of the wand chest now flies off and falls out of sight.
 
 ### Fixed

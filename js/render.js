@@ -3388,6 +3388,46 @@ Object.assign(DRAW2, {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    const A = B.arm,
+      ice = A && A.hp > 0 ? A.hp / A.max : 0;
+    if (ice > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.45 + 0.5 * ice;
+      for (const [x, y, w2, h2, r] of [
+        [0, -70, 30, 26, -0.2],
+        [20, -54, 28, 30, 0.3],
+        [-14, -44, 24, 22, -0.1],
+        [30, -30, 20, 26, 0.2],
+        [-30, -20, 18, 20, 0],
+        [4, -16, 22, 18, 0.1],
+      ]) {
+        ctx.save();
+        ctx.translate(x, y + Math.sin(e.t * 2.4) * 1.5);
+        ctx.rotate(r);
+        const ig = ctx.createLinearGradient(-w2 / 2, -h2 / 2, w2 / 2, h2 / 2);
+        ig.addColorStop(0, 'rgba(240,252,255,.95)');
+        ig.addColorStop(1, 'rgba(120,200,255,.75)');
+        ctx.fillStyle = ig;
+        ctx.beginPath();
+        ctx.moveTo(-w2 / 2, -h2 / 4);
+        ctx.lineTo(-w2 / 4, -h2 / 2);
+        ctx.lineTo(w2 / 2, -h2 / 3);
+        ctx.lineTo(w2 / 3, h2 / 2);
+        ctx.lineTo(-w2 / 3, h2 / 2.2);
+        ctx.closePath();
+        ctx.fill();
+        inkStroke(1.2, '#3a7ab8');
+        ctx.restore();
+      }
+      if (A.hit > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(180,240,255,.5)';
+        ctx.beginPath();
+        ctx.ellipse(0, -50, 50, 50, 0, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     // icicle beard and glowing rune
     ctx.fillStyle = '#d8f4ff';
     for (let i = 0; i < 4; i++) {
@@ -3521,14 +3561,65 @@ Object.assign(DRAW2, {
       ctx.lineTo(x2, y2);
       ctx.fill();
     }
+    if (B.arm && B.arm.hp > 0) {
+      const k2 = B.arm.hp / B.arm.max;
+      for (let i = 2; i < N - 2; i += 3) {
+        const [x, y] = Rr[i],
+          [x2, y2] = L[i];
+        const cx = x * 0.65 + x2 * 0.35,
+          cy = y * 0.65 + y2 * 0.35;
+        ctx.globalAlpha = 0.5 + 0.5 * k2;
+        ctx.fillStyle = '#2e2420';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 30, 20, Math.atan2(y2 - y, x2 - x), 0, TAU);
+        ctx.fill();
+        inkStroke(2, '#120806');
+        ctx.strokeStyle = `rgba(255,${(130 + 60 * Math.sin(t * 3 + i)) | 0},30,.9)`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, cy);
+        ctx.lineTo(cx - 2, cy - 8);
+        ctx.lineTo(cx + 10, cy + 4);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
     // head (facing left)
     ctx.save();
     ctx.translate(45, hy);
     ctx.rotate(-0.05 + sw * 0.12 - ch * 0.1);
+    // mouth inside (seen when open)
+    ctx.fillStyle = '#4a0408';
+    ctx.beginPath();
+    ctx.moveTo(50, 6);
+    ctx.lineTo(-150, 8);
+    ctx.lineTo(50 - Math.cos(jaw) * 175, 10 + Math.sin(jaw) * 175);
+    ctx.lineTo(50 - Math.cos(jaw) * 40, 10 + Math.sin(jaw) * 40);
+    ctx.closePath();
+    ctx.fill();
+    if (jaw > 0.2) {
+      ctx.fillStyle = '#c8304a';
+      ctx.beginPath();
+      ctx.moveTo(30, 14);
+      ctx.quadraticCurveTo(-60, 10 + Math.sin(jaw) * 70, -110, 14 + Math.sin(jaw) * 90);
+      ctx.quadraticCurveTo(-50, 26 + Math.sin(jaw) * 40, 30, 22);
+      ctx.fill();
+    }
+    if (ch > 0 || sw > 0.2) {
+      ctx.globalCompositeOperation = 'lighter';
+      const fg = ctx.createRadialGradient(-60, 20, 4, -60, 20, 70 + ch * 60);
+      fg.addColorStop(0, `rgba(255,240,170,${0.6 + ch * 0.4})`);
+      fg.addColorStop(1, 'rgba(255,80,0,0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(-60, 20, 70 + ch * 60, 0, TAU);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
     // lower jaw hinged at the back
     ctx.save();
     ctx.translate(50, 10);
-    ctx.rotate(jaw);
+    ctx.rotate(-jaw);
     ctx.fillStyle = belly;
     ctx.beginPath();
     ctx.moveTo(10, -4);
@@ -3549,25 +3640,6 @@ Object.assign(DRAW2, {
       ctx.fill();
     }
     ctx.restore();
-    // mouth inside (seen when open)
-    ctx.fillStyle = '#4a0408';
-    ctx.beginPath();
-    ctx.moveTo(50, 6);
-    ctx.lineTo(-130, 6);
-    ctx.lineTo(-130 + Math.cos(jaw) * 0, 6 + Math.sin(jaw) * 150);
-    ctx.closePath();
-    ctx.fill();
-    if (ch > 0 || sw > 0.2) {
-      ctx.globalCompositeOperation = 'lighter';
-      const fg = ctx.createRadialGradient(-60, 20, 4, -60, 20, 70 + ch * 60);
-      fg.addColorStop(0, `rgba(255,240,170,${0.6 + ch * 0.4})`);
-      fg.addColorStop(1, 'rgba(255,80,0,0)');
-      ctx.fillStyle = fg;
-      ctx.beginPath();
-      ctx.arc(-60, 20, 70 + ch * 60, 0, TAU);
-      ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-    }
     // upper skull: long snout with a jagged row of teeth
     const g = ctx.createLinearGradient(0, -80, 0, 10);
     g.addColorStop(0, mad ? '#ff5a2a' : '#ff6a3a');
@@ -3643,6 +3715,74 @@ Object.assign(DRAW2, {
     ctx.beginPath();
     ctx.ellipse(-12, -53, 2.5, 6, 0, 0, TAU);
     ctx.fill();
+    // armoured scales on top of the head, and a crust of dried lava when armoured
+    ctx.fillStyle = 'rgba(120,10,6,.55)';
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.ellipse(-150 + i * 30, -34 - i * 7, 11, 6, -0.3, 0, TAU);
+      ctx.fill();
+    }
+    if (mad || ch > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(255,160,40,${0.5 + 0.4 * Math.sin(t * 10)})`;
+      ctx.beginPath();
+      ctx.arc(-178, -8, 6, 0, TAU);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    const A = B.arm,
+      crust = A && A.hp > 0 ? A.hp / A.max : 0;
+    if (crust > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.55 + 0.45 * crust;
+      for (const [x, y, rx, ry, r] of [
+        [-150, -30, 30, 14, -0.3],
+        [-100, -50, 32, 16, -0.2],
+        [-40, -66, 30, 14, -0.1],
+        [30, -66, 34, 16, 0.2],
+        [80, -40, 26, 18, 0.6],
+      ]) {
+        ctx.fillStyle = '#2e2420';
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * TAU,
+            rr = 0.8 + ((i * 37 + x) % 5) * 0.06;
+          ctx.lineTo(x + Math.cos(a + r) * rx * rr, y + Math.sin(a + r) * ry * rr);
+        }
+        ctx.closePath();
+        ctx.fill();
+        inkStroke(2, '#120806');
+        ctx.strokeStyle = `rgba(255,${(120 + 60 * Math.sin(t * 3 + x)) | 0},30,.9)`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - rx * 0.6, y);
+        ctx.lineTo(x - rx * 0.1, y - ry * 0.4);
+        ctx.lineTo(x + rx * 0.3, y + ry * 0.2);
+        ctx.lineTo(x + rx * 0.6, y - ry * 0.2);
+        ctx.stroke();
+      }
+      if (A.hit > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255,140,60,.35)';
+        ctx.beginPath();
+        ctx.ellipse(-40, -40, 170, 60, 0, 0, TAU);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
+    }
+    if (ch > 0.3 && Math.random() < 0.5)
+      part(
+        'drop',
+        e.x - 40 + rnd(-60, 20),
+        e.y + hy + 30,
+        rnd(-20, 20),
+        rnd(20, 80),
+        0.8,
+        4,
+        '#ff8a2a',
+        { g: 900 }
+      );
     // horns and cheek spikes swept back
     ctx.fillStyle = '#f0e6d0';
     for (const [x, y, L2, a] of [

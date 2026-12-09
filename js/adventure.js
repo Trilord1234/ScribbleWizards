@@ -152,7 +152,7 @@ Object.assign(EK, {
     fly: 1,
     col: '#e0482c',
     boss: 1,
-    imm: BOSSIMM.concat('burn'),
+    imm: BOSSIMM.concat('burn', 'freeze'),
     weak: 'ice',
   },
 });
@@ -243,6 +243,74 @@ function immuneFx(e, D) {
     e.immT = 1.2;
     txt(e.x, e.y - e.h - 30, 'Immunisé !', '#cfd6e6', 24);
   }
+}
+// Boss armour (ice for the Great Yeti, dried lava for the dragon): it takes 70 % of the damage.
+// The right element breaks it three times faster; once broken it grows back after 12 s.
+function bossArmor(e, d) {
+  const A = e.boss.arm,
+    brk = A.weak === 'fire' ? e.burn > 0 : e.slowT > 0 || e.freeze > 0 || e.brittle;
+  A.hp -= d * 0.7 * (brk ? 3 : 1);
+  A.hit = 0.15;
+  if (A.hp <= 0) {
+    A.hp = 0;
+    A.reT = G.time + 12;
+    G.shake = Math.max(G.shake, 14);
+    sfx('break');
+    txt(
+      e.x,
+      e.y - e.h - 60,
+      A.weak === 'fire' ? 'Armure de glace brisée !' : 'Croûte de lave brisée !',
+      '#ffd76e',
+      34
+    );
+    for (let i = 0; i < 28; i++)
+      part(
+        'chunk',
+        e.x + rnd(-e.w / 2, e.w / 2),
+        e.y - e.h * rnd(0.2, 0.9),
+        rnd(-320, 320),
+        rnd(-420, -80),
+        1.2,
+        0,
+        A.weak === 'fire' ? '#bfe8ff' : '#3a2a26',
+        { g: 1000, w: rnd(6, 14), h: rnd(5, 10), vr: rnd(-10, 10) }
+      );
+  } else if (!(A.tT > G.time)) {
+    A.tT = G.time + 0.8;
+    txt(
+      e.x,
+      e.y - e.h - 40,
+      brk ? (A.weak === 'fire' ? 'Ça fond !' : 'Ça craque !') : 'Armure !',
+      brk ? '#ffd76e' : '#cfd6e6',
+      brk ? 26 : 20
+    );
+  }
+  return d * 0.3;
+}
+function upBossArmor(e, B, ratio, weak) {
+  if (ratio < 0.5 && !B.arm) {
+    B.arm = { hp: e.max * 0.12, max: e.max * 0.12, weak, hit: 0 };
+    banner(
+      weak === 'fire' ? 'Armure de glace !' : 'Croûte de lave !',
+      weak === 'fire'
+        ? 'Le feu la fait fondre trois fois plus vite'
+        : 'La glace la fait craquer trois fois plus vite'
+    );
+    sfx('shield');
+    G.shake = 16;
+  }
+  if (B.arm && B.arm.hp <= 0 && G.time > B.arm.reT) {
+    B.arm.hp = B.arm.max;
+    txt(
+      e.x,
+      e.y - e.h - 50,
+      weak === 'fire' ? 'La glace repousse !' : 'La lave durcit !',
+      '#cfd6e6',
+      28
+    );
+    sfx('shield');
+  }
+  if (B.arm) B.arm.hit = Math.max(0, B.arm.hit - 1 / 60);
 }
 // Weakness bonus, used by dmgEnemy.
 function weakMul(e) {
@@ -671,6 +739,7 @@ function upBoss(e, dt, sf) {
         });
       }
     }
+    upBossArmor(e, B, ratio, 'fire');
     // roll: he curls into a giant snowball and rolls at you; hit him hard to stop him
     if (B.roll > 0) {
       B.roll -= dt;
@@ -719,6 +788,7 @@ function upBoss(e, dt, sf) {
       part('snow', rnd(0, W), -10, rnd(-60, 60), rnd(80, 160), 4, 5, '#fff');
     }
   } else if (e.kind === 'dragon') {
+    upBossArmor(e, B, ratio, 'ice');
     // the dragon fights in patterns: volley, fire breath, meteors, a swoop and walls of fire
     if (ratio < 0.5 && !B.ph) {
       B.ph = 1;
