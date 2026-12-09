@@ -749,7 +749,7 @@ const HSKIN = {
   },
   devourer: {
     n: 'Le Dévoreur Écarlate',
-    f: 'hue-rotate(80deg) saturate(1.45) brightness(.95)',
+    f: 'hue-rotate(18deg) saturate(2.1) brightness(1.15) contrast(1.1)',
     aura: '255,40,70',
   },
 };

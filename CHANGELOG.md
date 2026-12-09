@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 - Ground effects are now limited per spot instead of per arena: the same effect can no longer pile up in one place (two fires, two poison clouds or two thorn patches at most on the same spot, one of the others), but you can cover the whole arena with fire zones or trees. One tree grows per spot; a new one replaces the old one there.
 - Egg fragments deal half as much damage as before, and their effects (burn, freeze, zones, summons…) only land half of the time and last half as long.
+- New look for the **Star Devourer**: a colossal mass of wine-dark flesh, folded and veined, torn open onto deep space (more wounds open as the fight goes on), with a crown of bone spikes and broken worlds orbiting it. Its eyes now grow in clusters, with lids, veins and slit pupils; its maw is a lamprey mouth with turning rings of hooked teeth and a swallowed star burning deep inside. The tentacles taper and curl, with suckers, and the big eyes sit in toothed sockets. In hard mode, the Scarlet Star Devourer is now truly scarlet.
 
 ## [3.3.0]
 
