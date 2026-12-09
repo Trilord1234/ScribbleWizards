@@ -179,31 +179,42 @@ function hurtWizard(force) {
     if (G.sub === 'adv') levelFail();
   }
 }
+// Ground effects are limited per spot, not per map: the same effect can't pile up in one place,
+// but you can still cover the whole arena with fire or thorns.
 const ZCAP = {
-  cloud: 2,
-  slow: 2,
-  web: 2,
-  fire: 5,
-  ice: 2,
+  cloud: 1,
+  slow: 1,
+  web: 1,
+  fire: 2,
+  ice: 1,
   blizzard: 1,
-  poison: 3,
-  thorns: 3,
-  firewall: 2,
-  tri: 2,
+  poison: 2,
+  thorns: 2,
+  firewall: 1,
+  tri: 1,
   hole: 1,
-  tornado: 2,
-  pull: 2,
+  tornado: 1,
+  pull: 1,
 };
 function capZones() {
-  const cnt = new Map();
+  const kept = new Map();
+  let total = 0;
   for (let i = G.zones.length - 1; i >= 0; i--) {
     const z = G.zones[i],
       cap = ZCAP[z.t];
     if (!cap) continue;
-    const k = z.t + '|' + (z.own && z.own.i);
-    const n = (cnt.get(k) || 0) + 1;
-    cnt.set(k, n);
-    if (n > cap && z.l > 0.4) z.l = 0.4;
+    total++;
+    const k = z.t + '|' + (z.own && z.own.i),
+      L = kept.get(k) || [];
+    const here = L.filter(
+      o => Math.hypot(o.x - z.x, (o.y || 0) - (z.y || 0)) < ((o.r || 80) + (z.r || 80)) * 0.45
+    ).length;
+    if (here >= cap || total > 60) {
+      if (z.l > 0.4) z.l = 0.4;
+      continue;
+    }
+    L.push(z);
+    kept.set(k, L);
   }
 }
 // Crowd control wears off: a monster kept frozen, stunned, trapped or dancing for 3 s resists for 2.5 s.
