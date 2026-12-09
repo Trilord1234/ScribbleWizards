@@ -10,7 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A new wand is equipped right away when you win it.
 
 ### Added
-- After being hit, your wizard is invincible for a short moment (1.3 s).
+- After being hit, your wizard is invincible for a short moment (1.3 s) and blinks.
+- New drawings now come in a magic scroll ceremony, like the other rewards: break the wax seal, the scroll unrolls and the drawings appear in glowing ink.
+
+### Changed (look)
+- New Yeti and Great Yeti: a hunched snow ape with long arms resting on its knuckles, a small head with curled horns, glowing eyes and tusks (the Great Yeti keeps its ice crown, armour and rune).
+- New Dragon: a colossal dragon whose huge head and long neck come into the arena from the bottom right, with a long snout full of jagged teeth, an opening jaw that glows before breathing fire, horns and spikes, an orange plated throat and a wing behind.
+- The lid of the wand chest now flies off and falls out of sight.
+
+### Fixed
+- The top of the Yeti's cave mountain was hidden behind the sea on the map.
 
 ## [3.2.0]
 

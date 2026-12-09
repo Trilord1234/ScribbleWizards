@@ -554,7 +554,7 @@ function mapLandmarks(c, R) {
     c.fill();
   }
   // l10 the Great Yeti's cave (the icicles hang inside the entrance)
-  [x, y] = [955, 128];
+  [x, y] = [955, 196];
   c.fillStyle = '#6a80a0';
   c.beginPath();
   c.moveTo(x - 74, y + 26);
@@ -1145,7 +1145,7 @@ const MAPN = {
   l7: [580, 365],
   l8: [700, 255],
   l9: [850, 320],
-  l10: [950, 190],
+  l10: [955, 262],
   l11: [1080, 300],
   l12: [1190, 415],
   l13: [1090, 560],
@@ -1438,7 +1438,7 @@ function mapBuildBG() {
     if (!onIsl(x, y - h - 18) || !onIsl(x - w / 2, y) || !onIsl(x + w / 2, y)) continue;
     if (
       Object.values(MAPN).some(n => Math.hypot(n[0] - x, n[1] - (y - h * 0.4)) < 60) ||
-      Math.hypot(x - 955, y - 125) < 70
+      Math.hypot(x - 955, y - 190) < 85
     )
       continue;
     mts.push([x, y, h, w]);
@@ -3116,7 +3116,13 @@ function relicNext() {
     if (RL.done) RL.done();
     return;
   }
-  const kind = k.startsWith('wand:') ? 'wand' : k === 'codex:' ? 'codex' : 'hard';
+  const kind = k.startsWith('wand:')
+    ? 'wand'
+    : k.startsWith('syms:')
+      ? 'syms'
+      : k === 'codex:'
+        ? 'codex'
+        : 'hard';
   const R = {
     kind,
     t: 0,
@@ -3127,6 +3133,10 @@ function relicNext() {
     shake: 0,
     k: 0,
   };
+  if (kind === 'syms') {
+    R.syms = k.slice(5).split(',');
+    R.ic = R.syms.map(s => icon(s, 128, false));
+  }
   if (kind === 'codex')
     R.locks = [
       [-150, -120],
@@ -3160,6 +3170,7 @@ function relicNext() {
 function relicTargets(R) {
   // clickable spots for the current stage (used by Enter for keyboard players)
   if (R.kind === 'wand') return [{ x: 500, y: R.st < 2 ? 470 : 230, r: R.st < 2 ? 120 : 160 }];
+  if (R.kind === 'syms') return [{ x: 500, y: 330, r: R.st < 2 ? 70 : 300 }];
   if (R.kind === 'codex') {
     const l = R.locks.filter(o => !o.broken);
     return l.length ? l.map(o => ({ x: o.x, y: o.y, r: 44 })) : [{ x: 500, y: 360, r: 260 }];
@@ -3195,7 +3206,26 @@ function relicClick(px, py) {
   const x = px - RL.ox,
     y = py - RL.oy,
     hit = relicTargets(R).find(t => Math.hypot(t.x - x, t.y - y) < t.r);
-  if (R.kind === 'wand') {
+  if (R.kind === 'syms') {
+    if (R.st === 0 && hit) {
+      R.hits = (R.hits || 0) + 1;
+      R.shake = 0.3;
+      sfx('break');
+      rlBurst(500, 330, '#c0242a', 22, 300, { g: 900 });
+      if (R.hits >= 2) {
+        R.st = 1;
+        R.t2 = 0;
+        R.flash = 0.7;
+        sfx('page');
+        setTimeout(() => sfx('lvl'), 400);
+        rlBurst(500, 330, '#ffd76e', 40, 420);
+      }
+    } else if (R.st === 2) {
+      R.st = 3;
+      R.t2 = 0;
+      sfx('lvl');
+    }
+  } else if (R.kind === 'wand') {
     if (R.st === 0 && hit) {
       R.hits++;
       R.shake = 0.35;
@@ -3262,6 +3292,7 @@ function relicClick(px, py) {
 function relicLoop(now) {
   const dt = Math.min(0.05, (now - RL.last) / 1000);
   RL.last = now;
+  RL.dt = dt;
   const R = RL.cur;
   if (!R) {
     RL.raf = 0;
@@ -3327,11 +3358,13 @@ function relicDraw(R) {
   const w = RL.cv.width / d,
     h = RL.cv.height / d;
   const bgc =
-    R.kind === 'hard'
-      ? ['#2a0006', '#050002']
-      : R.kind === 'codex'
-        ? ['#2a0a48', '#050010']
-        : ['#3a2a10', '#08060a'];
+    R.kind === 'syms'
+      ? ['#3a2a14', '#0a0604']
+      : R.kind === 'hard'
+        ? ['#2a0006', '#050002']
+        : R.kind === 'codex'
+          ? ['#2a0a48', '#050010']
+          : ['#3a2a10', '#08060a'];
   const g = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
   g.addColorStop(0, bgc[0]);
   g.addColorStop(1, bgc[1]);
@@ -3366,7 +3399,8 @@ function relicDraw(R) {
     }
     c.restore();
   }
-  if (R.kind === 'wand') drawRelicWand(c, R);
+  if (R.kind === 'syms') drawRelicScroll(c, R);
+  else if (R.kind === 'wand') drawRelicWand(c, R);
   else if (R.kind === 'codex') drawRelicCodex(c, R);
   else drawRelicHard(c, R);
   for (const p of RL.parts) {
@@ -3380,7 +3414,7 @@ function relicDraw(R) {
   // pulsing hint rings on what to click
   if (R.st === 0 && t > 0.8)
     for (const tg of relicTargets(R)) {
-      if (R.kind === 'wand') break;
+      if (R.kind === 'wand' || R.kind === 'syms') break;
       c.strokeStyle = `rgba(255,215,110,${0.5 + 0.4 * Math.sin(t * 6)})`;
       c.lineWidth = 3;
       c.beginPath();
@@ -3389,11 +3423,13 @@ function relicDraw(R) {
     }
   const hint =
     R.st === 0
-      ? R.kind === 'wand'
-        ? 'Clique 3 fois sur le coffre !'
-        : R.kind === 'codex'
-          ? 'Brise les 4 cadenas !'
-          : 'Clique sur les fissures du sceau !'
+      ? R.kind === 'syms'
+        ? 'Brise le sceau de cire !'
+        : R.kind === 'wand'
+          ? 'Clique 3 fois sur le coffre !'
+          : R.kind === 'codex'
+            ? 'Brise les 4 cadenas !'
+            : 'Clique sur les fissures du sceau !'
       : R.st === 2
         ? R.kind === 'wand'
           ? 'Clique pour prendre la baguette'
@@ -3414,6 +3450,166 @@ function relicDraw(R) {
     c.fillStyle = `rgba(255,255,255,${R.flash * 0.8})`;
     c.fillRect(0, 0, w, h);
   }
+}
+function drawRelicScroll(c, R) {
+  // a sealed magic scroll: break the wax seal, it unrolls and the new drawings appear in glowing ink
+  const t = R.t,
+    open = R.st === 0 ? 0 : Math.min(1, R.t2 / 1.1 + (R.st > 1 ? 1 : 0)),
+    e = 1 - Math.pow(1 - open, 3),
+    n = R.syms.length;
+  rlText(
+    c,
+    R.st >= 1 ? (n > 1 ? 'Nouveaux dessins !' : 'Nouveau dessin !') : 'Un parchemin magique…',
+    500,
+    70,
+    40,
+    '#ffe9b0'
+  );
+  const fl = Math.sin(t * 1.6) * 6,
+    cy = 330 + fl,
+    halfW = 40 + 330 * e,
+    H = 260;
+  c.save();
+  // magic glow
+  c.globalCompositeOperation = 'lighter';
+  const g = c.createRadialGradient(500, cy, 10, 500, cy, 320);
+  g.addColorStop(0, `rgba(255,220,140,${0.25 + 0.15 * Math.sin(t * 3)})`);
+  g.addColorStop(1, 'rgba(255,180,60,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(500, cy, 320, 0, TAU);
+  c.fill();
+  c.globalCompositeOperation = 'source-over';
+  // paper
+  const pg = c.createLinearGradient(0, cy - H / 2, 0, cy + H / 2);
+  pg.addColorStop(0, '#fff4d6');
+  pg.addColorStop(1, '#e9cf92');
+  c.fillStyle = pg;
+  c.strokeStyle = '#8a5a1a';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(500 - halfW, cy - H / 2);
+  for (let i = 0; i <= 10; i++)
+    c.lineTo(500 - halfW + (2 * halfW * i) / 10, cy - H / 2 + Math.sin(i * 1.7) * 3);
+  c.lineTo(500 + halfW, cy + H / 2);
+  for (let i = 10; i >= 0; i--)
+    c.lineTo(500 - halfW + (2 * halfW * i) / 10, cy + H / 2 + Math.sin(i * 2.3) * 3);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  // the drawings, revealed in glowing ink from the middle out
+  if (e > 0.15) {
+    c.save();
+    c.beginPath();
+    c.rect(500 - halfW + 20, cy - H / 2, 2 * halfW - 40, H);
+    c.clip();
+    const sp = Math.min(200, 600 / n);
+    R.syms.forEach((k, i) => {
+      const x = 500 + (i - (n - 1) / 2) * sp,
+        ap = clamp((e - 0.3 - i * 0.12) / 0.4, 0, 1);
+      if (ap <= 0) return;
+      const ic = R.ic[i];
+      c.save();
+      c.globalAlpha = ap;
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = `rgba(255,200,90,${0.35 * ap})`;
+      c.beginPath();
+      c.arc(x, cy - 30, 70, 0, TAU);
+      c.fill();
+      c.globalCompositeOperation = 'source-over';
+      const s = 0.6 + 0.4 * ap;
+      c.drawImage(ic, x - 60 * s, cy - 30 - 60 * s, 120 * s, 120 * s);
+      c.font = '900 22px "Cinzel Decorative", serif';
+      c.textAlign = 'center';
+      c.fillStyle = '#5a3410';
+      c.fillText(symName(k, false), x, cy + 68);
+      c.restore();
+      if (ap < 1 && Math.random() < 0.5)
+        RL.parts.push({
+          x: x + rnd(-50, 50),
+          y: cy - 30 + rnd(-50, 50),
+          vx: rnd(-30, 30),
+          vy: rnd(-60, -20),
+          l: 0.7,
+          ml: 0.7,
+          s: rnd(2, 4),
+          c: '#ffd76e',
+          g: 0,
+        });
+    });
+    c.restore();
+  }
+  // the two rods
+  for (const s of [-1, 1]) {
+    const x = 500 + s * halfW;
+    c.fillStyle = '#7a4a1a';
+    c.strokeStyle = '#3a2410';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.roundRect(x - 14, cy - H / 2 - 22, 28, H + 44, 12);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#c99a3a';
+    for (const yy of [cy - H / 2 - 30, cy + H / 2 + 18]) {
+      c.beginPath();
+      c.roundRect(x - 18, yy, 36, 14, 6);
+      c.fill();
+      c.stroke();
+    }
+  }
+  // ribbon and wax seal (before it breaks)
+  if (R.st === 0) {
+    c.fillStyle = '#b0242a';
+    c.fillRect(470, cy - H / 2 - 10, 60, H + 20);
+    const sx = 500,
+      sy = cy,
+      wob = Math.sin(t * 5) * 0.06;
+    c.save();
+    c.translate(sx, sy);
+    c.rotate(wob);
+    c.fillStyle = '#c0242a';
+    c.beginPath();
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * TAU,
+        r = i % 2 ? 44 : 50;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#8a141a';
+    c.beginPath();
+    c.arc(0, 0, 34, 0, TAU);
+    c.fill();
+    c.fillStyle = '#ffd76e';
+    c.font = '900 34px serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('✦', 0, 2);
+    if (R.hits) {
+      c.strokeStyle = '#2a0606';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(-30, -8);
+      c.lineTo(-6, 4);
+      c.lineTo(10, -14);
+      c.lineTo(32, 6);
+      c.stroke();
+    }
+    c.restore();
+  }
+  c.restore();
+  if (R.st >= 2)
+    rlText(
+      c,
+      n > 1
+        ? 'Ils sont dans ton grimoire, onglet Dessins.'
+        : 'Il est dans ton grimoire, onglet Dessins.',
+      500,
+      600,
+      22,
+      '#fff1d6',
+      '800 22px Nunito, sans-serif'
+    );
 }
 function drawRelicWand(c, R) {
   const t = R.t,
@@ -3443,22 +3639,30 @@ function drawRelicWand(c, R) {
   for (const x of [-80, 72]) c.fillRect(x, -70, 10, 110);
   c.fillRect(-110, -10, 220, 9);
   const lid = R.st >= 1 ? Math.min(1, R.t2 * 3 + (R.st > 1 ? 1 : 0)) : 0;
+  if (R.st >= 1) R.lidT = (R.lidT || 0) + (RL.dt || 0.016);
+  const lt = R.lidT || 0;
   c.save();
   c.translate(0, -70);
-  c.rotate(-lid * 1.9);
-  c.translate(-110, 0);
-  c.fillStyle = '#7a4416';
-  c.beginPath();
-  c.moveTo(0, 0);
-  c.lineTo(220, 0);
-  c.quadraticCurveTo(220, -70, 110, -70);
-  c.quadraticCurveTo(0, -70, 0, 0);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#c99a3a';
-  c.fillRect(30, -62, 10, 62);
-  c.fillRect(182, -62, 10, 62);
+  if (lt > 0) {
+    c.translate(150 * lt, -420 * lt + 900 * lt * lt);
+    c.rotate(-lt * 7);
+    c.globalAlpha = clamp(1.8 - lt, 0, 1);
+  }
+  if (lt < 1.8) {
+    c.translate(-110, 0);
+    c.fillStyle = '#7a4416';
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(220, 0);
+    c.quadraticCurveTo(220, -70, 110, -70);
+    c.quadraticCurveTo(0, -70, 0, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#c99a3a';
+    c.fillRect(30, -62, 10, 62);
+    c.fillRect(182, -62, 10, 62);
+  }
   c.restore();
   if (lid < 0.3) {
     c.fillStyle = '#ffd76e';
@@ -3920,8 +4124,10 @@ function showResult(win, stars, better) {
     ns0 = win ? (G.newSyms || []).slice() : [],
     nw = win ? G.newWand : null;
   if (nw) ns0.unshift('wand:' + nw.id);
-  const relics = ns0.filter(k => k.startsWith('wand:') || k === 'codex:' || k === 'hard:'),
-    ns = ns0.filter(k => !relics.includes(k));
+  const symK = ns0.filter(k => !(k.startsWith('wand:') || k === 'codex:' || k === 'hard:')),
+    relics = ns0.filter(k => !symK.includes(k)),
+    ns = [];
+  if (symK.length) relics.unshift('syms:' + symK.join(','));
   G.resWait = { s: ns.length > 0, r: relics.length > 0 };
   nb.hidden = !ns.length;
   nb.textContent = '';
