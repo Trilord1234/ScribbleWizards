@@ -1625,6 +1625,7 @@ function mapEnsure() {
   MAP.cv = cv;
   MAP.c = cv.getContext('2d');
   cv.addEventListener('pointerdown', e => {
+    if (MAP.suck) return;
     const p = mapPt(e);
     mapClick(p[0], p[1]);
   });
@@ -1786,7 +1787,7 @@ function mapWalkTo(id) {
 }
 function mapUp(dt) {
   const W = MAP.wiz;
-  if (!W) return;
+  if (!W || MAP.suck) return;
   const K = MAP.keys || {},
     sp = 115;
   let vx = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.q || K.a ? 1 : 0),
@@ -1885,17 +1886,18 @@ function mapCard() {
   }
   const st = curStars()[L.id] || 0,
     Wd = WORLDS[L.world];
-  const wr = ADV.hard ? null : WANDS.find(x => x.at === L.id);
-  const rw =
-    ADV.hard || st
-      ? ''
-      : L.id === 'l16'
-        ? '📕 Le Codex Interdit + 💀 le mode Difficile'
-        : wr
-          ? '🎁 ' + wr.n
-          : (UNLOCKS[L.id] || []).length
-            ? '📜 ' + UNLOCKS[L.id].length + ' nouveaux dessins'
-            : '';
+  const wr = WANDS.find(x => x.at === L.id);
+  const rw = st
+    ? ''
+    : L.id === 'l16'
+      ? ADV.hard
+        ? ''
+        : '📕 Le Codex Interdit + 💀 le mode Difficile'
+      : wr
+        ? '🎁 ' + wr.n
+        : (UNLOCKS[L.id] || []).length
+          ? '📜 ' + UNLOCKS[L.id].length + ' nouveaux dessins'
+          : '';
   el.innerHTML = '';
   const h = document.createElement('div');
   h.className = 'mc-w';
@@ -1985,7 +1987,7 @@ function mapClick(x, y) {
   MAP.parts.push({ x, y, vx: 0, vy: 0, l: 0.5, c: 'rgba(255,215,110,.9)', s: 6, g: 0 });
 }
 function mapKey(e) {
-  if ($('#scr-levels').hidden || menuEl.hidden) return;
+  if ($('#scr-levels').hidden || menuEl.hidden || MAP.suck) return;
   // Konami code: a rainbow wizard
   const want = KONAMI[MAP.konami];
   if (e.key === want || e.key.toLowerCase() === want) {
@@ -2699,6 +2701,137 @@ function mapDraw() {
     c.lineWidth = 2;
     c.strokeRect(mx - 4, my - 4, mw + 8, mh + 8);
     c.globalAlpha = 1;
+  }
+  if (MAP.suck) mapSuck(c, cv, dt);
+}
+// Hard mode cinematic: a red vortex swallows every drawing and wand you won.
+function mapSuckStart() {
+  const syms = Object.keys(UNLOCKS)
+    .filter(id => (ADV.stars[id] || 0) > 0)
+    .flatMap(id => UNLOCKS[id])
+    .filter(k => SYMS.some(q => q.k === k));
+  const wands = WANDS.filter(w => w.at && (ADV.stars[w.at] || 0) > 0).map(w => w.id);
+  const items = syms.map(k => ({ k })).concat(wands.map(id => ({ w: id })));
+  items.forEach((o, i) => {
+    const a = Math.random() * TAU;
+    o.a = a;
+    o.r = 0.3 + Math.random() * 0.3;
+    o.d = 0.9 + (i / Math.max(1, items.length)) * 2.6 + Math.random() * 0.2;
+    o.spin = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 3);
+  });
+  MAP.suck = { t: 0, items, n: items.length };
+  MAP.view = 'near';
+  mapSfx('rift');
+  setTimeout(() => sfx('evil'), 400);
+}
+function mapSuck(c, cv, dt) {
+  const S = MAP.suck;
+  if (!S) return;
+  S.t += dt;
+  const T = S.t,
+    W1 = cv.width,
+    H1 = cv.height,
+    cx = W1 / 2,
+    cy = H1 * 0.48,
+    R = Math.min(W1, H1);
+  const open = clamp(T / 0.8, 0, 1) * (1 - clamp((T - 4.6) / 0.6, 0, 1));
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = `rgba(20,0,6,${0.62 * open})`;
+  c.fillRect(0, 0, W1, H1);
+  // the vortex
+  c.save();
+  c.translate(cx, cy);
+  for (let i = 0; i < 7; i++) {
+    c.rotate(T * (1.4 + i * 0.2));
+    c.strokeStyle = i % 2 ? `rgba(255,60,90,${0.55 * open})` : `rgba(120,0,40,${0.7 * open})`;
+    c.lineWidth = R * 0.012 * (7 - i);
+    c.beginPath();
+    for (let a = 0; a < TAU * 1.6; a += 0.15) {
+      const rr = R * 0.02 + a * R * 0.032 * open;
+      a
+        ? c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr)
+        : c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    c.stroke();
+  }
+  c.restore();
+  const g = c.createRadialGradient(cx, cy, 2, cx, cy, R * 0.12 * open + 1);
+  g.addColorStop(0, '#000');
+  g.addColorStop(0.7, '#1a0008');
+  g.addColorStop(1, 'rgba(255,40,80,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(cx, cy, R * 0.12 * open + 1, 0, TAU);
+  c.fill();
+  // drawings and wands spiral in
+  let gone = 0;
+  for (const o of S.items) {
+    const k = clamp((T - o.d + 0.9) / 0.9, 0, 1);
+    if (k >= 1) {
+      if (!o.done) {
+        o.done = true;
+        sfx('pop');
+        MAP.shake = Math.max(MAP.shake, 0.08);
+      }
+      gone++;
+      continue;
+    }
+    const show = clamp((T - 0.3) / 0.6, 0, 1),
+      e = k * k,
+      a = o.a + e * o.spin,
+      rr = R * o.r * (1 - e);
+    const x = cx + Math.cos(a) * rr * 1.3,
+      y = cy + Math.sin(a) * rr * 0.8,
+      sc = (1 - e * 0.85) * R * 0.1;
+    c.save();
+    c.globalAlpha = show;
+    c.translate(x, y);
+    c.rotate(e * o.spin * 2);
+    c.fillStyle = 'rgba(255,240,210,.92)';
+    c.strokeStyle = '#7a0a2a';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(0, 0, sc * 0.75, 0, TAU);
+    c.fill();
+    c.stroke();
+    if (o.k) drawSym(c, o.k, sc, '#3a1a08');
+    else {
+      c.scale(sc / 32, sc / 32);
+      c.rotate(-0.6);
+      c.translate(-20, 0);
+      paintWand(c, o.w, '#3a1a08', T, false);
+    }
+    c.restore();
+  }
+  // text
+  const ta = clamp((T - 0.5) / 0.5, 0, 1) * (1 - clamp((T - 5) / 0.4, 0, 1));
+  c.globalAlpha = ta;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineJoin = 'round';
+  c.font = `900 ${(R * 0.06) | 0}px "Cinzel Decorative", serif`;
+  c.lineWidth = R * 0.012;
+  c.strokeStyle = '#2a0008';
+  c.strokeText('Mode Difficile', cx, H1 * 0.14);
+  c.fillStyle = '#ff5a6a';
+  c.fillText('Mode Difficile', cx, H1 * 0.14);
+  const sub =
+    T < 3.9
+      ? 'Le vortex aspire tes dessins et tes baguettes… (' + (S.n - gone) + ')'
+      : 'Tout est à reconquérir !';
+  c.font = `800 ${(R * 0.032) | 0}px Nunito, sans-serif`;
+  c.lineWidth = R * 0.008;
+  c.strokeText(sub, cx, H1 * 0.86);
+  c.fillStyle = '#ffe0e0';
+  c.fillText(sub, cx, H1 * 0.86);
+  c.globalAlpha = 1;
+  if (T > 4.4 && T - dt <= 4.4) {
+    MAP.shake = 0.6;
+    sfx('break');
+  }
+  if (T > 5.5) {
+    MAP.suck = null;
+    mapSay([MAP.wiz.x, MAP.wiz.y - 30], 'Tout est à reconquérir !');
   }
 }
 function mapHome(c, t) {
@@ -4416,10 +4549,24 @@ $('#res-again').addEventListener('click', () => {
   startLevel(G.level.i);
 });
 $('#hardbtn').addEventListener('click', () => {
+  if (MAP.suck) return;
+  // each mode keeps its own spells and wand: save this one, then load the other
+  saveW(WZ[0]);
   ADV.hard = !ADV.hard;
   store.set('sw_adv', ADV);
+  reloadW0();
+  dropLocked(WZ[0]);
+  if (!wandOwned(WZ[0].wand)) WZ[0].wand = 'bois';
+  saveW(WZ[0]);
   sfx(ADV.hard ? 'evil' : 'click');
+  buildPalette();
+  renderWizard();
   renderLevels();
+  if (ADV.hard && !ADV.hardSeen) {
+    ADV.hardSeen = true;
+    store.set('sw_adv', ADV);
+    mapSuckStart();
+  }
 });
 $('#res-map').addEventListener('click', () => {
   sfx('click');

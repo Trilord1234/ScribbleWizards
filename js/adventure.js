@@ -1555,9 +1555,10 @@ const WANDS = [
 ];
 const WANDM = {};
 WANDS.forEach(w => (WANDM[w.id] = w));
+const progStars = () => (ADV.hard && hardUnlocked() ? ADV.hstars : ADV.stars);
 const wandOwned = id => {
   const w = WANDM[id];
-  return !!w && (!w.at || (ADV.stars[w.at] || 0) > 0);
+  return !!w && (!w.at || (progStars()[w.at] || 0) > 0);
 };
 const playerMana = () => WANDS.filter(w => wandOwned(w.id)).reduce((a, w) => a + w.mana, 0);
 const unlockAt = k => {
@@ -1566,7 +1567,7 @@ const unlockAt = k => {
 };
 const unlocked = k =>
   START_SYMS.includes(k) ||
-  Object.keys(UNLOCKS).some(id => UNLOCKS[id].includes(k) && (ADV.stars[id] || 0) > 0);
+  Object.keys(UNLOCKS).some(id => UNLOCKS[id].includes(k) && (progStars()[id] || 0) > 0);
 function dropLocked(w) {
   const n = w.layers.length;
   w.layers = w.layers.filter(unlocked);
@@ -1655,8 +1656,8 @@ function levelWin() {
     stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
   const S = G.hard ? ADV.hstars : ADV.stars,
     old = S[L.id] || 0;
-  G.newSyms = old || G.hard ? [] : (UNLOCKS[L.id] || []).slice();
-  G.newWand = old || G.hard ? null : WANDS.find(w => w.at === L.id) || null;
+  G.newSyms = old ? [] : (UNLOCKS[L.id] || []).slice();
+  G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;
   S[L.id] = Math.max(old, stars);
   store.set('sw_adv', ADV);
   if (!old && !G.hard && L.id === 'l16') G.newSyms.push('codex:', 'hard:');

@@ -1,8 +1,25 @@
 /* Scribble Wizards — state.js
    Wizards, global game state and quality settings. */
 /* ---------- wizards & game state ---------- */
+// Hard mode is a new game: the first wizard keeps a separate set of spells and wand there.
+const hardProf = () => {
+  const a = store.get('sw_adv', null);
+  return !!(a && a.hard && a.stars && (a.stars.l16 || 0) > 0);
+};
 function mkWiz(i) {
-  const d = store.get('sw_w' + i, null) || {};
+  let d = store.get('sw_w' + i, null) || {};
+  if (!i && hardProf()) {
+    const h = store.get('sw_w0h', null) || {};
+    d = {
+      robe: d.robe,
+      name: d.name,
+      layers: h.layers || [],
+      saw: h.saw,
+      dark: d.dark,
+      wand: h.wand,
+      codex: h.codex,
+    };
+  }
   return {
     i,
     x: i ? W - 150 : 150,
@@ -25,7 +42,13 @@ function mkWiz(i) {
 const WZ = [mkWiz(0), mkWiz(1)];
 let ed = 0;
 const CW = () => WZ[ed];
-const saveW = w =>
+const saveW = w => {
+  if (!w.i && hardProf()) {
+    const d = store.get('sw_w0', null) || {};
+    store.set('sw_w0', Object.assign(d, { robe: w.robe, name: w.name, dark: w.dark }));
+    store.set('sw_w0h', { layers: w.layers, saw: w.saw, wand: w.wand, codex: w.codex || null });
+    return;
+  }
   store.set('sw_w' + w.i, {
     robe: w.robe,
     name: w.name,
@@ -35,6 +58,12 @@ const saveW = w =>
     wand: w.wand,
     codex: w.codex || null,
   });
+};
+function reloadW0() {
+  const n = mkWiz(0),
+    w = WZ[0];
+  for (const k of ['layers', 'saw', 'wand', 'codex', 'dark']) w[k] = n[k];
+}
 const cvs = $('#game'),
   ctx = cvs.getContext('2d');
 const G = {
