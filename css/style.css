@@ -889,6 +889,10 @@ input[type='text'] {
     0 0 0 2px #f6c453,
     0 0 10px #f6c453;
 }
+#darkbtn.lock {
+  filter: grayscale(0.7) brightness(0.75);
+  opacity: 0.7;
+}
 .wandb.lock {
   filter: grayscale(1) brightness(0.6);
   opacity: 0.55;

@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.3.0]
+
+### Added
+- Alternative looks for the bosses in hard mode, each with its own name, colours and a dark aura: the **Cursed Slime King**, the **Yeti of the Abyss**, the **Dragon of Darkness** and the **Scarlet Star Devourer**.
+- Finishing hard mode (beating the Scarlet Star Devourer) now unlocks the **power of the dark mage**, with its own ceremony: crack the orb of darkness three times and the dark mage rises from purple flames. Until then, the « Devenir mage noir » button stays locked.
+
+### Changed
+- **Hard mode is now a new game.** The first time you switch to it, a red vortex swallows every drawing and wand you have won: in hard mode you start again with the 6 first drawings and the wooden wand, and win everything back level by level. Your normal game keeps its own spells and wand, and you get them back as soon as you switch to normal mode.
+- The shield quick-time event against the Star Devourer looks better: a honeycomb dome of light over a spinning rune circle, ripples where the laser hits, a beam of magic from your wand, and a wavier, crackling mega laser that splits on the shield and pours down both sides to the ground.
+- New colours for the hard-mode bosses: the Cursed Slime King is black and blood red, the Yeti of the Abyss has dark purple fur with glowing ice, and the Dragon of Darkness is violet and black.
+- The dragon's dried-lava armour is much more detailed: plates of cracked basalt with glowing, pulsing lava seams cover its head and neck, a helmet leaves only its eye visible, plates fall off as the crust weakens, and molten drops and smoke escape from it.
+
+### Fixed
+- Gold coins no longer pull every monster on the screen: each coin only lures the closest greedy monster (two for a cursed coin), and the treasure chest lures five. Bosses, flying monsters, shooters and support monsters ignore them.
+- On the Star Devourer, spells now fly through the core while it is protected, instead of getting stuck in it, so they can reach the eyes and the rest of the body. Homing spells no longer aim at the protected core.
+
 ## [3.2.1]
 
 ### Changed

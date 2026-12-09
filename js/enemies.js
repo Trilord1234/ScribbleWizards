@@ -117,21 +117,52 @@ function mkMage(w) {
     dead: false,
   };
 }
+// Coins only lure the few greedy monsters closest to them (a chest lures more); bosses, fliers and shooters don't care.
+function coinLures() {
+  G.lureF = G.time;
+  for (const e of G.enemies) e.lure = null;
+  const ok = e => {
+    const D = EK[e.kind] || {};
+    return (
+      !e.dead &&
+      !e.poss &&
+      !e.charmed &&
+      e.kind !== 'mage' &&
+      !D.boss &&
+      !D.fly &&
+      !D.ranged &&
+      !D.part &&
+      !D.dummy &&
+      !D.support
+    );
+  };
+  const give = (c, x, cap, range) => {
+    const cand = G.enemies
+      .filter(e => ok(e) && !e.lure && Math.abs(e.x - x) < range)
+      .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+    for (let i = 0; i < Math.min(cap, cand.length); i++) cand[i].lure = c;
+  };
+  for (const c of G.pickups) if (!c.dead && c.chest) give(c, c.x, 5, 700);
+  for (const c of G.pickups) if (!c.dead && !c.chest) give(c, c.x, c.cursed ? 2 : 1, 420);
+  for (const p of G.projs) if (!p.dead && p.spec.n.coin) give({ x: p.x, fly: true }, p.x, 1, 320);
+}
 function nearestCoin(e) {
-  let best = null,
-    bd = 480;
-  for (const c of G.pickups) {
-    if (c.dead) continue;
-    const d = Math.abs(c.x - e.x) - (c.chest ? 3000 : 0);
-    if (d < bd) {
-      bd = d;
-      best = c;
+  if (e.kind === 'mage') {
+    let best = null,
+      bd = 480;
+    for (const c of G.pickups) {
+      if (c.dead) continue;
+      const d = Math.abs(c.x - e.x) - (c.chest ? 3000 : 0);
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
     }
+    return best;
   }
-  if (!best)
-    for (const p of G.projs)
-      if (!p.dead && p.spec.n.coin && Math.abs(p.x - e.x) < 360) return { x: p.x, fly: true };
-  return best;
+  if (G.lureF !== G.time) coinLures();
+  const c = e.lure;
+  return c && (c.fly || !c.dead) ? c : null;
 }
 function hurtWizard(force) {
   if (!force && G.invT > G.time) return;
