@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.3.0]
+
+### Fixed
+- Gold coins no longer pull every monster on the screen: each coin only lures the closest greedy monster (two for a cursed coin), and the treasure chest lures five. Bosses, flying monsters, shooters and support monsters ignore them.
+
 ## [3.2.1]
 
 ### Changed
