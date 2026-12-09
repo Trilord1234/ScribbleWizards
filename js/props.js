@@ -220,10 +220,16 @@ function addPlant(x, type, big) {
     coinT: rnd(2, 5),
   };
   G.plants.push(pl);
+  // one tree per spot (a new one replaces the old one there), but the whole arena can turn into a forest
+  if (type !== 'flower')
+    for (let i = G.plants.length - 2; i >= 0; i--) {
+      const o = G.plants[i];
+      if (o.type !== 'flower' && Math.abs(o.x - x) < 70) G.plants.splice(i, 1);
+    }
   const fl = G.plants.filter(p => p.type === 'flower'),
     tr = G.plants.filter(p => p.type !== 'flower');
   if (fl.length > 50) G.plants.splice(G.plants.indexOf(fl[0]), 1);
-  if (tr.length > 16) G.plants.splice(G.plants.indexOf(tr[0]), 1);
+  if (tr.length > 32) G.plants.splice(G.plants.indexOf(tr[0]), 1);
   if (big) txt(x, GROUND - 260, 'Arbre géant !', '#9de88a', 32);
   if (type !== 'flower') {
     sfx('grow');

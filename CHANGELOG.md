@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.3.1]
+
+### Changed
+- Ground effects are now limited per spot instead of per arena: the same effect can no longer pile up in one place (two fires, two poison clouds or two thorn patches at most on the same spot, one of the others), but you can cover the whole arena with fire zones or trees. One tree grows per spot; a new one replaces the old one there.
+- Egg fragments deal half as much damage as before, and their effects (burn, freeze, zones, summons…) only land half of the time and last half as long.
+
 ## [3.3.0]
 
 ### Added

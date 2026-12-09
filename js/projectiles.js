@@ -1236,6 +1236,8 @@ function hitEnemy(e, p, x, y) {
     burst(x, y, '#ffe9a8', 10, 320);
   }
   dmgEnemy(e, d, x);
+  // egg fragments: half damage, and their effects only land half of the time
+  if (p.eggFrag && Math.random() < 0.5) return;
   if (dk && c('heart')) steal(p, d * 0.25, x, y);
   if (k.shape === 'hail') e.stun = Math.max(e.stun || 0, 0.3);
   if (dk && c('ghost') && !p.summoned) {
@@ -1650,6 +1652,25 @@ function aoe(x, y, R, d, kb, own, props = true) {
 }
 
 function end(p, x, y, why) {
+  if (!p.eggFrag) return end0(p, x, y, why);
+  // what an egg fragment leaves on the ground is halved too
+  const z0 = G.zones.length,
+    m0 = G.minions.length;
+  end0(p, x, y, why);
+  for (let i = z0; i < G.zones.length; i++) {
+    const z = G.zones[i];
+    z.l *= 0.5;
+    if (z.ml) z.ml *= 0.5;
+    if (z.pow) z.pow *= 0.5;
+    if (z.dmg) z.dmg *= 0.5;
+    if (z.r) z.r *= 0.8;
+  }
+  for (let i = m0; i < G.minions.length; i++) {
+    const m = G.minions[i];
+    if (m.life) m.life *= 0.5;
+  }
+}
+function end0(p, x, y, why) {
   if (p.dead) return;
   if (p.vm && why !== 'bounce') cxBye(p, why);
   p.dead = true;
@@ -1686,18 +1707,18 @@ function end(p, x, y, why) {
         const ex = ['flame', 'snow', 'bubble'][(Math.random() * 3) | 0];
         f2 = Object.assign({}, fs, { n: Object.assign({}, fs.n, { [ex]: (fs.n[ex] || 0) + 1 }) });
       }
-      G.projs.push(
-        makeProj(f2, x, y - p.r - 8, -Math.PI / 2 + rnd(-1.3, 1.3), {
-          r: S.has('caviar') ? 9 : chick ? 8 : 6,
-          speed: rnd(320, 560),
-          g: 900,
-          frag: true,
-          life: chick ? 4 : 2.5,
-          dm: 0.6,
-          owner: own,
-          bounces: chick ? 3 : undefined,
-        })
-      );
+      const fp = makeProj(f2, x, y - p.r - 8, -Math.PI / 2 + rnd(-1.3, 1.3), {
+        r: S.has('caviar') ? 9 : chick ? 8 : 6,
+        speed: rnd(320, 560),
+        g: 900,
+        frag: true,
+        life: chick ? 4 : 2.5,
+        dm: 0.3,
+        owner: own,
+        bounces: chick ? 3 : undefined,
+      });
+      fp.eggFrag = true;
+      G.projs.push(fp);
     }
     for (let i = 0; i < 10; i++)
       part(
