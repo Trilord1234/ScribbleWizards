@@ -3,6 +3,29 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.2.1]
+
+### Changed
+- Freezing, stunning and every effect that holds monsters in place are much weaker: they last at most about one second, a monster held for 1.3 s resists for 5 s, the same effect can't be put back for 6 s, and slowdowns never go below 60 % speed (80 % on bosses).
+- A new wand is equipped right away when you win it.
+
+### Added
+- Armour phases for the bosses after the Slime King: at half health, the **Great Yeti** grows an **ice armour** and the **dragon** gets a **crust of dried lava**. The armour takes 70 % of the damage and has its own bar under the boss bar; fire melts the ice three times faster, and ice cracks the lava three times faster. Once broken, it grows back after 12 s.
+- After being hit, your wizard is invincible for a short moment (1.3 s) and blinks.
+- New drawings now come in a magic scroll ceremony, like the other rewards: break the wax seal, the scroll unrolls and the drawings appear in glowing ink.
+
+### Changed (look)
+- New Yeti and Great Yeti: a hunched snow ape with long arms resting on its knuckles, a small head with curled horns, glowing eyes and tusks (the Great Yeti keeps its ice crown, armour and rune).
+- New Dragon: a colossal dragon whose huge head and long neck come into the arena from the bottom right, with a long snout full of jagged teeth, a jaw that opens downward with a glowing throat and a tongue before breathing fire, scales on the head, glowing nostrils when angry, dripping lava, horns and spikes, an orange plated throat and a wing behind.
+- The dragon is now immune to freezing.
+- The lid of the wand chest now flies off and falls out of sight.
+
+### Fixed
+- The top of the Yeti's cave mountain was hidden behind the sea on the map.
+- The top of the volcano was drawn over the sea on the map: the volcano now stands fully on the island, with its crater, glow and lava rivers moved with it.
+- At the wizard's home, the windmill now stands in front of the tower instead of behind it, and the forest-edge arch moved onto the path between levels 1 and 2.
+- The final rift now looks like a crack in the ground: the trees on its edges and the wizard's house, tower and windmill are drawn over it instead of under it.
+
 ## [3.2.0]
 
 ### Added

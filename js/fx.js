@@ -175,6 +175,26 @@ function drawComboAndBoss() {
       bx = W / 2 - bw / 2,
       y = 40,
       r = Math.max(0, b.hp / b.max);
+    const A = b.boss && b.boss.arm;
+    if (A && A.hp > 0) {
+      const aw = 420,
+        ax = W / 2 - aw / 2;
+      ctx.fillStyle = 'rgba(10,6,30,.75)';
+      rrect(ctx, ax - 3, y + 38, aw + 6, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = A.weak === 'fire' ? '#9fe3ff' : '#8a6a5a';
+      rrect(ctx, ax, y + 41, (aw * A.hp) / A.max, 10, 5);
+      ctx.fill();
+      outlined(
+        A.weak === 'fire' ? 'Armure de glace' : 'Croûte de lave',
+        W / 2,
+        y + 70,
+        A.weak === 'fire' ? '#bff0ff' : '#ffb36b',
+        '800 16px Nunito, sans-serif',
+        'center',
+        4
+      );
+    }
     outlined(
       D.n + (b.shielded ? '  (protégé)' : ''),
       W / 2,

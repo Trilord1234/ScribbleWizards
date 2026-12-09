@@ -133,7 +133,9 @@ function nearestCoin(e) {
       if (!p.dead && p.spec.n.coin && Math.abs(p.x - e.x) < 360) return { x: p.x, fly: true };
   return best;
 }
-function hurtWizard() {
+function hurtWizard(force) {
+  if (!force && G.invT > G.time) return;
+  G.invT = G.time + 1.3;
   G.hearts--;
   WZ[0].hurt = 1.2;
   G.shake = 16;
@@ -206,7 +208,7 @@ function ccLock(e) {
     } else if (v) A[k] = 1;
     else if (A[k]) {
       A[k] = 0;
-      L[k] = G.time + 3;
+      L[k] = G.time + 6;
     }
   }
   if (blocked && !(e.immT > 0)) {
@@ -215,6 +217,20 @@ function ccLock(e) {
   }
 }
 function ccDR(e, dt) {
+  // hard caps: control effects are short
+  const boss = EK[e.kind] && (EK[e.kind].boss || EK[e.kind].part);
+  if (!boss) {
+    if (e.freeze > 1) e.freeze = 1;
+    if (e.stun > 0.6) e.stun = 0.6;
+    if (e.cocoon > 1) e.cocoon = 1;
+    if (e.bubble > 1.2) e.bubble = 1.2;
+    if (e.dance > 1.2) e.dance = 1.2;
+    if (e.happy > 1.2) e.happy = 1.2;
+    if (e.moonwalk > 1.2) e.moonwalk = 1.2;
+    if (e.fear > 1.2) e.fear = 1.2;
+    if (e.hug > 1.2) e.hug = 1.2;
+    if (e.sleep > 1) e.sleep = 1;
+  }
   const c =
     e.freeze > 0 ||
     e.stun > 0 ||
@@ -242,9 +258,9 @@ function ccDR(e, dt) {
   }
   if (c) {
     e.ccAcc = (e.ccAcc || 0) + dt;
-    if (e.ccAcc > 3) {
+    if (e.ccAcc > 1.3) {
       e.ccAcc = 0;
-      e.ccImm = 2.5;
+      e.ccImm = 5;
       txt(e.x, e.y - e.h - 30, 'Résiste !', '#ffe7a8', 24);
       burst(e.x, e.y - e.h / 2, '#ffe7a8', 12, 200);
     }
@@ -343,7 +359,7 @@ function zoneFx(e, dt, isMage) {
       }
     }
   }
-  return Math.max(sf, EK[e.kind] && EK[e.kind].boss ? 0.75 : 0.4);
+  return Math.max(sf, EK[e.kind] && EK[e.kind].boss ? 0.8 : 0.6);
 }
 function upMage(e, dt) {
   const w = e.wz;

@@ -1443,6 +1443,7 @@ function dmgEnemy(e, d, x, silent) {
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
   if (e.shrink > 0) d *= 1.5;
   if (e.kind !== 'mage') d *= weakMul(e);
+  if (e.boss && e.boss.arm && e.boss.arm.hp > 0) d = bossArmor(e, d);
   if (e.dv && e.dv.intro > 0) return;
   if (EK[e.kind] && EK[e.kind].guard) {
     d = guardHit(e, EK[e.kind], d);
