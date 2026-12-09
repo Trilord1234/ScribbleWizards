@@ -22,6 +22,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - The top of the Yeti's cave mountain was hidden behind the sea on the map.
+- The top of the volcano was drawn over the sea on the map: the volcano now stands fully on the island, with its crater, glow and lava rivers moved with it.
+- At the wizard's home, the windmill now stands in front of the tower instead of behind it, and the forest-edge arch moved onto the path between levels 1 and 2.
+- The final rift now looks like a crack in the ground: the trees on its edges and the wizard's house, tower and windmill are drawn over it instead of under it.
 
 ## [3.2.0]
 

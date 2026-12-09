@@ -308,21 +308,8 @@ function mapLandmarks(c, R) {
   // a windmill and a small field next to the house
   c.fillStyle = '#c9a54a';
   for (let i = 0; i < 5; i++) {
-    c.fillRect(312, 742 + i * 9, 56, 5);
+    c.fillRect(314, 742 + i * 9, 46, 5);
   }
-  c.fillStyle = '#d8c8a8';
-  c.beginPath();
-  c.moveTo(269, 767);
-  c.lineTo(277, 727);
-  c.lineTo(293, 727);
-  c.lineTo(301, 767);
-  c.fill();
-  c.fillStyle = '#8a3a2a';
-  c.beginPath();
-  c.moveTo(273, 729);
-  c.lineTo(285, 713);
-  c.lineTo(297, 729);
-  c.fill();
   // the river of the forest, with its bat bridge
   c.lineCap = 'round';
   c.lineJoin = 'round';
@@ -341,7 +328,7 @@ function mapLandmarks(c, R) {
   c.stroke();
   c.setLineDash([]);
   // l1 L'orée du bois: a wooden arch
-  let [x, y] = [300, 765];
+  let [x, y] = [388, 800];
   mapShadow(c, x, y + 8, 34, 7);
   c.strokeStyle = '#5a3a1a';
   c.lineWidth = 7;
@@ -920,19 +907,6 @@ function mapAnim(c, t) {
       }
     }
   }
-  // windmill sails
-  c.save();
-  c.translate(285, 725);
-  c.rotate(t * 1.2);
-  c.fillStyle = '#f0e6d0';
-  c.strokeStyle = '#5a3a1a';
-  c.lineWidth = 1.5;
-  for (let i = 0; i < 4; i++) {
-    c.rotate(Math.PI / 2);
-    c.fillRect(2, -3, 22, 6);
-    c.strokeRect(2, -3, 22, 6);
-  }
-  c.restore();
   // goblin fire
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -1380,6 +1354,7 @@ function mapBuildBG() {
   blob(1260, 470, 400, 'rgba(70,40,40,1)');
   blob(1330, 360, 240, 'rgba(50,25,25,1)');
   // forest trees
+  MAP.trees = [];
   for (let i = 0; i < 160; i++) {
     const a = R() * TAU,
       r = Math.sqrt(R()) * 330,
@@ -1392,21 +1367,9 @@ function mapBuildBG() {
       Math.hypot(x - 320, y - 505) < 50
     )
       continue;
-    const s = 12 + R() * 14;
-    c.fillStyle = 'rgba(0,0,0,.25)';
-    c.beginPath();
-    c.ellipse(x + 4, y + 4, s * 0.8, s * 0.35, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = '#5a3a1a';
-    c.fillRect(x - 2, y - 6, 4, 8);
-    c.fillStyle = R() < 0.5 ? '#2f7a34' : '#3d8f3a';
-    c.beginPath();
-    c.arc(x, y - s * 0.7, s * 0.7, 0, TAU);
-    c.fill();
-    c.fillStyle = 'rgba(255,255,255,.12)';
-    c.beginPath();
-    c.arc(x - s * 0.25, y - s * 0.9, s * 0.3, 0, TAU);
-    c.fill();
+    const tr = [x, y, 12 + R() * 14, R() < 0.5 ? '#2f7a34' : '#3d8f3a'];
+    MAP.trees.push(tr);
+    mapTree(c, tr);
   }
   for (let i = 0; i < 16; i++) {
     const x = 300 + R() * 300,
@@ -1505,49 +1468,27 @@ function mapBuildBG() {
   }
   c.fillStyle = '#4a2a22';
   c.beginPath();
-  c.moveTo(1230, 420);
-  c.lineTo(1330, 230);
-  c.lineTo(1390, 230);
-  c.lineTo(1500, 420);
+  c.moveTo(1205, 475);
+  c.lineTo(1305, 335);
+  c.lineTo(1355, 335);
+  c.lineTo(1455, 475);
   c.fill();
   c.fillStyle = '#5a3426';
   c.beginPath();
-  c.moveTo(1360, 230);
-  c.lineTo(1390, 230);
-  c.lineTo(1500, 420);
-  c.lineTo(1420, 420);
+  c.moveTo(1330, 335);
+  c.lineTo(1355, 335);
+  c.lineTo(1455, 475);
+  c.lineTo(1385, 475);
+  c.fill();
+  c.fillStyle = '#2a1414';
+  c.beginPath();
+  c.ellipse(1330, 337, 27, 8, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#ff6a1a';
+  c.beginPath();
+  c.ellipse(1330, 338, 18, 4.5, 0, 0, TAU);
   c.fill();
   // home: the wizard's cottage and tower
-  const hx = 250,
-    hy = 800;
-  c.fillStyle = 'rgba(0,0,0,.3)';
-  c.beginPath();
-  c.ellipse(hx, hy + 6, 70, 16, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = '#d8c8a8';
-  c.fillRect(hx - 50, hy - 40, 60, 42);
-  c.fillStyle = '#8a3a2a';
-  c.beginPath();
-  c.moveTo(hx - 58, hy - 38);
-  c.lineTo(hx - 20, hy - 74);
-  c.lineTo(hx + 18, hy - 38);
-  c.fill();
-  c.fillStyle = '#5a3a1a';
-  c.fillRect(hx - 28, hy - 22, 14, 24);
-  c.fillStyle = '#ffd76e';
-  c.fillRect(hx - 6, hy - 30, 10, 10);
-  c.fillStyle = '#b8b0c8';
-  c.fillRect(hx + 14, hy - 86, 30, 88);
-  c.fillStyle = '#5a3a9a';
-  c.beginPath();
-  c.moveTo(hx + 8, hy - 84);
-  c.lineTo(hx + 29, hy - 132);
-  c.lineTo(hx + 50, hy - 84);
-  c.fill();
-  c.fillStyle = '#ffd76e';
-  c.beginPath();
-  c.arc(hx + 29, hy - 60, 6, 0, TAU);
-  c.fill();
   // the well (egg) in the forest
   const W0 = MAPEGG.frog;
   c.fillStyle = '#8a8a96';
@@ -2323,28 +2264,28 @@ function mapDraw() {
   const lg = 0.5 + 0.5 * Math.sin(t * 2);
   c.save();
   c.globalCompositeOperation = 'lighter';
-  const vg = c.createRadialGradient(1360, 230, 4, 1360, 230, 90 + 20 * lg);
+  const vg = c.createRadialGradient(1330, 335, 4, 1330, 335, 80 + 20 * lg);
   vg.addColorStop(0, 'rgba(255,160,60,.9)');
   vg.addColorStop(1, 'rgba(255,60,0,0)');
   c.fillStyle = vg;
   c.beginPath();
-  c.arc(1360, 230, 110, 0, TAU);
+  c.arc(1330, 335, 100, 0, TAU);
   c.fill();
   c.strokeStyle = `rgba(255,${(110 + 60 * lg) | 0},30,.85)`;
   c.lineWidth = 8;
   c.lineCap = 'round';
   for (const pts of [
     [
-      [1350, 240],
-      [1300, 330],
-      [1330, 450],
+      [1320, 342],
+      [1285, 420],
+      [1310, 490],
       [1290, 560],
       [1330, 690],
     ],
     [
-      [1375, 240],
-      [1450, 330],
-      [1440, 430],
+      [1342, 342],
+      [1395, 405],
+      [1440, 470],
     ],
   ]) {
     c.beginPath();
@@ -2354,8 +2295,8 @@ function mapDraw() {
   c.restore();
   if (Math.random() < 0.3)
     MAP.parts.push({
-      x: 1360 + rnd(-10, 10),
-      y: 225,
+      x: 1330 + rnd(-10, 10),
+      y: 330,
       vx: rnd(-20, 20),
       vy: rnd(-60, -30),
       l: 2,
@@ -2492,6 +2433,7 @@ function mapDraw() {
     c.setLineDash([]);
   }
   if (MAP.rift > 0) mapRift(c, t);
+  mapHome(c, t);
   // fog over the worlds that are still locked
   for (const f of MAP.fog) {
     if (f.lift >= 1) continue;
@@ -2759,6 +2701,114 @@ function mapDraw() {
     c.globalAlpha = 1;
   }
 }
+function mapHome(c, t) {
+  // the wizard's cottage and tower, with the windmill in front: drawn every frame over the rift so they stay on the ground
+  const hard = !!(ADV.hard && hardUnlocked()),
+    key = hard ? 'h' : 'n';
+  if (!MAP.homeSpr || MAP.homeSpr.key !== key) {
+    const S = 4,
+      cv = document.createElement('canvas');
+    cv.width = 170 * S;
+    cv.height = 170 * S;
+    const h = cv.getContext('2d');
+    h.scale(S, S);
+    h.translate(-170, -660);
+    (c => {
+      // the wizard's cottage and tower, with the windmill in front (redrawn over the rift so it stays on the ground)
+      const hx = 250,
+        hy = 800;
+      c.fillStyle = 'rgba(0,0,0,.3)';
+      c.beginPath();
+      c.ellipse(hx, hy + 6, 70, 16, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#d8c8a8';
+      c.fillRect(hx - 50, hy - 40, 60, 42);
+      c.fillStyle = '#8a3a2a';
+      c.beginPath();
+      c.moveTo(hx - 58, hy - 38);
+      c.lineTo(hx - 20, hy - 74);
+      c.lineTo(hx + 18, hy - 38);
+      c.fill();
+      c.fillStyle = '#5a3a1a';
+      c.fillRect(hx - 28, hy - 22, 14, 24);
+      c.fillStyle = '#ffd76e';
+      c.fillRect(hx - 6, hy - 30, 10, 10);
+      c.fillStyle = '#b8b0c8';
+      c.fillRect(hx + 14, hy - 86, 30, 88);
+      c.fillStyle = '#5a3a9a';
+      c.beginPath();
+      c.moveTo(hx + 8, hy - 84);
+      c.lineTo(hx + 29, hy - 132);
+      c.lineTo(hx + 50, hy - 84);
+      c.fill();
+      c.fillStyle = '#ffd76e';
+      c.beginPath();
+      c.arc(hx + 29, hy - 60, 6, 0, TAU);
+      c.fill();
+      // the windmill stands in front of the tower
+      mapShadow(c, 304, 793, 22, 5);
+      c.fillStyle = '#e4d6b8';
+      c.strokeStyle = '#7a5a3a';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(288, 793);
+      c.lineTo(296, 752);
+      c.lineTo(312, 752);
+      c.lineTo(320, 793);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#5a3a1a';
+      c.beginPath();
+      c.roundRect(299, 777, 10, 16, [5, 5, 0, 0]);
+      c.fill();
+      c.fillStyle = '#ffd76e';
+      c.fillRect(301, 761, 6, 6);
+      c.fillStyle = '#8a3a2a';
+      c.beginPath();
+      c.moveTo(291, 754);
+      c.lineTo(304, 737);
+      c.lineTo(317, 754);
+      c.fill();
+    })(h);
+    if (hard) {
+      h.globalCompositeOperation = 'source-atop';
+      h.fillStyle = 'rgba(120,0,0,.28)';
+      h.fillRect(0, 0, 2000, 2000);
+    }
+    MAP.homeSpr = { cv, key };
+  }
+  c.drawImage(MAP.homeSpr.cv, 170, 660, 170, 170);
+  // windmill sails
+  c.save();
+  c.translate(304, 748);
+  c.rotate(t * 1.2);
+  c.fillStyle = hard ? '#c9a49a' : '#f0e6d0';
+  c.strokeStyle = '#5a3a1a';
+  c.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) {
+    c.rotate(Math.PI / 2);
+    c.fillRect(2, -3, 22, 6);
+    c.strokeRect(2, -3, 22, 6);
+  }
+  c.restore();
+}
+function mapTree(c, [x, y, s, col]) {
+  c.fillStyle = 'rgba(0,0,0,.25)';
+  c.beginPath();
+  c.ellipse(x + 4, y + 4, s * 0.8, s * 0.35, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#5a3a1a';
+  c.fillRect(x - 2, y - 6, 4, 8);
+  c.fillStyle = col;
+  c.beginPath();
+  c.arc(x, y - s * 0.7, s * 0.7, 0, TAU);
+  c.fill();
+  c.fillStyle = 'rgba(255,255,255,.12)';
+  c.beginPath();
+  c.arc(x - s * 0.25, y - s * 0.9, s * 0.3, 0, TAU);
+  c.fill();
+}
 function mapRiftPath() {
   // the rift follows the shape of the island: a crack running along the west coast, widest at the final level
   if (MAP.riftPts) return MAP.riftPts;
@@ -2938,6 +2988,35 @@ function mapRift(c, t) {
           TAU
         );
         c.fill();
+      }
+    }
+  // trees standing on the edges are drawn over the crack, so it reads as a hole in the ground
+  const crack = [...L, ...Rr.slice().reverse()],
+    inCrack = (x, y) => {
+      let ins = false;
+      for (let i = 0, q = crack.length - 1; i < crack.length; q = i++) {
+        const [xi, yi] = crack[i],
+          [xq, yq] = crack[q];
+        if (yi > y !== yq > y && x < ((xq - xi) * (y - yi)) / (yq - yi) + xi) ins = !ins;
+      }
+      return ins;
+    };
+  if (MAP.trees)
+    for (const tr of MAP.trees) {
+      const [x, y, sz] = tr;
+      if (x > 760 || inCrack(x, y) || inCrack(x, y + 3)) continue;
+      let near = false;
+      for (let i = 0; i < crack.length && !near; i++)
+        near = Math.hypot(crack[i][0] - x, crack[i][1] - (y - sz * 0.7)) < sz * 1.5 + 14;
+      if (near) {
+        mapTree(c, tr);
+        if (ADV.hard && hardUnlocked()) {
+          c.fillStyle = 'rgba(120,0,0,.28)';
+          c.fillRect(x - 2, y - 6, 4, 8);
+          c.beginPath();
+          c.arc(x, y - sz * 0.7, sz * 0.7, 0, TAU);
+          c.fill();
+        }
       }
     }
   if (Math.random() < 0.5 * k) {
