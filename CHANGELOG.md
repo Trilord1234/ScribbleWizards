@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.2.0]
+
+### Fixed
+- Mountains no longer get cut by the sea: their peaks always stay on the island, and they are drawn from back to front.
+- The wizard's house was in the water: the house, the first level and the path to the final level are now on land, so you can walk freely from the start.
+- The sailing boat no longer floats over the land: it follows the coast out at sea.
+- The icicles of the Yeti's cave now hang inside the entrance instead of covering everything.
+
+### Changed
+- **Continue** after a win brings you back to the map, where your wizard walks to the next level and lets you choose when to start it. **Map** brings you back without moving.
+- The snowman now hides behind a big mountain, and the treasure X moved to the south of the island.
+- The rift starts a little further north, so it doesn't cover the house.
+- Nessie has a real animation: ripples and bubbles, she rises with a splash, looks around and blinks, then dives back.
+- The Codex reward no longer says « grimoire savant ».
+
 ## [3.1.0]
 
 ### Added
