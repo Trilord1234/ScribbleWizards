@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.3.1]
+
+### Added
+- **Counter-attack** after a successful shield QTE against the Star Devourer: your wizard charges a golden spell, sends it up the mega laser, splits the beam in two and blows up in a huge explosion on its face (8% of its health on a perfect QTE, 4% otherwise). It replaces the old reflected beam.
+
+### Changed
+- Ground effects are now limited per spot instead of per arena: the same effect can no longer pile up in one place (two fires, two poison clouds or two thorn patches at most on the same spot, one of the others), but you can cover the whole arena with fire zones or trees. One tree grows per spot; a new one replaces the old one there.
+- Egg fragments deal half as much damage as before, and their effects (burn, freeze, zones, summons…) only land half of the time and last half as long.
+- Shooting an enemy projectile now blows it up with a bigger explosion, and your spell explodes there too (bombs, fragments and other impact effects trigger); piercing spells keep flying.
+- New look for the **Star Devourer**: a colossal mass of wine-dark flesh, folded and veined, torn open onto deep space (more wounds open as the fight goes on), with a crown of bone spikes and broken worlds orbiting it. Its eyes now grow in clusters, with lids, veins and slit pupils; its maw is a lamprey mouth with turning rings of hooked teeth and a swallowed star burning deep inside. The tentacles taper and curl, with suckers, and the big eyes sit in toothed sockets. In hard mode, the Scarlet Star Devourer is now truly scarlet.
+- The Star Devourer's mega laser is bigger, and the beam now pours down the walls of the shield all the way to the ground, where it explodes and cracks and scorches the floor.
+- New look for the **Volcano Dragon**: a massive horned head (heavy brow ridge, swept-back ridged horns, cheek frill, nose horn, chin spikes, long fangs and a deep-set glowing eye), a muscular scaled neck with dorsal spines and amber belly plates, a shoulder it grows out of, a half-open wing behind it, and a front claw gripping a rock of glowing basalt. The lava underneath lights its edges. The dried-lava armour now also covers its shoulder.
+
 ## [3.3.0]
 
 ### Added
