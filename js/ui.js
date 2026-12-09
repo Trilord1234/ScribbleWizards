@@ -1172,6 +1172,7 @@ function setMode(m, sub) {
   G.boss = null;
   G.qte = null;
   G.dvDeath = null;
+  G.invT = 0;
   G.level = null;
   G.advWave = 0;
   G.nextT = 0;

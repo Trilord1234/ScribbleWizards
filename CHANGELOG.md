@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.2.1]
+
+### Changed
+- Freezing, stunning and every effect that holds monsters in place are much weaker: they last at most about one second, a monster held for 1.3 s resists for 5 s, the same effect can't be put back for 6 s, and slowdowns never go below 60 % speed (80 % on bosses).
+- A new wand is equipped right away when you win it.
+
+### Added
+- After being hit, your wizard is invincible for a short moment (1.3 s).
+
 ## [3.2.0]
 
 ### Added

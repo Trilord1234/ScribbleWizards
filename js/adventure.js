@@ -145,9 +145,9 @@ Object.assign(EK, {
     n: 'Dragon du volcan',
     hp: 12000,
     spd: 0,
-    w: 220,
+    w: 260,
     h: 130,
-    rad: 86,
+    rad: 110,
     pow: 2,
     fly: 1,
     col: '#e0482c',
@@ -783,7 +783,7 @@ function upBoss(e, dt, sf) {
       return;
     }
     B.pt += dt * slow;
-    const mouth = () => [e.x - 130 * 1.3, e.y - 60];
+    const mouth = () => [e.x - 80, e.y - e.h / 2 + 18];
     if (B.pat === 'volley') {
       const n = B.ph ? 5 : 3;
       if (B.pt > 0.3 + B.k * 0.35 && B.k < n) {
@@ -1608,7 +1608,11 @@ function levelWin() {
   later(1.2, () => {
     showResult(true, stars, stars > old && old > 0);
     if (G.newSyms.length) buildPalette();
-    if (G.newWand) renderWands();
+    if (G.newWand) {
+      WZ[0].wand = G.newWand.id;
+      saveW(WZ[0]);
+      renderWands();
+    }
   });
 }
 function levelFail() {
@@ -2219,7 +2223,7 @@ function upQTE(dt) {
       if (G.qteHurt) {
         const n = Math.min(G.qteHurt, G.hearts > 2 ? 2 : 1);
         G.qteHurt = 0;
-        for (let i = 0; i < n; i++) hurtWizard();
+        for (let i = 0; i < n; i++) hurtWizard(true);
       }
       for (const s of G.eprojs) s.dead = true;
     }
