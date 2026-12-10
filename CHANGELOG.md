@@ -37,6 +37,7 @@ A complete overhaul of the sound: real instruments, a new soundtrack and new sou
   - Heavier explosions, thunder and walls, metal clashes that ring, ice that tinkles, glass that really shatters.
   - The Star Devourer roars and growls (distorted, trembling voices), its beams and slams have weight, and its death ends with a choir.
   - The adventure map: footsteps, the frog, the duck and the rift were redone too.
+- Behind the menus and the adventure map, the demo fight in the background is now silent (its crates breaking sounded like clicks over the music); only the buttons make sounds.
 - Sounds that were silent now play: the shooting-star ring (Codex call) and the sparkle when the Seraph seals its eye or sings.
 
 ### Removed

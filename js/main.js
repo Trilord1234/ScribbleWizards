@@ -35,7 +35,14 @@ function loop(now) {
   try {
     if (!G.paused) {
       if (G.hitstop > 0) G.hitstop -= dt;
-      else update(G.slowmo > 0 ? dt * 0.35 : dt);
+      else {
+        AU.demo = G.sub === 'menu';
+        try {
+          update(G.slowmo > 0 ? dt * 0.35 : dt);
+        } finally {
+          AU.demo = false;
+        }
+      }
       G.slowmo = Math.max(0, G.slowmo - dt);
       renderBG();
       render();

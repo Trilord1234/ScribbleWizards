@@ -1165,7 +1165,9 @@ const SFX = {};
 }
 const lastS = {};
 function sfx(type, arg = 1) {
-  if (!type || OPT.sfx <= 0 || OPT.mute || (G.sub === 'menu' && !UI_SFX.has(type))) return;
+  // behind the menus only the buttons make sounds: the demo fight in the background stays silent
+  if (!type || OPT.sfx <= 0 || OPT.mute || (G.sub === 'menu' && (AU.demo || !UI_SFX.has(type))))
+    return;
   try {
     ensureAudio();
     if (!AC || !SFX[type]) return;
