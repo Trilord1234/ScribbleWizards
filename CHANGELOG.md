@@ -3,6 +3,28 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.1.0]
+
+A complete overhaul of the sound: real instruments, a new soundtrack and new sound effects.
+
+### Added
+- **A new sound engine** with real recorded instruments: piano, harp, xylophone, flute, clarinet, violin, cello, double bass, French horn, trumpet, trombone, tuba and organ (samples from [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus Brosowsky, CC BY 3.0). They live in the new `sounds/` folder (62 notes trimmed to a few seconds and mixed to mono: 2.4 MB in all) and are loaded the first time a song needs them; when the game is opened straight from the disk, they come from the jsDelivr CDN instead. Until they arrive, or without internet, soft synthesized stand-ins play the same notes, so the game is never silent.
+- **A real mix**: a concert-hall reverb, a compressor and a limiter (no more harsh peaks), each instrument placed left or right, synthesized drums (kick, snare, taiko, timpani, cymbals, shaker, frame drum) and a synth choir.
+- **A new soundtrack**, one theme per place:
+  - *Title screen*: the main theme on flute and harp, the strings join in the second half.
+  - *Adventure map*: the same theme as a travelling song, on clarinet and piano.
+  - *Training*: relaxed xylophone and piano; with the dark mage's grimoire, organ and a music box.
+  - *Duels*: a fast fiddle tune, or an organ and brass battle when a dark mage fights.
+  - *The Enchanted Forest*: a 6/8 jig for flute, harp and clarinet.
+  - *The Frozen Mountains*: piano and music box under cold strings.
+  - *The Dragon's Volcano*: low strings ostinato, horns, trumpets and taiko drums.
+  - *The Void*: an empty, breathing space with a heartbeat and a music box.
+  - *The Heavens*: bright organ, harp, flute and a far-away choir.
+- The music is muffled while the game is paused or the grimoire is open, and the sound stops when the game goes to the background (saves the battery on phones).
+
+### Removed
+- The old generated music (bare oscillators).
+
 ## [4.0.0]
 
 The true ending of the game: the Seraph, then the Star Devourer merged into it, then the Last Judgement.
