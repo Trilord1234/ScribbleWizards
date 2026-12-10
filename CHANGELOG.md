@@ -17,6 +17,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
   Each part that succeeds takes health off it; each failed part costs hearts.
 - **The ending**: your spell covers the screen and the angel turns black and crumbles into ashes; then a view from space of your beam piercing the clouds; then your wizard goes home, sits by the fire, a blanket, and a nap. Tap to skip the last two scenes.
 - New enemy shots: **falling stars**.
+- **The Seraph's descent**: it comes down from the sky in a pillar of light, wings wrapped around it and eyes shut; when it lands, its wings spread, its eyes open and a shockwave rolls over the clouds.
 
 ### Changed
 - **The Seraph** is now **colossal**: it towers over the whole arena from behind, slowly descends from the sky when it appears, and its lower half sinks into the clouds. Only its blazing eye can be hit. Your wizard now stands **in the middle** of the arena, with 10 hearts, and monsters come from both sides.
@@ -26,6 +27,15 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
   - *The Six Wings*: a **wing beat** that blows your spells away and pushes the monsters back before a storm of feathers from both sides, a **burning wheel** rolling at you (shoot it or raise your shield), the **Cross of Light** (two beams crossing on you), and cherubs.
   - *The Judgement*: the song, the **Seven Trumpets** (seven shockwaves: raise your shield), falling stars, and two wheels at once.
 - At the end of the fight, the halo ceremony now follows the ending scenes.
+- Cinematics polished:
+  - The Seraph really collapses (it sinks, its wheels slow down, its eyes close) and wakes up in pain when the Devourer attacks it.
+  - The rift is bigger, opens with violet lightning onto deep space, and the Devourer drips, smokes and sparks from its wounds; it spirals into the angel's heart inside a vortex, then a sphere of void implodes before the burst.
+  - The judgement swords are drawn as real flaming blades (crossguard with wings, grip, an eye in the pommel); they wind up, slam onto your shield and recoil when parried, and their corruption spreads from the tip.
+  - The arena edges crumble away bit by bit instead of vanishing.
+  - The spell clash is twice as wide.
+  - The angel crumbles into ashes from the top down, with a glowing edge and embers.
+  - The view from space has a moon, the island under the clouds, a shockwave in the clouds and a slow zoom.
+  - The last scene has a bigger wizard who walks in, sits down, and dozes off with his hat over his eyes, a blanket that floats in by magic, a cat by the fire, a cup of tea and a bookshelf.
 
 ## [3.4.0]
 

@@ -4952,12 +4952,31 @@ Object.assign(DRAW2, {
     const look = Math.atan2(GROUND - 80 - (e.y + cy), w.x - e.x),
       lx = Math.cos(look),
       ly = Math.sin(look);
+    // descending from the sky: a pillar of light, wings wrapped around it, eyes shut until it lands
+    const ik = B.intro ? clamp(1 - B.trans / 3.4, 0, 1) : 1,
+      eyeK = clamp((ik - 0.72) / 0.28, 0, 1),
+      wingK = B.intro ? clamp((ik - 0.82) / 0.18, 0, 1) : 1;
+    if (B.intro) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pw = 260 + 60 * Math.sin(t * 3),
+        pg = ctx.createLinearGradient(-pw, 0, pw, 0);
+      pg.addColorStop(0, 'rgba(255,240,190,0)');
+      pg.addColorStop(0.5, `rgba(255,250,225,${0.55 * (1 - eyeK * 0.6)})`);
+      pg.addColorStop(1, 'rgba(255,240,190,0)');
+      ctx.fillStyle = pg;
+      ctx.fillRect(-pw, -e.y - 50, pw * 2, GROUND - e.y + 60);
+      ctx.restore();
+      if (Math.random() < 0.5)
+        part('spark', e.x + rnd(-200, 200), rnd(0, GROUND), 0, rnd(80, 200), 0.8, 3, '#fff3b0');
+    }
     // colossal: it fills the sky behind the arena (its only weak spot is the blazing eye in the middle)
     ctx.save();
     ctx.translate(0, cy);
     const SS = e.sS || SER_S;
     ctx.scale(SS, SS);
-    const dyF = B.dying || 0;
+    const dyF = B.dying || 0,
+      shut = Math.max(dyF, 1 - eyeK);
     if (dyF) ctx.globalAlpha *= 1 - 0.3 * dyF;
     // glory: a huge halo of light and slow god rays
     ctx.save();
@@ -4984,8 +5003,11 @@ Object.assign(DRAW2, {
     ctx.restore();
     // six wings: two over the face, two over the feet, two to fly. Folded in the first phase, spread wide after.
     const open =
-      (ph === 1 ? 0.15 + 0.05 * Math.sin(t) : 0.92 + 0.08 * Math.sin(t * 1.4)) * (1 - dyF) -
-      0.35 * dyF;
+      -0.35 +
+      ((ph === 1 ? 0.15 + 0.05 * Math.sin(t) : 0.92 + 0.08 * Math.sin(t * 1.4)) * (1 - dyF) -
+        0.35 * dyF +
+        0.35) *
+        wingK;
     const WINGS = [
       [-1.3, -0.72, 1.0],
       [-0.42, 0.04, 1.2],
@@ -5145,7 +5167,7 @@ Object.assign(DRAW2, {
           9,
           lx,
           ly,
-          (B.sing > 0 ? 1 : 0.4 + 0.5 * Math.abs(Math.sin(t * 0.8 + k + i * 3))) * (1 - dyF),
+          (B.sing > 0 ? 1 : 0.4 + 0.5 * Math.abs(Math.sin(t * 0.8 + k + i * 3))) * (1 - shut),
           fierce
         );
         ctx.restore();
@@ -5181,7 +5203,7 @@ Object.assign(DRAW2, {
     ctx.restore();
     ctx.save();
     ctx.scale(1.6, 1.6);
-    angelEye(ctx, 24, lx, ly, (e.stun > 0 ? 0.15 : 0.9) * (1 - dyF), fierce);
+    angelEye(ctx, 24, lx, ly, (e.stun > 0 ? 0.15 : 0.9) * (1 - shut) + (B.wide || 0) * 0.3, fierce);
     ctx.restore();
     P3.forEach((pts, i) => pts && drawRing(pts, true, i));
     // halo above
@@ -5212,7 +5234,7 @@ Object.assign(DRAW2, {
       ctx.restore();
     }
     // phase change: a flash of white light
-    if (tr > 0) {
+    if (tr > 0 && !B.intro) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = `rgba(255,250,230,${Math.min(0.8, tr * 0.5)})`;
@@ -5404,6 +5426,31 @@ function serPhase(e, ph) {
   B.sealT = 2.6;
   B.sealN = ph === 1 ? 6 : ph === 2 ? 6 : 8;
 }
+// it lands: the wings spread, a thousand eyes open, a shockwave rolls over the clouds
+function serLand(e) {
+  const B = e.boss,
+    c = serCore(e);
+  B.intro = 0;
+  G.shake = 30;
+  G.flash = 0.45;
+  sfx('horn');
+  sfx('boom');
+  for (let i = 0; i < 4; i++)
+    part('ring', c.x, c.y, 0, 0, 0.7 + i * 0.15, 260 + i * 160, i % 2 ? '#ffffff' : '#ffd76e');
+  for (let i = 0; i < 40; i++)
+    part(
+      'streak',
+      c.x,
+      GROUND - 10,
+      (i % 2 ? 1 : -1) * rnd(600, 1300),
+      rnd(-30, 0),
+      0.7,
+      3,
+      '#fff6dc',
+      { a: 0 }
+    );
+  banner('Le Séraphin', 'Ses mille yeux s’ouvrent sur toi…');
+}
 // ---------- the fight ----------
 function upSeraph(e, dt, slow) {
   const B = e.boss,
@@ -5415,7 +5462,8 @@ function upSeraph(e, dt, slow) {
     e.y = -420;
     serPhase(e, 1);
     B.trans = 3.4;
-    G.flash = 0.2;
+    B.intro = 1;
+    G.flash = 0;
     B.beams = [];
   }
   // towers over the whole arena, slowly descending from the sky, then swaying gently
@@ -5434,6 +5482,7 @@ function upSeraph(e, dt, slow) {
   }
   if (B.trans > 0) {
     B.trans -= dt;
+    if (B.intro && B.trans <= 0) serLand(e);
     return;
   }
   // the seal: guardian eyes at the start of every phase
@@ -5980,6 +6029,9 @@ function serClear(e) {
       o.dead = true;
       burst(o.x, o.y - o.h / 2, '#fff3b0', 14, 260);
     }
+  G.enemies = G.enemies.filter(o => o === e);
+  G.spawnQ = [];
+  if (e.boss) e.boss.eyes = [];
 }
 function upSQ(dt) {
   const Q = G.sq;
@@ -5993,7 +6045,8 @@ function upSQ(dt) {
   if (Q.k === 'fall') {
     const B = e.boss,
       T = Q.t,
-      st = Q.dv;
+      st = Q.dv,
+      ez = k => k * k * (3 - 2 * k);
     st.t += dt;
     st.dv.t += dt;
     st.dv.mouth += (st.dv.mouthT - st.dv.mouth) * Math.min(1, dt * 4);
@@ -6001,74 +6054,124 @@ function upSQ(dt) {
       s.ph += dt * s.sp;
       s.open = Math.sin(s.ph * 3) > -0.9 ? 1 : 0;
     }
-    B.dying = clamp(T / 2.4, 0, 1) * (T < 9.5 ? 1 : clamp(1 - (T - 9.5) / 2, 0, 1));
-    if (T < 2.4 && Math.random() < 0.7) {
-      const c = serCore(e);
+    // the angel collapses (sinks, its wheels slow down, its eyes close), wakes up in pain when attacked, then is overwhelmed
+    B.dying =
+      T < 2.4
+        ? ez(T / 2.4)
+        : T < 6.2
+          ? 1
+          : T < 8.6
+            ? 0.45 + 0.1 * Math.sin(T * 9)
+            : T < 11
+              ? 1
+              : clamp(1 - (T - 11) / 1.6, 0, 1);
+    B.wide = T > 6.2 && T < 8.6 ? 1 : 0;
+    e.t -= dt * 0.85 * B.dying;
+    e.y = 440 + 170 * B.dying;
+    e.x = W / 2 + (B.wide ? rnd(-7, 7) : 0);
+    const c = serCore(e);
+    if (T < 2.6 && Math.random() < 0.8)
       part(
         'chunk',
-        c.x + rnd(-500, 500),
-        c.y + rnd(-300, 100),
+        c.x + rnd(-560, 560),
+        c.y + rnd(-320, 60),
         rnd(-60, 60),
-        rnd(20, 80),
-        2.4,
+        rnd(10, 60),
+        2.6,
         0,
         '#fff8e8',
-        { g: 120, w: rnd(14, 24), h: rnd(5, 8), vr: rnd(-3, 3) }
+        { g: 90, w: rnd(14, 26), h: rnd(5, 8), vr: rnd(-3, 3) }
       );
-    }
     if (T > 2.6 && once('rift')) {
       dvSfx('crack');
-      G.shake = 20;
+      G.shake = 24;
       banner('…', 'Quelque chose déchire le ciel');
     }
-    if (T > 4 && once('emerge')) {
+    if (T > 2.6 && T < 4.6 && Math.random() < 0.3) {
+      G.shake = Math.max(G.shake, 10);
+      dvSfx('crack');
+    }
+    if (T > 4.2 && once('emerge')) {
       dvSfx('roar');
-      G.shake = 40;
-      G.flash = 0.5;
-      banner('Le Dévoreur d’Étoiles !', 'Il n’était pas mort… et il a faim.');
+      G.shake = 44;
+      G.flash = 0.35;
+      banner('Le Dévoreur d’Étoiles !', 'Il n’était pas mort… mais il est en lambeaux.');
       dvSfx('drone');
+    }
+    // the broken Devourer: dripping, smoking, sparking from its cracks
+    const P = fallDevPos(Q);
+    if (T > 3.8 && T < 10.8 && P.s > 0.1) {
+      if (Math.random() < 0.5)
+        part(
+          'drop',
+          P.px + rnd(-200, 200) * P.s,
+          P.py + rnd(40, 160) * P.s,
+          rnd(-20, 20),
+          rnd(30, 90),
+          1.4,
+          rnd(3, 6),
+          '#9d5cff',
+          { g: 700 }
+        );
+      if (Math.random() < 0.25)
+        part(
+          'smoke',
+          P.px + rnd(-250, 250) * P.s,
+          P.py + rnd(-150, 50) * P.s,
+          rnd(-20, 20),
+          rnd(-60, -20),
+          1.4,
+          rnd(14, 26),
+          'rgba(40,20,50,.5)'
+        );
+      if (Math.random() < 0.15)
+        burst(P.px + rnd(-220, 220) * P.s, P.py + rnd(-120, 80) * P.s, '#ffd0f0', 5, 160);
     }
     if (T > 6.2 && once('attack')) {
       dvSfx('beam');
       G.shake = 30;
       banner('Il attaque l’ange !', '');
+      sfx('horn');
     }
     if (T > 6.2 && T < 8.6) {
       G.shake = Math.max(G.shake, 8);
-      if (Math.random() < 0.8) {
-        const c = serCore(e);
+      if (Math.random() < 0.8)
         burst(
-          c.x + rnd(-200, 200),
-          c.y + rnd(-150, 150),
+          c.x + rnd(-220, 220),
+          c.y + rnd(-160, 160),
           Math.random() < 0.5 ? '#b04dff' : '#fff3b0',
           6,
           300
         );
-      }
+      if (Math.random() < 0.08) G.flash = Math.max(G.flash, 0.25);
     }
     if (T > 8.6 && once('merge')) {
       dvSfx('roar');
       sfx('evil');
       banner('Ils fusionnent !', '');
     }
-    if (T > 8.6 && T < 11) {
-      const c = serCore(e);
-      for (let i = 0; i < 3; i++) {
+    // a vortex of light and void pouring into its heart
+    if (T > 8.6 && T < 10.9) {
+      for (let i = 0; i < 6; i++) {
         const a = rnd(0, TAU),
-          r = rnd(300, 700);
+          r = rnd(250, 650),
+          sp = r * 1.6;
         part(
-          'streak',
+          'spark',
           c.x + Math.cos(a) * r,
-          c.y + Math.sin(a) * r,
-          -Math.cos(a) * r * 2,
-          -Math.sin(a) * r * 2,
-          0.5,
-          4,
-          '#c27bff',
-          { a }
+          c.y + Math.sin(a) * r * 0.7,
+          -Math.cos(a) * sp * 0.8 - Math.sin(a) * sp * 0.9,
+          (-Math.sin(a) * sp * 0.8 + Math.cos(a) * sp * 0.9) * 0.7,
+          0.45,
+          rnd(3, 6),
+          i % 2 ? '#c27bff' : '#fff3b0'
         );
       }
-      G.shake = Math.max(G.shake, 6 + (T - 8.6) * 6);
+      G.shake = Math.max(G.shake, 6 + (T - 8.6) * 7);
+    }
+    if (T > 10.85 && once('implode')) {
+      G.flash = 1;
+      dvSfx('shatter');
     }
     if (T > 11 && once('fused')) {
       B.fused = 1;
@@ -6077,23 +6180,34 @@ function upSQ(dt) {
       G.flash = 1;
       G.shake = 60;
       sfx('boom');
-      dvSfx('shatter');
       dvSfx('roar');
       const heal = Math.min(3, G.maxHearts - G.hearts);
       G.hearts += heal;
       if (heal) txt(WZ[0].x, GROUND - 230, '+' + heal + ' ♥', '#ff6fae', 44);
       banner('Le Séraphin Dévoré', 'Les deux boss ne font plus qu’un !');
-      const c = serCore(e);
       burst(c.x, c.y, '#c27bff', 90, 900);
       burst(c.x, c.y, '#ffffff', 50, 700);
-      for (let i = 0; i < 4; i++)
-        part('ring', c.x, c.y, 0, 0, 0.6 + i * 0.15, 200 + i * 120, i % 2 ? '#ffffff' : '#b04dff');
+      for (let i = 0; i < 5; i++)
+        part('ring', c.x, c.y, 0, 0, 0.6 + i * 0.15, 200 + i * 140, i % 2 ? '#ffffff' : '#b04dff');
+      for (let i = 0; i < 50; i++)
+        part(
+          'streak',
+          c.x,
+          GROUND - 10,
+          (i % 2 ? 1 : -1) * rnd(600, 1400),
+          rnd(-30, 0),
+          0.7,
+          3,
+          '#e0c2ff',
+          { a: 0 }
+        );
     }
     if (T > 13.2) {
       G.sq = null;
       G.letterbox = 0;
       B.lock = 0;
       B.dying = 0;
+      B.wide = 0;
       serPhase(e, 4);
       B.trans = 1.2;
       B.sealN = 8;
@@ -6117,120 +6231,188 @@ function drawSQ() {
     t = G.time;
   const dark = clamp((T - 2.4) / 1.5, 0, 1) * (T < 11 ? 1 : clamp(1 - (T - 11) / 1.5, 0, 1));
   if (dark > 0) {
-    ctx.fillStyle = `rgba(20,0,35,${0.5 * dark})`;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, `rgba(25,0,45,${0.62 * dark})`);
+    g.addColorStop(1, `rgba(25,0,45,${0.25 * dark})`);
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
-  // the rift in the sky
-  const rk = clamp((T - 2.6) / 1.2, 0, 1) * (T < 9 ? 1 : clamp(1 - (T - 9) / 1.5, 0, 1)),
-    rx = 360,
-    ry = 230;
+  // the rift in the sky: it cracks open with violet lightning, then gapes onto deep space
+  const rk = clamp((T - 2.6) / 1.6, 0, 1) * (T < 9 ? 1 : clamp(1 - (T - 9) / 1.5, 0, 1)),
+    rx = 430,
+    ry = 200,
+    rke = 1 - Math.pow(1 - rk, 3);
   if (rk > 0) {
     ctx.save();
     ctx.translate(rx, ry);
-    ctx.rotate(-0.5);
-    const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 320 * rk);
-    g.addColorStop(0, 'rgba(176,77,255,.6)');
+    ctx.rotate(-0.45);
+    const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 460 * rke);
+    g.addColorStop(0, 'rgba(176,77,255,.55)');
     g.addColorStop(1, 'rgba(176,77,255,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(0, 0, 320 * rk, 0, TAU);
+    ctx.arc(0, 0, 460 * rke, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#05010e';
+    const L = 400 * rke,
+      Hh = 140 * rke * rke,
+      edge = sgn => {
+        for (let i = 0; i <= 16; i++) {
+          const f = i / 16,
+            x = -L + f * 2 * L,
+            y = sgn * (Hh * Math.sin(f * Math.PI) + (((i * 7) % 3) - 1) * 14 * rke);
+          if (sgn < 0 && i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+      };
     ctx.beginPath();
-    const L = 260 * rk,
-      Hh = 70 * rk;
-    for (let i = 0; i <= 12; i++) {
-      const x = -L + (i / 12) * 2 * L,
-        y = -Hh * Math.sin((i / 12) * Math.PI) - (i % 2 ? 12 : -6) * rk;
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    }
-    for (let i = 12; i >= 0; i--) {
-      const x = -L + (i / 12) * 2 * L,
-        y = Hh * Math.sin((i / 12) * Math.PI) + (i % 2 ? 12 : -6) * rk;
-      ctx.lineTo(x, y);
+    edge(-1);
+    for (let i = 16; i >= 0; i--) {
+      const f = i / 16;
+      ctx.lineTo(-L + f * 2 * L, Hh * Math.sin(f * Math.PI) + (((i * 5) % 3) - 1) * 14 * rke);
     }
     ctx.closePath();
+    const sg = ctx.createRadialGradient(0, 0, 4, 0, 0, L);
+    sg.addColorStop(0, '#1a0638');
+    sg.addColorStop(1, '#03010a');
+    ctx.fillStyle = sg;
     ctx.fill();
-    ctx.strokeStyle = `rgba(230,180,255,${0.7 + 0.3 * Math.sin(t * 9)})`;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    for (let k = 0; k < 14; k++) {
-      ctx.fillStyle = '#e8f4ff';
-      ctx.fillRect(Math.sin(k * 9) * L * 0.8, Math.cos(k * 4) * Hh * 0.5, 2, 2);
+    ctx.save();
+    ctx.clip();
+    for (let k = 0; k < 40; k++) {
+      ctx.fillStyle = k % 3 ? '#e8f4ff' : '#ffd0f0';
+      ctx.fillRect(Math.sin(k * 9.1) * L, Math.cos(k * 4.3) * Hh, 2, 2);
     }
     ctx.restore();
-  }
-  // the Devourer comes out of the rift, then rushes into the Seraph's heart
-  if (T > 3.6) {
-    const st = Q.dv,
-      em = clamp((T - 3.6) / 1.6, 0, 1),
-      ease = 1 - Math.pow(1 - em, 3),
-      mg = clamp((T - 8.6) / 2.4, 0, 1),
-      mgE = mg * mg;
-    let px = rx + 40,
-      py = ry + 30,
-      s = 0.08 + 0.42 * ease;
-    px += (c.x - px) * mgE;
-    py += (c.y - py) * mgE;
-    s *= 1 - mgE * 0.95;
-    if (s > 0.02) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, em * 1.5) * (1 - mgE * 0.5);
-      ctx.translate(px, py);
-      ctx.scale(s, s);
-      ctx.rotate(Math.sin(t * 3) * 0.04 * (1 - mg));
-      ctx.translate(-st.x, -(st.y - st.h / 2));
-      try {
-        drawDevourer(st);
-      } catch (err) {}
-      ctx.restore();
-    }
-    // tentacles and a void beam lashing at the angel
-    if (T > 6.2 && T < 8.8) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (const [lw, col] of [
-        [46, 'rgba(150,40,255,.35)'],
-        [20, 'rgba(210,150,255,.85)'],
-        [7, 'rgba(255,240,255,1)'],
-      ]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw * (0.8 + 0.2 * Math.sin(t * 30));
-        ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(230,180,255,${0.7 + 0.3 * Math.sin(t * 9)})`;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    // lightning crawling out of it
+    if (T < 5.2)
+      for (let i = 0; i < 3; i++) {
+        if (Math.random() < 0.5) continue;
+        ctx.strokeStyle = i % 2 ? '#f0d8ff' : '#b04dff';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(px, py + 30);
-        ctx.lineTo(c.x, c.y);
+        let x = rnd(-L, L),
+          y = rnd(-Hh, Hh);
+        ctx.moveTo(x, y);
+        for (let j = 0; j < 7; j++) {
+          x += rnd(-60, 60);
+          y += (y < 0 ? -1 : 1) * rnd(10, 40);
+          ctx.lineTo(x, y);
+        }
         ctx.stroke();
       }
-      ctx.restore();
-      for (let i = 0; i < 3; i++) {
-        const k = clamp((T - 6.2 - i * 0.3) / 0.6, 0, 1),
-          tx = c.x + [-380, 0, 380][i],
-          ty = c.y + [-60, 160, -100][i];
-        if (k <= 0) continue;
-        const ex = px + (tx - px) * k,
-          ey = py + (ty - py) * k;
-        dvTentacle(
-          ctx,
-          px + (i - 1) * 40,
-          py + 60,
-          (px + ex) / 2,
-          Math.max(py, ey) + 120 + Math.sin(t * 5 + i) * 30,
-          ex,
-          ey,
-          40,
-          i - 1 || 1,
-          t,
-          i,
-          false
-        );
-      }
+    ctx.restore();
+  }
+  // the Devourer comes out of the rift, attacks, then spirals into the Seraph's heart
+  const P = fallDevPos(Q);
+  if (P.s > 0.02) {
+    const st = Q.dv;
+    ctx.save();
+    ctx.globalAlpha = P.a;
+    ctx.translate(P.px, P.py);
+    ctx.rotate(P.rot);
+    ctx.scale(P.s, P.s);
+    ctx.translate(-st.x, -(st.y - st.h / 2));
+    try {
+      drawDevourer(st);
+    } catch (err) {}
+    ctx.restore();
+  }
+  if (T > 6.2 && T < 8.8) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [lw, col] of [
+      [50, 'rgba(150,40,255,.35)'],
+      [22, 'rgba(210,150,255,.85)'],
+      [8, 'rgba(255,240,255,1)'],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw * (0.8 + 0.2 * Math.sin(t * 30));
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(P.px, P.py + 30);
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+    }
+    const g = ctx.createRadialGradient(c.x, c.y, 10, c.x, c.y, 200);
+    g.addColorStop(0, 'rgba(255,240,255,.8)');
+    g.addColorStop(1, 'rgba(176,77,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 200, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    // tentacles lash out and wrap around its wings
+    for (let i = 0; i < 4; i++) {
+      const k = clamp((T - 6.2 - i * 0.25) / 0.6, 0, 1);
+      if (k <= 0) continue;
+      const tx = c.x + [-420, -140, 260, 460][i],
+        ty = c.y + [-80, 180, 160, -120][i],
+        ex = P.px + (tx - P.px) * k,
+        ey = P.py + (ty - P.py) * k;
+      dvTentacle(
+        ctx,
+        P.px + ((i - 1.5) * 40 * P.s) / 0.5,
+        P.py + (60 * P.s) / 0.5,
+        (P.px + ex) / 2,
+        Math.max(P.py, ey) + 140 + Math.sin(t * 5 + i) * 40,
+        ex,
+        ey,
+        42,
+        i < 2 ? -1 : 1,
+        t,
+        i,
+        false
+      );
     }
   }
-  if (T > 10.6 && T < 11.2) {
-    ctx.fillStyle = `rgba(255,255,255,${1 - Math.abs(T - 10.9) / 0.3})`;
-    ctx.fillRect(0, 0, W, H);
+  // implosion: a sphere of void swallows the light, then everything bursts
+  if (T > 10 && T < 10.95) {
+    const k = (T - 10) / 0.95,
+      r = 240 * Math.sin(k * Math.PI * 0.85) * (1 - k * 0.3);
+    const g = ctx.createRadialGradient(c.x, c.y, r * 0.2, c.x, c.y, r);
+    g.addColorStop(0, '#000000');
+    g.addColorStop(0.8, '#12001f');
+    g.addColorStop(1, 'rgba(176,77,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(230,190,255,${0.8})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r * 0.95, 0, TAU);
+    ctx.stroke();
   }
+}
+// where the broken Devourer is during the fall cinematic
+function fallDevPos(Q) {
+  const T = Q.t,
+    c = serCore(Q.e),
+    t = G.time,
+    rx = 430,
+    ry = 200;
+  const em = clamp((T - 3.6) / 2, 0, 1),
+    ease = 1 - Math.pow(1 - em, 3),
+    mg = clamp((T - 8.6) / 2.2, 0, 1),
+    mgE = mg * mg;
+  let px = rx + 60 * ease,
+    py = ry + 40 * ease,
+    s = 0.04 + 0.46 * ease,
+    rot = 0.12 + Math.sin(t * 2.3) * 0.05 + (T > 3.6 && T < 6 ? rnd(-0.02, 0.02) : 0);
+  if (mg > 0) {
+    const a = mgE * 7,
+      d = 1 - mgE,
+      ox = px - c.x,
+      oy = py - c.y;
+    px = c.x + (ox * Math.cos(a) - oy * Math.sin(a)) * d;
+    py = c.y + (ox * Math.sin(a) + oy * Math.cos(a)) * d;
+    s *= 1 - mgE * 0.96;
+    rot += mgE * 6;
+  }
+  return { px, py, s, rot, a: T < 3.6 ? 0 : Math.min(1, em * 2) * (1 - mgE * 0.4) };
 }
 
 /* ----- the final judgement: a three-part QTE (only taps/clicks, it works on a phone) ----- */
@@ -6291,6 +6473,7 @@ function jqRune(Q, a, life, src) {
 function jqHit(Q, r) {
   // a rune not tapped in time: the dome cracks
   r.done = 1;
+  r.endAt = G.sq ? G.sq.st_t : 0;
   Q.miss++;
   Q.cracks.push({ a: r.a, seed: Math.random() * 1000 });
   G.shake = 18;
@@ -6357,6 +6540,8 @@ function jqClick(x, y) {
   best.done = 1;
   best.ok = 1;
   Q.made++;
+  best.tapK = best.t / best.life;
+  best.endAt = Q.st_t;
   part('sring', best.x, best.y, 0, 0, 0.4, 60, '#ffd76e');
   burst(best.x, best.y, '#ffd76e', 18, 320);
   dvSfx('parry');
@@ -6455,11 +6640,12 @@ function upJQ(dt) {
           );
         burst(x, GROUND - 40, '#fff3b0', 50, 600);
       }
-      G.plat = { l: W / 2 - 210, r: W / 2 + 210, t: 0 };
+      G.plat = { l: W / 2 - 210, r: W / 2 + 210, t0: G.time };
       jqDamage(Q, 0.012 * Q.orbs, Q.orbs ? 'Quelques éclats passent !' : '');
     }
     if (T > 3.6) {
       go('swords');
+      Q.part = 2;
       Q.n = 0;
       Q.next = 0.6;
       banner('L’arène s’effondre !', 'Pare ses épées : touche les runes !');
@@ -6513,6 +6699,7 @@ function upJQ(dt) {
       banner('', '');
       G.banner = null;
       sfx('whoosh');
+      G.flash = 1;
     }
   } else if (Q.st === 'pan') {
     // Part 3: the camera follows the angel: you on the left, it on the right, both charging an enormous spell
@@ -6526,7 +6713,7 @@ function upJQ(dt) {
       Q.p = 0.5;
       Q.taps = 0;
       banner('TAPE ! TAPE ! TAPE !', 'Tape sur l’écran pour que ton sort prenne le dessus !');
-      G.flash = 0.8;
+      G.flash = 0.3;
       G.shake = 40;
       sfx('boom');
       dvSfx('beam');
@@ -6563,6 +6750,179 @@ function upJQ(dt) {
   }
 }
 const once2 = (Q, k) => (Q.ev[k] ? false : (Q.ev[k] = 1));
+// where each sword is: resting upright at the angel's side, winding up, slamming onto the rune, recoiling when parried
+function jqSword(Q, s2, c) {
+  const sd = s2 ? 1 : -1,
+    hx = c.x + sd * 330,
+    hy = c.y + 130,
+    rest = -Math.PI / 2 + sd * 0.55,
+    raise = rest - sd * 0.5,
+    T = Q.st_t,
+    ez = k => k * k * (3 - 2 * k);
+  let ang = rest + Math.sin(G.time * 1.5 + s2) * 0.04,
+    L = 300,
+    grow = 1,
+    glow = 0;
+  const norm = a => {
+    if (sd > 0 && a > 0) a -= TAU;
+    return a;
+  };
+  if (Q.st === 'counter') {
+    grow = clamp((T - 0.6) / 0.4, 0, 1);
+    const wind = ez(clamp((T - 0.9) / 0.35, 0, 1)),
+      sw = ez(clamp((T - 1.3) / 0.22, 0, 1)),
+      back = ez(clamp((T - 1.9) / 0.8, 0, 1)),
+      out = rest + sd * 1.9;
+    ang = rest + (raise - rest) * wind;
+    if (sw > 0) ang = raise + (out - raise) * sw;
+    if (back > 0) ang = out + (rest - out) * back;
+    glow = sw * (1 - back);
+  } else if (Q.st === 'swords' || Q.st === 'break') {
+    let r = null;
+    for (let i = Q.runes.length - 1; i >= 0; i--)
+      if (Q.runes[i].src === s2) {
+        r = Q.runes[i];
+        break;
+      }
+    if (r) {
+      const aT = norm(Math.atan2(r.y - hy, r.x - hx)),
+        at = k =>
+          k < 0.55
+            ? rest + (raise - rest) * ez(k / 0.55)
+            : raise + (aT - raise) * Math.pow((k - 0.55) / 0.45, 2);
+      const Lr = Math.hypot(r.x - hx, r.y - hy) + 30;
+      if (!r.done) {
+        const k = r.t / r.life;
+        ang = at(k);
+        L = 300 + (Lr - 300) * clamp((k - 0.4) / 0.4, 0, 1);
+        glow = k > 0.55 ? (k - 0.55) / 0.45 : 0;
+      } else {
+        const k0 = r.ok ? r.tapK : 1,
+          a0 = at(k0),
+          d = clamp((T - (r.endAt || 0)) / 0.7, 0, 1);
+        ang = a0 + (rest - a0) * ez(d) - (r.ok ? sd * 0.25 * Math.sin(d * Math.PI) : 0);
+        L = Lr + (300 - Lr) * d;
+      }
+    }
+  }
+  return { hx, hy, ang, L, grow, glow };
+}
+function drawJudgeSword(hx, hy, ang, L, crack, t, glow) {
+  if (L < 20) return;
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(ang);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const fg = ctx.createLinearGradient(0, 0, L, 0);
+  fg.addColorStop(0, 'rgba(255,170,60,0)');
+  fg.addColorStop(0.3, `rgba(255,140,40,${0.45 + 0.3 * glow})`);
+  fg.addColorStop(1, `rgba(255,240,180,${0.7 + 0.3 * glow})`);
+  ctx.fillStyle = fg;
+  ctx.beginPath();
+  ctx.moveTo(60, -40);
+  for (let i = 1; i <= 8; i++) {
+    const x = 60 + (L - 40) * (i / 8);
+    ctx.lineTo(x, -40 - 14 * Math.sin(t * 14 + i * 1.7) * (1 - i / 9) - (i % 2) * 10);
+  }
+  ctx.lineTo(L + 40, 0);
+  for (let i = 8; i >= 1; i--) {
+    const x = 60 + (L - 40) * (i / 8);
+    ctx.lineTo(x, 40 + 14 * Math.sin(t * 13 + i * 2.1) * (1 - i / 9) + (i % 2) * 10);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  const bg = ctx.createLinearGradient(0, -22, 0, 22);
+  bg.addColorStop(0, '#fffbe0');
+  bg.addColorStop(0.45, '#ffe08a');
+  bg.addColorStop(0.55, '#d8a840');
+  bg.addColorStop(1, '#8a5a10');
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = '#5a3a08';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(70, -22);
+  ctx.lineTo(L - 50, -18);
+  ctx.lineTo(L, 0);
+  ctx.lineTo(L - 50, 18);
+  ctx.lineTo(70, 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,80,10,.6)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(80, 0);
+  ctx.lineTo(L - 70, 0);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd76e';
+  ctx.strokeStyle = '#5a3a08';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(70, 0);
+  ctx.quadraticCurveTo(58, -50, 80, -86);
+  ctx.quadraticCurveTo(46, -60, 44, 0);
+  ctx.quadraticCurveTo(46, 60, 80, 86);
+  ctx.quadraticCurveTo(58, 50, 70, 0);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#6a3a14';
+  ctx.fillRect(-30, -11, 76, 22);
+  ctx.strokeRect(-30, -11, 76, 22);
+  ctx.strokeStyle = '#c8a040';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-24 + i * 14, -11);
+    ctx.lineTo(-18 + i * 14, 11);
+    ctx.stroke();
+  }
+  ctx.save();
+  ctx.translate(-38, 0);
+  ctx.fillStyle = '#ffd76e';
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#5a3a08';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  angelEye(ctx, 7, 1, 0, 0.9, crack > 0.5);
+  ctx.restore();
+  if (crack > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(70, -22);
+    ctx.lineTo(L - 50, -18);
+    ctx.lineTo(L, 0);
+    ctx.lineTo(L - 50, 18);
+    ctx.lineTo(70, 22);
+    ctx.closePath();
+    ctx.clip();
+    const cg = ctx.createLinearGradient(L, 0, L - L * crack, 0);
+    cg.addColorStop(0, 'rgba(60,0,90,.75)');
+    cg.addColorStop(1, 'rgba(60,0,90,0)');
+    ctx.fillStyle = cg;
+    ctx.fillRect(0, -30, L, 60);
+    ctx.strokeStyle = `rgba(220,140,255,${0.7 + 0.3 * Math.sin(t * 10)})`;
+    ctx.lineWidth = 2.5;
+    const n = 2 + Math.round(crack * 9);
+    for (let i = 0; i < n; i++) {
+      let x = L - 20 - ((i * 53) % Math.max(40, (L - 100) * crack)),
+        y = ((i * 37) % 30) - 15;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let j = 0; j < 4; j++) {
+        x -= 14 + ((i + j) % 3) * 8;
+        y += ((i * 7 + j * 13) % 2 ? 1 : -1) * (6 + (j % 3) * 4);
+        ctx.lineTo(x, clamp(y, -20, 20));
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
 // dome, runes, beams and swords of the judgement (drawn in the arena)
 function drawJQ() {
   const Q = G.sq,
@@ -6574,73 +6934,25 @@ function drawJQ() {
   ctx.save();
   ctx.fillStyle = `rgba(10,0,25,${0.35 * Math.min(1, (Q.st_t || 0) * 2 + (Q.st !== 'intro' ? 1 : 0))})`;
   ctx.fillRect(0, 0, W, H);
-  // swords: two giant flaming blades held at its sides, cracking as you parry them
-  for (let s = 0; s < 2; s++) {
-    if (!Q.swords[s]) continue;
-    const sd = s ? 1 : -1,
-      broken = Q.swords[s] === 2;
-    if (broken && Q.st_t > 0.3 && Q.st === 'break') continue;
-    const sw = Q.swAng[s] || 0,
-      kick = (Q.swKick && Q.swKick[s]) || 0,
-      bx = c.x + sd * 300,
-      by = c.y + 80,
-      tipx = Q.cx + sd * 60,
-      tipy = Q.cy - 140;
-    const ang =
-      Math.atan2(tipy - by, tipx - bx) * sw +
-      (sd < 0 ? Math.PI * 0.62 : Math.PI * 0.38) * (1 - sw) -
-      kick * 0.2 * sd;
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.rotate(ang);
-    const L = 560 * (Q.st === 'counter' ? Math.min(1, Q.st_t * 2) : 1);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const fg = ctx.createLinearGradient(0, 0, L, 0);
-    fg.addColorStop(0, 'rgba(255,170,60,.0)');
-    fg.addColorStop(0.3, 'rgba(255,150,50,.5)');
-    fg.addColorStop(1, 'rgba(255,240,180,.8)');
-    ctx.fillStyle = fg;
-    ctx.beginPath();
-    ctx.moveTo(40, -46);
-    ctx.quadraticCurveTo(L * 0.6, -60 - Math.sin(t * 12) * 10, L + 30, 0);
-    ctx.quadraticCurveTo(L * 0.6, 60, 40, 46);
-    ctx.fill();
-    ctx.restore();
-    const bg = ctx.createLinearGradient(0, -20, 0, 20);
-    bg.addColorStop(0, '#fffbe0');
-    bg.addColorStop(0.5, '#ffd76e');
-    bg.addColorStop(1, '#b8862a');
-    ctx.fillStyle = bg;
-    ctx.strokeStyle = '#6a4a10';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(60, -22);
-    ctx.lineTo(L, 0);
-    ctx.lineTo(60, 22);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#c8a040';
-    ctx.fillRect(30, -60, 30, 120);
-    ctx.strokeRect(30, -60, 30, 120);
-    ctx.fillStyle = '#6a4a10';
-    ctx.fillRect(-60, -10, 90, 20);
-    // the corruption: violet cracks eating the blade
-    const k = Q.swCrack[s] || 0;
-    if (k > 0) {
-      ctx.strokeStyle = `rgba(200,100,255,${0.6 + 0.4 * Math.sin(t * 10)})`;
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 2 + k * 10; i++) {
-        const x0 = 80 + ((i * 97) % (L - 120));
-        ctx.beginPath();
-        ctx.moveTo(x0, -14 + (i % 3) * 8);
-        ctx.lineTo(x0 + 26, (i % 2 ? 1 : -1) * 16);
-        ctx.lineTo(x0 + 48, (i % 2 ? -1 : 1) * 6);
-        ctx.stroke();
-      }
+  // swords: two giant flaming blades floating at its sides; they wind up, slam into your shield and crack as you parry them
+  for (let s2 = 0; s2 < 2; s2++) {
+    if (!Q.swords[s2]) continue;
+    if (Q.swords[s2] === 2 && Q.st === 'break' && Q.st_t > 0.15) continue;
+    const P = jqSword(Q, s2, c),
+      prev = (Q.swPrev || (Q.swPrev = [P.ang, P.ang]))[s2];
+    if (Math.abs(P.ang - prev) > 0.04) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255,200,120,.28)';
+      ctx.beginPath();
+      ctx.moveTo(P.hx, P.hy);
+      ctx.arc(P.hx, P.hy, P.L, Math.min(prev, P.ang), Math.max(prev, P.ang));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
-    ctx.restore();
+    Q.swPrev[s2] = P.ang;
+    drawJudgeSword(P.hx, P.hy, P.ang, P.L * P.grow, Q.swCrack[s2] || 0, t, P.glow);
   }
   // the counter-attack balls of light
   if (Q.st === 'counter') {
@@ -6649,16 +6961,19 @@ function drawJQ() {
     for (let i = 0; i < n; i++) {
       const f = clamp((T - i * 0.08) / 1.6, 0, 1),
         sd = i % 2 ? 1 : -1;
+      const f2 = clamp((T - i * 0.05) / 1.45, 0, 1),
+        ty = c.y + 170,
+        tx2 = c.x + sd * 120;
       let x, y;
-      if (f < 1) {
-        x = Q.cx + (c.x - Q.cx) * f + Math.sin(f * Math.PI) * sd * 200;
-        y = Q.cy - 60 + (c.y - Q.cy + 60) * f;
+      if (T < 1.45 + i * 0.05) {
+        x = Q.cx + (tx2 - Q.cx) * f2 + Math.sin(f2 * Math.PI) * sd * 160;
+        y = Q.cy - 60 + (ty - Q.cy + 60) * f2;
       } else {
-        const g = clamp((T - 1.6) / 0.4, 0, 1);
-        x = c.x + sd * 560 * g;
-        y = c.y + (GROUND - c.y) * g;
+        const g = clamp((T - 1.45 - i * 0.05) / 0.3, 0, 1);
+        x = tx2 + sd * 560 * g;
+        y = ty + (GROUND - 30 - ty) * g * g;
       }
-      if (T > 2.1) continue;
+      if (T > 1.8 + i * 0.05) continue;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const gg = ctx.createRadialGradient(x, y, 2, x, y, 40);
@@ -6784,9 +7099,23 @@ function drawPlat() {
   const t = G.time;
   ctx.save();
   for (const s of [-1, 1]) {
-    const x0 = s < 0 ? 0 : P.r,
-      x1 = s < 0 ? P.l : W,
-      edge = s < 0 ? P.l : P.r;
+    const pk = clamp((G.time - (P.t0 || 0)) / 1.1, 0, 1),
+      pke = 1 - Math.pow(1 - pk, 3),
+      edge = s < 0 ? P.l * pke : W - (W - P.r) * pke,
+      x0 = s < 0 ? 0 : edge,
+      x1 = s < 0 ? edge : W;
+    if (pk < 1 && Math.random() < 0.6)
+      part(
+        'chunk',
+        edge + rnd(-20, 20),
+        GROUND - rnd(0, 20),
+        rnd(-80, 80),
+        rnd(-200, -50),
+        1.2,
+        0,
+        Math.random() < 0.5 ? '#c8b898' : '#8a7a68',
+        { g: 1400, w: rnd(8, 20), h: rnd(6, 14), vr: rnd(-6, 6) }
+      );
     // the void where the ground was: deep violet with stars, a glow along the broken edge
     ctx.beginPath();
     ctx.moveTo(s < 0 ? 0 : W, GROUND - 46);
@@ -6948,17 +7277,17 @@ function drawClash(Q) {
     const p = Q.st === 'win' ? 1 : Q.p,
       mx = tip[0] + (c.x - tip[0]) * p,
       my = tip[1] + (c.y - tip[1]) * p,
-      thick = 170 + 30 * Math.sin(t * 20);
+      thick = 300 + 40 * Math.sin(t * 20);
     beamFx(tip[0], tip[1], mx, my, thick, [
-      'rgba(255,190,60,.35)',
-      'rgba(255,230,150,.8)',
-      '#ffffff',
+      'rgba(255,170,40,.22)',
+      'rgba(255,215,120,.55)',
+      'rgba(255,250,230,.95)',
     ]);
     if (Q.st !== 'win')
       beamFx(c.x, c.y, mx, my, thick * 1.05, [
-        'rgba(150,40,255,.35)',
-        'rgba(210,150,255,.8)',
-        '#fff0ff',
+        'rgba(130,30,230,.25)',
+        'rgba(190,120,255,.55)',
+        'rgba(250,235,255,.95)',
       ]);
     orbFx(
       mx,
@@ -7062,73 +7391,117 @@ function upFin(dt) {
       Q.skip = 0;
     };
   if (Q.st === 'ash') {
-    if (T > 1.4 && Math.random() < 0.95)
-      for (let i = 0; i < 3; i++)
+    // ashes and embers torn off along the line where it crumbles
+    const yD = ashLine(T);
+    if (T > 1.6 && T < 5.4)
+      for (let i = 0; i < 6; i++) {
+        const x = 1180 + rnd(-560, 560) * 0.55,
+          ember = Math.random() < 0.18;
         part(
-          'chunk',
-          1180 + rnd(-300, 300),
-          520 + rnd(-260, 200),
-          rnd(40, 220),
-          rnd(-160, -20),
-          2.2,
-          0,
-          Math.random() < 0.6 ? '#2a2228' : '#6a5a60',
-          { g: -20, w: rnd(4, 10), h: rnd(3, 6), vr: rnd(-4, 4) }
+          ember ? 'spark' : 'chunk',
+          x,
+          yD + rnd(-10, 10),
+          rnd(30, 200),
+          rnd(-140, -30),
+          ember ? 1.2 : 2.4,
+          ember ? 3 : 0,
+          ember ? '#ff9a3d' : Math.random() < 0.6 ? '#1e181c' : '#5a4a50',
+          ember ? {} : { g: -25, w: rnd(4, 11), h: rnd(3, 6), vr: rnd(-5, 5), drag: 0.4 }
         );
+      }
     if (T > 1.2 && once2(Q, 'ash')) {
       sfx('evil');
       dvSfx('roar');
     }
-    if (T > 6) go('space');
+    if (T > 6.4) go('space');
   } else if (Q.st === 'space') {
     if (T > 0.2 && once2(Q, 'sp')) sfx('fireup');
-    if (T > 6 || (Q.skip && T > 1)) go('home');
+    if (T > 6.5 || (Q.skip && T > 1)) go('home');
   } else if (Q.st === 'home') {
-    if (T > 9.5 || (Q.skip && T > 1.5)) finEnd();
+    if (T > 11 || (Q.skip && T > 1.5)) finEnd();
   }
 }
+// the crumbling line goes down the angel from its halo to the tips of its tentacles
+const ashLine = T => 520 - 470 + clamp((T - 1.6) / 3.6, 0, 1) * 1000;
 function drawAsh(Q) {
   const e = Q.e,
-    T = Q.st_t;
+    T = Q.st_t,
+    t = G.time;
   const sg = ctx.createLinearGradient(0, 0, 0, H);
-  sg.addColorStop(0, '#3a2a58');
-  sg.addColorStop(0.6, '#d0a080');
-  sg.addColorStop(1, '#ffe8c0');
+  sg.addColorStop(0, '#2a1e48');
+  sg.addColorStop(0.55, '#c08a7a');
+  sg.addColorStop(1, '#ffe2b8');
   ctx.fillStyle = sg;
   ctx.fillRect(0, 0, W, H);
-  // the angel turns black and crumbles into ashes
-  const ash = clamp((T - 1) / 1.5, 0, 1),
-    gone = clamp((T - 2.6) / 2.4, 0, 1);
-  if (gone < 1) {
+  // a few rays of our spell still lighting the sky
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(330, GROUND - 170);
+  for (let i = 0; i < 9; i++) {
+    ctx.rotate(0.12);
+    ctx.fillStyle = `rgba(255,230,160,${0.08 * (1 - clamp(T / 6, 0, 1))})`;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(1500, -160);
+    ctx.lineTo(1500, -60);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // the angel turns black, then crumbles from the top down
+  const ash = clamp((T - 0.6) / 1.2, 0, 1),
+    yD = ashLine(T);
+  if (yD < H) {
     const ox = e.x,
       oy = e.y;
     e.x = 1180;
-    e.y = 520 + e.h / 2 + gone * 60;
+    e.y = 520 + e.h / 2 + Math.sin(t * 8) * 3 * ash;
     e.sS = 1.05;
     ctx.save();
-    ctx.globalAlpha = 1 - gone;
+    ctx.beginPath();
+    ctx.rect(0, yD, W, H);
+    ctx.clip();
     const Tn = tintBegin(
       e,
-      SER_FUSE.f + ` brightness(${(1 - ash * 0.88).toFixed(2)}) saturate(${(1 - ash).toFixed(2)})`
+      SER_FUSE.f + ` brightness(${(1 - ash * 0.9).toFixed(2)}) saturate(${(1 - ash).toFixed(2)})`
     );
     try {
       drawEnemy0(e);
     } finally {
-      if (Tn) tintEnd(Tn);
-      e.x = ox;
-      e.y = oy;
-      e.sS = 0;
+      tintEnd(Tn);
     }
+    ctx.globalAlpha = 1 - ash * 0.7;
+    try {
+      seraphFusedFx(e);
+    } finally {
+      ctx.globalAlpha = 1;
+    }
+    e.x = ox;
+    e.y = oy;
+    e.sS = 0;
     ctx.restore();
+    // the glowing edge where it falls apart
+    if (T > 1.6) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(0, yD - 6, 0, yD + 18);
+      g.addColorStop(0, 'rgba(255,150,60,0)');
+      g.addColorStop(0.4, 'rgba(255,150,60,.55)');
+      g.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(560, yD - 6, 1100, 24);
+      ctx.restore();
+    }
   }
   drawParticles();
   // our spell still covers the screen at first
-  const cover = 1 - clamp((T - 0.3) / 1.2, 0, 1);
+  const cover = 1 - clamp((T - 0.15) / 0.8, 0, 1);
   if (cover > 0) {
     ctx.fillStyle = `rgba(255,248,220,${cover})`;
     ctx.fillRect(0, 0, W, H);
   }
-  if (T > 3)
+  if (T > 2.6) {
+    ctx.globalAlpha = clamp((T - 2.6) / 0.8, 0, 1);
     outlined(
       'Le Séraphin Dévoré tombe en cendres…',
       W / 2,
@@ -7138,27 +7511,62 @@ function drawAsh(Q) {
       'center',
       7
     );
-  if (T > 5.2) {
-    ctx.fillStyle = `rgba(255,255,255,${clamp((T - 5.2) / 0.8, 0, 1)})`;
+    ctx.globalAlpha = 1;
+  }
+  if (T > 5.6) {
+    ctx.fillStyle = `rgba(255,255,255,${clamp((T - 5.6) / 0.8, 0, 1)})`;
     ctx.fillRect(0, 0, W, H);
   }
 }
 function drawSpace(Q) {
   const T = Q.st_t,
     t = G.time;
-  ctx.fillStyle = '#02010a';
+  const bgS = ctx.createRadialGradient(W * 0.7, H * 0.2, 50, W * 0.5, H * 0.5, W);
+  bgS.addColorStop(0, '#120a30');
+  bgS.addColorStop(1, '#010008');
+  ctx.fillStyle = bgS;
   ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 220; i++) {
     const x = (i * 977) % W,
       y = (i * 613) % H,
       a = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.7 + i));
     ctx.fillStyle = `rgba(255,255,255,${a})`;
     ctx.fillRect(x, y, i % 7 ? 1.5 : 2.5, i % 7 ? 1.5 : 2.5);
   }
-  // the planet, with the island and its clouds
+  // the moon
+  const mg = ctx.createRadialGradient(240, 170, 10, 260, 180, 70);
+  mg.addColorStop(0, '#f4f0e8');
+  mg.addColorStop(1, '#a8a49c');
+  ctx.fillStyle = mg;
+  ctx.beginPath();
+  ctx.arc(260, 180, 64, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(120,116,110,.5)';
+  for (const [x, y, r] of [
+    [240, 160, 10],
+    [282, 196, 14],
+    [252, 210, 7],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+  }
+  // the planet, with the island under its clouds
   const R = 1500,
     px = W / 2,
-    py = H + R - 330;
+    py = H + R - 330,
+    zoom = 1 + T * 0.012;
+  ctx.save();
+  ctx.translate(px, py - R);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-px, -(py - R));
+  const atm = ctx.createRadialGradient(px, py, R - 10, px, py, R + 60);
+  atm.addColorStop(0, 'rgba(120,200,255,.6)');
+  atm.addColorStop(1, 'rgba(120,200,255,0)');
+  ctx.fillStyle = atm;
+  ctx.beginPath();
+  ctx.arc(px, py, R + 60, 0, TAU);
+  ctx.fill();
   const pg = ctx.createRadialGradient(px - 300, py - R, 100, px, py, R);
   pg.addColorStop(0, '#5ab0ff');
   pg.addColorStop(0.5, '#1a5aa8');
@@ -7167,114 +7575,411 @@ function drawSpace(Q) {
   ctx.beginPath();
   ctx.arc(px, py, R, 0, TAU);
   ctx.fill();
+  const ix = px + 60,
+    iy = py - R + 92;
+  ctx.fillStyle = '#e8d8a0';
+  ctx.beginPath();
+  ctx.ellipse(ix, iy, 178, 44, -0.04, 0, TAU);
+  ctx.fill();
   ctx.fillStyle = '#3a8a4a';
   ctx.beginPath();
-  ctx.ellipse(px + 60, py - R + 90, 160, 40, -0.05, 0, TAU);
+  for (let i = 0; i <= 20; i++) {
+    const a = (i / 20) * TAU,
+      r = 1 + 0.12 * Math.sin(i * 3.1) + 0.08 * Math.cos(i * 5.7);
+    i
+      ? ctx.lineTo(ix + Math.cos(a) * 165 * r, iy + Math.sin(a) * 38 * r)
+      : ctx.moveTo(ix + Math.cos(a) * 165 * r, iy + Math.sin(a) * 38 * r);
+  }
   ctx.fill();
-  for (let i = 0; i < 14; i++) {
-    const a = -Math.PI / 2 + (i - 7) * 0.05 + t * 0.003;
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.fillStyle = '#e8eef8';
+  ctx.beginPath();
+  ctx.ellipse(ix - 110, iy - 10, 30, 10, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#6a4a3a';
+  ctx.beginPath();
+  ctx.moveTo(ix + 110, iy - 18);
+  ctx.lineTo(ix + 124, iy - 2);
+  ctx.lineTo(ix + 96, iy - 2);
+  ctx.fill();
+  for (let i = 0; i < 18; i++) {
+    const a = -Math.PI / 2 + (i - 9) * 0.045 + t * 0.003,
+      d = Math.hypot(px + Math.cos(a) * (R - 40) - ix, 0);
+    if (d < 90 && T > 0.5) continue;
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
     ctx.beginPath();
     ctx.ellipse(
-      px + Math.cos(a) * (R - 40),
-      py + Math.sin(a) * (R - 40),
-      70 + (i % 3) * 30,
-      14,
+      px + Math.cos(a) * (R - 30),
+      py + Math.sin(a) * (R - 30),
+      60 + (i % 3) * 30,
+      12,
       a + Math.PI / 2,
       0,
       TAU
     );
     ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(120,200,255,.6)';
-  ctx.lineWidth = 14;
-  ctx.beginPath();
-  ctx.arc(px, py, R + 6, Math.PI * 1.2, Math.PI * 1.8);
-  ctx.stroke();
-  // our beam piercing the clouds, rising into space
-  const k = clamp(T / 1.2, 0, 1),
-    bx = px + 60,
-    by = py - R + 80,
-    top = by - (by + 200) * k;
+  // our beam piercing the clouds and rising into space
+  const k = clamp(T / 0.9, 0, 1),
+    bx = ix - 20,
+    by = iy - 6,
+    top = by - (by + 300) * (1 - Math.pow(1 - k, 3)),
+    fade = 1 - clamp((T - 4.4) / 1.6, 0, 1);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const [lw, col] of [
-    [120, 'rgba(255,200,80,.25)'],
-    [50, 'rgba(255,230,150,.7)'],
-    [16, '#ffffff'],
+    [150, 'rgba(255,200,80,.22)'],
+    [60, 'rgba(255,230,150,.7)'],
+    [18, '#ffffff'],
   ]) {
     ctx.strokeStyle = col;
-    ctx.lineWidth = lw * (1 - clamp((T - 4) / 2, 0, 1) * 0.8);
+    ctx.lineWidth = lw * (0.3 + 0.7 * fade);
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(bx, by);
-    ctx.lineTo(bx + (top - by) * -0.05, top);
+    ctx.lineTo(bx - (by - top) * 0.06, top);
     ctx.stroke();
   }
-  const g = ctx.createRadialGradient(bx, by, 4, bx, by, 220);
-  g.addColorStop(0, 'rgba(255,255,230,.9)');
+  for (let i = 0; i < 24; i++) {
+    const f = (t * 0.6 + i / 24) % 1,
+      y = by - f * (by - top),
+      x = bx - (by - y) * 0.06 + Math.sin(i * 7 + t * 3) * 30;
+    ctx.fillStyle = `rgba(255,245,200,${(1 - f) * fade})`;
+    ctx.fillRect(x, y, 3, 3);
+  }
+  const g = ctx.createRadialGradient(bx, by, 4, bx, by, 260);
+  g.addColorStop(0, `rgba(255,255,230,${0.9 * fade + 0.1})`);
   g.addColorStop(1, 'rgba(255,200,80,0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(bx, by, 220, 0, TAU);
+  ctx.arc(bx, by, 260, 0, TAU);
   ctx.fill();
   ctx.restore();
-  // a ring of cloud blown away around the beam
-  ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - clamp(T / 3, 0, 1))})`;
-  ctx.lineWidth = 6;
+  // the shockwave in the clouds
+  for (let i = 0; i < 2; i++) {
+    const f = clamp((T - i * 0.5) / 3, 0, 1);
+    ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - f)})`;
+    ctx.lineWidth = 8 - 5 * f;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 40 + f * 520, 10 + f * 70, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // lens flare where the beam leaves the screen
+  if (k >= 1) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const fx = bx - (by + 300) * 0.06 * 0.85;
+    for (const [r, a] of [
+      [120, 0.25],
+      [40, 0.5],
+    ]) {
+      const lg = ctx.createRadialGradient(fx, 10, 2, fx, 10, r);
+      lg.addColorStop(0, `rgba(255,250,220,${a * fade})`);
+      lg.addColorStop(1, 'rgba(255,220,150,0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(fx, 10, r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  if (T < 0.5) {
+    ctx.fillStyle = `rgba(255,255,255,${1 - T / 0.5})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T > 2) {
+    ctx.globalAlpha = clamp((T - 2) / 0.8, 0, 1) * (1 - clamp((T - 5) / 0.8, 0, 1));
+    outlined(
+      'Ta lumière a percé les cieux.',
+      W / 2,
+      120,
+      '#fff3b0',
+      '900 38px "Cinzel Decorative", serif',
+      'center',
+      7
+    );
+    ctx.globalAlpha = 1;
+  }
+  if (T > 5.7) {
+    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 5.7) / 0.8, 0, 1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T > 1)
+    outlined(
+      'Touche l’écran pour passer',
+      W - 30,
+      H - 30,
+      'rgba(255,255,255,.5)',
+      '700 18px Nunito, sans-serif',
+      'right',
+      3
+    );
+}
+// the wizard, drawn big for the last scene: walking or dozing in the armchair
+function cozyWizard(x, y, sc, pose, T, t) {
+  const w = WZ[0],
+    robe = w.robe || '#5a3aa8',
+    dark = '#1a0a2a';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  const walk = pose === 'walk',
+    step = walk ? Math.sin(T * 9) : 0,
+    breath = pose === 'sit' ? Math.sin(t * 1.6) : 0;
+  if (walk) {
+    ctx.translate(0, -Math.abs(step) * 3);
+  }
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  if (pose === 'sit') {
+    // sitting: robe folded over the knees, slippers poking out
+    ctx.fillStyle = '#7a3a5a';
+    ctx.beginPath();
+    ctx.ellipse(26, -2, 9, 5, 0, 0, TAU);
+    ctx.ellipse(12, 0, 9, 5, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = robe;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-18, -34);
+    ctx.lineTo(-16, -6);
+    ctx.lineTo(30, -6);
+    ctx.lineTo(30, -22);
+    ctx.lineTo(8, -26);
+    ctx.lineTo(10, -56 + breath);
+    ctx.lineTo(-12, -58 + breath);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // feet under the robe
+    ctx.fillStyle = '#3a2418';
+    ctx.beginPath();
+    ctx.ellipse(-6 + step * 6, 0, 7, 4, 0, 0, TAU);
+    ctx.ellipse(6 - step * 6, 0, 7, 4, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = robe;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-17, -2);
+    ctx.quadraticCurveTo(-14, -30, -10, -50);
+    ctx.lineTo(10, -50);
+    ctx.quadraticCurveTo(14, -30, 17, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  const by = pose === 'sit' ? -58 + breath : -50,
+    hx = pose === 'sit' ? 0 : 0;
+  // stars on the robe and a belt
+  ctx.fillStyle = '#ffd76e';
+  for (const [sx, sy] of pose === 'sit'
+    ? [
+        [-8, -40],
+        [4, -32],
+        [18, -14],
+      ]
+    : [
+        [-6, -36],
+        [5, -22],
+        [-3, -12],
+      ]) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 1.2 : 3,
+        b = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(sx + Math.cos(b) * r, sy + Math.sin(b) * r);
+    }
+    ctx.fill();
+  }
+  // arm (walking: swinging with the wand; sitting: hands folded on the belly)
+  ctx.strokeStyle = robe;
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.ellipse(bx, by, 40 + T * 120, 10 + T * 30, 0, 0, TAU);
+  if (pose === 'sit') {
+    ctx.moveTo(-6, by + 10);
+    ctx.quadraticCurveTo(4, by + 26, 14, by + 24);
+  } else {
+    ctx.moveTo(6, by + 6);
+    ctx.lineTo(14 - step * 4, by + 26);
+  }
   ctx.stroke();
-  if (T < 0.8) {
-    ctx.fillStyle = `rgba(255,255,255,${1 - T / 0.8})`;
-    ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffdcb8';
+  ctx.beginPath();
+  ctx.arc(pose === 'sit' ? 15 : 15 - step * 4, by + (pose === 'sit' ? 24 : 27), 3.5, 0, TAU);
+  ctx.fill();
+  if (pose !== 'sit') {
+    ctx.strokeStyle = '#7a4a1a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(15 - step * 4, by + 27);
+    ctx.lineTo(24 - step * 4, by + 6);
+    ctx.stroke();
+    ctx.fillStyle = '#c39bff';
+    ctx.beginPath();
+    ctx.arc(24 - step * 4, by + 5, 3, 0, TAU);
+    ctx.fill();
   }
-  if (T > 5.2) {
-    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 5.2) / 0.8, 0, 1)})`;
-    ctx.fillRect(0, 0, W, H);
+  // head, beard, nose
+  const hy = by - 9,
+    nod = pose === 'sit' ? 0.25 + 0.05 * Math.sin(t * 1.6) : 0;
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(nod);
+  ctx.fillStyle = '#ffdcb8';
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f4f4f8';
+  ctx.beginPath();
+  ctx.moveTo(-9, 2);
+  ctx.quadraticCurveTo(-4, 24, 2, 26);
+  ctx.quadraticCurveTo(8, 22, 9, 2);
+  ctx.quadraticCurveTo(0, 8, -9, 2);
+  ctx.fill();
+  ctx.strokeStyle = '#c8c8d0';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#f0b090';
+  ctx.beginPath();
+  ctx.arc(5, 1, 3, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#222';
+  ctx.lineWidth = 1.6;
+  if (pose === 'sit') {
+    ctx.beginPath();
+    ctx.arc(2, -3, 2.6, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.arc(3, -3, 1.6, 0, TAU);
+    ctx.fill();
   }
+  // hat (slipping over the eyes when asleep)
+  ctx.fillStyle = robe;
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 2.5;
+  ctx.save();
+  ctx.translate(0, -6);
+  ctx.rotate(pose === 'sit' ? 0.35 : walk ? step * 0.05 : 0);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 17, 4, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-12, 0);
+  ctx.lineTo(12, 0);
+  ctx.quadraticCurveTo(6, -18, 4, -34);
+  ctx.quadraticCurveTo(12, -36, 16, -30);
+  ctx.quadraticCurveTo(6, -30, -12, 0);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffd76e';
+  ctx.beginPath();
+  ctx.arc(16, -30, 2.5, 0, TAU);
+  ctx.fill();
+  // the halo he won
+  if (ADV.halo) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(255,230,140,${0.75 + 0.2 * Math.sin(t * 3)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(2, -44, 12, 3.5, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
 }
 function drawHome(Q) {
   const T = Q.st_t,
-    t = G.time,
-    w = WZ[0];
-  // inside the wizard's house: wooden walls, a stone fireplace, an armchair
+    t = G.time;
+  // inside the wizard's house: wooden walls, a bookshelf, a stone fireplace, a rug, a cat
   ctx.fillStyle = '#3a2416';
   ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 12; i++) {
     ctx.fillStyle = i % 2 ? '#4a2e1c' : '#43291a';
     ctx.fillRect(i * 140, 0, 140, GROUND);
+    ctx.fillStyle = 'rgba(0,0,0,.15)';
+    ctx.fillRect(i * 140, 0, 3, GROUND);
   }
+  ctx.fillStyle = '#2a180e';
+  ctx.fillRect(0, 0, W, 50);
+  ctx.fillStyle = '#5a3a20';
+  ctx.fillRect(0, 46, W, 10);
   ctx.fillStyle = '#2a180e';
   ctx.fillRect(0, GROUND, W, H - GROUND);
   for (let i = 0; i < 10; i++) {
     ctx.fillStyle = 'rgba(0,0,0,.2)';
     ctx.fillRect(0, GROUND + i * 14, W, 2);
   }
-  // window with the starry night
+  // window with the moon and the stars
   ctx.fillStyle = '#0a1030';
-  ctx.fillRect(200, 220, 180, 200);
-  for (let i = 0; i < 20; i++) {
+  ctx.fillRect(300, 200, 190, 220);
+  for (let i = 0; i < 22; i++) {
     ctx.fillStyle = '#fff';
-    ctx.fillRect(205 + ((i * 53) % 170), 225 + ((i * 37) % 190), 2, 2);
+    ctx.fillRect(305 + ((i * 53) % 180), 205 + ((i * 37) % 210), 2, 2);
   }
+  ctx.fillStyle = '#f4f0e0';
+  ctx.beginPath();
+  ctx.arc(440, 250, 22, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#0a1030';
+  ctx.beginPath();
+  ctx.arc(450, 244, 20, 0, TAU);
+  ctx.fill();
   ctx.strokeStyle = '#6a4a2a';
   ctx.lineWidth = 12;
-  ctx.strokeRect(200, 220, 180, 200);
+  ctx.strokeRect(300, 200, 190, 220);
   ctx.beginPath();
-  ctx.moveTo(290, 220);
-  ctx.lineTo(290, 420);
-  ctx.moveTo(200, 320);
-  ctx.lineTo(380, 320);
+  ctx.moveTo(395, 200);
+  ctx.lineTo(395, 420);
+  ctx.moveTo(300, 310);
+  ctx.lineTo(490, 310);
   ctx.stroke();
+  ctx.fillStyle = 'rgba(200,220,255,.05)';
+  ctx.beginPath();
+  ctx.moveTo(300, 420);
+  ctx.lineTo(490, 420);
+  ctx.lineTo(620, GROUND);
+  ctx.lineTo(380, GROUND);
+  ctx.fill();
+  // bookshelf
+  ctx.fillStyle = '#5a3418';
+  ctx.fillRect(1380, 260, 170, GROUND - 260);
+  ctx.fillStyle = '#2a180e';
+  for (let r = 0; r < 4; r++) {
+    ctx.fillRect(1392, 276 + r * 120, 146, 100);
+    for (let b = 0; b < 8; b++) {
+      ctx.fillStyle = ['#a83a3a', '#3a6aa8', '#c8a040', '#4a8a4a', '#8a4aa8'][(b + r) % 5];
+      ctx.fillRect(1396 + b * 17, 296 + r * 120 + (b % 3) * 6, 14, 80 - (b % 3) * 6);
+    }
+    ctx.fillStyle = '#2a180e';
+  }
+  // door (it opens, then closes behind him)
+  const door = T < 0.4 ? T / 0.4 : T < 2.4 ? 1 : 1 - clamp((T - 2.4) / 0.5, 0, 1);
+  ctx.fillStyle = '#0c0814';
+  ctx.fillRect(40, 360, 150, GROUND - 360);
+  ctx.fillStyle = '#6a4a2a';
+  ctx.fillRect(40 + 150 * (1 - (1 - door * 0.8)), 360, 150 * (1 - door * 0.8), GROUND - 360);
+  ctx.strokeStyle = '#3a2416';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(34, 354, 162, GROUND - 354);
   // fireplace
   const fx = 1080;
   ctx.fillStyle = '#6a6470';
   ctx.fillRect(fx - 200, 330, 400, GROUND - 330);
-  ctx.fillStyle = '#4a4450';
   for (let r = 0; r < 8; r++)
     for (let c2 = 0; c2 < 6; c2++) {
-      ctx.strokeStyle = '#3a3440';
+      ctx.strokeStyle = '#4a4450';
       ctx.lineWidth = 2;
       ctx.strokeRect(fx - 200 + c2 * 67 + (r % 2) * 30, 330 + r * 58, 67, 58);
     }
@@ -7287,161 +7992,247 @@ function drawHome(Q) {
   ctx.quadraticCurveTo(fx, 440, fx + 120, 520);
   ctx.lineTo(fx + 120, GROUND);
   ctx.fill();
-  // the fire
+  // things on the mantelpiece: the Codex, a candle, a little star in a jar
+  ctx.fillStyle = '#5a1a8a';
+  ctx.fillRect(fx - 190, 280, 50, 30);
+  ctx.fillStyle = '#ffd76e';
+  ctx.fillRect(fx - 170, 288, 10, 14);
+  ctx.fillStyle = '#f4ead8';
+  ctx.fillRect(fx + 150, 270, 12, 40);
+  ctx.fillStyle = '#ffb040';
+  ctx.beginPath();
+  ctx.ellipse(fx + 156, 264 + Math.sin(t * 9), 4, 8, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(220,240,255,.8)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(fx - 20, 268, 40, 42);
+  ctx.fillStyle = '#fff07a';
+  ctx.beginPath();
+  ctx.arc(fx, 290, 6 + Math.sin(t * 4), 0, TAU);
+  ctx.fill();
+  // logs and the fire
+  ctx.fillStyle = '#4a2a14';
+  ctx.save();
+  ctx.translate(fx, GROUND - 12);
+  ctx.rotate(0.1);
+  ctx.fillRect(-80, -8, 160, 16);
+  ctx.rotate(-0.25);
+  ctx.fillRect(-70, -10, 140, 14);
+  ctx.restore();
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const gl = ctx.createRadialGradient(fx, GROUND - 40, 10, fx, GROUND - 40, 600);
-  gl.addColorStop(0, 'rgba(255,170,60,.55)');
+  const fl = 0.85 + 0.15 * Math.sin(t * 7) * Math.sin(t * 3.1),
+    gl = ctx.createRadialGradient(fx, GROUND - 40, 10, fx, GROUND - 40, 640 * fl);
+  gl.addColorStop(0, 'rgba(255,170,60,.5)');
   gl.addColorStop(1, 'rgba(255,120,30,0)');
   ctx.fillStyle = gl;
   ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 7; i++) {
-    const x = fx - 60 + i * 20,
-      h = 70 + 40 * Math.abs(Math.sin(t * 5 + i * 1.7));
-    const fg = ctx.createLinearGradient(0, GROUND - h, 0, GROUND);
-    fg.addColorStop(0, 'rgba(255,240,150,0)');
-    fg.addColorStop(0.4, 'rgba(255,170,50,.9)');
-    fg.addColorStop(1, 'rgba(255,90,20,.9)');
-    ctx.fillStyle = fg;
-    ctx.beginPath();
-    ctx.moveTo(x - 16, GROUND - 10);
-    ctx.quadraticCurveTo(x - 10, GROUND - h * 0.6, x + Math.sin(t * 7 + i) * 6, GROUND - h);
-    ctx.quadraticCurveTo(x + 10, GROUND - h * 0.6, x + 16, GROUND - 10);
-    ctx.fill();
+  for (let layer = 0; layer < 3; layer++)
+    for (let i = 0; i < 7; i++) {
+      const x = fx - 66 + i * 22,
+        h = (90 - layer * 25) * (0.6 + 0.5 * Math.abs(Math.sin(t * (4 + layer) + i * 1.7))),
+        col = ['rgba(255,90,20,.8)', 'rgba(255,170,50,.85)', 'rgba(255,240,170,.9)'][layer],
+        wdt = 20 - layer * 5;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x - wdt, GROUND - 14);
+      ctx.quadraticCurveTo(
+        x - wdt * 0.6,
+        GROUND - 14 - h * 0.55,
+        x + Math.sin(t * 7 + i) * 7,
+        GROUND - 14 - h
+      );
+      ctx.quadraticCurveTo(x + wdt * 0.6, GROUND - 14 - h * 0.55, x + wdt, GROUND - 14);
+      ctx.fill();
+    }
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 0.5 + i / 10) % 1;
+    ctx.fillStyle = `rgba(255,${(180 - f * 100) | 0},60,${1 - f})`;
+    ctx.fillRect(fx - 50 + Math.sin(i * 7 + t * 2) * 40, GROUND - 40 - f * 200, 3, 3);
   }
   ctx.restore();
-  ctx.fillStyle = '#4a2a14';
-  ctx.fillRect(fx - 80, GROUND - 16, 160, 14);
-  // armchair
-  const ax = 760;
-  ctx.fillStyle = '#8a2a3a';
-  ctx.strokeStyle = '#4a1420';
+  // rug
+  ctx.fillStyle = '#8a3a2a';
+  ctx.beginPath();
+  ctx.ellipse(800, GROUND + 26, 330, 34, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#c8a040';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect
-    ? ctx.roundRect(ax - 90, GROUND - 230, 180, 170, 30)
-    : ctx.rect(ax - 90, GROUND - 230, 180, 170);
-  ctx.fill();
+  ctx.ellipse(800, GROUND + 26, 300, 26, 0, 0, TAU);
   ctx.stroke();
-  ctx.fillRect(ax - 120, GROUND - 120, 240, 80);
-  ctx.strokeRect(ax - 120, GROUND - 120, 240, 80);
-  ctx.fillStyle = '#5a1a26';
-  ctx.fillRect(ax - 110, GROUND - 40, 20, 40);
-  ctx.fillRect(ax + 90, GROUND - 40, 20, 40);
-  // the wizard walks in from the door and settles in the chair
-  const walk = clamp(T / 3.2, 0, 1),
-    sit = T > 3.4;
-  const wx = 60 + (ax - 60) * walk;
-  ctx.fillStyle = '#2a180e';
-  ctx.fillRect(10, 380, 120, GROUND - 380);
-  ctx.fillStyle = '#6a4a2a';
-  ctx.fillRect(
-    130 - 120 * (1 - clamp((T - 3) / 0.6, 0, 1)) * (T < 0.6 ? T / 0.6 : 1),
-    380,
-    12,
-    GROUND - 380
+  // the cat, curled up by the fire (its tail flicks)
+  const cx = 900,
+    cy = GROUND + 10;
+  ctx.fillStyle = '#2a2230';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 18, 44, 24, 0, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx + 36, cy - 26, 16, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx + 26, cy - 38);
+  ctx.lineTo(cx + 30, cy - 52);
+  ctx.lineTo(cx + 38, cy - 40);
+  ctx.moveTo(cx + 40, cy - 40);
+  ctx.lineTo(cx + 48, cy - 52);
+  ctx.lineTo(cx + 50, cy - 36);
+  ctx.fill();
+  ctx.strokeStyle = '#2a2230';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(cx - 40, cy - 12);
+  ctx.quadraticCurveTo(
+    cx - 70,
+    cy - 10 + Math.sin(t * 2) * 6,
+    cx - 52,
+    cy + 4 + Math.sin(t * 2) * 8
   );
-  ctx.save();
-  ctx.translate(wx, sit ? GROUND - 96 : GROUND - Math.abs(Math.sin(T * 8)) * 4 * (1 - walk));
-  const sc = 2.1;
-  ctx.scale(sc, sc);
-  ctx.fillStyle = w.robe || '#5a3aa8';
-  ctx.strokeStyle = '#1a0a2a';
-  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.strokeStyle = '#ffd76e';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(-16, 0);
-  ctx.lineTo(-8, -34);
-  ctx.lineTo(8, -34);
-  ctx.lineTo(16, 0);
+  ctx.arc(cx + 32, cy - 26, 3, 0.3, Math.PI - 0.3);
+  ctx.arc(cx + 42, cy - 26, 3, 0.3, Math.PI - 0.3);
+  ctx.stroke();
+  // armchair (wingback)
+  const ax = 720;
+  ctx.fillStyle = '#7a2434';
+  ctx.strokeStyle = '#3a0c16';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(ax - 80, GROUND - 60);
+  ctx.lineTo(ax - 90, GROUND - 260);
+  ctx.quadraticCurveTo(ax, GROUND - 300, ax + 90, GROUND - 260);
+  ctx.lineTo(ax + 80, GROUND - 60);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#ffdcb8';
+  ctx.fillStyle = '#8a2a3a';
   ctx.beginPath();
-  ctx.arc(0, -40, 9, 0, TAU);
+  ctx.roundRect
+    ? ctx.roundRect(ax - 125, GROUND - 150, 60, 110, 22)
+    : ctx.rect(ax - 125, GROUND - 150, 60, 110);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#f4f4f8';
   ctx.beginPath();
-  ctx.moveTo(-7, -37);
-  ctx.quadraticCurveTo(0, -16, 7, -37);
+  ctx.roundRect
+    ? ctx.roundRect(ax + 65, GROUND - 150, 60, 110, 22)
+    : ctx.rect(ax + 65, GROUND - 150, 60, 110);
   ctx.fill();
-  if (sit) {
-    ctx.strokeStyle = '#222';
-    ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#9a3444';
+  ctx.fillRect(ax - 70, GROUND - 100, 140, 50);
+  ctx.strokeRect(ax - 70, GROUND - 100, 140, 50);
+  ctx.fillStyle = '#4a1420';
+  ctx.fillRect(ax - 115, GROUND - 40, 18, 40);
+  ctx.fillRect(ax + 97, GROUND - 40, 18, 40);
+  // a little table with a steaming cup of tea
+  ctx.fillStyle = '#5a3418';
+  ctx.fillRect(ax + 150, GROUND - 110, 90, 12);
+  ctx.fillRect(ax + 190, GROUND - 100, 10, 100);
+  ctx.fillStyle = '#e8e0f0';
+  ctx.fillRect(ax + 178, GROUND - 134, 26, 24);
+  ctx.strokeStyle = '#e8e0f0';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(ax + 206, GROUND - 122, 7, -1.2, 1.2);
+  ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const f = (t * 0.4 + i / 3) % 1;
+    ctx.strokeStyle = `rgba(255,255,255,${0.35 * (1 - f)})`;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-5, -42);
-    ctx.lineTo(-1, -42);
-    ctx.moveTo(2, -42);
-    ctx.lineTo(6, -42);
+    ctx.moveTo(ax + 190 + i * 4, GROUND - 140 - f * 50);
+    ctx.quadraticCurveTo(
+      ax + 182 + i * 4 + Math.sin(t * 3 + i) * 8,
+      GROUND - 160 - f * 50,
+      ax + 190 + i * 4,
+      GROUND - 180 - f * 50
+    );
     ctx.stroke();
-  } else {
-    ctx.fillStyle = '#222';
-    ctx.beginPath();
-    ctx.arc(3, -42, 1.5, 0, TAU);
-    ctx.fill();
   }
-  ctx.fillStyle = w.robe || '#5a3aa8';
-  ctx.strokeStyle = '#1a0a2a';
-  ctx.lineWidth = 2.5;
-  ctx.save();
-  ctx.translate(0, -47);
-  ctx.rotate(sit ? -0.5 : -0.1);
-  ctx.beginPath();
-  ctx.moveTo(-15, 2);
-  ctx.lineTo(15, 2);
-  ctx.lineTo(3, -34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-  if (ADV.halo || true) {
+  // the wizard: comes in, walks to the armchair, sits down, dozes off
+  const walkK = clamp((T - 0.5) / 3, 0, 1),
+    sit = T > 3.7,
+    wx = 115 + (ax - 115) * (walkK * walkK * (3 - 2 * walkK));
+  if (T > 0.3) {
+    if (sit) cozyWizard(ax - 10, GROUND - 98, 2.4, 'sit', T, t);
+    else cozyWizard(wx, GROUND, 2.4, T < 3.5 ? 'walk' : 'stand', T, t);
+  }
+  // the blanket floats in by magic and settles over him
+  if (T > 4.3) {
+    const k = clamp((T - 4.3) / 1.2, 0, 1),
+      e2 = 1 - Math.pow(1 - k, 3),
+      bx = 1380 + (ax - 1380) * e2,
+      by = 330 + (GROUND - 150 - 330) * e2 + Math.sin(k * Math.PI) * -80;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = 'rgba(255,230,140,.85)';
-    ctx.lineWidth = 2.5;
+    ctx.translate(bx, by);
+    ctx.rotate((1 - e2) * 0.4);
+    ctx.fillStyle = '#3a6ac8';
+    ctx.strokeStyle = '#1a3a7a';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.ellipse(sit ? -12 : 0, -86, 13, 4, sit ? -0.4 : 0, 0, TAU);
+    ctx.moveTo(-90, -10);
+    for (let i = 0; i <= 6; i++) ctx.lineTo(-90 + i * 30, -10 + Math.sin(t * 4 + i) * 6 * (1 - e2));
+    ctx.lineTo(100, 90);
+    ctx.lineTo(-100, 90);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
-    ctx.restore();
-  }
-  ctx.restore();
-  // Zzz
-  if (sit)
+    ctx.strokeStyle = '#ffd76e';
+    ctx.lineWidth = 3;
     for (let i = 0; i < 3; i++) {
-      const f = (t * 0.5 + i / 3) % 1;
+      ctx.beginPath();
+      ctx.moveTo(-95 + i * 5, 20 + i * 24);
+      ctx.lineTo(95 - i * 5, 20 + i * 24);
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (k < 1 && Math.random() < 0.5)
+      part(
+        'spark',
+        bx + rnd(-90, 90),
+        by + rnd(-10, 80),
+        rnd(-30, 30),
+        rnd(-60, -10),
+        0.8,
+        3,
+        '#fff3b0'
+      );
+  }
+  drawParticles();
+  // Zzz
+  if (T > 5.2)
+    for (let i = 0; i < 3; i++) {
+      const f = (t * 0.45 + i / 3) % 1;
       ctx.globalAlpha = Math.sin(f * Math.PI);
       outlined(
         'z',
-        ax - 30 + f * 80,
-        GROUND - 260 - f * 160,
+        ax + 20 + f * 90,
+        GROUND - 300 - f * 150,
         '#ffffff',
-        `900 ${24 + f * 30}px Nunito, sans-serif`,
+        `900 ${26 + f * 32}px Nunito, sans-serif`,
         'center',
         4
       );
       ctx.globalAlpha = 1;
     }
-  // a little blanket appears
-  if (T > 4.2) {
-    ctx.fillStyle = '#3a6ac8';
-    ctx.globalAlpha = clamp((T - 4.2) / 0.6, 0, 1);
-    ctx.beginPath();
-    ctx.moveTo(ax - 80, GROUND - 150);
-    ctx.quadraticCurveTo(ax, GROUND - 130, ax + 80, GROUND - 150);
-    ctx.lineTo(ax + 90, GROUND - 60);
-    ctx.lineTo(ax - 90, GROUND - 60);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-  if (T > 5.2) {
-    const a = clamp((T - 5.2) / 1, 0, 1);
+  // warm vignette
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.7);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(10,4,0,.6)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+  if (T > 6.4) {
+    const a = clamp((T - 6.4) / 1.2, 0, 1);
     ctx.globalAlpha = a;
-    outlined('Fin', W / 2, 190, '#ffd76e', '900 90px "Cinzel Decorative", serif', 'center', 9);
+    outlined('Fin', W / 2, 190, '#ffd76e', '900 96px "Cinzel Decorative", serif', 'center', 9);
     outlined(
       'Merci d’avoir joué !',
       W / 2,
-      260,
+      262,
       '#fff',
       '800 34px Nunito, sans-serif',
       'center',
@@ -7453,8 +8244,8 @@ function drawHome(Q) {
     ctx.fillStyle = `rgba(0,0,0,${1 - T / 0.8})`;
     ctx.fillRect(0, 0, W, H);
   }
-  if (T > 8.6) {
-    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 8.6) / 0.9, 0, 1)})`;
+  if (T > 10.1) {
+    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 10.1) / 0.9, 0, 1)})`;
     ctx.fillRect(0, 0, W, H);
   }
   if (T > 1.5)
