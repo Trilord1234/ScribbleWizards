@@ -405,6 +405,23 @@ function drawProp(q) {
 
 /* ---------- drawing: enemies & wizards ---------- */
 function drawWizard(w, gy, e) {
+  drawWizard0(w, gy, e);
+  if (w === WZ[0] && ADV.halo && G.sub !== 'menu' && !(e && e.ko)) {
+    const t = G.time;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(255,230,140,${0.75 + 0.25 * Math.sin(t * 3)})`;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(w.x - w.side * 6, gy - 218 + Math.sin(t * 2) * 3, 30, 8, 0, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawWizard0(w, gy, e) {
   const x = w.x,
     g = gy - (w.surp > 0 ? Math.sin((1 - w.surp) * Math.PI) * 22 : 0),
     { a } = aimInfo(w),

@@ -1380,7 +1380,7 @@ Object.assign(EK, {
   seraph: {
     n: 'Le Séraphin',
     noDebuff: 1,
-    hp: 16000,
+    hp: 60000,
     spd: 0,
     w: 360,
     h: 380,
@@ -1754,7 +1754,7 @@ LEVELS.forEach((L, i) => {
     return;
   }
   if (L.secret) {
-    L.mul = 2.1;
+    L.mul = 10;
     L.elite = 2;
     return;
   }
@@ -1885,8 +1885,8 @@ function startLevel(i) {
   const L = LEVELS[i];
   setMode('arena', 'adv');
   G.level = L;
-  G.hard = !!(ADV.hard && hardUnlocked());
-  G.advWave = 0;
+  G.hard = !L.secret && !!(ADV.hard && hardUnlocked());
+  /* the secret level has a single version: it needs both normal and hard stars */ G.advWave = 0;
   G.hearts = G.maxHearts = L.center ? 10 : 5;
   G.score = 0;
   G.broken = 0;
@@ -1962,6 +1962,11 @@ function levelWin() {
   store.set('sw_adv', ADV);
   if (!old && !G.hard && L.id === 'l16') G.newSyms.push('codex:', 'hard:');
   if (!old && G.hard && L.id === 'l16') G.newSyms.push('dark:');
+  if (L.secret && !ADV.halo) {
+    ADV.halo = true;
+    store.set('sw_adv', ADV);
+    G.newSyms.push('halo:');
+  }
   G.over = true;
   G.flash = 0.6;
   for (let i = 0; i < 30; i++)

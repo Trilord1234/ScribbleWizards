@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - *The Six Wings*: its wings open and are covered with eyes, one wheel breaks off, the attacks get faster and it calls cherubs.
   - *The Judgement*: it bursts into flames and sometimes **sings**: hit it hard to interrupt the song, or the Judgement falls (2 hearts, unless your shield is up).
 - **The Celestial Halo**: beating the Seraph earns a halo, with its own ceremony; it floats above your wizard's head on the map and in combat.
-- In hard mode, the boss becomes **the Fallen Seraph**, in cold silver-blue.
+- The secret level has a **single version**: you need the stars of both normal and hard mode to open it, so it is always played at its own difficulty, even when hard mode is on (no hard-mode multiplier, no alternative skin). That difficulty is above hard mode: the Seraph has **60 000 HP** (the hard-mode Star Devourer has 45 000), and its cherubs and luminous souls are tougher than the monsters of hard mode.
 
 ### Changed
 - The treasure you dig up near the red cross is now a **chocolate cake** (with ganache, cream and a cherry).
