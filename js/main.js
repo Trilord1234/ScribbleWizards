@@ -5,13 +5,13 @@ function fpsTick(raw) {
   if (G.paused || document.hidden || raw > 0.25) return;
   FPS.acc += raw;
   FPS.n++;
-  if (FPS.acc < 2) return;
+  if (FPS.acc < 1.2) return;
   FPS.fps = FPS.n / FPS.acc;
   FPS.acc = 0;
   FPS.n = 0;
   if (qMode !== 'auto') return;
   const i = QORDER.indexOf(qLvl);
-  if (FPS.fps < 44 && i < 2) {
+  if (FPS.fps < 48 && i < 2) {
     qLvl = QORDER[i + 1];
     FPS.good = -3;
     CC.clear();

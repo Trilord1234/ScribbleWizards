@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.3.2]
+
+### Changed
+- Tinted monsters (frost, magma, ember and ash variants) and the hard-mode bosses are no longer drawn through a canvas filter, which reprocessed every pixel of every shape: their colours are now converted once and cached. A crowded volcano fight is drawn about 15 times faster.
+- Glow effects turn themselves off while the screen is crowded, and particles, burst sparks and floating texts get a smaller budget at those moments.
+- The Star Devourer's flesh is drawn once into a cached picture that only breathes, and each wound only copies the part of the starfield it shows.
+- Automatic quality reacts faster (it checks every 1.2 s instead of 2 s and steps down below 48 fps).
+- When too many bombs wait on the ground, the oldest ones go off sooner.
+
 ## [3.3.1]
 
 ### Added
@@ -260,7 +269,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Redrawn whale.
 - Level 3 lightning now strikes violently from the sky.
 
-### Performance
+### Changed
 - Magic circles are rendered once and cached as sprites.
 - Static background on its own canvas, batched particles, cached cracks and glows.
 - Automatic quality setting and pause while the grimoire is open.

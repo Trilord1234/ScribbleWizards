@@ -59,7 +59,7 @@ function drawDecals() {
   ctx.globalAlpha = 1;
 }
 function drawLights() {
-  if (!Q().glow) return;
+  if (!glowOn()) return;
   ctx.globalCompositeOperation = 'lighter';
   for (const p of G.projs) {
     if (p.dead) continue;

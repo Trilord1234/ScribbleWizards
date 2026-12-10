@@ -2,6 +2,8 @@
    Main simulation step. */
 /* ---------- update ---------- */
 function update(dt) {
+  G.crowd =
+    G.enemies.length + G.projs.length * 0.5 + G.zones.length * 0.25 + G.minions.length * 0.5 > 26;
   G.time += dt;
   if (G.qte) {
     upQTE(dt);

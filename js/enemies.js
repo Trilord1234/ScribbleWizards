@@ -198,7 +198,13 @@ const ZCAP = {
 };
 function capZones() {
   const kept = new Map();
-  let total = 0;
+  let total = 0,
+    bomb = 0;
+  // too many bombs waiting on the ground: the oldest ones go off sooner
+  for (let i = G.zones.length - 1; i >= 0; i--) {
+    const z = G.zones[i];
+    if (z.t === 'bomb' && ++bomb > 60 && z.l > 0.3) z.l = 0.3;
+  }
   for (let i = G.zones.length - 1; i >= 0; i--) {
     const z = G.zones[i],
       cap = ZCAP[z.t];

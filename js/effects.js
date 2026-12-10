@@ -2,12 +2,13 @@
    Particles, floating texts and banners. */
 /* ---------- particles & text ---------- */
 function part(t, x, y, vx, vy, l, s, c, o) {
-  if (G.parts.length > Q().parts) return;
+  if (G.parts.length > (G.crowd ? Q().parts * 0.6 : Q().parts)) return;
   const p = { t, x, y, vx, vy, l, ml: l, s, c, g: 0, rot: Math.random() * TAU, vr: 0, drag: 0 };
   if (o) Object.assign(p, o);
   G.parts.push(p);
 }
 function burst(x, y, col, n = 12, sp = 260, t = 'spark', s = 4) {
+  if (G.crowd) n = Math.ceil(n * 0.55);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU,
       v = rnd(0.3, 1) * sp;
@@ -29,7 +30,7 @@ function chips(x, y, col, n, big) {
   }
 }
 function txt(x, y, s, c, size = 30) {
-  if (G.texts.length > Q().txt) G.texts.shift();
+  if (G.texts.length > (G.crowd ? Math.min(24, Q().txt) : Q().txt)) G.texts.shift();
   G.texts.push({ x, y, s, c, l: 1.1, size });
 }
 function banner(t, sub) {

@@ -3376,21 +3376,21 @@ function dvTear(c, x, y, w, h, a, seed, open, t, bodyX, bodyY) {
   c.save();
   dvTearPath(c, x, y, w, h, a, seed, open);
   c.clip();
-  const sp = dvSpace();
-  c.drawImage(
-    sp,
-    -700 + Math.sin(t * 0.05 + seed) * 60 - x * 0.35,
-    -450 + Math.cos(t * 0.04 + seed) * 40 - y * 0.35,
-    1400,
-    900
-  );
+  // only the part of the starfield behind this wound is copied (copying the whole picture for each wound is slow)
+  const sp = dvSpace(),
+    dx = -700 + Math.sin(t * 0.05 + seed) * 60 - x * 0.35,
+    dy = -450 + Math.cos(t * 0.04 + seed) * 40 - y * 0.35,
+    bw = Math.max(w, h) * 1.3 + 12;
+  const sx = clamp(x - bw - dx, 0, 1400 - 2 * bw),
+    sy = clamp(y - bw - dy, 0, 900 - 2 * bw);
+  c.drawImage(sp, sx, sy, 2 * bw, 2 * bw, x - bw, y - bw, 2 * bw, 2 * bw);
   c.globalCompositeOperation = 'lighter';
   const ig = c.createRadialGradient(x, y, 2, x, y, w);
   ig.addColorStop(0, 'rgba(255,120,220,0)');
   ig.addColorStop(0.75, 'rgba(255,60,170,.12)');
   ig.addColorStop(1, 'rgba(255,90,200,.55)');
   c.fillStyle = ig;
-  c.fillRect(x - w * 1.2, y - w, w * 2.4, w * 2);
+  c.fillRect(x - w * 1.3, y - w * 1.3, w * 2.6, w * 2.6);
   c.restore();
   // glowing torn edge, then the ragged lip of flesh
   c.save();
@@ -3628,6 +3628,61 @@ function dvBodyPath(c, t, rx, ry, cr) {
   }
   c.closePath();
 }
+let DVB = null;
+function dvBodyBase(crack, HS) {
+  const key = Math.round(crack * 10) + '|' + (HS ? HS.f : '');
+  if (DVB && DVB.key === key) return DVB.cv;
+  const rx = 600,
+    ry = 360,
+    cv = (DVB && DVB.cv) || document.createElement('canvas');
+  cv.width = rx * 2 + 60;
+  cv.height = ry * 2 + 60;
+  let c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, rx + 30, ry + 30);
+  if (HS && HS.f) c = tintCtx(c, HS.f);
+  const cr = Math.round(crack * 10) / 10;
+  const bg = c.createRadialGradient(0, 80, 40, 0, 20, 640);
+  bg.addColorStop(0, '#6a1a3a');
+  bg.addColorStop(0.35, '#3c0c22');
+  bg.addColorStop(0.75, '#1c0412');
+  bg.addColorStop(1, '#0a0108');
+  c.fillStyle = bg;
+  dvBodyPath(c, 0, rx, ry, cr);
+  c.fill();
+  c.save();
+  dvBodyPath(c, 0, rx, ry, 0);
+  c.clip();
+  c.strokeStyle = 'rgba(0,0,0,.4)';
+  c.lineWidth = 8;
+  for (let i = 0; i < 9; i++) {
+    const f = 0.35 + i * 0.075,
+      a0 = 0.4 + i * 0.7;
+    c.beginPath();
+    c.ellipse(0, 40, rx * f, ry * f, 0, a0, a0 + 1.3 + Math.sin(i) * 0.4);
+    c.stroke();
+  }
+  c.strokeStyle = 'rgba(255,140,180,.2)';
+  c.lineWidth = 3;
+  for (let i = 0; i < 9; i++) {
+    const f = 0.35 + i * 0.075,
+      a0 = 0.4 + i * 0.7;
+    c.beginPath();
+    c.ellipse(0, 34, rx * f, ry * f, 0, a0 + 0.1, a0 + 1.1);
+    c.stroke();
+  }
+  const sg = c.createLinearGradient(0, -ry, 0, 0);
+  sg.addColorStop(0, 'rgba(255,190,220,.12)');
+  sg.addColorStop(1, 'rgba(255,190,220,0)');
+  c.fillStyle = sg;
+  c.fillRect(-rx, -ry, rx * 2, ry);
+  c.restore();
+  dvBodyPath(c, 0, rx, ry, cr);
+  c.lineWidth = 10;
+  c.strokeStyle = '#06000a';
+  c.stroke();
+  DVB = { key, cv };
+  return cv;
+}
 function drawDevourer(e) {
   const V = e.dv || { ph: 1, t: 0, eyes: [], mouth: 0.2, crack: 0, intro: 0, hurt: 0 },
     t = G.time,
@@ -3747,36 +3802,13 @@ function drawDevourer(e) {
     }
     ctx.restore();
   }
-  const bg = ctx.createRadialGradient(0, 80, 40, 0, 20, 640);
-  bg.addColorStop(0, '#6a1a3a');
-  bg.addColorStop(0.35, '#3c0c22');
-  bg.addColorStop(0.75, '#1c0412');
-  bg.addColorStop(1, '#0a0108');
-  ctx.fillStyle = bg;
-  dvBodyPath(ctx, t, rx, ry, V.crack);
-  ctx.fill();
+  // the flesh itself (gradient, folds, sheen, outline) is drawn once into a cached picture, then only breathes
+  const sb = 1 + 0.012 * Math.sin(t * 1.5);
+  ctx.scale(sb, sb);
+  ctx.drawImage(dvBodyBase(V.crack || 0, hardSkin(e)), -rx - 30, -ry - 30);
   ctx.save();
-  dvBodyPath(ctx, t, rx, ry, 0);
+  dvBodyPath(ctx, 0, rx, ry, 0);
   ctx.clip();
-  // skin folds following the shape
-  ctx.strokeStyle = 'rgba(0,0,0,.4)';
-  ctx.lineWidth = 8;
-  for (let i = 0; i < 9; i++) {
-    const f = 0.35 + i * 0.075,
-      a0 = 0.4 + i * 0.7;
-    ctx.beginPath();
-    ctx.ellipse(0, 40, rx * f, ry * f, 0, a0, a0 + 1.3 + Math.sin(i) * 0.4);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(255,140,180,.2)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 9; i++) {
-    const f = 0.35 + i * 0.075,
-      a0 = 0.4 + i * 0.7;
-    ctx.beginPath();
-    ctx.ellipse(0, 34, rx * f, ry * f, 0, a0 + 0.1, a0 + 1.1);
-    ctx.stroke();
-  }
   // veins that pulse with the heartbeat
   const beat = 0.5 + 0.5 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 8);
   ctx.lineCap = 'round';
@@ -3833,18 +3865,9 @@ function drawDevourer(e) {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
-  // wet sheen near the top
-  const sg = ctx.createLinearGradient(0, -ry, 0, 0);
-  sg.addColorStop(0, 'rgba(255,190,220,.12)');
-  sg.addColorStop(1, 'rgba(255,190,220,0)');
-  ctx.fillStyle = sg;
-  ctx.fillRect(-rx, -ry, rx * 2, ry);
   ctx.restore();
-  // outline and rim light
-  dvBodyPath(ctx, t, rx, ry, V.crack);
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = '#06000a';
-  ctx.stroke();
+  // rim light
+  dvBodyPath(ctx, 0, rx, ry, Math.round((V.crack || 0) * 10) / 10);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineWidth = 4;

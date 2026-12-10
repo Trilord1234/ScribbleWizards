@@ -4269,7 +4269,7 @@ function drawRelicDark(c, R) {
     const eg = 0.6 + 0.4 * Math.sin(t * 6);
     c.fillStyle = `rgba(230,160,255,${eg})`;
     c.shadowColor = '#d9a6ff';
-    c.shadowBlur = Q().glow ? 18 : 0;
+    c.shadowBlur = glowOn() ? 18 : 0;
     for (const sx of [-9, 9]) {
       c.beginPath();
       c.ellipse(sx, -130, 5, 3, 0, 0, TAU);

@@ -516,12 +516,12 @@ function drawWizard(w, gy, e) {
     const eye = e && e.loveT > 0 ? '#ff6fae' : '#9dff6a';
     ctx.fillStyle = eye;
     ctx.shadowColor = eye;
-    ctx.shadowBlur = Q().glow ? 12 : 0;
+    ctx.shadowBlur = glowOn() ? 12 : 0;
     ctx.beginPath();
     ctx.ellipse(0, -94, 3, 2, 0, 0, TAU);
     ctx.ellipse(10, -94, 3, 2, 0, 0, TAU);
     ctx.fill();
-    ctx.shadowBlur = Q().glow ? 0 : 0;
+    ctx.shadowBlur = glowOn() ? 0 : 0;
   } else {
     ctx.fillStyle = '#ffd9b8';
     ctx.beginPath();
@@ -652,7 +652,7 @@ function drawWizard(w, gy, e) {
         ctx.fill();
         ctx.fillStyle = col;
         ctx.shadowColor = col;
-        ctx.shadowBlur = Q().glow ? 14 : 0;
+        ctx.shadowBlur = glowOn() ? 14 : 0;
         ctx.fillRect(57, -3, 2.5, 2.5);
         ctx.fillRect(61.5, -3, 2.5, 2.5);
       } else {
@@ -784,34 +784,212 @@ function hardAura(e, H) {
       `rgba(${H.aura},.35)`
     );
 }
-// The alternative look is drawn on a layer, then recoloured in one go (a filter on every shape is far too slow).
+// Tinted monster variants (frost, magma, ember…): instead of a canvas filter (very slow, it reprocesses
+// every pixel of every shape), the colours themselves are recoloured as the painter sets them.
+// The filter string is turned into a colour matrix once, and each colour is converted once and cached.
+const TINTM = new Map(),
+  TINTC = new Map(),
+  TINTP = new WeakMap();
+function tintMatrix(f) {
+  // the filter becomes a list of colour matrices, applied one after the other with clamping, like CSS does
+  if (TINTM.has(f)) return TINTM.get(f);
+  const L = [],
+    re = /([a-z-]+)\(([-\d.]+)(deg|%)?\)/g;
+  let m;
+  while ((m = re.exec(f))) {
+    let v = parseFloat(m[2]);
+    if (m[3] === '%') v /= 100;
+    if (m[1] === 'hue-rotate') {
+      const a = (v * Math.PI) / 180,
+        c = Math.cos(a),
+        s = Math.sin(a);
+      L.push([
+        0.213 + c * 0.787 - s * 0.213,
+        0.715 - c * 0.715 - s * 0.715,
+        0.072 - c * 0.072 + s * 0.928,
+        0,
+        0.213 - c * 0.213 + s * 0.143,
+        0.715 + c * 0.285 + s * 0.14,
+        0.072 - c * 0.072 - s * 0.283,
+        0,
+        0.213 - c * 0.213 - s * 0.787,
+        0.715 - c * 0.715 + s * 0.715,
+        0.072 + c * 0.928 + s * 0.072,
+        0,
+      ]);
+    } else if (m[1] === 'saturate') {
+      const s = v;
+      L.push([
+        0.213 + 0.787 * s,
+        0.715 - 0.715 * s,
+        0.072 - 0.072 * s,
+        0,
+        0.213 - 0.213 * s,
+        0.715 + 0.285 * s,
+        0.072 - 0.072 * s,
+        0,
+        0.213 - 0.213 * s,
+        0.715 - 0.715 * s,
+        0.072 + 0.928 * s,
+        0,
+      ]);
+    } else if (m[1] === 'grayscale') {
+      const s = 1 - Math.min(1, v);
+      L.push([
+        0.2126 + 0.7874 * s,
+        0.7152 - 0.7152 * s,
+        0.0722 - 0.0722 * s,
+        0,
+        0.2126 - 0.2126 * s,
+        0.7152 + 0.2848 * s,
+        0.0722 - 0.0722 * s,
+        0,
+        0.2126 - 0.2126 * s,
+        0.7152 - 0.7152 * s,
+        0.0722 + 0.9278 * s,
+        0,
+      ]);
+    } else if (m[1] === 'sepia') {
+      const s = 1 - Math.min(1, v);
+      L.push([
+        0.393 + 0.607 * s,
+        0.769 - 0.769 * s,
+        0.189 - 0.189 * s,
+        0,
+        0.349 - 0.349 * s,
+        0.686 + 0.314 * s,
+        0.168 - 0.168 * s,
+        0,
+        0.272 - 0.272 * s,
+        0.534 - 0.534 * s,
+        0.131 + 0.869 * s,
+        0,
+      ]);
+    } else if (m[1] === 'brightness') L.push([v, 0, 0, 0, 0, v, 0, 0, 0, 0, v, 0]);
+    else if (m[1] === 'contrast') {
+      const o = 0.5 - 0.5 * v;
+      L.push([v, 0, 0, o, 0, v, 0, o, 0, 0, v, o]);
+    }
+  }
+  TINTM.set(f, L);
+  return L;
+}
+let TPC = null;
+function parseCol(c) {
+  let m = /^#([0-9a-f]{3,8})$/i.exec(c);
+  if (m) {
+    let h = m[1];
+    if (h.length <= 4)
+      h = h
+        .split('')
+        .map(x => x + x)
+        .join('');
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16),
+      h.length >= 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1,
+    ];
+  }
+  m = /^rgba?\(([^)]+)\)$/i.exec(c);
+  if (m) {
+    const p = m[1]
+      .split(/[ ,\/]+/)
+      .filter(Boolean)
+      .map(parseFloat);
+    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  }
+  if (!TPC) {
+    TPC = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  }
+  TPC.clearRect(0, 0, 1, 1);
+  TPC.fillStyle = '#000';
+  TPC.fillStyle = c;
+  TPC.fillRect(0, 0, 1, 1);
+  const d = TPC.getImageData(0, 0, 1, 1).data;
+  return [d[0], d[1], d[2], d[3] / 255];
+}
+function tintCol(f, c) {
+  if (typeof c !== 'string') return c;
+  const key = f + '|' + c;
+  let r = TINTC.get(key);
+  if (r) return r;
+  const [R, G2, B, A] = parseCol(c);
+  let x = [R / 255, G2 / 255, B / 255];
+  for (const M of tintMatrix(f))
+    x = [0, 1, 2].map(i =>
+      Math.max(
+        0,
+        Math.min(1, M[i * 4] * x[0] + M[i * 4 + 1] * x[1] + M[i * 4 + 2] * x[2] + M[i * 4 + 3])
+      )
+    );
+  const o = x.map(v => Math.round(v * 255));
+  r = `rgba(${o[0]},${o[1]},${o[2]},${A})`;
+  if (TINTC.size > 4000) TINTC.clear();
+  TINTC.set(key, r);
+  return r;
+}
+function tintCtx(c, f) {
+  let per = TINTP.get(c);
+  if (!per) {
+    per = new Map();
+    TINTP.set(c, per);
+  }
+  let P = per.get(f);
+  if (P) return P;
+  const fns = new Map(),
+    grad =
+      k =>
+      (...a) => {
+        const g = c[k](...a);
+        return { __g: g, addColorStop: (o, col) => g.addColorStop(o, tintCol(f, col)) };
+      };
+  P = new Proxy(c, {
+    get(t, k) {
+      const v = t[k];
+      if (typeof v !== 'function') return v;
+      let b = fns.get(k);
+      if (!b) {
+        b =
+          k === 'createLinearGradient' ||
+          k === 'createRadialGradient' ||
+          k === 'createConicGradient'
+            ? grad(k)
+            : v.bind(t);
+        fns.set(k, b);
+      }
+      return b;
+    },
+    set(t, k, v) {
+      if (k === 'fillStyle' || k === 'strokeStyle' || k === 'shadowColor')
+        v = typeof v === 'string' ? tintCol(f, v) : v && v.__g ? v.__g : v;
+      t[k] = v;
+      return true;
+    },
+  });
+  per.set(f, P);
+  return P;
+}
+function tintBegin(e, f) {
+  const T = { main: ctx };
+  ctx = tintCtx(ctx, f);
+  return T;
+}
+function tintEnd(T) {
+  ctx = T.main;
+}
 function drawEnemy(e) {
   const HS = hardSkin(e);
   if (!HS) return drawEnemy0(e);
   hardAura(e, HS);
   if (!HS.f) return drawEnemy0(e);
-  const main = ctx,
-    cv = G.hsCv || (G.hsCv = document.createElement('canvas'));
-  if (cv.width !== cvs.width || cv.height !== cvs.height) {
-    cv.width = cvs.width;
-    cv.height = cvs.height;
-  }
-  const o = cv.getContext('2d');
-  o.setTransform(1, 0, 0, 1, 0, 0);
-  o.clearRect(0, 0, cv.width, cv.height);
-  o.setTransform(main.getTransform());
-  ctx = o;
+  // recoloured shape by shape through the colour-remapping context (no full-screen filter pass)
+  const T = tintBegin(e, HS.f);
   try {
     drawEnemy0(e);
   } finally {
-    ctx = main;
+    tintEnd(T);
   }
-  main.save();
-  main.setTransform(1, 0, 0, 1, 0, 0);
-  main.filter = HS.f;
-  main.drawImage(cv, 0, 0);
-  main.filter = 'none';
-  main.restore();
 }
 function drawEnemy0(e) {
   const D = EK[e.kind],
@@ -870,7 +1048,7 @@ function drawEnemy0(e) {
   }
   const dir = e.dir,
     K = D.base || e.kind;
-  if (D.tint) ctx.filter = D.tint;
+  const TL = D.tint ? tintBegin(e, D.tint) : null;
   if (K === 'slime') {
     const hop = still || e.bubble > 0 ? 0 : Math.abs(Math.sin(e.t * 6)) * 16,
       sq = 1 + (still ? 0 : Math.sin(e.t * 12) * 0.07);
@@ -1053,24 +1231,24 @@ function drawEnemy0(e) {
     }
     ctx.fillStyle = e.charmed ? '#ff9ad0' : '#62f0dd';
     ctx.shadowColor = ctx.fillStyle;
-    ctx.shadowBlur = Q().glow ? 12 : 0;
+    ctx.shadowBlur = glowOn() ? 12 : 0;
     ctx.fillRect(-14, -6, 10, 4);
     ctx.fillRect(4, -6, 10, 4);
     ctx.restore();
     const pul = 0.6 + 0.4 * Math.sin(G.time * 5);
     ctx.fillStyle = `rgba(98,240,221,${pul})`;
     ctx.shadowColor = '#62f0dd';
-    ctx.shadowBlur = Q().glow ? 18 : 0;
+    ctx.shadowBlur = glowOn() ? 18 : 0;
     ctx.beginPath();
     ctx.arc(0, -84, 10, 0, TAU);
     ctx.fill();
-    ctx.shadowBlur = Q().glow ? 0 : 0;
+    ctx.shadowBlur = glowOn() ? 0 : 0;
     ctx.save();
     ctx.translate(-46, -128);
     cracks({ seed: e.seed }, 92, 90, (1 - e.hp / e.max) * 1.1);
     ctx.restore();
   } else if (DRAW2[K]) DRAW2[K](e, dir, still);
-  ctx.filter = 'none';
+  if (TL) tintEnd(TL);
   if (D.fx && !still && Math.random() < 0.25) {
     const c = D.fx === 'frost' ? '#dff4ff' : D.fx === 'ember' ? '#ff8a3d' : 'orange';
     part(
@@ -1247,7 +1425,7 @@ function paintWand(c, id, col, t, hot) {
   c.save();
   c.lineCap = 'round';
   const tipGlow = (cc, r) => {
-    if (Q().glow) {
+    if (glowOn()) {
       c.shadowColor = cc;
       c.shadowBlur = r;
     }
@@ -2097,7 +2275,7 @@ const DRAW2 = {
     ctx.fill();
     ctx.fillStyle = mad ? '#ffffff' : '#fff36b';
     ctx.shadowColor = '#ffb000';
-    ctx.shadowBlur = Q().glow ? 14 : 0;
+    ctx.shadowBlur = glowOn() ? 14 : 0;
     ctx.beginPath();
     ctx.ellipse(-8, -6, 7, 4, -0.3, 0, TAU);
     ctx.fill();
@@ -2344,7 +2522,7 @@ Object.assign(DRAW2, {
     ctx.fillRect(-14, -80, 28, 5);
     ctx.fillStyle = '#9dfcff';
     ctx.shadowColor = '#9dfcff';
-    ctx.shadowBlur = Q().glow ? 8 : 0;
+    ctx.shadowBlur = glowOn() ? 8 : 0;
     ctx.fillRect(-10, -79, 5, 2);
     ctx.fillRect(4, -79, 5, 2);
     ctx.shadowBlur = 0;
@@ -2587,7 +2765,7 @@ Object.assign(DRAW2, {
     ctx.fill();
     ctx.fillStyle = '#7af0ff';
     ctx.shadowColor = '#7af0ff';
-    ctx.shadowBlur = Q().glow ? 12 : 0;
+    ctx.shadowBlur = glowOn() ? 12 : 0;
     ctx.beginPath();
     ctx.ellipse(-4 + dir * 3, -32, 3, 4, 0, 0, TAU);
     ctx.ellipse(6 + dir * 3, -32, 3, 4, 0, 0, TAU);
@@ -3187,7 +3365,7 @@ Object.assign(DRAW2, {
     inkStroke(2, '#3a0806');
     ctx.fillStyle = mad ? '#ffffff' : '#fff36b';
     ctx.shadowColor = '#ffb000';
-    ctx.shadowBlur = Q().glow ? 14 : 0;
+    ctx.shadowBlur = glowOn() ? 14 : 0;
     ctx.beginPath();
     ctx.ellipse(-8, -6, 8, 4.5, -0.3, 0, TAU);
     ctx.fill();
@@ -3324,7 +3502,7 @@ function drawYetiShape(P, o) {
   const ec = mad ? '#ff3b3b' : P === YPAL.fire ? '#fff36b' : '#7af0ff';
   ctx.fillStyle = ec;
   ctx.shadowColor = ec;
-  ctx.shadowBlur = Q().glow ? 8 : 0;
+  ctx.shadowBlur = glowOn() ? 8 : 0;
   ctx.beginPath();
   ctx.ellipse(hx - 9, hy - 2, 3.5, 2.6, 0, 0, TAU);
   ctx.ellipse(hx + 5, hy - 2, 3.5, 2.6, 0, 0, TAU);
@@ -4340,7 +4518,7 @@ Object.assign(DRAW2, {
     const eyeCol = mad ? '#ffffff' : '#ffd23a';
     ctx.fillStyle = eyeCol;
     ctx.shadowColor = '#ffb000';
-    ctx.shadowBlur = Q().glow ? 18 : 0;
+    ctx.shadowBlur = glowOn() ? 18 : 0;
     ctx.beginPath();
     ctx.moveTo(-46, -48);
     ctx.quadraticCurveTo(-22, -62, 2, -52);
@@ -4428,7 +4606,7 @@ Object.assign(DRAW2, {
       ctx.fill();
       ctx.fillStyle = eyeCol;
       ctx.shadowColor = '#ffb000';
-      ctx.shadowBlur = Q().glow ? 18 : 0;
+      ctx.shadowBlur = glowOn() ? 18 : 0;
       ctx.beginPath();
       ctx.moveTo(-46, -48);
       ctx.quadraticCurveTo(-22, -62, 2, -52);
@@ -6114,7 +6292,7 @@ function render() {
       ctx.fillRect(-38, -40, 76, 5);
       ctx.fillRect(-5, -50, 10, 20);
       ctx.shadowColor = '#ffd76e';
-      ctx.shadowBlur = Q().glow ? 20 : 0;
+      ctx.shadowBlur = glowOn() ? 20 : 0;
       ctx.fillRect(-36, -38, 72, 2);
       ctx.restore();
       if (Math.random() < 0.3)
@@ -6197,13 +6375,13 @@ function render() {
     if (!b.sky) {
       ctx.strokeStyle = b.dk ? '#e6c8ff' : '#fffbd0';
       ctx.shadowColor = b.dk ? '#b04dff' : '#fff59a';
-      ctx.shadowBlur = Q().glow ? 14 : 0;
+      ctx.shadowBlur = glowOn() ? 14 : 0;
       ctx.lineWidth = 3;
       ctx.globalAlpha = Math.min(1, b.l * 5);
       ctx.beginPath();
       b.pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.stroke();
-      ctx.shadowBlur = Q().glow ? 0 : 0;
+      ctx.shadowBlur = glowOn() ? 0 : 0;
       ctx.globalAlpha = 1;
     }
   for (const c of G.cast) {
