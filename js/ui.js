@@ -1199,6 +1199,7 @@ function setMode(m, sub) {
   G.flash = 0;
   G.banner = null;
   G.hearts = G.maxHearts = 5;
+  G.healCd = 0;
   G.score = 0;
   G.broken = 0;
   G.wave = 0;

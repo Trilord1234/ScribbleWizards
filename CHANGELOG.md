@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Flame walls move faster and can no longer be knocked back.
 - After its roll, whether it hit you or you stopped it, the **Great Yeti** now backs off to its place instead of staying right next to you.
 - The **shield** no longer goes up by itself when you cast: press ✦ (E key or right click) to raise it when you need it. A ✦ badge under your circle shows when it is ready and counts down its recharge.
+- Healing spells (the Love stars synergy, the potion, the dark heart and the skull biter) work as before, but give back **one heart at most every 30 seconds** in the adventure. A small counter next to your hearts shows when the next heal is possible. Duels are unchanged.
 
 ### Fixed
 - When the Star Devourer starts its super attack, every spell, enemy shot and ground effect on screen is cleared, and you can't cast until the QTE is over, so nothing rains down during the shield phase.

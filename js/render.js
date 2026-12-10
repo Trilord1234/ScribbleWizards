@@ -6091,6 +6091,16 @@ function drawHUD() {
         }
         ctx.restore();
       }
+    if (adv && (G.healCd || 0) > G.time)
+      outlined(
+        '♥ soin dans ' + Math.ceil(G.healCd - G.time) + ' s',
+        30 + G.maxHearts * 40,
+        52,
+        '#ffb3c8',
+        '800 15px Nunito, sans-serif',
+        'left',
+        3
+      );
     if (WZ[0].layers.includes('shield')) {
       const w = WZ[0],
         cd = Math.max(0, w.shieldCd || 0),
