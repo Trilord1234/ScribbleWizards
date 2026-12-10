@@ -863,6 +863,18 @@ function upBoss(e, dt, sf) {
       }
     }
     upBossArmor(e, B, ratio, 'fire');
+    // after a roll (stopped or not) he backs off to his place
+    if (B.retreat && !(B.roll > 0)) {
+      e.x += 420 * dt * slow;
+      e.swing = 0;
+      if (Math.random() < 0.4)
+        part('snow', e.x + 50, GROUND - rnd(0, 30), rnd(60, 160), rnd(-80, -20), 0.6, 4, '#fff');
+      if (e.x >= home) {
+        e.x = home;
+        B.retreat = 0;
+      }
+      return;
+    }
     // roll: he curls into a giant snowball and rolls at you; hit him hard to stop him
     if (B.roll > 0) {
       B.roll -= dt;
@@ -872,10 +884,21 @@ function upBoss(e, dt, sf) {
         part('snow', e.x + 60, GROUND - rnd(0, 40), rnd(40, 120), rnd(-80, -20), 0.6, 4, '#fff');
       if (B.chk >= e.max * 0.05) {
         B.roll = 0;
-        e.stun = 1.4;
+        B.retreat = 1;
         txt(e.x, e.y - 220, 'Arrêté !', '#9fe3ff', 34);
         sfx('break');
         G.shake = 12;
+        for (let i = 0; i < 4; i++)
+          part(
+            'star',
+            e.x + rnd(-40, 40),
+            e.y - e.h - rnd(0, 30),
+            rnd(-60, 60),
+            rnd(-80, -20),
+            0.9,
+            8,
+            '#fff07a'
+          );
       } else if (e.x < w.x + 200 + e.w / 2 + 10) {
         B.roll = 0;
         G.shake = 24;
@@ -885,6 +908,7 @@ function upBoss(e, dt, sf) {
           sfx('shield');
         } else hurtWizard();
         e.x += 160;
+        B.retreat = 1;
       }
       return;
     }
