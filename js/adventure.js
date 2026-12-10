@@ -1874,7 +1874,10 @@ const shrineStars = () =>
 const shrineFull = () => shrineStars() >= SHRINE_MAX();
 
 function startLevel(i) {
-  if (LEVELS[i]) {
+  if (LEVELS[i] && LEVELS[i].secret) {
+    ADV.mapPos = [MAPEGG.star.x - 50, MAPEGG.star.y + 10];
+    MAP.fromLevel = false;
+  } else if (LEVELS[i]) {
     MAP.at = LEVELS[i].id;
     ADV.mapAt = MAP.at;
     MAP.fromLevel = true;

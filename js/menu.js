@@ -766,21 +766,69 @@ function mapAnim(c, t) {
   {
     const X = MAPEGG.treasure;
     if (X.open) {
-      c.fillStyle = '#5a3a1a';
+      const cx = X.x,
+        cy = X.y;
+      // a chocolate cake dug out of the ground: plate, two sponge layers, ganache drips, cream and a cherry
+      c.fillStyle = 'rgba(0,0,0,.3)';
       c.beginPath();
-      c.ellipse(X.x, X.y, 16, 8, 0, 0, TAU);
+      c.ellipse(cx, cy + 2, 22, 7, 0, 0, TAU);
       c.fill();
-      c.fillStyle = '#8a5a2a';
-      c.fillRect(X.x - 11, X.y - 12, 22, 12);
-      c.fillStyle = '#ffd76e';
-      c.fillRect(X.x - 11, X.y - 7, 22, 3);
-      c.fillStyle = '#ff6fae';
+      c.fillStyle = '#f4f0ea';
+      c.strokeStyle = '#b8b0a4';
+      c.lineWidth = 1.2;
       c.beginPath();
-      c.arc(X.x - 4, X.y - 13, 3, 0, TAU);
-      c.arc(X.x + 4, X.y - 14, 3, 0, TAU);
+      c.ellipse(cx, cy, 20, 6, 0, 0, TAU);
       c.fill();
+      c.stroke();
+      c.fillStyle = '#5a2e14';
+      c.fillRect(cx - 14, cy - 20, 28, 18);
+      c.fillStyle = '#4a2410';
+      c.beginPath();
+      c.ellipse(cx, cy - 2, 14, 4, 0, 0, Math.PI);
+      c.fill();
+      c.fillStyle = '#f2d2a8';
+      c.fillRect(cx - 14, cy - 12, 28, 2.5);
+      c.fillStyle = '#3a1a08';
+      c.beginPath();
+      c.ellipse(cx, cy - 20, 14, 4.5, 0, 0, TAU);
+      c.fill();
+      for (const [dx, L] of [
+        [-11, 5],
+        [-5, 8],
+        [2, 4],
+        [8, 7],
+        [12, 3],
+      ]) {
+        c.beginPath();
+        c.moveTo(cx + dx - 1.8, cy - 19);
+        c.lineTo(cx + dx - 1.8, cy - 19 + L);
+        c.arc(cx + dx, cy - 19 + L, 1.8, Math.PI, 0, true);
+        c.lineTo(cx + dx + 1.8, cy - 19);
+        c.fill();
+      }
+      c.fillStyle = '#fff6ea';
+      for (const dx of [-8, 0, 8]) {
+        c.beginPath();
+        c.arc(cx + dx, cy - 22, 2.6, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = '#d81a3a';
+      c.beginPath();
+      c.arc(cx, cy - 26, 3.2, 0, TAU);
+      c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(cx - 1, cy - 27, 1, 0, TAU);
+      c.fill();
+      c.strokeStyle = '#3a6a1a';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(cx, cy - 29);
+      c.quadraticCurveTo(cx + 2, cy - 33, cx + 4, cy - 34);
+      c.stroke();
     }
   }
+  mapShrine(c, t);
   {
     const N = MAPEGG.nessie,
       dt2 = MAP.dt || 0.016;
@@ -1156,6 +1204,7 @@ const MAPEGG = {
   duck: { x: 1330, y: 690, r: 30, w: 2 },
   stones: { x: 380, y: 340, r: 44, w: 0 },
   treasure: { x: 790, y: 885, r: 26, w: 0 },
+  star: { x: 985, y: 880, r: 38, w: 0 },
   nessie: { x: 870, y: 620, r: 70, w: 0 },
 };
 const KONAMI = [
@@ -1716,7 +1765,7 @@ function renderLevels() {
   setTimeout(() => MAP.cv.focus({ preventScroll: true }), 60);
 }
 function mapEggs() {
-  const n = Object.keys(ADV.eggs || {}).filter(k => k !== 'konami').length,
+  const n = Object.keys(ADV.eggs || {}).filter(k => k !== 'konami' && k !== 'star').length,
     el = $('#mapeggs');
   el.hidden = !n;
   el.textContent = '🥚 Secrets trouvés : ' + n + ' / 6';
@@ -1941,6 +1990,316 @@ function mapCard() {
   el.append(th, h, n, s, r, b);
   el.hidden = false;
 }
+/* ----- l'étoile vide (v3.4) : elle se remplit avec les étoiles des niveaux, en mode normal et Difficile ----- */
+function mapShrine(c, t) {
+  const E = MAPEGG.star,
+    x = E.x,
+    y = E.y,
+    have = shrineStars(),
+    max = SHRINE_MAX(),
+    k = Math.min(1, have / max),
+    full = have >= max,
+    a = E.anim || 0;
+  c.fillStyle = 'rgba(0,0,0,.3)';
+  c.beginPath();
+  c.ellipse(x, y + 4, 30, 9, 0, 0, TAU);
+  c.fill();
+  // marble pedestal
+  const pg = c.createLinearGradient(x - 22, 0, x + 22, 0);
+  pg.addColorStop(0, '#cfc8bd');
+  pg.addColorStop(0.5, '#fbf8f2');
+  pg.addColorStop(1, '#a8a094');
+  c.fillStyle = pg;
+  c.strokeStyle = '#6a6258';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(x - 24, y);
+  c.lineTo(x + 24, y);
+  c.lineTo(x + 20, y - 8);
+  c.lineTo(x - 20, y - 8);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillRect(x - 12, y - 26, 24, 18);
+  c.strokeRect(x - 12, y - 26, 24, 18);
+  c.beginPath();
+  c.moveTo(x - 18, y - 26);
+  c.lineTo(x + 18, y - 26);
+  c.lineTo(x + 15, y - 32);
+  c.lineTo(x - 15, y - 32);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#c8a040';
+  c.fillRect(x - 12, y - 19, 24, 2);
+  // the star itself, floating above
+  const sy = y - 62 + Math.sin(t * 1.6) * 3 - (a > 0 ? Math.sin((a / 1.2) * Math.PI) * 8 : 0),
+    R = 24,
+    star = new Path2D();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? R * 0.45 : R,
+      an = -Math.PI / 2 + (i * Math.PI) / 5;
+    i
+      ? star.lineTo(x + Math.cos(an) * r, sy + Math.sin(an) * r)
+      : star.moveTo(x + Math.cos(an) * r, sy + Math.sin(an) * r);
+  }
+  star.closePath();
+  if (full) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(x, sy, 4, x, sy, 70 + 8 * Math.sin(t * 3));
+    g.addColorStop(0, 'rgba(255,240,170,.9)');
+    g.addColorStop(1, 'rgba(255,200,80,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, sy, 78, 0, TAU);
+    c.fill();
+    c.translate(x, sy);
+    c.rotate(t * 0.3);
+    for (let i = 0; i < 8; i++) {
+      c.rotate(TAU / 8);
+      c.fillStyle = 'rgba(255,240,190,.18)';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(90, -7);
+      c.lineTo(90, 7);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+    if (Math.random() < 0.25)
+      MAP.parts.push({
+        x: x + rnd(-20, 20),
+        y: sy + rnd(-10, 10),
+        vx: rnd(-15, 15),
+        vy: rnd(-50, -20),
+        l: 1.2,
+        c: '#fff3b0',
+        s: 2.5,
+        g: 0,
+        glow: 1,
+      });
+  }
+  c.fillStyle = 'rgba(20,24,50,.55)';
+  c.fill(star);
+  if (k > 0) {
+    c.save();
+    c.clip(star);
+    const top = sy + R - 2 * R * k,
+      fg = c.createLinearGradient(0, sy + R, 0, sy - R);
+    fg.addColorStop(0, '#ffb020');
+    fg.addColorStop(1, '#fff3a0');
+    c.fillStyle = fg;
+    c.fillRect(x - R, top, 2 * R, sy + R - top + 1);
+    // a little wave on the surface of the starlight
+    if (!full) {
+      c.fillStyle = 'rgba(255,255,230,.7)';
+      c.beginPath();
+      for (let i = 0; i <= 12; i++) {
+        const xx = x - R + (i * R) / 6,
+          yy = top + Math.sin(t * 4 + i) * 1.5;
+        i ? c.lineTo(xx, yy) : c.moveTo(xx, yy);
+      }
+      c.lineTo(x + R, top + 3);
+      c.lineTo(x - R, top + 3);
+      c.fill();
+    }
+    c.restore();
+  }
+  c.lineWidth = 2.5;
+  c.strokeStyle = full ? '#fff6c0' : '#d8c890';
+  c.stroke(star);
+  // little counter under the star when the wizard is near
+  const W = MAP.wiz;
+  if (W && Math.hypot(W.x - x, W.y - y) < 160 && !full) {
+    c.font = '900 13px Nunito, sans-serif';
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = 'rgba(20,10,40,.8)';
+    const s = '★ ' + have + ' / ' + max;
+    c.strokeText(s, x, y + 18);
+    c.fillStyle = '#ffd76e';
+    c.fillText(s, x, y + 18);
+    c.textAlign = 'left';
+  }
+}
+function mapShrineClick() {
+  const E = MAPEGG.star,
+    have = shrineStars(),
+    max = SHRINE_MAX();
+  E.anim = 1.2;
+  E.n = (E.n || 0) + 1;
+  if (have < max) {
+    mapSfx('locked');
+    const hard = hardUnlocked();
+    mapSay(
+      [E.x, E.y - 70],
+      '★ ' +
+        have +
+        ' / ' +
+        max +
+        (E.n % 2
+          ? hard
+            ? ' · 3★ partout, normal ET Difficile'
+            : ' · elle attend la lumière…'
+          : ' · remplis-moi d’étoiles !')
+    );
+    for (let i = 0; i < 8; i++)
+      MAP.parts.push({
+        x: E.x + rnd(-14, 14),
+        y: E.y - 62 + rnd(-14, 14),
+        vx: rnd(-40, 40),
+        vy: rnd(-80, -20),
+        l: 0.8,
+        c: '#ffd76e',
+        s: 2.5,
+        g: 0,
+        glow: 1,
+      });
+    return;
+  }
+  // full: the path to the heavens opens
+  MAP.keys = {};
+  MAP.wiz.way = [];
+  MAP.wiz.tx = null;
+  MAP.view = 'near';
+  MAP.ascend = { t: 0, sx: MAP.wiz.x, sy: MAP.wiz.y };
+  mapSfx('magic');
+  setTimeout(() => sfx('horn'), 600);
+  mapSay([E.x, E.y - 80], 'L’étoile est pleine… un chemin s’ouvre vers les Cieux !');
+}
+// cinematic: a beam of light falls on the star, golden steps rise into the sky, the wizard climbs, everything turns white
+function mapAscendFx(c, cv, dt) {
+  const A = MAP.ascend,
+    E = MAPEGG.star,
+    C = MAP.cam,
+    s = C.s;
+  A.t += dt;
+  const t = A.t,
+    sc = (x, y) => [cv.width / 2 + (x - C.cx) * s, cv.height / 2 + (y - C.cy) * s];
+  const base = sc(E.x, E.y - 60),
+    steps = 14,
+    stepUp = Math.min(steps, Math.max(0, (t - 1.2) * 6));
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'lighter';
+  // the beam from the sky
+  const bw = ((Math.min(1, t / 1) * 70 * s) / 3.4) * 3;
+  const bg = c.createLinearGradient(base[0] - bw, 0, base[0] + bw, 0);
+  bg.addColorStop(0, 'rgba(255,240,180,0)');
+  bg.addColorStop(0.5, `rgba(255,250,220,${Math.min(0.8, t * 0.6)})`);
+  bg.addColorStop(1, 'rgba(255,240,180,0)');
+  c.fillStyle = bg;
+  c.fillRect(base[0] - bw, 0, bw * 2, base[1] + (40 * s) / 3);
+  c.globalCompositeOperation = 'source-over';
+  // steps of light spiralling up towards the top of the screen
+  const stepPos = i => {
+    const f = i / steps;
+    return [base[0] + Math.sin(f * 5) * 60 * (1 - f) + f * 40, base[1] - 30 - f * (base[1] + 60)];
+  };
+  for (let i = 0; i < Math.floor(stepUp); i++) {
+    const [x, y] = stepPos(i),
+      w = 56 * (1 - (i / steps) * 0.6),
+      h = 12 * (1 - (i / steps) * 0.5);
+    c.fillStyle = 'rgba(160,110,30,.9)';
+    c.fillRect(x - w / 2, y, w, h);
+    const g = c.createLinearGradient(0, y - 4, 0, y + 4);
+    g.addColorStop(0, '#fffbe0');
+    g.addColorStop(1, '#ffd76e');
+    c.fillStyle = g;
+    c.fillRect(x - w / 2, y - 4, w, 6);
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = 'rgba(255,240,180,.25)';
+    c.beginPath();
+    c.ellipse(x, y, w * 0.8, h * 1.6, 0, 0, TAU);
+    c.fill();
+    c.globalCompositeOperation = 'source-over';
+  }
+  // the wizard walks to the star, then climbs
+  const W = MAP.wiz;
+  if (t < 1.4) {
+    W.x += (E.x - 30 - W.x) * Math.min(1, dt * 3);
+    W.y += (E.y + 6 - W.y) * Math.min(1, dt * 3);
+    W.moving = true;
+    W.walk += dt * 10;
+  } else if (t > 3.6) {
+    const f = Math.min(steps - 1, (t - 3.6) * 4.5),
+      i = Math.floor(f),
+      [x, y] = stepPos(i);
+    W.hide = true;
+    W.moving = false;
+    c.save();
+    c.translate(x, y - 4);
+    const z = 1 - (i / steps) * 0.6;
+    c.scale(z * 1.6, z * 1.6);
+    c.fillStyle = WZ[0].robe;
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-10, 0);
+    c.lineTo(-5, -22);
+    c.lineTo(5, -22);
+    c.lineTo(10, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffdcb8';
+    c.beginPath();
+    c.arc(0, -27, 6, 0, TAU);
+    c.fill();
+    c.fillStyle = WZ[0].robe;
+    c.beginPath();
+    c.moveTo(-10, -31);
+    c.lineTo(10, -31);
+    c.lineTo(2, -55);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+  // sparkles everywhere
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 40; i++) {
+    const f = (i * 0.137 + t * 0.25) % 1,
+      x = base[0] + Math.sin(i * 7.1) * 140,
+      y = base[1] - f * base[1];
+    c.fillStyle = `rgba(255,245,200,${0.6 * Math.sin(f * Math.PI) * Math.min(1, t)})`;
+    c.beginPath();
+    c.arc(x, y, 2 + (i % 3), 0, TAU);
+    c.fill();
+  }
+  c.globalCompositeOperation = 'source-over';
+  // white fade and title
+  const fade = clamp((t - 6) / 1.2, 0, 1);
+  if (fade > 0) {
+    c.fillStyle = `rgba(255,252,240,${fade})`;
+    c.fillRect(0, 0, cv.width, cv.height);
+  }
+  if (t > 1.6 && t < 7.2) {
+    const a = Math.min(1, (t - 1.6) * 1.5) * (t > 6.4 ? 1 - (t - 6.4) / 0.8 : 1);
+    c.globalAlpha = Math.max(0, a);
+    c.font = `900 ${Math.round(cv.width / 28)}px Nunito, sans-serif`;
+    c.textAlign = 'center';
+    c.lineWidth = 6;
+    c.strokeStyle = 'rgba(80,50,10,.7)';
+    c.strokeText('Le Chemin des Cieux', cv.width / 2, cv.height * 0.16);
+    c.fillStyle = '#fff3b0';
+    c.fillText('Le Chemin des Cieux', cv.width / 2, cv.height * 0.16);
+    c.textAlign = 'left';
+    c.globalAlpha = 1;
+  }
+  c.restore();
+  if (t > 7.4 && !A.go) {
+    A.go = 1;
+    const i = LEVELS.findIndex(L => L.secret);
+    MAP.ascend = null;
+    MAP.wiz.hide = false;
+    MAP.stop = true;
+    MAP.keys = {};
+    hideMenu();
+    startLevel(i);
+  }
+}
 function mapPlay() {
   const L = MAP.near && mapLv(MAP.near);
   if (!L) return;
@@ -1966,7 +2325,7 @@ function mapHit(x, y) {
   return null;
 }
 function mapClick(x, y) {
-  if (MAP.lift && MAP.lift.length) return;
+  if ((MAP.lift && MAP.lift.length) || MAP.ascend) return;
   const h = mapHit(x, y);
   if (h && h.egg) return mapEgg(h.egg);
   if (h && h.node) {
@@ -1987,7 +2346,7 @@ function mapClick(x, y) {
   MAP.parts.push({ x, y, vx: 0, vy: 0, l: 0.5, c: 'rgba(255,215,110,.9)', s: 6, g: 0 });
 }
 function mapKey(e) {
-  if ($('#scr-levels').hidden || menuEl.hidden || MAP.suck) return;
+  if ($('#scr-levels').hidden || menuEl.hidden || MAP.suck || MAP.ascend) return;
   // Konami code: a rainbow wizard
   const want = KONAMI[MAP.konami];
   if (e.key === want || e.key.toLowerCase() === want) {
@@ -2024,6 +2383,7 @@ function mapSay(p, s) {
 /* ----- easter eggs ----- */
 function mapEgg(k) {
   const E = MAPEGG[k];
+  if (k === 'star') return mapShrineClick();
   E.n = (E.n || 0) + 1;
   E.anim = 1.2;
   if (k === 'frog') {
@@ -2121,7 +2481,7 @@ function mapEgg(k) {
         g: 600,
         glow: 1,
       });
-    mapSay([E.x, E.y - 30], 'Un trésor… de bonbons !');
+    mapSay([E.x, E.y - 30], 'Un trésor… un gâteau au chocolat !');
   } else if (k === 'nessie') {
     if (!E.tm) E.tm = 0.001;
     mapSfx('splash');
@@ -2703,6 +3063,7 @@ function mapDraw() {
     c.globalAlpha = 1;
   }
   if (MAP.suck) mapSuck(c, cv, dt);
+  if (MAP.ascend) mapAscendFx(c, cv, dt);
 }
 // Hard mode cinematic: a red vortex swallows every drawing and wand you won.
 function mapSuckStart() {
@@ -3170,7 +3531,7 @@ function mapRift(c, t) {
 }
 function mapWizard(c, t) {
   const W = MAP.wiz;
-  if (!W) return;
+  if (!W || W.hide) return;
   const walking = W.moving,
     bob = walking ? Math.abs(Math.sin(W.walk)) * 6 : Math.sin(t * 2) * 1.5,
     rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : WZ[0].robe;
