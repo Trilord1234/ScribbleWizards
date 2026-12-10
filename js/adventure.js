@@ -362,7 +362,16 @@ function eShot(kind, x, y, tx, ty, T) {
     });
   } else {
     const d = Math.hypot(tx - x, ty - y) || 1,
-      sp = kind === 'arrow' ? 560 : kind === 'void' ? 250 : kind === 'feather' ? 380 : 430;
+      sp =
+        kind === 'arrow'
+          ? 560
+          : kind === 'void'
+            ? 250
+            : kind === 'feather'
+              ? 380
+              : kind === 'star'
+                ? 560
+                : 430;
     G.eprojs.push({
       kind,
       x,
@@ -370,7 +379,16 @@ function eShot(kind, x, y, tx, ty, T) {
       vx: ((tx - x) / d) * sp,
       vy: ((ty - y) / d) * sp,
       g: 0,
-      r: kind === 'arrow' ? 12 : kind === 'void' ? 30 : kind === 'feather' ? 15 : 24,
+      r:
+        kind === 'arrow'
+          ? 12
+          : kind === 'void'
+            ? 30
+            : kind === 'feather'
+              ? 15
+              : kind === 'star'
+                ? 22
+                : 24,
       rot: 0,
       sky: y < 80,
     });
@@ -620,6 +638,38 @@ function drawEProjs() {
       ctx.beginPath();
       ctx.arc(0, 0, s.r * 0.45, 0, TAU);
       ctx.fill();
+    } else if (s.kind === 'star') {
+      // a falling star with a long tail
+      ctx.rotate(-s.rot);
+      const a = Math.atan2(s.vy, s.vx);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.rotate(a);
+      const tg = ctx.createLinearGradient(-160, 0, 0, 0);
+      tg.addColorStop(0, 'rgba(255,220,140,0)');
+      tg.addColorStop(1, 'rgba(255,250,220,.8)');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.moveTo(-160, 0);
+      ctx.lineTo(0, -12);
+      ctx.lineTo(0, 12);
+      ctx.fill();
+      ctx.restore();
+      ctx.rotate(G.time * 6);
+      ctx.fillStyle = '#fff6c0';
+      ctx.strokeStyle = '#ffb020';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 9 : 22,
+          b = -Math.PI / 2 + (i * Math.PI) / 5;
+        i
+          ? ctx.lineTo(Math.cos(b) * r, Math.sin(b) * r)
+          : ctx.moveTo(Math.cos(b) * r, Math.sin(b) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else if (s.kind === 'feather') {
       // a golden feather of light, pointing where it flies
       ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx));
@@ -1372,6 +1422,32 @@ Object.assign(EK, {
     imm: ['charm', 'fear'],
     tip: 'Les chérubins sont des yeux ailés : ils volent vite, vise-les en hauteur !',
   },
+  sEye: {
+    n: 'Œil gardien',
+    noDebuff: 1,
+    hp: 90,
+    spd: 0,
+    w: 70,
+    h: 70,
+    rad: 36,
+    pow: 0,
+    fly: 1,
+    col: '#ffd76e',
+    sEye: 1,
+  },
+  sWheel: {
+    n: 'Roue de feu',
+    noDebuff: 1,
+    hp: 80,
+    spd: 0,
+    w: 150,
+    h: 150,
+    rad: 70,
+    pow: 0,
+    col: '#ffd76e',
+    sWheel: 1,
+    nokb: 1,
+  },
   soul: VARIANT('specter', {
     n: 'Âme lumineuse',
     hpMul: 1.3,
@@ -1382,9 +1458,9 @@ Object.assign(EK, {
     noDebuff: 1,
     hp: 60000,
     spd: 0,
-    w: 360,
-    h: 380,
-    rad: 150,
+    w: 220,
+    h: 220,
+    rad: 110,
     pow: 2,
     fly: 1,
     col: '#ffd76e',
@@ -1740,7 +1816,7 @@ const LEVELS = [
     'heaven',
     ['cherub:5 specter:3', 'cherub:4 specter:4 golem:1', 'seraph:1'],
     'Le Séraphin a trois phases. Tire sur ses plumes, lève ton bouclier (✦) contre ses rayons, et frappe-le fort quand il chante pour l’interrompre !',
-    { boss: 1, secret: 1 }
+    { boss: 1, secret: 1, center: 1 }
   ),
 ];
 LEVELS.forEach((L, i) => {
@@ -1748,14 +1824,14 @@ LEVELS.forEach((L, i) => {
   L.id = 'l' + (i + 1);
   L.theme = WORLDS[L.world].id;
   L.mul = 1 + i * 0.11;
-  if (L.center) {
-    L.mul = 1.9;
-    L.elite = 1;
-    return;
-  }
   if (L.secret) {
     L.mul = 10;
     L.elite = 2;
+    return;
+  }
+  if (L.center) {
+    L.mul = 1.9;
+    L.elite = 1;
     return;
   }
   L.elite = i < 3 ? 0 : i < 5 ? 1 : i < 10 ? 2 : 3;

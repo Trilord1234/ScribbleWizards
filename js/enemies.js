@@ -627,6 +627,14 @@ function upEnemy(e, dt) {
     upVoidPart(e, dt);
     return;
   }
+  if (D.sEye) {
+    upSEye(e, dt);
+    return;
+  }
+  if (D.sWheel) {
+    upSWheel(e, dt);
+    return;
+  }
   if (D.boss) {
     upBoss(e, dt, sf);
     return;

@@ -770,7 +770,12 @@ const HSKIN = {
     aura: '255,40,70',
   },
 };
-const hardSkin = e => (G.hard && G.sub === 'adv' ? HSKIN[e.kind] || null : null);
+const hardSkin = e =>
+  e.kind === 'seraph' && e.boss && e.boss.fused
+    ? SER_FUSE
+    : G.hard && G.sub === 'adv'
+      ? HSKIN[e.kind] || null
+      : null;
 const bossName = e => {
   const H = hardSkin(e);
   return H ? H.n : EK[e.kind].n;
@@ -4768,6 +4773,108 @@ function angelEye(c, r, lx, ly, o, fierce) {
   c.stroke();
 }
 Object.assign(DRAW2, {
+  sEye(e) {
+    // a guardian eye: a golden sun-wheel with an eye at its heart (or a void eye once fused)
+    const t = e.t || 0,
+      r = 30 * (e.grow || 1),
+      w = WZ[0],
+      a = Math.atan2(GROUND - 80 - (e.y - e.h / 2), w.x - e.x);
+    ctx.save();
+    ctx.translate(0, -e.h / 2);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 2.4);
+    g.addColorStop(0, e.void ? 'rgba(200,120,255,.6)' : 'rgba(255,240,180,.6)');
+    g.addColorStop(1, 'rgba(255,200,100,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 2.4, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.rotate(t * (e.void ? -1.2 : 0.8));
+    for (let i = 0; i < 10; i++) {
+      ctx.rotate(TAU / 10);
+      ctx.fillStyle = e.void ? '#5a1a9a' : '#ffd76e';
+      ctx.strokeStyle = e.void ? '#1a0430' : '#8a5a10';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.9, -7);
+      ctx.lineTo(r * 1.6, 0);
+      ctx.lineTo(r * 0.9, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = e.void ? '#3a0c22' : '#ffe08a';
+    ctx.strokeStyle = e.void ? '#12020a' : '#8a5a10';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    if (e.void) dvEye(ctx, r * 0.72, Math.cos(a), Math.sin(a), 0.95, true, t, (e.a0 * 99) | 0);
+    else angelEye(ctx, r * 0.62, Math.cos(a), Math.sin(a), 0.9 - 0.4 * (e.swing || 0), false);
+    ctx.restore();
+  },
+  sWheel(e) {
+    // a burning wheel of gold covered in eyes, rolling on the ground
+    const t = e.t || 0,
+      r = 70,
+      w = WZ[0];
+    ctx.save();
+    ctx.translate(0, -r);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(0, 0, 10, 0, 0, r * 1.7);
+    g.addColorStop(0, e.void ? 'rgba(200,100,255,.5)' : 'rgba(255,180,60,.5)');
+    g.addColorStop(1, 'rgba(255,120,30,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.7, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    ctx.rotate(e.roll || 0);
+    ctx.strokeStyle = e.void ? '#1a0430' : '#6a4a10';
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 10, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = e.void ? '#7a3ac8' : '#ffc850';
+    ctx.lineWidth = 14;
+    ctx.stroke();
+    ctx.strokeStyle = e.void ? '#c27bff' : '#fff3b0';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const b = (i / 8) * TAU;
+      ctx.strokeStyle = e.void ? '#3a0c5a' : '#a87420';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(b) * 16, Math.sin(b) * 16);
+      ctx.lineTo(Math.cos(b) * (r - 16), Math.sin(b) * (r - 16));
+      ctx.stroke();
+    }
+    for (let i = 0; i < 6; i++) {
+      const b = (i / 6) * TAU;
+      ctx.save();
+      ctx.translate(Math.cos(b) * (r - 10), Math.sin(b) * (r - 10));
+      ctx.rotate(-(e.roll || 0));
+      const a = Math.atan2(GROUND - 80 - (e.y - r), w.x - e.x);
+      if (e.void) dvEye(ctx, 7, Math.cos(a), Math.sin(a), 0.9, true, t, i * 7);
+      else angelEye(ctx, 7, Math.cos(a), Math.sin(a), 0.8, true);
+      ctx.restore();
+    }
+    ctx.fillStyle = e.void ? '#5a1a9a' : '#ffd76e';
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#6a4a10';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  },
   cherub(e, dir, still) {
     // a winged eye: four wings around a single golden eye
     const t = e.t,
@@ -4845,8 +4952,13 @@ Object.assign(DRAW2, {
     const look = Math.atan2(GROUND - 80 - (e.y + cy), w.x - e.x),
       lx = Math.cos(look),
       ly = Math.sin(look);
+    // colossal: it fills the sky behind the arena (its only weak spot is the blazing eye in the middle)
     ctx.save();
     ctx.translate(0, cy);
+    const SS = e.sS || SER_S;
+    ctx.scale(SS, SS);
+    const dyF = B.dying || 0;
+    if (dyF) ctx.globalAlpha *= 1 - 0.3 * dyF;
     // glory: a huge halo of light and slow god rays
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -4871,7 +4983,9 @@ Object.assign(DRAW2, {
     }
     ctx.restore();
     // six wings: two over the face, two over the feet, two to fly. Folded in the first phase, spread wide after.
-    const open = ph === 1 ? 0.15 + 0.05 * Math.sin(t) : 0.92 + 0.08 * Math.sin(t * 1.4);
+    const open =
+      (ph === 1 ? 0.15 + 0.05 * Math.sin(t) : 0.92 + 0.08 * Math.sin(t * 1.4)) * (1 - dyF) -
+      0.35 * dyF;
     const WINGS = [
       [-1.3, -0.72, 1.0],
       [-0.42, 0.04, 1.2],
@@ -5006,16 +5120,16 @@ Object.assign(DRAW2, {
         if (p[2] + q[2] > 0 !== front) continue;
         const sh = 0.6 + (0.4 * ((p[2] + q[2]) / 2 / 170 + 1)) / 2;
         ctx.strokeStyle = '#6a4a10';
-        ctx.lineWidth = 20;
+        ctx.lineWidth = 12;
         ctx.beginPath();
         ctx.moveTo(p[0], p[1]);
         ctx.lineTo(q[0], q[1]);
         ctx.stroke();
         ctx.strokeStyle = `rgb(${(255 * sh) | 0},${(200 * sh) | 0},${(80 * sh) | 0})`;
-        ctx.lineWidth = 14;
+        ctx.lineWidth = 8;
         ctx.stroke();
         ctx.strokeStyle = `rgba(255,250,210,${0.6 * sh})`;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
       }
       // eyes along the ring
@@ -5031,7 +5145,7 @@ Object.assign(DRAW2, {
           9,
           lx,
           ly,
-          B.sing > 0 ? 1 : 0.4 + 0.5 * Math.abs(Math.sin(t * 0.8 + k + i * 3)),
+          (B.sing > 0 ? 1 : 0.4 + 0.5 * Math.abs(Math.sin(t * 0.8 + k + i * 3))) * (1 - dyF),
           fierce
         );
         ctx.restore();
@@ -5043,7 +5157,7 @@ Object.assign(DRAW2, {
     P3.forEach((pts, i) => pts && drawRing(pts, false, i));
     // the core: a blazing eye in white fire
     const pulse = 0.5 + 0.5 * Math.sin(t * 3),
-      cr = 52 + pulse * 6 + (B.sing > 0 ? 20 * (1 - B.sing / 3.4) : 0);
+      cr = 52 + pulse * 6 + (B.sing > 0 ? 20 * (1 - B.sing / (B.singMax || 3.4)) : 0);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const cg = ctx.createRadialGradient(0, 0, 6, 0, 0, cr * 2.4);
@@ -5067,7 +5181,7 @@ Object.assign(DRAW2, {
     ctx.restore();
     ctx.save();
     ctx.scale(1.6, 1.6);
-    angelEye(ctx, 24, lx, ly, e.stun > 0 ? 0.15 : 0.9, fierce);
+    angelEye(ctx, 24, lx, ly, (e.stun > 0 ? 0.15 : 0.9) * (1 - dyF), fierce);
     ctx.restore();
     P3.forEach((pts, i) => pts && drawRing(pts, true, i));
     // halo above
@@ -5076,7 +5190,7 @@ Object.assign(DRAW2, {
     ctx.strokeStyle = `rgba(255,236,160,${0.7 + 0.3 * pulse})`;
     ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.ellipse(0, -235, 92, 18, 0, 0, TAU);
+    ctx.ellipse(0, -188, 92, 18, 0, 0, TAU);
     ctx.stroke();
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#fff';
@@ -5084,7 +5198,7 @@ Object.assign(DRAW2, {
     ctx.restore();
     // singing: rings of light pulsing out from the core
     if (B.sing > 0) {
-      const k = 1 - B.sing / 3.4;
+      const k = 1 - B.sing / (B.singMax || 3.4);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 4; i++) {
@@ -5108,146 +5222,236 @@ Object.assign(DRAW2, {
       ctx.restore();
     }
     ctx.restore();
-    // its attacks on the ground: pillars of light and the gaze beam (drawn in arena coordinates)
-    ctx.save();
-    ctx.translate(-e.x, -e.y);
-    for (const p of B.pills || []) {
-      if (p.t < p.warn) {
-        const k = p.t / p.warn;
-        ctx.strokeStyle = `rgba(255,220,120,${0.4 + 0.5 * k})`;
-        ctx.lineWidth = 3;
-        ctx.setLineDash([10, 8]);
-        ctx.beginPath();
-        ctx.ellipse(p.x, GROUND - 4, 48, 12, 0, 0, TAU);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = `rgba(255,240,180,${0.15 + 0.25 * k})`;
-        ctx.fillRect(p.x - 4 - 40 * k, 0, 8 + 80 * k, GROUND);
-      } else {
-        const f = (p.t - p.warn) / 0.45;
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const g = ctx.createLinearGradient(p.x - 60, 0, p.x + 60, 0);
-        g.addColorStop(0, 'rgba(255,220,120,0)');
-        g.addColorStop(0.5, `rgba(255,255,235,${1 - f})`);
-        g.addColorStop(1, 'rgba(255,220,120,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(p.x - 60, 0, 120, GROUND + 10);
-        ctx.restore();
-      }
-    }
-    if (B.beam) {
-      const b = B.beam,
-        ex = e.x,
-        ey = e.y + cy;
-      if (b.t < b.warn) {
-        ctx.strokeStyle = `rgba(255,80,60,${0.3 + 0.5 * (b.t / b.warn)})`;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 8]);
-        ctx.beginPath();
-        ctx.moveTo(ex, ey);
-        ctx.lineTo(b.x0, GROUND);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      } else {
-        const x = b.x;
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        for (const [lw, col] of [
-          [34, 'rgba(255,170,60,.35)'],
-          [16, 'rgba(255,230,150,.85)'],
-          [5, 'rgba(255,255,255,1)'],
-        ]) {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = lw;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(ex, ey);
-          ctx.lineTo(x, GROUND - 4);
-          ctx.stroke();
-        }
-        const g = ctx.createRadialGradient(x, GROUND - 6, 2, x, GROUND - 6, 70);
-        g.addColorStop(0, 'rgba(255,255,230,.9)');
-        g.addColorStop(1, 'rgba(255,150,40,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, GROUND - 6, 70, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-        if (Math.random() < 0.6) part('fire', x, GROUND - 8, rnd(-40, 40), -120, 0.5, 10, 'orange');
-      }
-    }
     ctx.restore();
   },
 });
-// ---------- the Seraph's fight: three phases ----------
+const SER_S = 1.9;
+// once the Star Devourer has merged into it, the Seraph turns violet and black
+const SER_FUSE = {
+  n: 'Le Séraphin Dévoré',
+  f: 'hue-rotate(245deg) saturate(1.5) brightness(.62) contrast(1.35)',
+  aura: '176,77,255',
+};
+const serCore = e => ({ x: e.x, y: e.y - e.h / 2 });
+// the shield blocks most of its holy attacks
+function serGuard(w) {
+  if (w.shield > 0) {
+    txt(w.x, GROUND - 210, 'Bloqué !', '#9fe3ff', 26);
+    sfx('shield');
+    return true;
+  }
+  return false;
+}
+function serHurt(n) {
+  if (n <= 1) hurtWizard();
+  else for (let i = 0; i < n; i++) hurtWizard(true);
+}
+// no damage while it changes phase, while it is sealed by its guardian eyes, or during a cinematic
+function serShield(e) {
+  const B = e.boss;
+  if (!B) return false;
+  const why =
+    B.lock || B.trans > 0 ? 'Invulnérable !' : B.sealed ? 'Scellé ! Crève les yeux gardiens !' : '';
+  if (!why) return false;
+  if (!(e.shT > G.time)) {
+    e.shT = G.time + 1.2;
+    txt(e.x, e.y - e.h - 30, why, B.fused ? '#e0c2ff' : '#fff3b0', 26);
+  }
+  return true;
+}
+// guardian eyes orbiting the core: while one is alive, the big eye stays shut
+function serSeal(e, n) {
+  const B = e.boss;
+  B.sealed = n;
+  B.eyes = [];
+  for (let i = 0; i < n; i++) {
+    spawnEnemy('sEye');
+    const o = G.enemies[G.enemies.length - 1];
+    Object.assign(o, {
+      core: e,
+      a0: (i / n) * TAU,
+      R: 250 + (i % 2) * 50,
+      atkT: 2.5 + i * 0.5,
+      void: !!B.fused,
+      grow: 0,
+    });
+    B.eyes.push(o);
+  }
+  txt(e.x, e.y - e.h - 60, 'L’œil se scelle !', B.fused ? '#e0c2ff' : '#fff3b0', 34);
+  sfx('magic');
+}
+function upSEye(o, dt) {
+  const e = o.core;
+  if (!e || e.dead || !e.boss) {
+    o.dead = true;
+    return;
+  }
+  const B = e.boss,
+    c = serCore(e);
+  o.grow = Math.min(1, (o.grow || 0) + dt * 1.2);
+  o.t = (o.t || 0) + dt;
+  const a = o.a0 + B.t * (B.fused ? 0.5 : 0.35);
+  o.x = c.x + Math.cos(a) * o.R * o.grow;
+  o.y = c.y + Math.sin(a) * o.R * 0.72 * o.grow + o.h / 2;
+  o.swing = Math.max(0, (o.swing || 0) - dt * 2);
+  if (B.lock || B.trans > 0 || G.sq) return;
+  o.atkT -= dt;
+  if (o.atkT <= 0) {
+    o.atkT = rnd(4, 6);
+    o.swing = 1;
+    eShot(o.void ? 'void' : 'feather', o.x, o.y - o.h / 2, WZ[0].x + rnd(-80, 80), GROUND - 70);
+  }
+}
+// a burning wheel that breaks off and rolls along the ground
+function serWheel(e, side) {
+  spawnEnemy('sWheel');
+  const o = G.enemies[G.enemies.length - 1];
+  Object.assign(o, {
+    x: side < 0 ? -110 : W + 110,
+    y: GROUND,
+    dir: -side,
+    v: e.boss.fused ? 330 : 280,
+    void: !!e.boss.fused,
+    roll: 0,
+  });
+  sfx('whoosh');
+  G.shake = Math.max(G.shake, 8);
+}
+function upSWheel(o, dt) {
+  const w = WZ[0];
+  o.t = (o.t || 0) + dt;
+  o.roll += (o.dir * dt * o.v) / 70;
+  o.x += o.dir * o.v * dt;
+  o.y = GROUND;
+  if (Math.random() < 0.5)
+    part(
+      'fire',
+      o.x - o.dir * 50,
+      GROUND - rnd(10, 60),
+      -o.dir * 60,
+      -80,
+      0.5,
+      10,
+      o.void ? 'purple' : 'orange'
+    );
+  if (!o.hitW && Math.abs(o.x - w.x) < 85) {
+    o.hitW = 1;
+    if (!serGuard(w)) serHurt(1);
+    o.dead = true;
+    burst(o.x, GROUND - 70, o.void ? '#b04dff' : '#ffd76e', 40, 500);
+    G.shake = Math.max(G.shake, 18);
+    sfx('boom');
+  }
+  if (o.x < -260 || o.x > W + 260) o.dead = true;
+}
+const SER_PATS = [
+  null,
+  ['feathers', 'pillars', 'gaze', 'feathers', 'pillars', 'gaze'],
+  ['flap', 'wheel', 'cross', 'cherubs', 'feathers', 'pillars', 'wheel', 'cross'],
+  ['sing', 'trumpets', 'stars', 'feathers', 'cross', 'sing', 'wheel', 'trumpets', 'pillars'],
+  [
+    'feathers',
+    'devour',
+    'pillars',
+    'wheel',
+    'cross',
+    'trumpets',
+    'adds',
+    'stars',
+    'flap',
+    'devour',
+    'gaze',
+    'wheel',
+  ],
+];
+const SER_PH = ['', 'Les Roues de Feu', 'Les Six Ailes', 'Le Jugement', 'Le Séraphin Dévoré'];
+function serPhase(e, ph) {
+  const B = e.boss;
+  B.ph = ph;
+  B.trans = 2.4;
+  B.pat = null;
+  B.pi = 0;
+  B.beams = [];
+  B.sing = 0;
+  B.pills = [];
+  B.waves = [];
+  G.flash = 0.7;
+  G.shake = 24;
+  sfx('horn');
+  setTimeout(() => sfx('win'), 300);
+  const c = serCore(e);
+  if (ph === 2) {
+    banner('Les Six Ailes', 'Ses ailes s’ouvrent… et elles ont des yeux.');
+    B.rings[2] = 0;
+  }
+  if (ph === 3) {
+    banner('Le Jugement', 'Il s’embrase. Frappe-le quand il chante !');
+    B.rings[1] = 0;
+  }
+  if (ph >= 2 && ph <= 3)
+    for (let i = 0; i < 26; i++)
+      part(
+        'chunk',
+        c.x + rnd(-260, 260),
+        c.y + rnd(-200, 200),
+        rnd(-400, 400),
+        rnd(-500, -100),
+        1.6,
+        0,
+        '#ffd76e',
+        { g: 900, w: rnd(10, 22), h: rnd(6, 12), vr: rnd(-8, 8) }
+      );
+  B.sealT = 2.6;
+  B.sealN = ph === 1 ? 6 : ph === 2 ? 6 : 8;
+}
+// ---------- the fight ----------
 function upSeraph(e, dt, slow) {
   const B = e.boss,
     w = WZ[0],
     ratio = e.hp / e.max;
   if (!B.ph) {
-    B.ph = 1;
-    B.patT = 2.4;
-    B.pills = [];
     B.rings = [1, 1, 1];
+    e.x = W / 2;
+    e.y = -420;
+    serPhase(e, 1);
+    B.trans = 3.4;
+    G.flash = 0.2;
+    B.beams = [];
   }
-  // floats high above the clouds, drifting slowly
-  const tx = W * 0.64 + Math.sin(B.t * 0.35) * 90,
-    ty = 560 + Math.sin(B.t * 0.8) * 22;
-  e.x += (tx - e.x) * Math.min(1, dt * 1.5);
-  e.y += (ty - e.y) * Math.min(1, dt * 1.5);
-  // phases
-  const want = ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3;
-  if (want > B.ph) {
-    B.ph = want;
-    B.trans = 2.2;
-    B.pat = null;
-    B.beam = null;
-    B.sing = 0;
-    B.pills = [];
-    G.flash = 0.7;
-    G.shake = 24;
-    sfx('horn');
-    setTimeout(() => sfx('win'), 300);
-    if (want === 2) {
-      banner('Les Six Ailes', 'Ses ailes s’ouvrent… et elles ont des yeux.');
-      B.rings[2] = 0;
-      for (let i = 0; i < 14; i++)
-        part(
-          'chunk',
-          e.x + rnd(-120, 120),
-          e.y - e.h / 2 + rnd(-120, 120),
-          rnd(-300, 300),
-          rnd(-400, -100),
-          1.3,
-          0,
-          '#ffd76e',
-          { g: 900, w: rnd(8, 14), h: rnd(5, 9), vr: rnd(-8, 8) }
-        );
-    }
-    if (want === 3) {
-      banner('Le Jugement', 'Il s’embrase. Frappe-le quand il chante !');
-      B.rings[1] = 0;
-      for (let i = 0; i < 14; i++)
-        part(
-          'chunk',
-          e.x + rnd(-120, 120),
-          e.y - e.h / 2 + rnd(-120, 120),
-          rnd(-300, 300),
-          rnd(-400, -100),
-          1.3,
-          0,
-          '#ffd76e',
-          { g: 900, w: rnd(8, 14), h: rnd(5, 9), vr: rnd(-8, 8) }
-        );
-    }
+  // towers over the whole arena, slowly descending from the sky, then swaying gently
+  const tx = W / 2 + Math.sin(B.t * 0.3) * 24,
+    ty = 440 + Math.sin(B.t * 0.7) * 12;
+  e.x += (tx - e.x) * Math.min(1, dt * 1.2);
+  e.y += (ty - e.y) * Math.min(1, dt * 0.9);
+  // phases (before the fusion: 66 % and 33 %; after: the final judgement QTE at 35 %)
+  if (!B.fused) {
+    const want = ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3;
+    if (want > B.ph) serPhase(e, want);
   }
   if (B.trans > 0) {
     B.trans -= dt;
     return;
   }
+  // the seal: guardian eyes at the start of every phase
+  if (B.sealT > 0) {
+    B.sealT -= dt;
+    if (B.sealT <= 0) serSeal(e, B.sealN);
+  }
+  if (B.sealed) {
+    const left = (B.eyes || []).filter(o => !o.dead && o.hp > 0).length;
+    if (!left) {
+      B.sealed = 0;
+      B.patT = Math.max(B.patT || 0, 1.2);
+      banner('L’œil s’ouvre !', 'Frappe-le !');
+      sfx('break');
+      G.shake = 16;
+      const c = serCore(e);
+      burst(c.x, c.y, B.fused ? '#e0c2ff' : '#fff3b0', 50, 600);
+    }
+  }
   const ph = B.ph,
-    sp = ph === 3 ? 1.35 : ph === 2 ? 1.15 : 1;
+    F = !!B.fused,
+    sp = ph >= 4 ? 1.4 : ph === 3 ? 1.3 : ph === 2 ? 1.15 : 1;
   // pillars of light: a warning on the ground, then the column strikes
   for (const p of B.pills) {
     p.t += dt * slow;
@@ -5255,50 +5459,62 @@ function upSeraph(e, dt, slow) {
       p.hit = 1;
       G.shake = Math.max(G.shake, 7);
       sfx('boom');
-      burst(p.x, GROUND - 6, '#fff3b0', 16, 300);
-      G.decals.push({ x: p.x, r: 46, c: 'rgba(255,200,90,.35)', l: 4, ml: 4 });
-      if (Math.abs(p.x - w.x) < 52) {
-        if (w.shield > 0) {
-          txt(w.x, GROUND - 200, 'Bloqué !', '#9fe3ff', 26);
-          sfx('shield');
-        } else hurtWizard();
-      }
+      burst(p.x, GROUND - 6, p.v ? '#c27bff' : '#fff3b0', 16, 300);
+      G.decals.push({
+        x: p.x,
+        r: 46,
+        c: p.v ? 'rgba(60,10,90,.4)' : 'rgba(255,200,90,.35)',
+        l: 4,
+        ml: 4,
+      });
+      if (Math.abs(p.x - w.x) < 52 && !serGuard(w)) serHurt(1);
     }
   }
   B.pills = B.pills.filter(p => p.t < p.warn + 0.45);
-  // the gaze beam sweeping the ground towards you
-  if (B.beam) {
-    const b = B.beam;
+  // gaze beams sweeping the ground
+  for (const b of B.beams) {
     b.t += dt * slow;
     if (b.t >= b.warn) {
       const f = Math.min(1, (b.t - b.warn) / b.dur);
       b.x = b.x0 + (b.x1 - b.x0) * f;
       if (!b.hit && Math.abs(b.x - w.x) < 34) {
         b.hit = 1;
-        if (w.shield > 0) {
-          txt(w.x, GROUND - 200, 'Bloqué !', '#9fe3ff', 26);
-          sfx('shield');
-        } else hurtWizard();
+        if (!serGuard(w)) serHurt(1);
       }
-      if (f >= 1) B.beam = null;
+      if (f >= 1) b.done = 1;
     }
   }
-  // the song (third phase): hit it hard enough or face the Judgement
+  B.beams = B.beams.filter(b => !b.done);
+  // the seven trumpets: shockwaves from its heart
+  const c = serCore(e),
+    wd = Math.hypot(w.x - c.x, GROUND - 80 - c.y);
+  for (const v of B.waves) {
+    v.t += dt * slow;
+    if (v.t < 0) continue;
+    const r0 = v.r;
+    v.r += 620 * dt * slow;
+    if (!v.hit && r0 < wd && v.r >= wd) {
+      v.hit = 1;
+      if (!serGuard(w)) serHurt(1);
+    }
+  }
+  B.waves = B.waves.filter(v => v.r < 1500);
+  // the song (phase 3) and the devouring (fused): hit it hard enough or face the Judgement
   if (B.sing > 0) {
     B.sing -= dt * slow;
-    G.shake = Math.max(G.shake, 2 + 6 * (1 - B.sing / 3.4));
-    if (Math.random() < 0.5) {
+    G.shake = Math.max(G.shake, 2 + 6 * (1 - B.sing / B.singMax));
+    if (Math.random() < 0.6) {
       const a = rnd(0, TAU),
-        r = rnd(200, 420);
+        r = rnd(250, 520);
       part(
         'spark',
-        e.x + Math.cos(a) * r,
-        e.y - e.h / 2 + Math.sin(a) * r,
+        c.x + Math.cos(a) * r,
+        c.y + Math.sin(a) * r,
         -Math.cos(a) * r * 2,
         -Math.sin(a) * r * 2,
         0.4,
         4,
-        '#fff3b0'
+        F ? '#c27bff' : '#fff3b0'
       );
     }
     if (B.chk >= e.max * 0.04) {
@@ -5309,128 +5525,413 @@ function upSeraph(e, dt, slow) {
       txt(e.x, e.y - e.h - 30, 'Interrompu !', '#9fe3ff', 34);
       sfx('break');
       G.shake = 16;
-      burst(e.x, e.y - e.h / 2, '#fff3b0', 30, 400);
+      burst(c.x, c.y, F ? '#e0c2ff' : '#fff3b0', 30, 400);
     } else if (B.sing <= 0) {
       B.sing = 0;
       B.pat = null;
       B.patT = 2.2;
-      banner('JUGEMENT !', '');
+      banner(F ? 'DÉVORATION !' : 'JUGEMENT !', '');
       G.flash = 1;
       G.shake = 34;
       sfx('boom');
-      sfx('horn');
+      if (F) dvSfx('roar');
+      else sfx('horn');
       if (w.shield > 0) {
         txt(w.x, GROUND - 220, 'Ton bouclier tient !', '#9fe3ff', 30);
         sfx('shield');
-      } else {
-        hurtWizard(true);
-        later(0.25, () => hurtWizard(true));
-      }
+      } else serHurt(2);
     }
     return;
   }
   if (e.stun > 0) return;
   // patterns
-  B.patT -= dt * slow * sp;
+  B.patT = (B.patT || 0) - dt * slow * sp;
   if (!B.pat && B.patT <= 0) {
-    const PATS =
-      ph === 1
-        ? ['feathers', 'pillars', 'feathers', 'gaze']
-        : ph === 2
-          ? ['feathers', 'gaze', 'pillars', 'cherubs', 'feathers', 'pillars']
-          : ['feathers', 'sing', 'pillars', 'gaze', 'feathers', 'sing', 'cherubs'];
-    B.pat = PATS[(B.pi = (B.pi || 0) + 1) % PATS.length];
+    const L = SER_PATS[ph];
+    B.pat = L[(B.pi = (B.pi || 0) + 1) % L.length];
     B.pt = 0;
     B.k = 0;
   }
   if (!B.pat) return;
   B.pt += dt * slow;
-  const cx = e.x,
-    cy = e.y - e.h / 2;
+  const wing = s => [c.x + s * rnd(300, 520), c.y + rnd(-200, 60)],
+    end = (t2, p) => {
+      B.pat = null;
+      B.patT = p;
+    },
+    say = (s, col) => txt(W / 2, 170, s, col || (F ? '#e0c2ff' : '#ffd76e'), 34);
   if (B.pat === 'feathers') {
-    // fans of feathers: shoot them down!
-    const vol = ph === 1 ? 1 : 2,
-      n = 5 + ph * 2;
-    if (B.pt > 0.5 + B.k * 0.7 && B.k < vol) {
+    // fans of feathers from both wings, converging on you: shoot them down!
+    const vol = ph === 1 ? 2 : 3,
+      n = 4 + Math.min(2, ph);
+    if (B.pt > 0.4 + B.k * 0.75 && B.k < vol) {
       B.k++;
       e.swing = 1;
       sfx('whoosh');
-      for (let i = 0; i < n; i++) {
-        const f = i / (n - 1) - 0.5;
-        eShot(
-          'feather',
-          cx + rnd(-60, 60),
-          cy + rnd(-40, 40),
-          w.x + f * 420,
-          GROUND - 60 + Math.abs(f) * 80
-        );
+      for (const s of [-1, 1]) {
+        const [sx, sy] = wing(s);
+        for (let i = 0; i < n; i++) {
+          const f = i / (n - 1) - 0.5;
+          eShot(
+            F && i % 2 ? 'void' : 'feather',
+            sx + rnd(-40, 40),
+            sy + rnd(-40, 40),
+            w.x + f * 360,
+            GROUND - 60 + Math.abs(f) * 70
+          );
+        }
       }
     }
-    if (B.k >= vol && B.pt > 1.6 + vol * 0.7) {
-      B.pat = null;
-      B.patT = 1.6;
-    }
+    if (B.k >= vol && B.pt > 1.4 + vol * 0.75) end(0, 1.4);
   } else if (B.pat === 'pillars') {
     if (B.k === 0) {
       B.k = 1;
-      txt(W / 2, 170, 'Colonnes de lumière !', '#ffd76e', 34);
+      say(F ? 'Colonnes du Néant !' : 'Colonnes de lumière !');
       sfx('magic');
-      const n = 2 + ph;
+      const n = 2 + Math.min(ph, 3) + (F ? 1 : 0);
       for (let i = 0; i < n; i++)
         B.pills.push({
-          x: clamp(w.x + (i === 0 ? 0 : rnd(-260, 320)), 60, W - 60),
-          t: -i * 0.35,
+          x: clamp(w.x + (i === 0 ? 0 : rnd(-380, 380)), 60, W - 60),
+          t: -i * 0.32,
           warn: 1.1,
+          v: F,
         });
     }
-    if (B.pt > 2.2 + ph * 0.35) {
-      B.pat = null;
-      B.patT = 1.4;
-    }
+    if (B.pt > 2.2 + ph * 0.35) end(0, 1.3);
   } else if (B.pat === 'gaze') {
     if (B.k === 0) {
       B.k = 1;
-      txt(W / 2, 170, 'Son regard te cherche…', '#ff8a6a', 30);
-      B.beam = {
+      say('Son regard te cherche…', '#ff8a6a');
+      const s = Math.random() < 0.5 ? -1 : 1;
+      B.beams.push({
         t: 0,
         warn: 0.9,
-        dur: 1.3 - ph * 0.15,
-        x0: Math.min(W - 40, w.x + 520),
-        x1: w.x - 220,
+        dur: 1.5 - Math.min(ph, 3) * 0.12,
+        x0: s > 0 ? W - 40 : 40,
+        x1: s > 0 ? 40 : W - 40,
         x: 0,
-        hit: 0,
-      };
+        v: F,
+      });
     }
-    if (!B.beam) {
-      B.pat = null;
-      B.patT = 1.6;
-    }
-  } else if (B.pat === 'cherubs') {
+    if (!B.beams.length) end(0, 1.4);
+  } else if (B.pat === 'cross') {
+    // two beams, one from each side, crossing right on you
     if (B.k === 0) {
       B.k = 1;
-      txt(W / 2, 170, 'Des chérubins !', '#ffd76e', 30);
-      for (let i = 0; i < 2 + (ph === 3 ? 1 : 0); i++)
-        later(i * 0.3, () => {
-          if (e.dead) return;
-          spawnEnemy('cherub');
-          const c = G.enemies[G.enemies.length - 1];
-          c.x = cx + rnd(-60, 60);
-          c.y = cy + rnd(-30, 60);
-        });
+      say('La Croix de lumière !', '#ff8a6a');
+      const d = 1.25 - (ph >= 3 ? 0.15 : 0);
+      B.beams.push(
+        { t: 0, warn: 1, dur: d, x0: 40, x1: Math.min(W - 40, w.x + 300), x: 0, v: F },
+        { t: 0, warn: 1, dur: d, x0: W - 40, x1: Math.max(40, w.x - 300), x: 0, v: F }
+      );
     }
-    if (B.pt > 1.4) {
-      B.pat = null;
-      B.patT = 1.6;
+    if (!B.beams.length) end(0, 1.6);
+  } else if (B.pat === 'flap') {
+    // a wing beat: a gale blows your spells away and pushes the monsters back, then a storm of feathers from both sides
+    if (B.k === 0) {
+      B.k = 1;
+      banner(
+        F ? 'Battement du Néant !' : 'Battement d’ailes !',
+        'Une tempête de plumes arrive des deux côtés'
+      );
+      G.shake = 26;
+      sfx('whoosh');
+      B.flap = 1;
+      for (const p of G.projs) {
+        p.vx = (p.x < w.x ? -1 : 1) * 900;
+        p.vy = -300;
+      }
+      for (let i = 0; i < 60; i++)
+        part(
+          'streak',
+          rnd(0, W),
+          rnd(100, GROUND),
+          (Math.random() < 0.5 ? -1 : 1) * 1200,
+          0,
+          0.6,
+          3,
+          '#ffffff',
+          { a: 0 }
+        );
+      for (const o of G.enemies)
+        if (
+          !o.dead &&
+          !EK[o.kind].boss &&
+          !EK[o.kind].fly &&
+          !EK[o.kind].sEye &&
+          !EK[o.kind].sWheel
+        )
+          o.x += (o.x < w.x ? -1 : 1) * 160;
     }
-  } else if (B.pat === 'sing') {
-    B.sing = 3.4;
+    if (B.pt > 0.8 && B.k < 12 && B.pt > 0.8 + B.k * 0.16) {
+      B.k++;
+      for (const s of [-1, 1])
+        eShot(
+          F && B.k % 3 === 0 ? 'void' : 'feather',
+          s < 0 ? -30 : W + 30,
+          rnd(GROUND - 380, GROUND - 120),
+          w.x,
+          GROUND - rnd(40, 120)
+        );
+    }
+    if (B.pt > 3.4) end(0, 1.6);
+  } else if (B.pat === 'wheel') {
+    if (B.k === 0) {
+      B.k = 1;
+      say(
+        F ? 'Les roues du Néant roulent vers toi !' : 'Une roue de feu roule vers toi ! Brise-la !'
+      );
+      const s = Math.random() < 0.5 ? -1 : 1;
+      serWheel(e, s);
+      if (ph >= 3) {
+        const s2 = -s;
+        setTimeout(() => {
+          if (!e.dead && !G.sq) serWheel(e, s2);
+        }, 900);
+      }
+    }
+    if (B.pt > 3) end(0, 1.2);
+  } else if (B.pat === 'cherubs' || B.pat === 'adds') {
+    if (B.k === 0) {
+      B.k = 1;
+      say(F ? 'Il appelle ses serviteurs !' : 'Des chérubins !');
+      const n = 3 + (ph >= 3 ? 1 : 0);
+      for (let i = 0; i < n; i++)
+        spawnEnemy(F && i % 2 ? VOIDADDS[(Math.random() * VOIDADDS.length) | 0] : 'cherub');
+    }
+    if (B.pt > 1.4) end(0, 1.8);
+  } else if (B.pat === 'stars') {
+    // stars torn from the sky, falling from the top of the screen onto you
+    if (B.k === 0) {
+      B.k = 1;
+      say('Les étoiles tombent !');
+    }
+    const n = ph >= 4 ? 8 : 6;
+    if (B.k <= n && B.pt > 0.5 + B.k * 0.28) {
+      B.k++;
+      const tx2 = clamp(w.x + rnd(-260, 260) * (B.k % 3 ? 1 : 0.2), 40, W - 40);
+      eShot('star', W / 2 + rnd(-200, 200), -40, tx2, GROUND - 20);
+    }
+    if (B.pt > 1 + n * 0.28 + 1.2) end(0, 1.4);
+  } else if (B.pat === 'trumpets') {
+    if (B.k === 0) {
+      B.k = 1;
+      banner('Les Sept Trompettes !', 'Lève ton bouclier (✦) !');
+      sfx('horn');
+      for (let i = 0; i < 7; i++) B.waves.push({ t: -1.3 - i * 0.42, r: 60, v: F });
+    }
+    if (!B.waves.length && B.pt > 2) end(0, 1.6);
+  } else if (B.pat === 'sing' || B.pat === 'devour') {
+    B.singMax = F ? 3.2 : 3.4;
+    B.sing = B.singMax;
     B.chk = 0;
-    banner('Le Séraphin chante…', 'Frappe-le fort pour l’interrompre !');
-    sfx('magic');
+    if (F) {
+      banner('Il ouvre sa gueule…', 'Frappe-le fort pour l’interrompre !');
+      dvSfx('roar');
+    } else {
+      banner('Le Séraphin chante…', 'Frappe-le fort pour l’interrompre !');
+      sfx('magic');
+    }
     B.pat = 'singing';
   } else if (B.pat === 'singing') {
     if (!(B.sing > 0)) B.pat = null;
   }
+}
+// ---------- the Seraph's attacks drawn in front of the wizard: pillars, beams, trumpets ----------
+function seraphFx(e) {
+  const B = e.boss || {},
+    c = serCore(e),
+    w = WZ[0];
+  ctx.save();
+  for (const p of B.pills || []) {
+    const cA = p.v ? '200,120,255' : '255,220,120',
+      cB = p.v ? '235,200,255' : '255,255,235';
+    if (p.t < p.warn) {
+      const k = Math.max(0, p.t / p.warn);
+      ctx.strokeStyle = `rgba(${cA},${0.4 + 0.5 * k})`;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.ellipse(p.x, GROUND - 4, 48, 12, 0, 0, TAU);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = `rgba(${cA},${0.12 + 0.25 * k})`;
+      ctx.fillRect(p.x - 4 - 40 * k, 0, 8 + 80 * k, GROUND);
+    } else {
+      const f = (p.t - p.warn) / 0.45;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(p.x - 60, 0, p.x + 60, 0);
+      g.addColorStop(0, `rgba(${cA},0)`);
+      g.addColorStop(0.5, `rgba(${cB},${1 - f})`);
+      g.addColorStop(1, `rgba(${cA},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(p.x - 60, 0, 120, GROUND + 10);
+      ctx.restore();
+    }
+  }
+  for (const b of B.beams || []) {
+    if (b.t < b.warn) {
+      ctx.strokeStyle = `rgba(255,80,60,${0.3 + 0.5 * (b.t / b.warn)})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.lineTo(b.x0, GROUND);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      const x = b.x;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [lw, col] of b.v
+        ? [
+            [40, 'rgba(150,40,255,.35)'],
+            [18, 'rgba(210,150,255,.85)'],
+            [6, 'rgba(255,240,255,1)'],
+          ]
+        : [
+            [40, 'rgba(255,170,60,.35)'],
+            [18, 'rgba(255,230,150,.85)'],
+            [6, 'rgba(255,255,255,1)'],
+          ]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.lineTo(x, GROUND - 4);
+        ctx.stroke();
+      }
+      const g = ctx.createRadialGradient(x, GROUND - 6, 2, x, GROUND - 6, 70);
+      g.addColorStop(0, 'rgba(255,255,230,.9)');
+      g.addColorStop(1, b.v ? 'rgba(150,40,255,0)' : 'rgba(255,150,40,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, GROUND - 6, 70, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      if (Math.random() < 0.6)
+        part('fire', x, GROUND - 8, rnd(-40, 40), -120, 0.5, 10, b.v ? 'purple' : 'orange');
+    }
+  }
+  for (const v of B.waves || []) {
+    if (v.t < 0) {
+      if (v.t > -0.5) {
+        ctx.strokeStyle = `rgba(255,240,180,${0.5 + 0.5 * Math.sin(G.time * 30)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 80, 0, TAU);
+        ctx.stroke();
+      }
+      continue;
+    }
+    const a = Math.max(0, 1 - v.r / 1500);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [lw, al] of [
+      [34, 0.25],
+      [12, 0.7],
+      [4, 1],
+    ]) {
+      ctx.strokeStyle = v.v ? `rgba(200,130,255,${al * a})` : `rgba(255,230,150,${al * a})`;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, v.r, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // the gale of the wing beat
+  if (B.flap > 0) {
+    B.flap = Math.max(0, B.flap - (G.dtR || 0.016));
+    ctx.fillStyle = `rgba(255,255,255,${0.25 * B.flap})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
+}
+// once fused: tentacles hanging into the clouds, void wounds on the wings, the Devourer's maw around the eye
+function seraphFusedFx(e) {
+  const B = e.boss;
+  if (!B || !B.fused) return;
+  const c = serCore(e),
+    t = G.time,
+    S = e.sS || SER_S;
+  ctx.save();
+  for (let i = 3; i >= 0; i--) {
+    const s = i % 2 ? 1 : -1,
+      lay = i >> 1,
+      sx = c.x + (s * (60 + lay * 70) * S) / 1.9,
+      sy = c.y + (120 * S) / 1.9,
+      ex = c.x + (s * (300 + lay * 260 + Math.sin(t * 0.6 + i) * 40) * S) / 1.9,
+      ey = GROUND + 10;
+    const mx = (sx + ex) / 2 + s * 90 + Math.sin(t * 0.9 + i * 2) * 50,
+      my = (sy + ey) / 2 + Math.cos(t * 0.7 + i) * 30;
+    dvTentacle(ctx, sx, sy, mx, my, ex, ey, ((70 - lay * 16) * S) / 1.9, s, t, i, lay === 1);
+  }
+  // wounds onto deep space on the wings
+  for (const [dx, dy, r, a] of [
+    [-430, -150, 46, 0.4],
+    [-300, 40, 34, -0.3],
+    [380, -120, 50, -0.5],
+    [520, 30, 30, 0.2],
+    [-560, -40, 26, 0.1],
+    [250, -260, 32, 0.6],
+  ]) {
+    const x = c.x + (dx * S) / 1.9,
+      y = c.y + (dy * S) / 1.9,
+      rr = (r * S) / 1.9;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.fillStyle = '#3a0c22';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rr * 1.3, rr * 0.62, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#05010e';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rr, rr * 0.45, 0, 0, TAU);
+    ctx.fill();
+    for (let k = 0; k < 6; k++) {
+      ctx.fillStyle = k % 2 ? '#b8e8ff' : '#ffd0f0';
+      ctx.fillRect(Math.sin(k * 7 + dx) * rr * 0.7, Math.cos(k * 5 + dy) * rr * 0.3, 2, 2);
+    }
+    ctx.strokeStyle = `rgba(200,120,255,${0.5 + 0.3 * Math.sin(t * 2 + dx)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rr * 1.05, rr * 0.5, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // a ring of hooked teeth around the eye, opening wide when it devours
+  const mo = B.sing > 0 ? 0.4 + 0.6 * (1 - B.sing / B.singMax) : 0.15,
+    R = ((110 + 50 * mo) * S) / 1.9;
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.strokeStyle = '#3a0c22';
+  ctx.lineWidth = (22 * S) / 1.9;
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, TAU);
+  ctx.stroke();
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * TAU + t * 0.3;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.translate(R - 4, 0);
+    ctx.fillStyle = '#efe4d2';
+    ctx.strokeStyle = '#2a0610';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.quadraticCurveTo(-14 - 10 * mo, -2, -22 - 16 * mo, 4);
+    ctx.lineTo(0, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.restore();
 }
 
 /* ---------- drawing: projectiles ---------- */
@@ -7060,6 +7561,18 @@ function render() {
       ctx.fillRect(s.x, s.y, s.s, s.s);
     }
   ctx.globalAlpha = 1;
+  for (const e of G.enemies)
+    if (e.kind === 'seraph') {
+      drawEnemy(e);
+      seraphFusedFx(e);
+      /* its lower half sinks into the clouds: a haze between the colossus and the arena */ const hz =
+        ctx.createLinearGradient(0, 430, 0, GROUND);
+      hz.addColorStop(0, 'rgba(255,244,222,0)');
+      hz.addColorStop(0.7, 'rgba(255,240,215,.55)');
+      hz.addColorStop(1, 'rgba(255,236,205,.8)');
+      ctx.fillStyle = hz;
+      ctx.fillRect(0, 430, W, GROUND - 430);
+    }
   drawDecals();
   for (const z of G.zones) if (!FRONTZ.has(z.t)) drawZone(z);
   for (const pl of G.plants) drawPlant(pl);
@@ -7133,9 +7646,10 @@ function render() {
       part('spark', c.x, c.y - 8, rnd(-30, 30), rnd(-60, -20), 0.3, 3, '#b8ff3c');
   }
   drawDevDeath();
-  for (const e of G.enemies) drawEnemy(e);
+  for (const e of G.enemies) if (e.kind !== 'seraph') drawEnemy(e);
   for (const m of G.minions) drawMinion(m);
   if (G.mode === 'arena') drawWizard(WZ[0], GROUND, null);
+  for (const e of G.enemies) if (e.kind === 'seraph') seraphFx(e);
   for (const z of G.zones) if (FRONTZ.has(z.t)) drawZone(z);
   drawHelixRungs();
   for (const p of G.projs) drawProj(p);

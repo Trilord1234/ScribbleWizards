@@ -3,6 +3,30 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.0.0]
+
+The true ending of the game: the Seraph, then the Star Devourer merged into it, then the Last Judgement.
+
+### Added
+- **The Fall of the Seraph**: when its health reaches zero, the Seraph collapses, the sky tears open and the **Star Devourer** comes back, badly beaten (cracked all over, most of its eyes gone). It attacks the angel with its tentacles and a void beam, then rushes into its heart: they **merge** into **the Devoured Seraph**. Its health bar refills, you get **3 hearts** back, and a new fight begins, with the Devourer's music.
+- **The Devoured Seraph**: violet and black, with tentacles hanging into the clouds, wounds opening onto deep space and a ring of hooked teeth around its eye. Its attacks mix both bosses: void feathers, void pillars, burning wheels from both sides, crossing beams, the seven trumpets, falling stars, a gale of wings, servants of the void, and the **Devouring** (its maw opens: hit it hard or lose 2 hearts).
+- **The Last Judgement** (at 35 % of the Devoured Seraph), a three-part QTE made only of taps, so it works on a phone:
+  1. **Void beams** hammer your shield: tap the runes to parry them, each parry charges a ball of light. Your counter-attack flies at it… it summons two flaming swords that bat the balls away onto the edges of the arena, which explode: you are left on a tiny platform over the void.
+  2. **The swords** strike in turn: tap the runes to parry them. Each parry cracks them a little more as the corruption eats them, until they shatter.
+  3. **The clash**: the camera follows the angel, you on the left and it on the right; both charge an enormous spell that covers almost the whole screen. **Tap the screen as fast as you can** so your spell takes the upper hand (Space or Enter also work on a computer).
+  Each part that succeeds takes health off it; each failed part costs hearts.
+- **The ending**: your spell covers the screen and the angel turns black and crumbles into ashes; then a view from space of your beam piercing the clouds; then your wizard goes home, sits by the fire, a blanket, and a nap. Tap to skip the last two scenes.
+- New enemy shots: **falling stars**.
+
+### Changed
+- **The Seraph** is now **colossal**: it towers over the whole arena from behind, slowly descends from the sky when it appears, and its lower half sinks into the clouds. Only its blazing eye can be hit. Your wizard now stands **in the middle** of the arena, with 10 hearts, and monsters come from both sides.
+- Its fight was redone:
+  - **The sealed eye**: at the start of each phase, guardian eyes orbit its heart and shoot at you; while one of them is alive, the big eye stays shut.
+  - *The Wheels of Fire*: fans of feathers from both wings, pillars of light, and a gaze beam sweeping the arena from one edge to the other.
+  - *The Six Wings*: a **wing beat** that blows your spells away and pushes the monsters back before a storm of feathers from both sides, a **burning wheel** rolling at you (shoot it or raise your shield), the **Cross of Light** (two beams crossing on you), and cherubs.
+  - *The Judgement*: the song, the **Seven Trumpets** (seven shockwaves: raise your shield), falling stars, and two wheels at once.
+- At the end of the fight, the halo ceremony now follows the ending scenes.
+
 ## [3.4.0]
 
 ### Added
