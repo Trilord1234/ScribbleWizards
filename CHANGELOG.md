@@ -3,6 +3,35 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.0.0]
+
+The true ending of the game: the Seraph, then the Star Devourer merged into it, then the Last Judgement.
+
+### Added
+- **The Seraph's descent**: it comes down from the sky in a pillar of light, wings wrapped around it and eyes shut; when it lands, its wings spread, its eyes open and a shockwave rolls over the clouds.
+- **The Sword of Fire** (at 5 % of the Seraph): an enormous sword falls from the sky and slams point-first onto your shield, then pushes down on it. Tap the runes to push it back: every parry sets it more ablaze. If you parry enough of them it bursts into burning shards and its own light strikes the Seraph; otherwise it pierces your shield (3 hearts) and comes back a few seconds later.
+- **The Fall of the Seraph**: the Seraph collapses (it sinks, its wheels slow down, its eyes close) and the sky tears open: a tear with a burning rim, deep space and nebulae inside, cracks running out into the sky and shards of sky peeling off. Through the rift we see the maw of the **Star Devourer**: it charges a star of energy and fires a laser into the angel, which wakes up in pain; fleshy tentacles (shaded, ringed, with suckers) burst out all along the rift, wrap around its wings and body and pin it down; then they pull the Devourer out of the rift, badly beaten, stretch like a slingshot… and snap it straight into the angel's heart, where it vanishes as the black hole opens. Ribbons of violet energy trail behind it, violet veins creep over the angel, a sphere of void implodes inside a glowing ring and they **merge** into **the Devoured Seraph**. Its health bar refills, you get **3 hearts** back, and a new fight begins, with the Devourer's music.
+- **The Devoured Seraph**: violet and black, with tentacles hanging into the clouds, wounds opening onto deep space and a ring of hooked teeth around its eye. Its attacks mix both bosses: void feathers, void pillars, burning wheels from both sides, crossing beams, the seven trumpets, falling stars, a gale of wings, servants of the void, and the **Devouring** (its maw opens: hit it hard or lose 2 hearts).
+- **The Last Judgement** (at 35 % of the Devoured Seraph), a QTE made only of taps, so it works on a phone:
+  1. **Void beams**, like the Devourer's: one from its eye, then one from each wing, and all three stay on, crashing on your shield and pouring all around it. Tap the runes one after another: every 3 runes parried summons a ball of light, 9 in all for the 3 balls. Each rune you miss breaks through your shield and costs **4 hearts**.
+  2. **The counter-attack**: three golden balls race up the three beams, cleaving each one in two. The middle one strikes its eye; two swords dive point-first from the top of the screen, explode the two other balls and plant themselves in the ground on each side of you. They glow red-hot… and explode in a fireball that swallows the whole screen, then everything goes black.
+  3. **You wake up** in first-person view, lying in the ruins: your eyes open, the two swords tear out of the ground, turn their points on you and rush straight at you. Back on your feet in an instant, shield raised: the arena is gone, you stand on a floating rock above the sky.
+  4. **The swords**, one on each side, slam point-first onto your shield and force on it to pierce it. Parry them 12 times: the corruption eats them, they crack and crumble, until they burst into shards of blade. Each rune you miss costs **4 hearts**.
+  5. **The clash**: the camera follows the angel, you on the left and it on the right; both fire an enormous spell. **Tap the screen as fast as you can** so yours takes the upper hand (Space or Enter also work on a computer). It fights back in waves, and the first two times you get close to winning it surges and throws you back. If its spell reaches you, it is over in one shot.
+  Each part takes health off it.
+- **The ending**: your beam grows and engulfs the angel. Close-up inside the light: it struggles, turns black and burns away, its ashes blown to the right by your spell. A view from space: your beam leaves the island and crosses the whole sky, then thins out. The **Celestial Halo** comes down to you. Then your wizard comes home, sits by the fire with his cat and a cup of tea, a blanket floats in by magic, and he dozes off. Tap to skip the space, halo and home scenes.
+- New enemy shots: **falling stars**.
+- **The star button** in the bottom-left corner of the arena: tap it to raise your shield (and call the Codex). It shows the cooldown, is easy to reach on a phone, and appears when your circle has the shield or the Codex is unlocked. In the heavens it turns **golden**: a **celestial shield** is always there for the attacks you must block, even if the shield spell is not in your circle.
+
+### Changed
+- A circle can now hold **16 drawings** (it was 10); your magic still limits how many you can afford.
+- **The Seraph** is now **colossal**: it towers over the whole arena from behind and its lower half sinks into the clouds. Only its blazing eye can be hit. Your wizard now stands **in the middle** of the arena, with 10 hearts, and monsters come from both sides.
+- Its fight was redone:
+  - **The sealed eye**: at the start of each phase, guardian eyes orbit its heart and shoot at you; while one of them is alive, the big eye stays shut.
+  - *The Wheels of Fire*: fans of feathers from both wings, pillars of light, and a gaze beam sweeping the arena from one edge to the other.
+  - *The Six Wings*: a **wing beat** that blows your spells away and pushes the monsters back before a storm of feathers from both sides, a **burning wheel** rolling at you (shoot it or raise your shield), the **Cross of Light** (two beams crossing on you), and cherubs.
+  - *The Judgement*: the song, the **Seven Trumpets** (seven shockwaves: raise your shield), falling stars, two wheels at once, and the Sword of Fire.
+
 ## [3.4.0]
 
 ### Added

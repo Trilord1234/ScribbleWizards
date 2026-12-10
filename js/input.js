@@ -1,6 +1,14 @@
 /* Scribble Wizards — input.js
    Canvas sizing, mouse/touch and keyboard input. */
 /* ---------- canvas sizing & input ---------- */
+document.addEventListener('keydown', ev => {
+  const Q = G.sq;
+  if (!Q || ev.repeat || !(ev.key === ' ' || ev.key === 'Enter')) return;
+  if (Q.k === 'jq' && Q.st === 'clash') {
+    ev.preventDefault();
+    jqClick(W / 2 + rnd(-200, 200), H / 2 + rnd(-100, 100));
+  } else if (Q.k === 'fin') jqClick(0, 0);
+});
 let scale = 1;
 const bgc = $('#bgc'),
   bctx = bgc.getContext('2d', { alpha: false });
@@ -38,6 +46,16 @@ arena.addEventListener('pointerdown', e => {
   if (G.qte) {
     e.preventDefault();
     qteClick(wp.x, wp.y);
+    return;
+  }
+  if (G.sq) {
+    e.preventDefault();
+    jqClick(wp.x, wp.y);
+    return;
+  }
+  if (starBtnHit(wp)) {
+    e.preventDefault();
+    starCall(WZ[0]);
     return;
   }
   G.aim = wp;

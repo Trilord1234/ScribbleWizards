@@ -7,7 +7,7 @@ const TAU = Math.PI * 2,
 const W = 1600,
   H = 900,
   GROUND = 790,
-  MAXL = 10;
+  MAXL = 16;
 
 const SYMS = [
   {

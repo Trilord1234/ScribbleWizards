@@ -314,7 +314,8 @@ function curSong() {
     ((G.boss && G.boss.kind === 'devourer') || G.qte)
   )
     return 'devourer';
-  if (G.mode === 'arena' && G.sub === 'adv' && G.level && G.level.secret) return 'heaven';
+  if (G.mode === 'arena' && G.sub === 'adv' && G.level && G.level.secret)
+    return G.boss && G.boss.boss && G.boss.boss.fused ? 'devourer' : 'heaven';
   const dk = G.mode === 'duel' ? WZ.some(w => w.dark) : WZ[0].dark;
   return G.mode === 'duel' ? (dk ? 'dueldark' : 'duel') : dk ? 'dark' : 'arena';
 }

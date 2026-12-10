@@ -2209,3 +2209,9 @@ header {
 .mcard:focus-visible svg.logo {
   transform: scale(1.12) rotate(-4deg);
 }
+
+.cine .bookbtn,
+.cine #controls,
+.cine .hint {
+  visibility: hidden;
+}
