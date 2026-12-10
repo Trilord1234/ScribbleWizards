@@ -6279,129 +6279,74 @@ function drawSQ() {
   // the rift in the sky
   const rk = clamp((T - 2.6) / 1.4, 0, 1) * (T < 9 ? 1 : clamp(1 - (T - 9) / 1.5, 0, 1)),
     rke = 1 - Math.pow(1 - rk, 3);
-  if (rk > 0) {
-    ctx.save();
-    ctx.translate(rx, ry);
-    ctx.rotate(-0.45);
-    const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 460 * rke);
-    g.addColorStop(0, 'rgba(176,77,255,.55)');
-    g.addColorStop(1, 'rgba(176,77,255,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, 460 * rke, 0, TAU);
-    ctx.fill();
-    const L = 400 * rke,
-      Hh = 150 * rke * rke,
-      edge = sgn => {
-        for (let i = 0; i <= 16; i++) {
-          const f = i / 16,
-            x = -L + f * 2 * L,
-            y = sgn * (Hh * Math.sin(f * Math.PI) + (((i * 7) % 3) - 1) * 14 * rke);
-          if (sgn < 0 && i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-      };
-    ctx.beginPath();
-    edge(-1);
-    for (let i = 16; i >= 0; i--) {
-      const f = i / 16;
-      ctx.lineTo(-L + f * 2 * L, Hh * Math.sin(f * Math.PI) + (((i * 5) % 3) - 1) * 14 * rke);
-    }
-    ctx.closePath();
-    const sg = ctx.createRadialGradient(0, 0, 4, 0, 0, L);
-    sg.addColorStop(0, '#1a0638');
-    sg.addColorStop(1, '#03010a');
-    ctx.fillStyle = sg;
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    for (let k = 0; k < 40; k++) {
-      ctx.fillStyle = k % 3 ? '#e8f4ff' : '#ffd0f0';
-      ctx.fillRect(Math.sin(k * 9.1) * L, Math.cos(k * 4.3) * Hh, 2, 2);
-    }
-    // its maw, seen through the rift: a ring of hooked teeth around a burning throat
-    const mo = clamp((T - 3.4) / 0.6, 0, 1) * (T < 8.1 ? 1 : 0);
-    if (mo > 0) {
-      const R = 95 * mo;
-      ctx.fillStyle = '#3a0c22';
+  if (rk > 0)
+    drawRift(rx, ry, rke, t, T, () => {
+      // its maw, seen through the rift: rings of hooked teeth around a burning throat, and eyes in the dark
+      const mo = clamp((T - 3.4) / 0.6, 0, 1) * (T < 8.1 ? 1 : 0);
+      if (mo <= 0) return;
+      const R = 95 * mo,
+        la = Math.atan2(c.y - ry, c.x - rx) + 0.45;
+      const fl = ctx.createRadialGradient(0, 0, R, 0, 0, R + 70);
+      fl.addColorStop(0, '#3a0c22');
+      fl.addColorStop(1, 'rgba(58,12,34,0)');
+      ctx.fillStyle = fl;
+      ctx.beginPath();
+      ctx.arc(0, 0, R + 70, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#4a1430';
       ctx.beginPath();
       ctx.arc(0, 0, R + 26, 0, TAU);
       ctx.fill();
+      ctx.strokeStyle = '#7a2a4a';
+      ctx.lineWidth = 4;
+      ctx.stroke();
       const tg = ctx.createRadialGradient(0, 0, 4, 0, 0, R);
-      tg.addColorStop(0, '#ffd0f0');
-      tg.addColorStop(0.35, '#ff3a8a');
-      tg.addColorStop(1, '#2a0010');
+      tg.addColorStop(0, '#ffe0f4');
+      tg.addColorStop(0.3, '#ff3a8a');
+      tg.addColorStop(0.7, '#6a0a2a');
+      tg.addColorStop(1, '#1a0008');
       ctx.fillStyle = tg;
       ctx.beginPath();
       ctx.arc(0, 0, R, 0, TAU);
       ctx.fill();
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * TAU + t * 0.4;
-        ctx.save();
-        ctx.rotate(a);
-        ctx.translate(R + 6, 0);
-        ctx.fillStyle = '#efe4d2';
-        ctx.strokeStyle = '#2a0610';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(0, -7);
-        ctx.quadraticCurveTo(-14, -2, -26, 4);
-        ctx.lineTo(0, 7);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-      for (const [ex, ey] of [
-        [-150, -30],
-        [140, -40],
-        [-90, 60],
-        [110, 50],
+      for (let ring = 0; ring < 2; ring++)
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * TAU + t * (ring ? -0.3 : 0.4) + ring * 0.17,
+            rr = ring ? R * 0.62 : R + 6,
+            sz = ring ? 0.6 : 1;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.translate(rr, 0);
+          ctx.scale(sz, sz);
+          const gT = ctx.createLinearGradient(0, 0, -26, 0);
+          gT.addColorStop(0, '#d8c8b0');
+          gT.addColorStop(1, '#fffaf0');
+          ctx.fillStyle = gT;
+          ctx.strokeStyle = '#2a0610';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -7);
+          ctx.quadraticCurveTo(-14, -2, -26, 4);
+          ctx.lineTo(0, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      for (const [ex, ey, er] of [
+        [-170, -30, 18],
+        [150, -46, 16],
+        [-110, 66, 13],
+        [120, 58, 14],
+        [-230, 20, 10],
+        [220, 10, 11],
       ]) {
         ctx.save();
         ctx.translate(ex * mo, ey * mo);
-        dvEye(
-          ctx,
-          16 * mo,
-          Math.cos(Math.atan2(c.y - ry, c.x - rx) + 0.45),
-          Math.sin(Math.atan2(c.y - ry, c.x - rx) + 0.45),
-          0.9,
-          true,
-          t,
-          ex | 0
-        );
+        dvEye(ctx, er * mo, Math.cos(la), Math.sin(la), 0.9, true, t, ex | 0);
         ctx.restore();
       }
-    }
-    ctx.restore();
-    ctx.strokeStyle = `rgba(230,180,255,${0.7 + 0.3 * Math.sin(t * 9)})`;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    edge(-1);
-    for (let i = 16; i >= 0; i--) {
-      const f = i / 16;
-      ctx.lineTo(-L + f * 2 * L, Hh * Math.sin(f * Math.PI) + (((i * 5) % 3) - 1) * 14 * rke);
-    }
-    ctx.closePath();
-    ctx.stroke();
-    if (T < 4.2)
-      for (let i = 0; i < 3; i++) {
-        if (Math.random() < 0.5) continue;
-        ctx.strokeStyle = i % 2 ? '#f0d8ff' : '#b04dff';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        let x = rnd(-L, L),
-          y = rnd(-Hh, Hh);
-        ctx.moveTo(x, y);
-        for (let j = 0; j < 7; j++) {
-          x += rnd(-60, 60);
-          y += (y < 0 ? -1 : 1) * rnd(10, 40);
-          ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-    ctx.restore();
-  }
+    });
   // 1. a star of energy charging in front of its maw
   if (T > 3.6 && T < 5.4) {
     const k = clamp((T - 3.6) / 1.6, 0, 1),
@@ -6490,59 +6435,47 @@ function drawSQ() {
     ctx.restore();
   }
   // 3. a tentacle lashes out of the rift and coils around the angel
-  if (T > 6.9 && T < 8.4) {
-    const k = clamp((T - 6.9) / 0.45, 0, 1),
-      coil = clamp((T - 7.35) / 0.6, 0, 1),
+  if (T > 6.9 && T < 8.6) {
+    const k = 1 - Math.pow(1 - clamp((T - 6.9) / 0.45, 0, 1), 3),
+      coil = clamp((T - 7.3) / 0.7, 0, 1),
+      cz = coil * coil * (3 - 2 * coil),
       ta = Math.atan2(ry - c.y, rx - c.x),
-      Rc = 250;
-    const ax = c.x + Math.cos(ta) * Rc,
-      ay = c.y + Math.sin(ta) * Rc,
-      ex = rx + (ax - rx) * k,
-      ey = ry + (ay - ry) * k;
-    dvTentacle(
-      ctx,
-      rx,
-      ry,
-      (rx + ex) / 2 + 40,
-      (ry + ey) / 2 + 80 + Math.sin(t * 6) * 20,
-      ex,
-      ey,
-      70,
-      1,
-      t,
-      3,
-      false
-    );
-    if (coil > 0) {
-      const a0 = ta,
-        a1 = ta + TAU * 1.25 * coil;
-      for (const [lw, col] of [
-        [56, '#2a0610'],
-        [46, '#5a1a3a'],
-        [30, '#7a2a4a'],
-        [8, 'rgba(255,150,200,.6)'],
-      ]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw * (1 - coil * 0.3);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        for (let i = 0; i <= 40; i++) {
-          const a = a0 + (a1 - a0) * (i / 40),
-            r = Rc - (i / 40) * 60 * coil;
-          i
-            ? ctx.lineTo(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.75)
-            : ctx.moveTo(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.75);
-        }
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#ffb0d0';
-      for (let i = 2; i < 40; i += 3) {
-        const a = a0 + (a1 - a0) * (i / 40),
-          r = Rc - (i / 40) * 60 * coil - 12;
-        ctx.beginPath();
-        ctx.arc(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.75, 5, 0, TAU);
-        ctx.fill();
-      }
+      Rc = 260,
+      out = T > 8.1 ? clamp((T - 8.1) / 0.4, 0, 1) : 0;
+    const pts = [],
+      ax = c.x + Math.cos(ta) * Rc,
+      ay = c.y + Math.sin(ta) * Rc * 0.75;
+    // the reach: from the rift to the angel, lashing like a whip
+    const nR = 16;
+    for (let i = 0; i <= nR; i++) {
+      const f = (i / nR) * k,
+        x = rx + (ax - rx) * f,
+        y = ry + (ay - ry) * f + Math.sin(f * Math.PI) * 90,
+        wob = Math.sin(f * 8 - t * 10) * 26 * (1 - f) * (1 - cz);
+      pts.push([x + wob * 0.5, y + wob]);
+    }
+    // the coil: around the angel, tightening, 1.3 turns
+    const nC = 30,
+      turns = 1.3 * cz;
+    for (let i = 1; i <= nC && cz > 0; i++) {
+      const f = i / nC,
+        a = ta + TAU * turns * f,
+        r = Rc - f * 70 * cz - Math.sin(t * 8) * 4 * cz;
+      pts.push([c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.75]);
+    }
+    const total = pts.length;
+    ctx.save();
+    ctx.globalAlpha = 1 - out;
+    fleshTentacle(pts, 96, 22, t, f => {
+      const i = Math.round(f * (total - 1));
+      if (i <= nR) return 0;
+      const a = ta + TAU * turns * ((i - nR) / nC);
+      return Math.sin(a) < -0.2 ? 1 : 0;
+    });
+    ctx.restore();
+    if (cz > 0.2 && Math.random() < 0.6) {
+      const a = ta + TAU * turns * Math.random();
+      burst(c.x + Math.cos(a) * Rc * 0.9, c.y + Math.sin(a) * Rc * 0.7, '#ff6ac8', 4, 200);
     }
   }
   // 4. the Devourer bursts out and coils around the angel, faster and faster, into its heart
@@ -6552,16 +6485,23 @@ function drawSQ() {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
-      for (let i = 0; i < 18; i++) {
-        const Pp = fallDevPos(Q, T - i * 0.03);
-        ctx.strokeStyle = `rgba(190,90,255,${0.5 * (1 - i / 18)})`;
-        ctx.lineWidth = 60 * Pp.s * (1 - i / 18) + 4;
-        const Pn = fallDevPos(Q, T - (i + 1) * 0.03);
-        ctx.beginPath();
-        ctx.moveTo(Pp.px, Pp.py);
-        ctx.lineTo(Pn.px, Pn.py);
-        ctx.stroke();
-      }
+      for (let rb = 0; rb < 3; rb++)
+        for (let i = 0; i < 26; i++) {
+          const Pp = fallDevPos(Q, T - i * 0.03),
+            Pn = fallDevPos(Q, T - (i + 1) * 0.03),
+            o = Math.sin(i * 0.6 + rb * 2.1 + t * 8) * 40 * Pp.s * 2,
+            ox = Math.cos(Pp.rot) * o,
+            oy = Math.sin(Pp.rot) * o;
+          ctx.strokeStyle =
+            rb === 1
+              ? `rgba(255,150,220,${0.55 * (1 - i / 26)})`
+              : `rgba(170,80,255,${0.45 * (1 - i / 26)})`;
+          ctx.lineWidth = (rb === 1 ? 26 : 14) * (1 - i / 26) * (0.4 + Pp.s * 2) + 2;
+          ctx.beginPath();
+          ctx.moveTo(Pp.px + ox, Pp.py + oy);
+          ctx.lineTo(Pn.px + ox, Pn.py + oy);
+          ctx.stroke();
+        }
       ctx.restore();
     }
     const st = Q.dv;
@@ -6588,6 +6528,27 @@ function drawSQ() {
   if (T > 10.1 && T < 10.95) {
     const k = (T - 10.1) / 0.85,
       r = 240 * Math.sin(k * Math.PI * 0.85) * (1 - k * 0.3);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(c.x, c.y);
+    ctx.rotate(-0.25);
+    for (const [sc, col, lw] of [
+      [1.9, 'rgba(176,77,255,.35)', 26],
+      [1.6, 'rgba(255,140,220,.7)', 10],
+      [1.45, 'rgba(255,255,255,.9)', 3],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * sc, r * sc * 0.28, 0, 0, TAU);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = t * 6 + i * 0.26;
+      ctx.fillStyle = 'rgba(255,230,255,.8)';
+      ctx.fillRect(Math.cos(a) * r * 1.6, Math.sin(a) * r * 0.45, 3, 3);
+    }
+    ctx.restore();
     const g = ctx.createRadialGradient(c.x, c.y, r * 0.2, c.x, c.y, r);
     g.addColorStop(0, '#000000');
     g.addColorStop(0.8, '#12001f');
@@ -6625,6 +6586,259 @@ function fallDevPos(Q, Tq) {
     rot: ang + Math.PI / 2,
     a: 1 - k * 0.3,
   };
+}
+
+// a fleshy tentacle along a path: tapered, shaded, ringed, with suckers underneath; dim(i) darkens the parts that pass behind
+function fleshTentacle(pts, w0, w1, t, dim) {
+  const n = pts.length;
+  if (n < 2) return;
+  const W = i => w0 + (w1 - w0) * (i / (n - 1)),
+    nrm = i => {
+      const a = pts[Math.max(0, i - 1)],
+        b = pts[Math.min(n - 1, i + 1)],
+        dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        l = Math.hypot(dx, dy) || 1;
+      return [-dy / l, dx / l];
+    };
+  const side = s => {
+    const L = [];
+    for (let i = 0; i < n; i++) {
+      const [nx, ny] = nrm(i),
+        w = (W(i) / 2) * s;
+      L.push([pts[i][0] + nx * w, pts[i][1] + ny * w]);
+    }
+    return L;
+  };
+  const A = side(1),
+    B = side(-1);
+  // body, segment by segment so the parts behind can be darker
+  for (let i = 0; i < n - 1; i++) {
+    const d = dim ? dim(i / (n - 1)) : 0,
+      base = d ? [42, 8, 26] : [96, 30, 70],
+      lit = d ? [70, 20, 50] : [170, 70, 130];
+    const g = ctx.createLinearGradient(A[i][0], A[i][1], B[i][0], B[i][1]);
+    g.addColorStop(0, `rgb(${lit})`);
+    g.addColorStop(0.45, `rgb(${base})`);
+    g.addColorStop(1, '#1a0410');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(A[i][0], A[i][1]);
+    ctx.lineTo(A[i + 1][0], A[i + 1][1]);
+    ctx.lineTo(B[i + 1][0], B[i + 1][1]);
+    ctx.lineTo(B[i][0], B[i][1]);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  // outline
+  ctx.strokeStyle = '#14020c';
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  A.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+  ctx.stroke();
+  ctx.beginPath();
+  B.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+  ctx.stroke();
+  // a wet highlight along the top, rings of muscle, and a glowing vein
+  ctx.strokeStyle = 'rgba(255,190,230,.55)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const [nx, ny] = nrm(i),
+      w = W(i) * 0.3;
+    const x = pts[i][0] + nx * w,
+      y = pts[i][1] + ny * w;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(200,110,255,${0.5 + 0.3 * Math.sin(t * 6)})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const [nx, ny] = nrm(i),
+      w = Math.sin(i * 0.9 + t * 3) * W(i) * 0.15;
+    const x = pts[i][0] + nx * w,
+      y = pts[i][1] + ny * w;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,2,12,.45)';
+  ctx.lineWidth = 2;
+  for (let i = 2; i < n - 1; i += 2) {
+    ctx.beginPath();
+    ctx.moveTo(A[i][0], A[i][1]);
+    ctx.quadraticCurveTo(
+      pts[i][0] + (A[i][0] - pts[i][0]) * 0.2 + (pts[i + 1][0] - pts[i][0]) * 0.4,
+      pts[i][1] + (A[i][1] - pts[i][1]) * 0.2 + (pts[i + 1][1] - pts[i][1]) * 0.4,
+      B[i][0],
+      B[i][1]
+    );
+    ctx.stroke();
+  }
+  for (let i = 1; i < n; i += 2) {
+    const [nx, ny] = nrm(i),
+      w = (W(i) / 2) * -0.72,
+      r = Math.max(2, W(i) * 0.14);
+    const x = pts[i][0] + nx * w,
+      y = pts[i][1] + ny * w;
+    ctx.fillStyle = dim && dim(i / (n - 1)) ? '#7a4a60' : '#f0b0c8';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#5a1a3a';
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.5, 0, TAU);
+    ctx.fill();
+  }
+}
+// the rift: a tear in the sky with a burning rim, a nebula of deep space inside, cracks and shards of sky around it
+function drawRift(rx, ry, rke, t, T, inner) {
+  const L = 420 * rke,
+    Hh = 160 * rke * rke,
+    N = 34;
+  const shape = s => {
+    const P = [];
+    for (let i = 0; i <= N; i++) {
+      const f = i / N,
+        nz = Math.sin(i * 2.7 + 1.3) * 0.5 + Math.sin(i * 5.1) * 0.3;
+      P.push([
+        -L + f * 2 * L,
+        s *
+          (Hh * Math.pow(Math.sin(f * Math.PI), 0.8) * (1 + 0.12 * Math.sin(t * 2 + i)) +
+            nz * 16 * rke),
+      ]);
+    }
+    return P;
+  };
+  const top = shape(-1),
+    bot = shape(1);
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.rotate(-0.45);
+  // glow and cracks running out into the sky
+  const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 520 * rke);
+  g.addColorStop(0, 'rgba(176,77,255,.5)');
+  g.addColorStop(1, 'rgba(176,77,255,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 560 * rke, 300 * rke, 0, 0, TAU);
+  ctx.fill();
+  for (let k = 0; k < 9; k++) {
+    const a = (k / 9) * TAU + 0.3,
+      len = (120 + ((k * 53) % 120)) * rke;
+    let x = Math.cos(a) * L * 0.9,
+      y = Math.sin(a) * Hh * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let j = 0; j < 5; j++) {
+      x += (Math.cos(a + Math.sin(k * 3 + j) * 0.7) * len) / 5;
+      y += (Math.sin(a + Math.sin(k * 3 + j) * 0.7) * len) / 5;
+      ctx.lineTo(x, y);
+    }
+    for (const [lw, col] of [
+      [7, 'rgba(176,77,255,.25)'],
+      [2.5, `rgba(240,200,255,${0.6 + 0.3 * Math.sin(t * 7 + k)})`],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    }
+  }
+  const path = () => {
+    ctx.beginPath();
+    top.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+    for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+    ctx.closePath();
+  };
+  // deep space inside, with nebulae and twinkling stars
+  path();
+  ctx.save();
+  ctx.clip();
+  const sg = ctx.createRadialGradient(0, 0, 4, 0, 0, L);
+  sg.addColorStop(0, '#2a0a50');
+  sg.addColorStop(0.6, '#0c0320');
+  sg.addColorStop(1, '#020008');
+  ctx.fillStyle = sg;
+  ctx.fillRect(-L - 20, -Hh - 40, 2 * L + 40, 2 * Hh + 80);
+  for (const [x, y, r, col] of [
+    [-L * 0.4, -Hh * 0.2, L * 0.5, 'rgba(255,80,200,.22)'],
+    [L * 0.35, Hh * 0.2, L * 0.45, 'rgba(80,120,255,.22)'],
+    [0, 0, L * 0.3, 'rgba(176,77,255,.3)'],
+  ]) {
+    const ng = ctx.createRadialGradient(x, y, 2, x, y, r);
+    ng.addColorStop(0, col);
+    ng.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ng;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+  }
+  for (let k = 0; k < 70; k++) {
+    const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + k));
+    ctx.fillStyle = k % 4 ? `rgba(232,244,255,${a})` : `rgba(255,208,240,${a})`;
+    const s = k % 9 ? 1.5 : 3;
+    ctx.fillRect(Math.sin(k * 9.1) * L, Math.cos(k * 4.3) * Hh, s, s);
+  }
+  if (inner) inner();
+  ctx.restore();
+  // the burning rim of the tear
+  for (const [lw, col] of [
+    [22, 'rgba(176,77,255,.22)'],
+    [11, 'rgba(255,110,210,.55)'],
+    [4, `rgba(255,240,255,${0.75 + 0.25 * Math.sin(t * 9)})`],
+  ]) {
+    path();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw * rke;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+  // shards of sky peeling off around the tear
+  for (let k = 0; k < 10; k++) {
+    const f = (T * 0.15 + k / 10) % 1,
+      a = (k / 10) * TAU + 0.6,
+      d = 1 + f * 0.8,
+      x = Math.cos(a) * L * d,
+      y = Math.sin(a) * Hh * d * 1.3,
+      s = (14 + (k % 3) * 8) * rke;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t * (k % 2 ? 1 : -1) + k);
+    ctx.globalAlpha = (1 - f) * rke;
+    ctx.fillStyle = k % 2 ? '#f6d6c0' : '#d8b0c8';
+    ctx.beginPath();
+    ctx.moveTo(-s, -s * 0.4);
+    ctx.lineTo(s * 0.6, -s);
+    ctx.lineTo(s, s * 0.5);
+    ctx.lineTo(-s * 0.3, s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(176,77,255,.8)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (T < 4.2)
+    for (let i = 0; i < 3; i++) {
+      if (Math.random() < 0.5) continue;
+      ctx.strokeStyle = i % 2 ? '#f0d8ff' : '#b04dff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      let x = rnd(-L, L),
+        y = rnd(-Hh, Hh);
+      ctx.moveTo(x, y);
+      for (let j = 0; j < 7; j++) {
+        x += rnd(-60, 60);
+        y += (y < 0 ? -1 : 1) * rnd(10, 40);
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  ctx.restore();
 }
 
 /* ----- the final judgement: a three-part QTE (only taps/clicks, it works on a phone) ----- */
