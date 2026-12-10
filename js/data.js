@@ -132,7 +132,7 @@ const SYMS = [
     k: 'shield',
     n: 'Bouclier',
     c: '#62c8ff',
-    d: 'Ton sorcier a un bouclier magique pendant quelques secondes.',
+    d: 'Appuie sur ✦ (touche E ou clic droit) : ton sorcier lève un bouclier magique pendant quelques secondes.',
     bonus: 1,
   },
   {

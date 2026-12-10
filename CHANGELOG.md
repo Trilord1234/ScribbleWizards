@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Instead of diving at you to bite, it now opens its jaws wide and **draws energy in**; hit it hard to interrupt it, or it unleashes a **mega fire breath**.
 - Flame walls move faster and can no longer be knocked back.
 - After its roll, whether it hit you or you stopped it, the **Great Yeti** now backs off to its place instead of staying right next to you.
+- The **shield** no longer goes up by itself when you cast: press ✦ (E key or right click) to raise it when you need it. A ✦ badge under your circle shows when it is ready and counts down its recharge.
 
 ### Fixed
 - When the Star Devourer starts its super attack, every spell, enemy shot and ground effect on screen is cleared, and you can't cast until the QTE is over, so nothing rains down during the shield phase.

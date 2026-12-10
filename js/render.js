@@ -6091,6 +6091,42 @@ function drawHUD() {
         }
         ctx.restore();
       }
+    if (WZ[0].layers.includes('shield')) {
+      const w = WZ[0],
+        cd = Math.max(0, w.shieldCd || 0),
+        ready = cd <= 0 && !(w.shield > 0);
+      ctx.save();
+      ctx.translate(W - 84, 170);
+      ctx.fillStyle = 'rgba(10,6,30,.6)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, TAU);
+      ctx.fill();
+      if (!ready && w.shieldCd) {
+        const tot = (w.shieldLv >= 2 ? 5 : 3) + 2;
+        ctx.strokeStyle = '#62c8ff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd / tot));
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = `rgba(98,200,255,${0.6 + 0.4 * Math.sin(G.time * 5)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, TAU);
+        ctx.stroke();
+      }
+      outlined('✦', 0, 9, ready ? '#bfeaff' : '#5a7a9a', '900 24px serif', 'center', 4);
+      outlined(
+        ready ? 'E / clic droit' : Math.ceil(cd) + ' s',
+        0,
+        44,
+        ready ? '#bfeaff' : '#8aa0b8',
+        '800 13px Nunito, sans-serif',
+        'center',
+        3
+      );
+      ctx.restore();
+    }
     const lines = adv
       ? [
           G.level.name,

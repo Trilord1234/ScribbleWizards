@@ -1155,8 +1155,8 @@ function updUI() {
           ? 'Lancer la vague 1 / ' + n
           : 'Vague suivante (' + Math.max(1, Math.ceil(G.nextT)) + ' s)';
     $('#help').textContent =
-      'Vise et clique pour lancer ton sort (reste appuyé pour une rafale). Change ton cercle entre les vagues avec le grimoire (touche G). Échap = pause.' +
-      (codexUnlocked() ? ' Codex : touche E ou clic droit = ✦ Appel.' : '');
+      'Vise et clique pour lancer ton sort (reste appuyé pour une rafale). Change ton cercle entre les vagues avec le grimoire (touche G). Échap = pause. ✦ (touche E ou clic droit) = bouclier, si ton cercle en a un.' +
+      (codexUnlocked() ? ' ✦ lance aussi l’Appel du Codex.' : '');
   } else
     $('#help').textContent =
       'Entraînement : casse les objets et teste tes sorts sur le mannequin, il affiche tes dégâts par seconde. Touche G = grimoire, Échap = pause.' +

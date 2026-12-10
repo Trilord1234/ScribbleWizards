@@ -73,13 +73,13 @@ window.addEventListener('keydown', e => {
     G.sub !== 'menu' &&
     document.getElementById('menu').hidden
   ) {
-    cxCall(WZ[0]);
+    starCall(WZ[0]);
   }
 });
 arena.addEventListener('contextmenu', e => {
   if (G.sub === 'menu') return;
   e.preventDefault();
-  if (!bookOpen) cxCall(WZ[0]);
+  if (!bookOpen) starCall(WZ[0]);
 });
 window.addEventListener('keydown', e => {
   if (

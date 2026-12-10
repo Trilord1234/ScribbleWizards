@@ -459,7 +459,7 @@ function fire(w, ang) {
       sfx('cast');
     });
   if (spec.n.arrow) sfx('whoosh');
-  if (spec.n.shield && (w.shieldCd || 0) <= 0) {
+  if (spec.n.shield && w !== WZ[0] && (w.shieldCd || 0) <= 0) {
     const n = spec.n.shield,
       L = LV(spec, 'shield');
     w.shield = L >= 2 || n >= 2 ? 5 : 3;
