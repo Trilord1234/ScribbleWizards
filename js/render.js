@@ -6081,8 +6081,9 @@ function upSQ(dt) {
               : clamp(1 - (T - 11) / 1.6, 0, 1);
     B.wide = T > 5.2 && T < 10.4 ? 1 : 0;
     e.t -= dt * 0.85 * B.dying;
+    const pinned = T > 7.7 && T < 9.2;
     e.y = 440 + 170 * B.dying;
-    e.x = W / 2 + (B.wide ? rnd(-7, 7) : 0);
+    e.x = W / 2 + (B.wide ? (pinned ? rnd(-2, 2) : rnd(-7, 7)) : 0);
     const c = serCore(e),
       R0 = FALL_RIFT;
     if (T < 2.6 && Math.random() < 0.8)
@@ -6151,8 +6152,26 @@ function upSQ(dt) {
       dvSfx('crack');
       G.shake = 22;
     }
+    if (T > 7.7 && once('grab')) {
+      G.shake = 36;
+      sfx('thud');
+      dvSfx('roar');
+    }
+    if (T > 8.95 && once('snap')) {
+      sfx('whoosh');
+      G.shake = 30;
+    }
+    if (T > 9.2 && once('impact')) {
+      G.shake = 60;
+      G.flash = 0.6;
+      sfx('boom');
+      dvSfx('shatter');
+      burst(c.x, c.y, '#c27bff', 60, 700);
+      for (let i = 0; i < 3; i++)
+        part('ring', c.x, c.y, 0, 0, 0.5 + i * 0.12, 220 + i * 150, i % 2 ? '#ffffff' : '#b04dff');
+    }
     // 4. the Devourer bursts out all at once, coils around the angel and merges into it
-    if (T > 8.1 && once('burst')) {
+    if (T > 8.4 && once('burst')) {
       dvSfx('roar');
       dvSfx('shatter');
       G.shake = 50;
@@ -6171,7 +6190,7 @@ function upSQ(dt) {
           { g: 600, w: rnd(8, 20), h: rnd(6, 14), vr: rnd(-8, 8) }
         );
     }
-    if (T > 8.4 && T < 10.4) {
+    if (T > 8.9 && T < 10.4) {
       const P = fallDevPos(Q);
       for (let i = 0; i < 3; i++)
         part(
@@ -6282,7 +6301,7 @@ function drawSQ() {
   if (rk > 0)
     drawRift(rx, ry, rke, t, T, () => {
       // its maw, seen through the rift: rings of hooked teeth around a burning throat, and eyes in the dark
-      const mo = clamp((T - 3.4) / 0.6, 0, 1) * (T < 8.1 ? 1 : 0);
+      const mo = clamp((T - 3.4) / 0.6, 0, 1) * (T < 8.4 ? 1 : 0);
       if (mo <= 0) return;
       const R = 95 * mo,
         la = Math.atan2(c.y - ry, c.x - rx) + 0.45;
@@ -6435,53 +6454,73 @@ function drawSQ() {
     ctx.restore();
   }
   // 3. a tentacle lashes out of the rift and coils around the angel
-  if (T > 6.9 && T < 8.6) {
-    const k = 1 - Math.pow(1 - clamp((T - 6.9) / 0.45, 0, 1), 3),
-      coil = clamp((T - 7.3) / 0.7, 0, 1),
-      cz = coil * coil * (3 - 2 * coil),
-      ta = Math.atan2(ry - c.y, rx - c.x),
-      Rc = 260,
-      out = T > 8.1 ? clamp((T - 8.1) / 0.4, 0, 1) : 0;
-    const pts = [],
-      ax = c.x + Math.cos(ta) * Rc,
-      ay = c.y + Math.sin(ta) * Rc * 0.75;
-    // the reach: from the rift to the angel, lashing like a whip
-    const nR = 16;
-    for (let i = 0; i <= nR; i++) {
-      const f = (i / nR) * k,
-        x = rx + (ax - rx) * f,
-        y = ry + (ay - ry) * f + Math.sin(f * Math.PI) * 90,
-        wob = Math.sin(f * 8 - t * 10) * 26 * (1 - f) * (1 - cz);
-      pts.push([x + wob * 0.5, y + wob]);
-    }
-    // the coil: around the angel, tightening, 1.3 turns
-    const nC = 30,
-      turns = 1.3 * cz;
-    for (let i = 1; i <= nC && cz > 0; i++) {
-      const f = i / nC,
-        a = ta + TAU * turns * f,
-        r = Rc - f * 70 * cz - Math.sin(t * 8) * 4 * cz;
-      pts.push([c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.75]);
-    }
-    const total = pts.length;
+  if (T > 6.9 && T < 9.7) {
+    // several tentacles burst out along the rift, grab the angel and pin it down; then they pull the Devourer
+    // out of the rift like a slingshot: stretched back… and snapped onto the angel
+    const P = fallDevPos(Q),
+      ez = k => k * k * (3 - 2 * k),
+      rot = -0.45,
+      cr = Math.cos(rot),
+      sr = Math.sin(rot);
+    const offs = [-300, -150, -20, 130, 280],
+      grabs = [
+        [-360, -70],
+        [-150, 130],
+        [0, -175],
+        [170, 140],
+        [360, -90],
+      ];
+    const fade = T > 9.25 ? clamp(1 - (T - 9.25) / 0.4, 0, 1) : 1;
     ctx.save();
-    ctx.globalAlpha = 1 - out;
-    fleshTentacle(pts, 96, 22, t, f => {
-      const i = Math.round(f * (total - 1));
-      if (i <= nR) return 0;
-      const a = ta + TAU * turns * ((i - nR) / nC);
-      return Math.sin(a) < -0.2 ? 1 : 0;
-    });
-    ctx.restore();
-    if (cz > 0.2 && Math.random() < 0.6) {
-      const a = ta + TAU * turns * Math.random();
-      burst(c.x + Math.cos(a) * Rc * 0.9, c.y + Math.sin(a) * Rc * 0.7, '#ff6ac8', 4, 200);
+    ctx.globalAlpha = fade;
+    for (let i = 0; i < 5; i++) {
+      const t0 = 6.9 + i * 0.12,
+        k = 1 - Math.pow(1 - clamp((T - t0) / 0.45, 0, 1), 3);
+      if (k <= 0) continue;
+      const out = T < 8.4 ? 0 : 1,
+        ob = [rx + offs[i] * cr, ry + offs[i] * sr],
+        od = [P.px + offs[i] * 0.35 * P.s * 2, P.py + (i - 2) * 30 * P.s * 2];
+      const o = out ? od : ob,
+        g = [c.x + grabs[i][0], c.y + grabs[i][1]];
+      const taut = ez(clamp((T - 7.7) / 0.4, 0, 1)),
+        L = Math.hypot(g[0] - o[0], g[1] - o[1]),
+        stretch = clamp(L / 520, 0.6, 2.4);
+      const e = [o[0] + (g[0] - o[0]) * k, o[1] + (g[1] - o[1]) * k],
+        sag = (1 - taut) * 110,
+        vib = taut * (T > 8.4 && T < 8.95 ? 6 : 2);
+      const pts = [],
+        n = 18;
+      for (let j = 0; j <= n; j++) {
+        const f = j / n,
+          x = o[0] + (e[0] - o[0]) * f,
+          y = o[1] + (e[1] - o[1]) * f,
+          nx = -(e[1] - o[1]) / (L || 1),
+          ny = (e[0] - o[0]) / (L || 1),
+          w =
+            Math.sin(f * Math.PI) * (sag * (i % 2 ? 1 : -1) + Math.sin(t * 40 + j) * vib) +
+            Math.sin(f * 7 - t * 9 + i) * 18 * (1 - taut) * (1 - f);
+        pts.push([x + nx * w, y + ny * w]);
+      }
+      // once it holds the angel, it wraps around the grab point
+      if (k >= 1) {
+        const wr = ez(clamp((T - t0 - 0.45) / 0.3, 0, 1)),
+          a0 = Math.atan2(o[1] - g[1], o[0] - g[0]);
+        for (let j = 1; j <= 10 * wr; j++) {
+          const a = a0 + (j / 10) * TAU * 1.1,
+            r = 34 - j * 1.2;
+          pts.push([g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r * 0.8]);
+        }
+      }
+      const w0 = 58 / Math.sqrt(stretch),
+        w1 = 16 / Math.sqrt(stretch);
+      fleshTentacle(pts, w0, w1, t, null);
     }
+    ctx.restore();
   }
   // 4. the Devourer bursts out and coils around the angel, faster and faster, into its heart
   const P = fallDevPos(Q);
   if (P.s > 0.02) {
-    if (T > 8.4) {
+    if (T > 8.95) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
@@ -6516,8 +6555,8 @@ function drawSQ() {
     } catch (err) {}
     ctx.restore();
   }
-  if (T > 8.1 && T < 8.5) {
-    const k = (T - 8.1) / 0.4;
+  if (T > 8.4 && T < 8.8) {
+    const k = (T - 8.4) / 0.4;
     ctx.strokeStyle = `rgba(230,180,255,${1 - k})`;
     ctx.lineWidth = 10;
     ctx.beginPath();
@@ -6565,24 +6604,45 @@ function drawSQ() {
   }
 }
 const FALL_RIFT = [430, 200];
-// where the Devourer is: hidden in the rift, then it bursts out and spirals around the angel into its heart
+// where the Devourer is: hidden in the rift; pulled out by its tentacles, drawn back like a slingshot, snapped onto the angel, then coiling into its heart
 function fallDevPos(Q, Tq) {
   const T = Tq === undefined ? Q.t : Tq,
     c = serCore(Q.e),
-    [rx, ry] = FALL_RIFT;
-  if (T < 8.1) return { px: rx, py: ry, s: 0, rot: 0, a: 0 };
-  const b = clamp((T - 8.1) / 0.3, 0, 1),
-    sc0 = 0.1 + 0.4 * (1 - Math.pow(1 - b, 3));
-  if (T < 8.4) return { px: rx + 40 * b, py: ry + 40 * b, s: sc0, rot: 0.15, a: 1 };
-  const k = clamp((T - 8.4) / 2, 0, 1),
-    a0 = Math.atan2(ry + 40 - c.y, rx + 40 - c.x),
-    r0 = Math.hypot(rx + 40 - c.x, ry + 40 - c.y),
-    ang = a0 + k * k * TAU * 2.6,
-    r = r0 * (1 - k) * (1 - k * 0.2);
+    [rx, ry] = FALL_RIFT,
+    ez = k => k * k * (3 - 2 * k);
+  if (T < 8.4) return { px: rx, py: ry, s: 0, rot: 0, a: 0 };
+  const dx = c.x - rx,
+    dy = c.y - ry,
+    dl = Math.hypot(dx, dy),
+    ux = dx / dl,
+    uy = dy / dl;
+  if (T < 8.95) {
+    const k = ez(clamp((T - 8.4) / 0.55, 0, 1)),
+      back = 80 * k;
+    return {
+      px: rx + ux * 40 - ux * back,
+      py: ry + uy * 40 - uy * back,
+      s: 0.12 + 0.36 * clamp((T - 8.4) / 0.25, 0, 1),
+      rot: 0.15 - 0.1 * k,
+      a: 1,
+    };
+  }
+  if (T < 9.2) {
+    const k = Math.pow((T - 8.95) / 0.25, 2),
+      sx = rx - ux * 40,
+      sy = ry - uy * 40,
+      tx = c.x - ux * 120,
+      ty = c.y - uy * 120;
+    return { px: sx + (tx - sx) * k, py: sy + (ty - sy) * k, s: 0.48, rot: 0.05 + k * 0.4, a: 1 };
+  }
+  const k = clamp((T - 9.2) / 1.2, 0, 1),
+    a0 = Math.atan2(-uy, -ux),
+    ang = a0 + k * k * TAU * 1.8,
+    r = 120 + 80 * Math.sin(k * Math.PI) * (1 - k) - 120 * k;
   return {
-    px: c.x + Math.cos(ang) * r,
-    py: c.y + Math.sin(ang) * r * 0.7,
-    s: 0.5 * (1 - k * 0.92),
+    px: c.x + Math.cos(ang) * Math.max(0, r),
+    py: c.y + Math.sin(ang) * Math.max(0, r) * 0.7,
+    s: 0.48 * (1 - k * 0.92),
     rot: ang + Math.PI / 2,
     a: 1 - k * 0.3,
   };
