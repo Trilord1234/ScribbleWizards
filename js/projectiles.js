@@ -1473,8 +1473,8 @@ function dmgEnemy(e, d, x, silent) {
     }
     return;
   }
-  if (e.boss && e.boss.swoop > 0) d *= 1.5;
-  if (e.boss && (e.boss.roll > 0 || e.boss.swoop > 0)) e.boss.chk = (e.boss.chk || 0) + d;
+  if (e.boss && e.boss.inhale > 0) d *= 1.5;
+  if (e.boss && (e.boss.roll > 0 || e.boss.inhale > 0)) e.boss.chk = (e.boss.chk || 0) + d;
   if (e.wind > 0) e.windDmg = (e.windDmg || 0) + d;
   if (e.laser > 0) e.lzDmg = (e.lzDmg || 0) + d;
   if (e.freeze > 0 && e.brittle) {

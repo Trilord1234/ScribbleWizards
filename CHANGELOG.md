@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The Star Devourer's flesh is drawn once into a cached picture that only breathes, and each wound only copies the part of the starfield it shows.
 - Automatic quality reacts faster (it checks every 1.2 s instead of 2 s and steps down below 48 fps).
 - When too many bombs wait on the ground, the oldest ones go off sooner.
+- **Volcano Dragon** patterns reworked:
+  - Its fire breath now sweeps right over you (starting a little in front, crossing you, ending just behind) and spits more fireballs (14, or 18 when angry).
+  - The fireballs falling from the sky are now **meteorites**: burning rocks that fall fast, straight onto you (most of them right on you, a few just around), and leave a crater. Shoot them down!
+  - Instead of diving at you to bite, it now opens its jaws wide and **draws energy in**; hit it hard to interrupt it, or it unleashes a **mega fire breath**.
+- Flame walls move faster and can no longer be knocked back.
 
 ### Fixed
 - When the Star Devourer starts its super attack, every spell, enemy shot and ground effect on screen is cleared, and you can't cast until the QTE is over, so nothing rains down during the shield phase.

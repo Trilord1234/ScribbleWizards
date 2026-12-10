@@ -526,6 +526,10 @@ function upEnemy(e, dt) {
     return;
   }
   const D = EK[e.kind];
+  if (D.nokb && e.vx) {
+    e.vx = 0;
+    e.kb = 0;
+  }
   if (D.noDebuff) {
     cleanse(e);
     e.slow = 1;

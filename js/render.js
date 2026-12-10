@@ -3813,8 +3813,13 @@ Object.assign(DRAW2, {
       sw = e.swing || 0,
       ch = B.charge > 0 ? 1 - B.charge / 1.3 : 0,
       jaw = Math.min(
-        0.75,
-        sw * 0.45 + ch * 0.7 + (B.swoop > 0 ? 0.35 : 0) + 0.06 + 0.04 * Math.sin(t * 2)
+        0.85,
+        sw * 0.45 +
+          ch * 0.7 +
+          (B.inhale > 0 ? 0.75 : 0) +
+          (B.mega > 0 ? 0.8 : 0) +
+          0.06 +
+          0.04 * Math.sin(t * 2)
       );
     const hy = -e.h / 2,
       ink = '#1e0403',
@@ -3858,7 +3863,7 @@ Object.assign(DRAW2, {
     };
     // ---- the wing, half open behind everything ----
     {
-      const fl = Math.sin(t * 1.3) * 0.07 + (B.swoop > 0 ? -0.25 : 0);
+      const fl = Math.sin(t * 1.3) * 0.07 + (B.inhale > 0 ? -0.2 : 0);
       ctx.save();
       ctx.translate(sx + 40, sy - 70);
       ctx.rotate(0.8 + fl);
@@ -4651,13 +4656,36 @@ Object.assign(DRAW2, {
         7,
         'orange'
       );
-    if (B.swoop > 0) {
+    if (B.inhale > 0 || B.mega > 0) {
+      // a ball of fire swelling in its open jaws while it draws energy in
+      const k = B.inhale > 0 ? 1 - B.inhale / 3.2 : 1,
+        mx = -80,
+        my = hy + 18,
+        r = 20 + 70 * k + Math.sin(t * 30) * 4;
+      ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = 'rgba(255,215,110,.22)';
+      const g = ctx.createRadialGradient(mx, my, 2, mx, my, r * 2.2);
+      g.addColorStop(0, 'rgba(255,255,230,1)');
+      g.addColorStop(0.3, 'rgba(255,200,80,.85)');
+      g.addColorStop(0.7, 'rgba(255,90,20,.4)');
+      g.addColorStop(1, 'rgba(255,40,0,0)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.ellipse(-40, hy, 200, 90, 0, 0, TAU);
+      ctx.arc(mx, my, r * 2.2, 0, TAU);
       ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
+      if (B.inhale > 0) {
+        ctx.strokeStyle = `rgba(255,220,140,${0.4 + 0.4 * k})`;
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * TAU + t * 3,
+            r1 = 300 - ((t * 420 + i * 47) % 260);
+          ctx.beginPath();
+          ctx.moveTo(mx + Math.cos(a) * r1, my + Math.sin(a) * r1);
+          ctx.lineTo(mx + Math.cos(a) * (r1 - 40), my + Math.sin(a) * (r1 - 40));
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
   },
 });

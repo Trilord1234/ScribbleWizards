@@ -201,7 +201,8 @@ Object.assign(EK, {
   },
 });
 const heavy = e =>
-  e.kind === 'golem' || !!(EK[e.kind] && (EK[e.kind].boss || EK[e.kind].dummy || EK[e.kind].part));
+  e.kind === 'golem' ||
+  !!(EK[e.kind] && (EK[e.kind].boss || EK[e.kind].dummy || EK[e.kind].part || EK[e.kind].nokb));
 
 // Status immunities: cleared every frame, with a small "Immunisé !" popup.
 function immuneFx(e, D) {
@@ -342,6 +343,23 @@ function eShot(kind, x, y, tx, ty, T) {
       rot: 0,
       sky: y < 80 || vy < -200,
     });
+  } else if (kind === 'meteor') {
+    // a burning rock falling fast from the sky, straight onto its target
+    const d = Math.hypot(tx - x, ty - y) || 1,
+      sp = 640;
+    G.eprojs.push({
+      kind,
+      x,
+      y,
+      vx: ((tx - x) / d) * sp,
+      vy: ((ty - y) / d) * sp,
+      g: 0,
+      r: 30,
+      rot: 0,
+      vr: rnd(-4, 4),
+      sky: true,
+      seed: Math.random() * 99,
+    });
   } else {
     const d = Math.hypot(tx - x, ty - y) || 1,
       sp = kind === 'arrow' ? 560 : kind === 'void' ? 250 : 430;
@@ -369,6 +387,21 @@ function upEProjs(dt) {
     s.rot += dt * 6;
     if (s.kind === 'void' && Math.random() < 0.6)
       part('spark', s.x, s.y, rnd(-30, 30), rnd(-30, 30), 0.5, 4, '#c9a6ff');
+    if (s.kind === 'meteor') {
+      s.rot += (s.vr || 0) * dt;
+      part(
+        'fire',
+        s.x + rnd(-14, 14),
+        s.y + rnd(-14, 14),
+        -s.vx * 0.25,
+        -s.vy * 0.25,
+        0.5,
+        rnd(14, 24),
+        'orange'
+      );
+      if (Math.random() < 0.5)
+        part('smoke', s.x, s.y, -s.vx * 0.1, -s.vy * 0.1, 1, rnd(10, 16), 'rgba(50,40,40,.5)');
+    }
     if (s.kind === 'fire' && Math.random() < 0.8)
       part(
         'fire',
@@ -425,9 +458,30 @@ function upEProjs(dt) {
     if (s.y > GROUND - 6 || s.x < -60 || s.x > W + 60) {
       s.dead = true;
       if (s.y > GROUND - 6) {
-        burst(s.x, GROUND - 6, s.kind === 'fire' ? '#ff8a3d' : '#ffffff', 14, 220);
-        if (s.kind === 'fire')
-          G.decals.push({ x: s.x, r: 40, c: 'rgba(30,10,0,.45)', l: 6, ml: 6 });
+        if (s.kind === 'meteor') {
+          burst(s.x, GROUND - 6, '#ff8a3d', 30, 420);
+          burst(s.x, GROUND - 6, '#ffe08a', 12, 260);
+          part('ring', s.x, GROUND - 6, 0, 0, 0.4, 90, '#ff8a3d');
+          for (let i = 0; i < 8; i++)
+            part(
+              'chunk',
+              s.x,
+              GROUND - 10,
+              rnd(-320, 320),
+              rnd(-520, -160),
+              1,
+              0,
+              Math.random() < 0.5 ? '#3a2a24' : '#ff6a1a',
+              { g: 1300, w: rnd(6, 12), h: rnd(5, 9), vr: rnd(-10, 10) }
+            );
+          G.decals.push({ x: s.x, r: 70, c: 'rgba(30,10,0,.55)', l: 8, ml: 8 });
+          G.shake = Math.max(G.shake, 10);
+          sfx('boom');
+        } else {
+          burst(s.x, GROUND - 6, s.kind === 'fire' ? '#ff8a3d' : '#ffffff', 14, 220);
+          if (s.kind === 'fire')
+            G.decals.push({ x: s.x, r: 40, c: 'rgba(30,10,0,.45)', l: 6, ml: 6 });
+        }
       }
     }
   }
@@ -566,6 +620,60 @@ function drawEProjs() {
       ctx.beginPath();
       ctx.arc(0, 0, s.r * 0.45, 0, TAU);
       ctx.fill();
+    } else if (s.kind === 'meteor') {
+      // fiery tail behind, then the rock with glowing cracks
+      ctx.rotate(-s.rot);
+      const a = Math.atan2(s.vy, s.vx);
+      ctx.save();
+      ctx.rotate(a);
+      ctx.globalCompositeOperation = 'lighter';
+      const tg = ctx.createLinearGradient(-160, 0, 0, 0);
+      tg.addColorStop(0, 'rgba(255,80,0,0)');
+      tg.addColorStop(0.6, 'rgba(255,140,30,.55)');
+      tg.addColorStop(1, 'rgba(255,240,170,.9)');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.moveTo(-170, 0);
+      ctx.quadraticCurveTo(-60, -s.r * 1.2, 4, -s.r * 0.9);
+      ctx.lineTo(4, s.r * 0.9);
+      ctx.quadraticCurveTo(-60, s.r * 1.2, -170, 0);
+      ctx.fill();
+      const gl = ctx.createRadialGradient(0, 0, 4, 0, 0, s.r * 2);
+      gl.addColorStop(0, 'rgba(255,200,90,.7)');
+      gl.addColorStop(1, 'rgba(255,80,0,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r * 2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      ctx.rotate(s.rot);
+      const rr = seeded((s.seed * 1000) | 0);
+      ctx.fillStyle = '#3a2a24';
+      ctx.strokeStyle = '#120806';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < 9; i++) {
+        const b = (i / 9) * TAU,
+          q = s.r * (0.8 + rr() * 0.3);
+        ctx.lineTo(Math.cos(b) * q, Math.sin(b) * q);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#5a4438';
+      ctx.beginPath();
+      ctx.arc(-s.r * 0.25, -s.r * 0.25, s.r * 0.35, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255,${(150 + 80 * Math.sin(G.time * 12)) | 0},40,.95)`;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-s.r * 0.6, s.r * 0.1);
+      ctx.lineTo(-s.r * 0.1, s.r * 0.25);
+      ctx.lineTo(s.r * 0.3, -s.r * 0.1);
+      ctx.moveTo(-s.r * 0.1, s.r * 0.25);
+      ctx.lineTo(0, s.r * 0.6);
+      ctx.stroke();
     } else if (s.kind === 'ice') {
       ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx) - Math.PI / 2);
       ctx.fillStyle = '#d8f4ff';
@@ -812,36 +920,82 @@ function upBoss(e, dt, sf) {
       sfx('horn');
     }
     const PATS = B.ph
-      ? ['breath', 'wall', 'meteor', 'swoop', 'volley', 'wall', 'breath', 'swoop']
-      : ['volley', 'breath', 'volley', 'meteor', 'swoop', 'wall'];
-    if (B.swoop > 0) {
-      // swoop: he dives down in front of you; push him back or he bites
-      B.swoop -= dt * slow;
-      const sx = w.x + 360,
-        sy = GROUND - 150;
-      e.x += (sx - e.x) * Math.min(1, dt * 4);
-      e.y += (sy - e.y) * Math.min(1, dt * 4);
-      e.cruise = e.y;
-      e.dir = -1;
-      if (B.chk >= e.max * 0.045) {
-        B.swoop = 0;
+      ? ['breath', 'wall', 'meteor', 'inhale', 'volley', 'wall', 'breath', 'inhale']
+      : ['volley', 'breath', 'volley', 'meteor', 'inhale', 'wall'];
+    if (B.mega > 0) {
+      // the mega fire breath: a huge stream of fire sweeping over you
+      B.mega -= dt * slow;
+      e.swing = 1;
+      G.shake = Math.max(G.shake, 10);
+      B.megaK = (B.megaK || 0) + dt * slow;
+      while (B.megaK > 0.045) {
+        B.megaK -= 0.045;
+        const f = 1 - B.mega / 1.5,
+          mx = e.x - 80,
+          my = e.y - e.h / 2 + 18;
+        eShot('fire', mx, my, w.x + 260 - f * 420 + rnd(-30, 30), GROUND - rnd(10, 120));
+        const s2 = G.eprojs[G.eprojs.length - 1];
+        s2.r = 32;
+        s2.vx *= 1.25;
+        s2.vy *= 1.25;
+      }
+      if (Math.random() < 0.3) sfx('fireup');
+      if (B.mega <= 0) {
+        B.mega = 0;
         B.pat = null;
-        B.patT = 1.6;
-        txt(e.x, e.y - 140, 'Repoussé !', '#9fe3ff', 34);
-        sfx('shield');
-        G.shake = 10;
-        e.stun = 0.6;
-      } else if (B.swoop <= 0) {
+        B.patT = 1.8;
+      }
+      return;
+    }
+    if (B.inhale > 0) {
+      // he opens his jaws wide and draws energy in; hit him hard to interrupt him, or he unleashes a mega fire breath
+      B.inhale -= dt * slow;
+      e.swing = 0;
+      const [mx, my] = [e.x - 80, e.y - e.h / 2 + 18];
+      for (let i = 0; i < 3; i++) {
+        const a = rnd(0, TAU),
+          r = rnd(160, 380);
+        part(
+          'spark',
+          mx + Math.cos(a) * r,
+          my + Math.sin(a) * r,
+          -Math.cos(a) * r * 2.4,
+          -Math.sin(a) * r * 2.4,
+          0.4,
+          rnd(3, 6),
+          Math.random() < 0.5 ? '#ffb36b' : '#fff3a0'
+        );
+      }
+      G.shake = Math.max(G.shake, 3 + 6 * (1 - B.inhale / 3.2));
+      if (B.chk >= e.max * 0.04) {
+        B.inhale = 0;
         B.pat = null;
-        B.patT = 1.4;
-        e.swing = 1;
-        sfx('boom');
-        G.shake = 22;
-        if (w.shield > 0) {
-          txt(w.x, GROUND - 230, 'BLOQUÉ !', '#9fe3ff', 28);
-          sfx('shield');
-        } else hurtWizard();
-        txt(e.x, e.y - 140, 'CROC !', '#ff6a3a', 36);
+        B.patT = 1.8;
+        e.stun = 1;
+        txt(e.x - 80, e.y - 160, 'Interrompu !', '#9fe3ff', 34);
+        sfx('break');
+        G.shake = 14;
+        burst(mx, my, '#ffb36b', 30, 360);
+        for (let i = 0; i < 8; i++)
+          part(
+            'smoke',
+            mx,
+            my,
+            rnd(-80, 80),
+            rnd(-120, -40),
+            1.2,
+            rnd(12, 20),
+            'rgba(60,50,50,.6)'
+          );
+      } else if (B.inhale <= 0) {
+        B.inhale = 0;
+        B.mega = 1.5;
+        B.megaK = 0;
+        banner('MÉGA SOUFFLE !', 'Lève ton bouclier !');
+        G.flash = 0.35;
+        G.shake = 26;
+        sfx('horn');
+        sfx('fireup');
       }
       return;
     }
@@ -906,15 +1060,16 @@ function upBoss(e, dt, sf) {
         }
         return;
       }
-      const n = B.ph ? 12 : 9,
-        st = Math.floor((B.pt - 1.3) / 0.11);
+      // the breath sweeps over the wizard: it starts a bit in front, crosses him and ends just behind
+      const n = B.ph ? 18 : 14,
+        st = Math.floor((B.pt - 1.3) / 0.075);
       if (st >= B.k - 1 && B.k - 1 < n) {
         const i = B.k - 1;
         B.k++;
         e.swing = 1;
         const [mx, my] = mouth(),
           f = i / (n - 1);
-        eShot('fire', mx, my, w.x + 560 - f * 560, GROUND - 30);
+        eShot('fire', mx, my, w.x + 200 - f * 300 + rnd(-25, 25), GROUND - rnd(25, 110));
         G.eprojs[G.eprojs.length - 1].r = 20;
         if (i % 3 === 0) sfx('fireup');
       }
@@ -923,30 +1078,31 @@ function upBoss(e, dt, sf) {
         B.patT = B.ph ? 1.4 : 2.2;
       }
     } else if (B.pat === 'meteor') {
+      // meteorites aimed at the wizard (most of them right on him, a few just around): shoot them down!
       if (B.k === 0) {
         B.k = 1;
-        txt(W / 2, 180, 'Pluie de météores !', '#ff8a3d', 36);
+        txt(W / 2, 180, 'Pluie de météorites !', '#ff8a3d', 36);
         G.shake = 14;
         sfx('horn');
         e.swing = 1;
-        const n = B.ph ? 8 : 6;
-        for (let k = 0; k < n; k++) {
-          const x = clamp(w.x + rnd(-60, 560), 60, W - 60);
-          later(0.6 + k * 0.3, () => {
-            if (!e.dead) eShot('fire', x + 140, -40, x, GROUND);
+        const n = B.ph ? 6 : 4;
+        for (let k = 0; k < n; k++)
+          later(0.6 + k * 0.5, () => {
+            if (e.dead) return;
+            const x = WZ[0].x + (k % 3 === 2 ? rnd(-130, 130) : rnd(-25, 25));
+            eShot('meteor', x + rnd(120, 260), -60, x, GROUND - 40);
           });
-        }
       }
-      if (B.pt > 1 + (B.ph ? 8 : 6) * 0.3) {
+      if (B.pt > 1 + (B.ph ? 6 : 4) * 0.5) {
         B.pat = null;
         B.patT = B.ph ? 1.2 : 2;
       }
-    } else if (B.pat === 'swoop') {
-      B.swoop = 2.6;
+    } else if (B.pat === 'inhale') {
+      B.inhale = 3.2;
       B.chk = 0;
-      banner('Il fonce sur toi !', 'Frappe-le fort pour le repousser');
-      sfx('whoosh');
-      B.pat = 'swooping';
+      banner('Il aspire l’énergie !', 'Frappe-le fort pour l’interrompre');
+      sfx('rumble');
+      B.pat = 'inhaling';
     } else if (B.pat === 'wall') {
       if (B.k === 0) {
         B.k = 1;
@@ -1048,7 +1204,8 @@ Object.assign(EK, {
   flameWall: {
     n: 'Mur de flammes',
     hp: 260,
-    spd: 62,
+    spd: 110,
+    nokb: true,
     w: 70,
     h: 150,
     rad: 34,
