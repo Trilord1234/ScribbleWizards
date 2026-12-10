@@ -119,6 +119,8 @@ const G = {
   theme: null,
 };
 const later = (t, fn) => G.later.push({ t, fn });
+// Glow (shadow blur) is the most expensive effect: it is turned off on its own when the screen gets crowded.
+const glowOn = () => QUAL[qLvl].glow && !G.crowd;
 const QUAL = {
   haute: { dpr: 2, parts: 1700, glow: true, txt: 60, n: 'Haute' },
   normale: { dpr: 1.25, parts: 1000, glow: true, txt: 45, n: 'Normale' },

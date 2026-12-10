@@ -3,6 +3,26 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.3.2]
+
+### Changed
+- Tinted monsters (frost, magma, ember and ash variants) and the hard-mode bosses are no longer drawn through a canvas filter, which reprocessed every pixel of every shape: their colours are now converted once and cached. A crowded volcano fight is drawn about 15 times faster.
+- Glow effects turn themselves off while the screen is crowded, and particles, burst sparks and floating texts get a smaller budget at those moments.
+- The Star Devourer's flesh is drawn once into a cached picture that only breathes, and each wound only copies the part of the starfield it shows.
+- Automatic quality reacts faster (it checks every 1.2 s instead of 2 s and steps down below 48 fps).
+- When too many bombs wait on the ground, the oldest ones go off sooner.
+- **Volcano Dragon** patterns reworked:
+  - Its fire breath now sweeps right over you (starting a little in front, crossing you, ending just behind) and spits more fireballs (14, or 18 when angry), spread wider around you.
+  - The fireballs falling from the sky are now **meteorites**: burning rocks that fall fast from the top middle of the screen onto you (most of them on or near you, a few further around), and leave a crater. Shoot them down!
+  - Instead of diving at you to bite, it now opens its jaws wide and **draws energy in**; hit it hard to interrupt it, or it unleashes a **mega fire breath**.
+- Flame walls move faster and can no longer be knocked back.
+- After its roll, whether it hit you or you stopped it, the **Great Yeti** now backs off to its place instead of staying right next to you.
+- The **shield** no longer goes up by itself when you cast: press ✦ (E key or right click) to raise it when you need it. A ✦ badge under your circle shows when it is ready and counts down its recharge.
+- Healing spells (the Love stars synergy, the potion, the dark heart and the skull biter) work as before, but give back **one heart at most every 30 seconds** in the adventure. A small counter next to your hearts shows when the next heal is possible. Duels are unchanged.
+
+### Fixed
+- When the Star Devourer starts its super attack, every spell, enemy shot and ground effect on screen is cleared, and you can't cast until the QTE is over, so nothing rains down during the shield phase.
+
 ## [3.3.1]
 
 ### Added
@@ -260,7 +280,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Redrawn whale.
 - Level 3 lightning now strikes violently from the sky.
 
-### Performance
+### Changed
 - Magic circles are rendered once and cached as sprites.
 - Static background on its own canvas, batched particles, cached cracks and glows.
 - Automatic quality setting and pause while the grimoire is open.

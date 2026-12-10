@@ -657,7 +657,7 @@ function drawSynBridges(c, R, ls, sw, t, hl) {
   const n = ls.length,
     R0 = R * 0.89,
     band = n ? Math.min(R0 * 0.24, (R0 * 0.8) / n) : R0 * 0.2,
-    gl = Q().glow;
+    gl = glowOn();
   c.save();
   pr.forEach((q, qi) => {
     const ka = q.i < 0 ? 'saw' : ls[q.i],
@@ -885,7 +885,7 @@ function drawCircle(c, R, ls, sw, t, alpha = 1, glow = true, dk = false, hl = 0)
     need = 2 * R * 1.35 * sf;
   let px = need <= 100 ? 96 : need <= 200 ? 192 : need <= 400 ? 384 : need <= 800 ? 768 : 1024;
   if (qLvl === 'rapide') px = Math.min(px, 384);
-  const e = circleSprites(ls, sw, dk, glow && Q().glow, px),
+  const e = circleSprites(ls, sw, dk, glow && glowOn(), px),
     k = R / e.R,
     h = (e.px / 2) * k,
     sz = e.px * k;

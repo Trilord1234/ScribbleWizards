@@ -1046,6 +1046,46 @@ function cxGround(p, f, x) {
   end(p, x, GROUND, 'ground');
   return true;
 }
+// ✦ (E key or right click): raises your shield if your circle has one, and sends the Codex call
+function raiseShield(w) {
+  if (!w.layers || !w.layers.includes('shield') || G.qte || G.over) return false;
+  if ((w.shieldCd || 0) > 0) {
+    if (!(w.shTxtT > G.time)) {
+      w.shTxtT = G.time + 0.8;
+      txt(
+        w.x,
+        GROUND - 220,
+        'Bouclier en recharge… ' + Math.ceil(w.shieldCd) + ' s',
+        '#9fe3ff',
+        20
+      );
+    }
+    return false;
+  }
+  const spec = compW(w),
+    n = spec.n.shield || 0,
+    L = LV(spec, 'shield');
+  w.shield = L >= 2 || n >= 2 ? 5 : 3;
+  w.shieldCd = w.shield + (G.mode === 'duel' ? 4 : 2);
+  w.shieldLv = L;
+  w.shieldDark = spec.dark;
+  w.shieldBounce = spec.syn.has('bouncyshield');
+  w.shieldIce = spec.syn.has('igloo');
+  txt(
+    w.x,
+    GROUND - 220,
+    spec.dark ? "Bouclier d'épines !" : w.shieldIce ? 'Igloo !' : 'Bouclier !',
+    '#9fe3ff',
+    26
+  );
+  sfx('shield');
+  burst(w.x, GROUND - 90, '#9fe3ff', 16, 260);
+  return true;
+}
+function starCall(w) {
+  raiseShield(w);
+  return cxCall(w);
+}
 function cxCall(w) {
   let n = 0;
   for (const p of G.projs)
