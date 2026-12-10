@@ -700,7 +700,13 @@ function drawWizard0(w, gy, e) {
   ctx.restore();
   if (w.shield > 0 && !ko) {
     const a = Math.min(1, w.shield * 2) * (0.55 + 0.2 * Math.sin(G.time * 6)),
-      col = w.shieldDark ? '#b46bff' : w.shieldIce ? '#dff8ff' : '#62c8ff';
+      col = w.shieldGold
+        ? '#ffd76e'
+        : w.shieldDark
+          ? '#b46bff'
+          : w.shieldIce
+            ? '#dff8ff'
+            : '#62c8ff';
     ctx.save();
     ctx.globalAlpha = a;
     ctx.translate(x, g - 80);
@@ -7631,105 +7637,6 @@ function drawSQScene() {
     if (Q.st === 'home') return drawHome(Q);
   }
 }
-// a sword pointing straight at the camera: the tip is nearest, the blade recedes toward the vanishing point
-function swordAtYou(x, y, vx, vy, sc, t) {
-  let dx = vx - x,
-    dy = vy - y;
-  const dl = Math.hypot(dx, dy) || 1;
-  dx /= dl;
-  dy /= dl;
-  const nx = -dy,
-    ny = dx;
-  const Lb = 150 * sc,
-    bx = x + dx * Lb,
-    by = y + dy * Lb,
-    wB = 22 * sc;
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const fg = ctx.createRadialGradient(bx, by, 2, bx, by, wB * 4 + 20);
-  fg.addColorStop(0, 'rgba(255,220,140,.7)');
-  fg.addColorStop(1, 'rgba(255,120,40,0)');
-  ctx.fillStyle = fg;
-  ctx.beginPath();
-  ctx.arc(bx, by, wB * 4 + 20, 0, TAU);
-  ctx.fill();
-  for (let i = 0; i < 6; i++) {
-    const a = t * 9 + i;
-    ctx.fillStyle = 'rgba(255,170,60,.35)';
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(bx + nx * wB * (1.6 + 0.6 * Math.sin(a)), by + ny * wB * (1.6 + 0.6 * Math.sin(a)));
-    ctx.lineTo(bx - nx * wB * (1.6 + 0.6 * Math.cos(a)), by - ny * wB * (1.6 + 0.6 * Math.cos(a)));
-    ctx.fill();
-  }
-  ctx.restore();
-  // the grip and pommel, far behind, then the winged crossguard
-  ctx.strokeStyle = '#6a3a14';
-  ctx.lineWidth = 9 * sc * 0.6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(bx, by);
-  ctx.lineTo(bx + dx * 40 * sc * 0.6, by + dy * 40 * sc * 0.6);
-  ctx.stroke();
-  ctx.fillStyle = '#ffd76e';
-  ctx.beginPath();
-  ctx.arc(bx + dx * 46 * sc * 0.6, by + dy * 46 * sc * 0.6, 7 * sc * 0.6, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = '#c8a040';
-  ctx.lineWidth = 8 * sc * 0.6;
-  ctx.beginPath();
-  ctx.moveTo(bx + nx * 60 * sc * 0.6, by + ny * 60 * sc * 0.6 + dy * 10 * sc);
-  ctx.quadraticCurveTo(
-    bx,
-    by - dy * 4 * sc,
-    bx - nx * 60 * sc * 0.6,
-    by - ny * 60 * sc * 0.6 + dy * 10 * sc
-  );
-  ctx.stroke();
-  // the blade: two facets meeting at the point
-  const g1 = ctx.createLinearGradient(bx + nx * wB, by + ny * wB, bx - nx * wB, by - ny * wB);
-  g1.addColorStop(0, '#fffbe0');
-  g1.addColorStop(0.5, '#ffd76e');
-  g1.addColorStop(0.5, '#c89030');
-  g1.addColorStop(1, '#8a5a10');
-  ctx.fillStyle = g1;
-  ctx.strokeStyle = '#5a3a08';
-  ctx.lineWidth = Math.max(1.5, sc * 1.5);
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(bx + nx * wB, by + ny * wB);
-  ctx.lineTo(bx - nx * wB, by - ny * wB);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,240,.8)';
-  ctx.lineWidth = Math.max(1, sc);
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(bx, by);
-  ctx.stroke();
-  // the deadly glint on the point
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const L = 14 + 18 * sc,
-    gl = 0.7 + 0.3 * Math.sin(t * 30);
-  ctx.strokeStyle = `rgba(255,255,255,${gl})`;
-  ctx.lineWidth = 1.5 + sc * 0.6;
-  ctx.beginPath();
-  ctx.moveTo(x - L, y);
-  ctx.lineTo(x + L, y);
-  ctx.moveTo(x, y - L);
-  ctx.lineTo(x, y + L);
-  ctx.stroke();
-  const pg = ctx.createRadialGradient(x, y, 1, x, y, L);
-  pg.addColorStop(0, 'rgba(255,255,255,1)');
-  pg.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = pg;
-  ctx.beginPath();
-  ctx.arc(x, y, L, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-}
 // first-person: our eyes open on the ruins; the two swords tear out of the ground, turn their points on us and rush at us
 function drawWake(Q) {
   const T = Q.st_t,
@@ -7813,11 +7720,11 @@ function drawWake(Q) {
   for (const s of [-1, 1]) {
     if (rise <= 0) continue;
     const far = [W / 2 + s * 300, hy + 70 - s * 300 * Math.tan(tilt) * 0],
-      near = [W / 2 + s * 110, H * 0.52];
+      near = [W / 2 + s * 150, H * 0.46];
     const re = Math.pow(rush, 2.2),
       x = far[0] + (near[0] - far[0]) * re,
       y = far[1] - 150 * ez(rise) + (near[1] - (far[1] - 150)) * re;
-    const sc = 0.45 * Math.exp(re * 3.1),
+    const sc = 0.45 * Math.exp(re * 2.6),
       fore = 1 - 0.72 * turn,
       ang = -Math.PI / 2 + (Math.PI / 2 + s * 0.35 + Math.PI / 2) * turn;
     // glow and a glint on the tip, growing as it comes
@@ -7833,14 +7740,26 @@ function drawWake(Q) {
     ctx.arc(x, y, gr * 2, 0, TAU);
     ctx.fill();
     ctx.restore();
-    if (turn < 0.5) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.scale(sc * fore, sc);
+    drawSwordTip(0, 0, 0, 320, 0.35, t, 1);
+    ctx.restore();
+    if (turn > 0.6) {
       ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(ang);
-      ctx.scale(sc * fore, sc);
-      drawSwordTip(0, 0, 0, 320, 0.35, t, 1);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(255,255,255,${0.6 + 0.4 * Math.sin(t * 30)})`;
+      ctx.lineWidth = 2 + sc;
+      const L = 20 + 30 * sc;
+      ctx.beginPath();
+      ctx.moveTo(x - L, y);
+      ctx.lineTo(x + L, y);
+      ctx.moveTo(x, y - L);
+      ctx.lineTo(x, y + L);
+      ctx.stroke();
       ctx.restore();
-    } else swordAtYou(x, y, far[0] + s * 120, far[1] - 260, sc * (0.6 + (turn - 0.5)), t);
+    }
     if (rise < 1 && Math.random() < 0.9)
       part(
         'chunk',
@@ -10792,42 +10711,7 @@ function drawHUD() {
         'left',
         3
       );
-    if (WZ[0].layers.includes('shield')) {
-      const w = WZ[0],
-        cd = Math.max(0, w.shieldCd || 0),
-        ready = cd <= 0 && !(w.shield > 0);
-      ctx.save();
-      ctx.translate(W - 84, 170);
-      ctx.fillStyle = 'rgba(10,6,30,.6)';
-      ctx.beginPath();
-      ctx.arc(0, 0, 24, 0, TAU);
-      ctx.fill();
-      if (!ready && w.shieldCd) {
-        const tot = (w.shieldLv >= 2 ? 5 : 3) + 2;
-        ctx.strokeStyle = '#62c8ff';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, 22, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd / tot));
-        ctx.stroke();
-      } else {
-        ctx.strokeStyle = `rgba(98,200,255,${0.6 + 0.4 * Math.sin(G.time * 5)})`;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, TAU);
-        ctx.stroke();
-      }
-      outlined('✦', 0, 9, ready ? '#bfeaff' : '#5a7a9a', '900 24px serif', 'center', 4);
-      outlined(
-        ready ? 'E / clic droit' : Math.ceil(cd) + ' s',
-        0,
-        44,
-        ready ? '#bfeaff' : '#8aa0b8',
-        '800 13px Nunito, sans-serif',
-        'center',
-        3
-      );
-      ctx.restore();
-    }
+    drawStarBtn();
     const lines = adv
       ? [
           G.level.name,

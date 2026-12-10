@@ -53,6 +53,11 @@ arena.addEventListener('pointerdown', e => {
     jqClick(wp.x, wp.y);
     return;
   }
+  if (starBtnHit(wp)) {
+    e.preventDefault();
+    starCall(WZ[0]);
+    return;
+  }
   G.aim = wp;
   if (G.mode === 'arena' && Math.hypot(wp.x - (W - 84), wp.y - 84) < 72) {
     openBook(0);

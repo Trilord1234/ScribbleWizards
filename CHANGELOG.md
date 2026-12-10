@@ -21,6 +21,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
   Each part takes health off it.
 - **The ending**: your beam grows and engulfs the angel. Close-up inside the light: it struggles, turns black and burns away, its ashes blown to the right by your spell. A view from space: your beam leaves the island and crosses the whole sky, then thins out. The **Celestial Halo** comes down to you. Then your wizard comes home, sits by the fire with his cat and a cup of tea, a blanket floats in by magic, and he dozes off. Tap to skip the space, halo and home scenes.
 - New enemy shots: **falling stars**.
+- **The star button** in the bottom-left corner of the arena: tap it to raise your shield (and call the Codex). It shows the cooldown and is easy to reach on a phone. In the heavens it turns **golden**: a **celestial shield** is always there for the attacks you must block, even if the shield spell is not in your circle.
 
 ### Changed
 - **The Seraph** is now **colossal**: it towers over the whole arena from behind and its lower half sinks into the clouds. Only its blazing eye can be hit. Your wizard now stands **in the middle** of the arena, with 10 hearts, and monsters come from both sides.
