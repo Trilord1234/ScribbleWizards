@@ -9,7 +9,7 @@ A complete overhaul of the sound: real instruments, a new soundtrack and new sou
 
 ### Added
 - **A new sound engine** with real recorded instruments: piano, harp, xylophone, flute, clarinet, violin, cello, double bass, French horn, trumpet, trombone, tuba and organ (samples from [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus Brosowsky, CC BY 3.0). They live in the new `sounds/` folder (62 notes trimmed to a few seconds and mixed to mono: 2.4 MB in all) and are loaded the first time a song needs them; when the game is opened straight from the disk, they come from the jsDelivr CDN instead. Until they arrive, or without internet, soft synthesized stand-ins play the same notes, so the game is never silent.
-- **A real mix**: a concert-hall reverb, a compressor and a limiter (no more harsh peaks), each instrument placed left or right, synthesized drums (kick, snare, taiko, timpani, cymbals, shaker, frame drum) and a synth choir.
+- **A real mix**: a concert-hall reverb, a compressor and a limiter (no more harsh peaks), each instrument placed left or right, synthesized drums (kick, snare, taiko, timpani, cymbals, frame drum) and a synth choir.
 - **A new soundtrack**, one theme per place:
   - *Title screen*: the main theme on flute and harp, the strings join in the second half.
   - *Adventure map*: the same theme as a travelling song, on clarinet and piano.

@@ -769,9 +769,6 @@ function auDrum(k, t, v = 1, o = {}) {
     case 'ohat':
       auNz(t, 0.28, 'highpass', 7500, 0, 0.11 * v, Object.assign({ pan: 0.25 }, P));
       break;
-    case 'shaker':
-      auNz(t, 0.07, 'bandpass', 6500, 0, 0.1 * v, Object.assign({ q: 1.5, a: 0.02, pan: -0.3 }, P));
-      break;
     case 'crash':
       auNz(t, 2.2, 'highpass', 5200, 3000, 0.2 * v, Object.assign({ pan: -0.2 }, { out: wet }));
       auNz(t, 0.9, 'bandpass', 9000, 0, 0.1 * v, { out: wet, q: 0.8 });
@@ -1687,7 +1684,6 @@ SONG.title = auSong({
       v: 0.16,
       b: [8, 16],
     },
-    { k: 'drum', d: 'shaker', p: 'o.o.o.o.o.o.o.o.', v: 0.5 },
     { k: 'drum', d: 'kick', p: 'x.......x.......', v: 0.25, b: [8, 16] },
   ],
 });
@@ -1712,7 +1708,6 @@ SONG.map = auSong({
       v: 0.25,
       b: [8, 16],
     },
-    { k: 'drum', d: 'shaker', p: 'o.o.o.o.o.o.o.o.', v: 0.45 },
     { k: 'drum', d: 'frame', p: 'x.......o..o....', v: 0.4 },
   ],
 });
@@ -1827,7 +1822,6 @@ SONG.forest = auSong({
     { k: 'bass', i: 'cello', p: 'R-----5-----', lo: 43, v: 0.42, leg: 0.6 },
     { k: 'arp', i: 'xylo', p: [5, null, null, 4, null, null], r: 2, lo: 74, v: 0.14, b: [8, 16] },
     { k: 'drum', d: 'frame', p: 'x.....o.....', v: 0.45, b: [2, 16] },
-    { k: 'drum', d: 'shaker', p: 'o.o.o.o.o.o.', v: 0.4 },
   ],
 });
 // World 2, the frozen mountains: piano and a music box under cold strings
@@ -1858,7 +1852,6 @@ SONG.snow = auSong({
     { k: 'bass', i: 'bass', p: 'R---------------', lo: 28, v: 0.3, b: [8, 16] },
     { k: 'pad', i: 'violin', lo: 64, n: 3, v: 0.12, att: 0.8, rel: 0.8, b: [8, 16] },
     { k: 'choir', lo: 60, n: 3, v: 0.08, vow: 'o', b: [8, 16] },
-    { k: 'drum', d: 'shaker', p: 'o.o.o.o.o.o.o.o.', v: 0.35, b: [8, 16] },
     { k: 'drum', d: 'kick', p: 'x.......x.......', v: 0.25, b: [8, 16] },
   ],
 });
