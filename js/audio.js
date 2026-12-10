@@ -1651,3 +1651,315 @@ SONG.heaven = auSong({
     { k: 'drum', d: 'taiko', p: auPX(32, [0]), v: 0.3 },
   ],
 });
+/* ---------- music (bosses) ---------- */
+// Boss fights of the three worlds: an orchestral battle theme in C minor (moved to each boss's key)
+SONG.boss = auSong({
+  bpm: 146,
+  rev: 0.35,
+  cut: 1,
+  ch: 'Cm Ab Bb G Cm Ab Fm G Ab Bb Gm Cm Ab Bb G7 G',
+  tr: () => ({ slimeKing: 0, yetiKing: -1, dragon: 2 })[G.boss && G.boss.kind] || 0,
+  lv: () => (G.boss && G.boss.hp < G.boss.max * 0.5 ? 2 : 1),
+  t: [
+    {
+      k: 'mel',
+      i: [['horn', 0, 1]],
+      mel: `G4/6 C5/2 Eb5/8  Eb5/4 C5/4 Ab4/8  Bb4/6 C5/2 D5/4 F5/4  D5/12 B4/4
+      G4/6 C5/2 G5/8  F5/4 Eb5/4 C5/8  Ab4/4 C5/4 F5/4 Eb5/4  D5/8 B4/4 G4/4
+      C5/4 Eb5/4 Ab5/8  G5/4 F5/4 D5/8  Bb4/4 D5/4 G5/6 F5/2  Eb5/8 G5/8
+      Ab5/6 G5/2 Eb5/4 C5/4  D5/6 Eb5/2 F5/8  G5/4 F5/4 Eb5/4 D5/4  B4/16`,
+      v: 0.6,
+    },
+    {
+      k: 'mel',
+      i: 'trumpet',
+      mel: `C5/4 Eb5/4 Ab5/8  G5/4 F5/4 D5/8  Bb4/4 D5/4 G5/6 F5/2  Eb5/8 G5/8
+      Ab5/6 G5/2 Eb5/4 C5/4  D5/6 Eb5/2 F5/8  G5/4 F5/4 Eb5/4 D5/4  B4/16`,
+      v: 0.5,
+      b: [8, 16],
+    },
+    {
+      k: 'mel',
+      i: 'violin',
+      mel: `C5/4 Eb5/4 Ab5/8  G5/4 F5/4 D5/8  Bb4/4 D5/4 G5/6 F5/2  Eb5/8 G5/8
+      Ab5/6 G5/2 Eb5/4 C5/4  D5/6 Eb5/2 F5/8  G5/4 F5/4 Eb5/4 D5/4  B4/16`,
+      o: 12,
+      v: 0.26,
+      b: [8, 16],
+      lv: 2,
+    },
+    { k: 'ost', i: 'cello', p: [0, 12, 7, 12], lo: 36, v: 0.4 },
+    { k: 'ost', i: 'violin', p: [12, 15, 19, 15, 12, 15, 19, 24], lo: 60, v: 0.16, lv: 2 },
+    { k: 'bass', i: 'bass', p: 'R-R-R-R-R-R-R-R-', lo: 31, v: 0.42 },
+    { k: 'choir', lo: 55, n: 3, v: 0.13 },
+    { k: 'stab', i: 'trombone', p: 'x..x..x...x.....', lo: 48, n: 3, v: 0.34, b: [8, 16] },
+    { k: 'drum', d: 'kick', p: 'x.....x.x.......', v: 0.6 },
+    { k: 'drum', d: 'snare', p: '....x.......x...', v: 0.42 },
+    { k: 'drum', d: 'hat', p: 'o.o.o.o.o.o.o.o.', v: 0.4 },
+    { k: 'drum', d: 'hat', p: '.o.o.o.o.o.o.o.o', v: 0.3, lv: 2 },
+    { k: 'drum', d: 'taiko', p: '..x.......x..x..', v: 0.45 },
+    { k: 'drum', d: 'crash', p: auPX(64, [0]), v: 0.5 },
+    { k: 'drum', d: 'timp', p: auPX(256, [240, 244, 248, 250, 252, 253, 254, 255], 'o'), v: 0.6 },
+  ],
+});
+
+// The Devourer of Stars: a crooked music-box lullaby over a heartbeat, which turns into a monster.
+// It speeds up and grows a new layer with each phase (0 → 5).
+const dvPh = () => (G.boss && G.boss.dv ? G.boss.dv.ph || 0 : G.qte || G.dvDeath ? 5 : 0);
+const DV_BOX = `A5/2 G#5/2 F5/2 E5/2 D5/4 C#5/2 D5/2  F5/2 E5/2 D5/2 C#5/2 A4/8  A5/2 G#5/2 F5/2 E5/2 D5/2 F5/2 G#5/4  A5/12 -/4`;
+SONG.devourer = auSong({
+  bpm: () => [68, 76, 84, 96, 108, 124][dvPh()] || 76,
+  rev: 0.55,
+  cut: 1,
+  lv: dvPh,
+  ch: 'Dx Dx C#x C#x Bx Bx A#x Ax',
+  t: [
+    { k: 'bass', i: 'bass', p: 'R---------------', lo: 26, v: 0.5 },
+    { k: 'pad', i: 'organ', lo: 38, n: 2, v: 0.16, att: 1 },
+    { k: 'mel', i: 'xylo', mel: DV_BOX + ' ' + DV_BOX, v: 0.26, det: 0.992, mx: 3 },
+    { k: 'mel', i: 'piano', mel: DV_BOX + ' ' + DV_BOX, o: -12, v: 0.22, lv: 1, mx: 3 },
+    {
+      k: 'fn',
+      f: (I, bar, s, t, d) => {
+        // heartbeat (also makes the boss's veins pulse)
+        const ph = I.lv,
+          hit = s === 0 || (ph >= 2 && s === 8) || (ph >= 4 && (s === 4 || s === 12));
+        if (!hit) return;
+        auDrum('heart', t, 0.75, { out: I.dry });
+        setTimeout(
+          () => {
+            if (G.boss && G.boss.dv) G.boss.dv.heartbeat = 1;
+          },
+          Math.max(0, (t - AC.currentTime) * 1000)
+        );
+      },
+    },
+    { k: 'choir', lo: 57, n: 3, v: 0.12, vow: 'o', lv: 1, every: 32 },
+    {
+      k: 'ost',
+      i: 'cello',
+      p: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+      lo: 50,
+      v: 0.14,
+      lv: 2,
+      l: 1,
+      att: 0.01,
+    },
+    { k: 'drum', d: 'taiko', p: 'x.........x.....', v: 0.5, lv: 2 },
+    { k: 'stab', i: 'trombone', p: 'x..x..x.....x...', lo: 38, n: 3, v: 0.38, lv: 3 },
+    { k: 'bass', i: 'tuba', p: 'R..R..R.....R...', lo: 26, v: 0.42, lv: 3 },
+    { k: 'drum', d: 'metal', p: '....x.......x..o', v: 0.4, lv: 3 },
+    { k: 'drum', d: 'hat', p: '.o.o.o.o.o.o.o.o', v: 0.35, lv: 3 },
+    {
+      k: 'mel',
+      i: [
+        ['horn', -12, 1],
+        ['trombone', -24, 0.8],
+      ],
+      mel: `D5/8 F5/8  E5/8 Bb4/8  A4/12 G#4/4  A4/16  D5/8 F5/8  G#5/8 F5/8  E5/12 C#5/4  D5/16`,
+      v: 0.55,
+      lv: 4,
+    },
+    { k: 'ost', i: 'violin', p: [0, 1, 0, 1], lo: 74, v: 0.12, lv: 4, att: 0.01 },
+    { k: 'drum', d: 'kick', p: 'x..x..x.x..x..x.', v: 0.55, lv: 4 },
+    { k: 'drum', d: 'snare', p: '....x.......x.xx', v: 0.4, lv: 5 },
+    { k: 'drum', d: 'crash', p: auPX(32, [0]), v: 0.45, lv: 5 },
+    { k: 'bass', i: 'dist', p: 'R.RR.R.RR.R.R.RO', lo: 26, v: 0.35, lv: 5 },
+    {
+      k: 'mel',
+      i: [
+        ['trumpet', 0, 1],
+        ['violin', 0, 0.5],
+      ],
+      mel: `D5/2 F5/2 G#5/2 B5/2 D6/8  C#6/2 B5/2 G#5/2 F5/2 D5/8`,
+      v: 0.38,
+      lv: 5,
+    },
+  ],
+});
+
+// THE SERAPH. A sacred war hymn in E minor: organ, choir, church bells, brass and drums.
+// Phase 1: organ, choir and horns. Phase 2 (six wings): violins, trombone stabs and snare.
+// Phase 3 (the Judgement): trumpets, full drums, and the whole song climbs a semitone.
+// The Sword of Fire QTE pushes everything to the maximum.
+const SER_MEL = `E4/6 F#4/2 G4/4 B4/4  C5/8 B4/4 G4/4  A4/6 G4/2 F#4/4 D4/4  D#4/8 F#4/4 B4/4
+  E5/6 D5/2 B4/4 G4/4  C5/4 E5/4 G5/8  F#5/4 E5/4 C5/4 A4/4  B4/8 -/4 D#5/2 F#5/2
+  G5/6 E5/2 C5/8  F#5/6 D5/2 A4/8  B4/4 D5/4 F#5/4 B5/4  G5/12 F#5/2 G5/2
+  A5/6 G5/2 E5/4 C5/4  D5/4 F#5/4 A5/8  B5/6 A5/2 F#5/4 D#5/4  B4/16`;
+const serB = () => (G.boss && G.boss.kind === 'seraph' && G.boss.boss) || null;
+function serLv() {
+  if (G.sq && G.sq.k === 'jq') return 4;
+  const B = serB();
+  if (!B) return 1;
+  if (B.intro) return 0;
+  return Math.max(1, Math.min(3, B.ph || 1));
+}
+SONG.seraph = auSong({
+  bpm: () => (serLv() >= 3 ? 158 : 152),
+  rev: 0.5,
+  cut: 1,
+  lv: serLv,
+  tr: () => (serLv() >= 3 ? 1 : 0),
+  ch: 'Em C D B Em C Am B C D Bm Em C D B7 B',
+  t: [
+    { k: 'pad', i: 'organ', lo: 52, n: 4, v: 0.2 },
+    { k: 'bass', i: 'organ', p: 'R---------------', lo: 28, v: 0.18 },
+    { k: 'choir', lo: 59, n: 4, v: 0.15 },
+    {
+      k: 'fn',
+      f: (I, bar, s, t, d, ch) => {
+        // church bells on every other bar
+        if (s || bar % 2) return;
+        const r = auIn(ch.r, 60);
+        auSyn('bell', r, t, 2, 0.9, { out: I.wet });
+        auSyn('bell', r + 12, t + 0.02, 2, 0.5, { out: I.wet });
+        auSyn('bell', r - 12, t, 2.5, 0.6, { out: I.wet });
+      },
+    },
+    { k: 'bass', i: 'bass', p: 'R-R-R-R-R-R-R-R-', lo: 28, v: 0.45, lv: 1 },
+    { k: 'ost', i: 'cello', p: [0, 12, 7, 12], lo: 40, v: 0.38, lv: 1 },
+    { k: 'mel', i: [['horn', 0, 1]], mel: SER_MEL, v: 0.6, lv: 1, mx: 2 },
+    {
+      k: 'mel',
+      i: [
+        ['horn', -12, 0.9],
+        ['trumpet', 0, 1],
+      ],
+      mel: SER_MEL,
+      v: 0.55,
+      lv: 3,
+    },
+    { k: 'mel', i: 'violin', mel: SER_MEL, o: 12, v: 0.28, lv: 2 },
+    {
+      k: 'ost',
+      i: 'violin',
+      p: [12, 19, 24, 19, 15, 19, 24, 27],
+      lo: 64,
+      v: 0.13,
+      lv: 2,
+      att: 0.01,
+    },
+    { k: 'stab', i: 'trombone', p: 'x..x..x...x..x..', lo: 47, n: 3, v: 0.36, lv: 2 },
+    { k: 'bass', i: 'tuba', p: 'R..R..R...R..R..', lo: 28, v: 0.34, lv: 3 },
+    { k: 'drum', d: 'taiko', p: 'x.......x..x....', v: 0.6, lv: 1 },
+    { k: 'drum', d: 'kick', p: 'x.......x.......', v: 0.5, lv: 1, mx: 2 },
+    { k: 'drum', d: 'kick', p: 'x..x..x.x..x..x.', v: 0.6, lv: 3 },
+    { k: 'drum', d: 'snare', p: '....x.......x...', v: 0.42, lv: 2 },
+    {
+      k: 'drum',
+      d: 'snare',
+      p: auPX(256, [236, 238, 240, 242, 244, 246, 248, 250, 252, 253, 254, 255], 'o'),
+      v: 0.45,
+      lv: 3,
+    },
+    { k: 'drum', d: 'hat', p: '.o.o.o.o.o.o.o.o', v: 0.35, lv: 2 },
+    { k: 'drum', d: 'crash', p: auPX(64, [0]), v: 0.5, lv: 3 },
+    { k: 'drum', d: 'timp', p: auPX(16, [0]), v: 0.55, lv: 3 },
+    { k: 'drum', d: 'timp', p: auPX(64, [0]), v: 0.5, lv: 0, mx: 2 },
+    { k: 'drum', d: 'kick', p: 'x.x.x.x.x.x.x.x.', v: 0.35, lv: 4 },
+    { k: 'mel', i: 'lead', mel: SER_MEL, o: 12, v: 0.4, lv: 4 },
+    {
+      k: 'fn',
+      f: (I, bar, s, t, d, ch) => {
+        // harp glissando up into the top of the loop
+        if (bar !== 15 || s !== 8 || I.lv < 1) return;
+        for (let i = 0; i < 14; i++)
+          auNote(
+            'harp',
+            auIn(ch.r + [0, 4, 7][i % 3], 55) + 12 * Math.floor(i / 3),
+            t + i * d * 0.55,
+            0.6,
+            0.35,
+            { out: I.wet }
+          );
+      },
+    },
+  ],
+});
+
+// THE SERAPH DEVOURED. The same hymn, corrupted: D minor with a flat second, tritones in the strings,
+// a distorted bass, the Devourer's music box breaking through, and drums from phase to phase.
+const FUS_MEL = `D5/6 Eb5/2 F5/4 A5/4  Bb5/8 A5/4 G5/4  Ab5/6 F5/2 Db5/4 Bb4/4  C#5/8 E5/4 A5/4
+  D6/6 C6/2 A5/4 F5/4  G5/4 Bb5/4 Eb6/8  D6/4 C6/4 Bb5/4 G5/4  A5/8 -/4 G#5/2 A5/2
+  F5/6 D5/2 Bb4/8  E5/6 G5/2 C6/8  D6/4 A5/4 F5/4 D5/4  Eb5/8 D5/8
+  F5/4 Bb5/4 D6/4 F6/4  Eb6/8 D6/4 Bb5/4  C#6/4 Bb5/4 A5/4 G5/4  A5/16`;
+function fusLv() {
+  if (G.sq && G.sq.k === 'jq') return 4;
+  const e = G.boss;
+  if (!e || e.kind !== 'seraph') return 2;
+  const r = e.hp / e.max;
+  return r > 0.75 ? 1 : r > 0.5 ? 2 : 3;
+}
+SONG.fused = auSong({
+  bpm: () => (fusLv() >= 4 ? 172 : 164),
+  rev: 0.45,
+  cut: 1,
+  lv: fusLv,
+  tr: () => (fusLv() >= 4 ? 1 : 0),
+  ch: 'Dm Eb Bbm A Dm Eb Gm A Bb C Dm Dm Bb Eb A A',
+  t: [
+    { k: 'pad', i: 'organ', lo: 50, n: 4, v: 0.2 },
+    { k: 'choir', lo: 57, n: 3, v: 0.15, vow: 'o', mx: 2 },
+    { k: 'choir', lo: 57, n: 3, add: [1, 13], v: 0.17, lv: 3 },
+    { k: 'bass', i: 'dist', p: 'R.R.R.R.R.R.R.RO', lo: 26, v: 0.38 },
+    { k: 'bass', i: 'bass', p: 'R-------R-------', lo: 26, v: 0.4 },
+    {
+      k: 'ost',
+      i: 'cello',
+      p: [0, 12, 6, 12, 0, 12, 7, 12, 0, 12, 6, 12, 1, 12, 6, 12],
+      lo: 38,
+      v: 0.36,
+    },
+    {
+      k: 'mel',
+      i: [
+        ['trumpet', -12, 1],
+        ['horn', -12, 0.85],
+      ],
+      mel: FUS_MEL,
+      v: 0.6,
+    },
+    { k: 'mel', i: 'violin', mel: FUS_MEL, v: 0.3, lv: 2 },
+    { k: 'mel', i: 'lead', mel: FUS_MEL, v: 0.32, lv: 4 },
+    { k: 'mel', i: 'xylo', mel: `-/192 ` + DV_BOX, v: 0.28, det: 0.99, mx: 2 },
+    { k: 'stab', i: 'trombone', p: 'x..x..x.x..x.x..', lo: 38, n: 3, v: 0.42, lv: 2 },
+    { k: 'bass', i: 'tuba', p: 'R..R..R.R..R.R..', lo: 26, v: 0.42, lv: 2 },
+    { k: 'ost', i: 'violin', p: [0, 1, 0, 1], lo: 74, v: 0.11, lv: 3, att: 0.01 },
+    { k: 'drum', d: 'kick', p: 'x...x...x...x...', v: 0.6, mx: 2 },
+    { k: 'drum', d: 'kick', p: 'x.xxx.x.x.xxx.x.', v: 0.55, lv: 3 },
+    { k: 'drum', d: 'taiko', p: 'x.....x...x.....', v: 0.5 },
+    { k: 'drum', d: 'snare', p: '....x.......x...', v: 0.45, lv: 2 },
+    { k: 'drum', d: 'metal', p: '..x...x...x...x.', v: 0.3, lv: 3 },
+    { k: 'drum', d: 'hat', p: 'oooooooooooooooo', v: 0.32, lv: 2 },
+    { k: 'drum', d: 'crash', p: auPX(64, [0]), v: 0.5, mx: 3 },
+    { k: 'drum', d: 'crash', p: auPX(16, [0]), v: 0.45, lv: 4 },
+    { k: 'drum', d: 'heart', p: auPX(128, [0]), v: 0.8 },
+    { k: 'drum', d: 'swell', p: auPX(256, [240]), dd: 16, v: 0.7 },
+  ],
+});
+
+// The end: the main theme again, slow and full, with choir, harp and strings
+SONG.ending = auSong({
+  bpm: 72,
+  rev: 0.6,
+  cut: 1,
+  ch: TITLE_CH,
+  t: [
+    { k: 'mel', i: 'violin', mel: TITLE_MEL, v: 0.45, leg: 1 },
+    { k: 'mel', i: 'flute', mel: TITLE_MEL, v: 0.35, b: [8, 16] },
+    { k: 'mel', i: 'horn', mel: TITLE_MEL, o: -12, v: 0.3, b: [8, 16] },
+    { k: 'arp', i: 'harp', p: ARP8, r: 2, lo: 50, v: 0.4 },
+    { k: 'choir', lo: 57, n: 3, v: 0.12 },
+    { k: 'pad', i: 'violin', lo: 62, n: 3, v: 0.12, att: 0.7, rel: 0.8 },
+    { k: 'bass', i: 'cello', p: 'R-------5-------', lo: 38, v: 0.42 },
+    { k: 'bass', i: 'bass', p: 'R---------------', lo: 31, v: 0.35 },
+    {
+      k: 'fn',
+      f: (I, bar, s, t, d, ch) => {
+        if (s === 0 && bar % 4 === 0) auSyn('bell', auIn(ch.r, 74), t, 2, 0.6, { out: I.wet });
+      },
+    },
+    { k: 'drum', d: 'timp', p: auPX(64, [0]), v: 0.4 },
+  ],
+});
+SONG.fall = SONG.void;

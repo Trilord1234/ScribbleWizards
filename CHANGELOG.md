@@ -21,6 +21,13 @@ A complete overhaul of the sound: real instruments, a new soundtrack and new sou
   - *The Void*: an empty, breathing space with a heartbeat and a music box.
   - *The Heavens*: bright organ, harp, flute and a far-away choir.
 - The music is muffled while the game is paused or the grimoire is open, and the sound stops when the game goes to the background (saves the battery on phones).
+- **Boss themes**:
+  - *World bosses* (King Slime, Great Yeti, Dragon): an orchestral battle theme, played in each boss's own key, with more strings and drums once the boss is below half health.
+  - *The Star Devourer*: a crooked music-box lullaby over a heartbeat (the boss's veins pulse with it) that turns into a monster: every phase adds a layer (choir, trembling strings, taiko, brass, screaming trumpets, a distorted bass) and speeds it up.
+  - *The Seraph*: a sacred war hymn in E minor with organ, choir, church bells, brass and drums. It starts with organ, choir and bells while it descends, then builds phase after phase (violins and trombones for the Six Wings, trumpets and full drums for the Judgement, where the whole song climbs a semitone). The Sword of Fire pushes it to the maximum.
+  - *The Devoured Seraph*: the same hymn, corrupted: D minor with a flat second, tritones in the strings, a distorted bass, a dissonant choir and the Devourer's music box breaking through. It gets heavier as its health drops, and the Last Judgement plays it at its peak, a semitone higher.
+  - *The Fall*: the Void's music, darker, while the Devourer comes back.
+  - *The ending*: the main theme again, slow, with choir, harp and strings.
 
 ### Removed
 - The old generated music (bare oscillators).
