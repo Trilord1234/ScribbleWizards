@@ -5156,6 +5156,7 @@ function showResult(win, stars, better) {
 function renderOptions() {
   $('#o-sfx').value = OPT.sfx;
   $('#o-music').value = OPT.music;
+  $('#o-spell').value = OPT.spell;
   const bg = $('#o-bg');
   bg.innerHTML = '';
   const sw = {
@@ -5199,6 +5200,20 @@ $('#o-sfx').addEventListener('input', e => {
   startMusic();
   auVol();
   sfx('click');
+});
+$('#o-spell').addEventListener('input', e => {
+  OPT.spell = +e.target.value;
+  saveOpt();
+  startMusic();
+  auVol();
+  if (AC && !OPT.mute && OPT.sfx > 0) {
+    AU.o = AU.sp;
+    try {
+      SFX.cast(AC.currentTime + 0.01);
+    } finally {
+      AU.o = null;
+    }
+  }
 });
 $('#o-music').addEventListener('input', e => {
   OPT.music = +e.target.value;

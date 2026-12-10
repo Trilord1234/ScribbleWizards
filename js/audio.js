@@ -97,6 +97,8 @@ function auGraph() {
   AU.sw = AC.createGain();
   AU.sw.connect(SB);
   AU.sw.connect(AU.sws);
+  AU.sp = AC.createGain();
+  AU.sp.connect(AU.sw); // spell sounds: their own volume, then the effects bus
   auVol();
 }
 const auMv = () => (OPT.mute ? 0 : Math.pow(OPT.music / 100, 1.4) * 0.62);
@@ -112,6 +114,7 @@ function auVol() {
   AU.mws.gain.setTargetAtTime(mv * rv, t, 0.15);
   SB.gain.setTargetAtTime(sv, t, 0.05);
   AU.sws.gain.setTargetAtTime(sv * 0.3, t, 0.05);
+  AU.sp.gain.setTargetAtTime(OPT.spell == null ? 1 : Math.pow(OPT.spell / 100, 1.3), t, 0.05);
 }
 function sfxBus() {
   return AU.sw;
@@ -822,7 +825,7 @@ function auTone(t, f0, f1, dur, v, o = {}) {
   if (!AC || AU.vo > AU.max + 16) return;
   const s = auOsc(o.w || 'sine', f0, t),
     g = AC.createGain(),
-    out = auOut(o.out || AU.sw, o.pan || 0),
+    out = auOut(o.out || AU.o || AU.sw, o.pan || 0),
     nodes = [g];
   if (f1 && f1 !== f0)
     s.frequency.exponentialRampToValueAtTime(Math.max(f1, 10), t + (o.glide || dur));
@@ -854,7 +857,7 @@ function auTone(t, f0, f1, dur, v, o = {}) {
   g.connect(out);
   s.start(t);
   s.stop(t + dur + 0.05);
-  auDone(s, nodes.concat(out !== (o.out || AU.sw) ? [out] : []));
+  auDone(s, nodes.concat(out !== (o.out || AU.o || AU.sw) ? [out] : []));
 }
 // a monster growl: detuned saws through distortion, shaken by a fast tremolo
 function auGrowl(t, f0, f1, dur, v, o = {}) {
@@ -902,7 +905,7 @@ const PENT = [72, 74, 76, 79, 81, 84, 86, 88];
 const vr = () => 0.94 + Math.random() * 0.12;
 const SFX = {};
 {
-  const P = () => ({ out: AU.sw }),
+  const P = () => ({ out: AU.o || AU.sw }),
     nz = (t, d, ty, f0, f1, v, o) => auNz(t, d, ty, f0, f1, v, Object.assign(P(), o)),
     th = (t, f0, f1, d, v, o) => auThump(t, f0, f1, d, v, Object.assign(P(), o));
   const tn = auTone,
@@ -1164,6 +1167,34 @@ const SFX = {};
   });
 }
 const lastS = {};
+// sounds made by the spells: they have their own volume slider ("Sorts")
+const SPELL_SFX = new Set([
+  'cast',
+  'dcast',
+  'hit',
+  'thud',
+  'pop',
+  'boom',
+  'zap',
+  'freeze',
+  'fireup',
+  'splash',
+  'croc',
+  'boing',
+  'grow',
+  'web',
+  'potion',
+  'gulp',
+  'timestop',
+  'thunder',
+  'wind',
+  'rain',
+  'wall',
+  'note',
+  'clash',
+  'break',
+  'sring',
+]);
 function sfx(type, arg = 1) {
   // behind the menus only the buttons make sounds: the demo fight in the background stays silent
   if (!type || OPT.sfx <= 0 || OPT.mute || (G.sub === 'menu' && (AU.demo || !UI_SFX.has(type))))
@@ -1174,7 +1205,12 @@ function sfx(type, arg = 1) {
     const now = AC.currentTime;
     if (lastS[type] && now - lastS[type] < 0.05) return;
     lastS[type] = now;
-    SFX[type](now + 0.005, arg);
+    AU.o = SPELL_SFX.has(type) ? AU.sp : null;
+    try {
+      SFX[type](now + 0.005, arg);
+    } finally {
+      AU.o = null;
+    }
   } catch (e) {}
 }
 // the Devourer and the Seraph's big moments
@@ -1600,7 +1636,7 @@ function auStop(I, fade) {
 }
 function sched() {
   if (!AC || AC.state !== 'running') return;
-  const vk = auMv() + '|' + auSv();
+  const vk = auMv() + '|' + auSv() + '|' + OPT.spell;
   if (vk !== AU.vk) {
     AU.vk = vk;
     auVol();
