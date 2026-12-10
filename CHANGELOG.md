@@ -8,34 +8,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 The true ending of the game: the Seraph, then the Star Devourer merged into it, then the Last Judgement.
 
 ### Added
-- **The Fall of the Seraph**: when its health reaches zero, the Seraph collapses, the sky tears open and the **Star Devourer** comes back, badly beaten (cracked all over, most of its eyes gone). It attacks the angel with its tentacles and a void beam, then rushes into its heart: they **merge** into **the Devoured Seraph**. Its health bar refills, you get **3 hearts** back, and a new fight begins, with the Devourer's music.
+- **The Seraph's descent**: it comes down from the sky in a pillar of light, wings wrapped around it and eyes shut; when it lands, its wings spread, its eyes open and a shockwave rolls over the clouds.
+- **The Sword of Fire** (at 5 % of the Seraph): an enormous flaming sword falls from the sky onto your shield and pushes down on it. Tap the runes to push it back: if you parry enough of them it shatters and its own light strikes the Seraph; otherwise it pierces your shield (3 hearts) and comes back a few seconds later.
+- **The Fall of the Seraph**: the Seraph collapses (it sinks, its wheels slow down, its eyes close), the sky tears open with violet lightning, and the **Star Devourer** comes back, badly beaten: cracked all over, dripping, smoking, most of its eyes gone. It attacks the angel with its tentacles and a void beam, then spirals into its heart; violet veins creep over the angel, a sphere of void implodes and they **merge** into **the Devoured Seraph**. Its health bar refills, you get **3 hearts** back, and a new fight begins, with the Devourer's music.
 - **The Devoured Seraph**: violet and black, with tentacles hanging into the clouds, wounds opening onto deep space and a ring of hooked teeth around its eye. Its attacks mix both bosses: void feathers, void pillars, burning wheels from both sides, crossing beams, the seven trumpets, falling stars, a gale of wings, servants of the void, and the **Devouring** (its maw opens: hit it hard or lose 2 hearts).
 - **The Last Judgement** (at 35 % of the Devoured Seraph), a three-part QTE made only of taps, so it works on a phone:
-  1. **Void beams** hammer your shield: tap the runes to parry them, each parry charges a ball of light. Your counter-attack flies at it… it summons two flaming swords that bat the balls away onto the edges of the arena, which explode: you are left on a tiny platform over the void.
-  2. **The swords** strike in turn: tap the runes to parry them. Each parry cracks them a little more as the corruption eats them, until they shatter.
-  3. **The clash**: the camera follows the angel, you on the left and it on the right; both charge an enormous spell that covers almost the whole screen. **Tap the screen as fast as you can** so your spell takes the upper hand (Space or Enter also work on a computer).
-  Each part that succeeds takes health off it; each failed part costs hearts.
-- **The ending**: your spell covers the screen and the angel turns black and crumbles into ashes; then a view from space of your beam piercing the clouds; then your wizard goes home, sits by the fire, a blanket, and a nap. Tap to skip the last two scenes.
+  1. **Void beams**, like the Devourer's, crash on your shield and pour all around it. Tap the rune: a golden ball races up the beam, cleaves it in two and bursts on the eye that fired it. Then you send your golden spells back at it… swords dive from the sky point-first onto each of them and plunge into the arena: the floor of clouds tears open on the sky below and you are left on a small platform.
+  2. **Two giant swords** slam point-first onto your shield and force on it to pierce it. Tap the runes to push them back; each parry cracks them a little more as the corruption eats them, until they shatter.
+  3. **The clash**: the camera follows the angel, you on the left and it on the right; both charge an enormous spell. **Tap the screen as fast as you can** so yours takes the upper hand (Space or Enter also work on a computer). If its spell reaches you, it is over in one shot.
+  Each part that succeeds takes health off it; a failed part costs hearts.
+- **The ending**: your beam grows and engulfs the angel; still inside the light, it turns black and burns away, its ashes blown to the right by your spell. Then a view from space: your beam leaves the island and crosses the whole sky. Then your wizard comes home, sits by the fire with his cat and a cup of tea, a blanket floats in by magic, and he dozes off. Tap to skip the last two scenes; the halo ceremony follows.
 - New enemy shots: **falling stars**.
-- **The Seraph's descent**: it comes down from the sky in a pillar of light, wings wrapped around it and eyes shut; when it lands, its wings spread, its eyes open and a shockwave rolls over the clouds.
 
 ### Changed
-- **The Seraph** is now **colossal**: it towers over the whole arena from behind, slowly descends from the sky when it appears, and its lower half sinks into the clouds. Only its blazing eye can be hit. Your wizard now stands **in the middle** of the arena, with 10 hearts, and monsters come from both sides.
+- **The Seraph** is now **colossal**: it towers over the whole arena from behind and its lower half sinks into the clouds. Only its blazing eye can be hit. Your wizard now stands **in the middle** of the arena, with 10 hearts, and monsters come from both sides.
 - Its fight was redone:
   - **The sealed eye**: at the start of each phase, guardian eyes orbit its heart and shoot at you; while one of them is alive, the big eye stays shut.
   - *The Wheels of Fire*: fans of feathers from both wings, pillars of light, and a gaze beam sweeping the arena from one edge to the other.
   - *The Six Wings*: a **wing beat** that blows your spells away and pushes the monsters back before a storm of feathers from both sides, a **burning wheel** rolling at you (shoot it or raise your shield), the **Cross of Light** (two beams crossing on you), and cherubs.
-  - *The Judgement*: the song, the **Seven Trumpets** (seven shockwaves: raise your shield), falling stars, and two wheels at once.
-- At the end of the fight, the halo ceremony now follows the ending scenes.
-- Cinematics polished:
-  - The Seraph really collapses (it sinks, its wheels slow down, its eyes close) and wakes up in pain when the Devourer attacks it.
-  - The rift is bigger, opens with violet lightning onto deep space, and the Devourer drips, smokes and sparks from its wounds; it spirals into the angel's heart inside a vortex, then a sphere of void implodes before the burst.
-  - The judgement swords are drawn as real flaming blades (crossguard with wings, grip, an eye in the pommel); they wind up, slam onto your shield and recoil when parried, and their corruption spreads from the tip.
-  - The arena edges crumble away bit by bit instead of vanishing.
-  - The spell clash is twice as wide.
-  - The angel crumbles into ashes from the top down, with a glowing edge and embers.
-  - The view from space has a moon, the island under the clouds, a shockwave in the clouds and a slow zoom.
-  - The last scene has a bigger wizard who walks in, sits down, and dozes off with his hat over his eyes, a blanket that floats in by magic, a cat by the fire, a cup of tea and a bookshelf.
+  - *The Judgement*: the song, the **Seven Trumpets** (seven shockwaves: raise your shield), falling stars, two wheels at once, and the Sword of Fire.
 
 ## [3.4.0]
 

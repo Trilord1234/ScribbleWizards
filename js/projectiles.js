@@ -1527,8 +1527,10 @@ function dmgEnemy(e, d, x, silent) {
   if (e.hp <= 0) {
     if (e.kind === 'seraph') {
       e.hp = 1;
-      if (!e.boss.fused) serFall(e);
-      else {
+      if (!e.boss.fused) {
+        if (e.boss.esDone) serFall(e);
+        else e.hp = e.max * 0.05;
+      } else {
         e.hp = e.max * 0.3;
         if (!e.boss.jq) {
           e.boss.jq = 1;
