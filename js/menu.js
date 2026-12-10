@@ -5183,6 +5183,8 @@ function renderOptions() {
   for (const [id, key] of [
     ['#o-shake', 'shake'],
     ['#o-nums', 'nums'],
+    ['#o-mute', 'mute'],
+    ['#o-smp', 'smp'],
   ]) {
     const b = $(id);
     b.classList.toggle('on', !!OPT[key]);
@@ -5194,6 +5196,8 @@ function renderOptions() {
 $('#o-sfx').addEventListener('input', e => {
   OPT.sfx = +e.target.value;
   saveOpt();
+  startMusic();
+  auVol();
   sfx('click');
 });
 $('#o-music').addEventListener('input', e => {
@@ -5210,6 +5214,23 @@ $('#o-shake').addEventListener('click', () => {
 $('#o-nums').addEventListener('click', () => {
   OPT.nums = !OPT.nums;
   saveOpt();
+  sfx('click');
+  renderOptions();
+});
+// sound: mute everything, or play the synthesized instruments only (no download)
+$('#o-mute').addEventListener('click', () => {
+  OPT.mute = !OPT.mute;
+  saveOpt();
+  startMusic();
+  auVol();
+  sfx('click');
+  renderOptions();
+});
+$('#o-smp').addEventListener('click', () => {
+  OPT.smp = !OPT.smp;
+  saveOpt();
+  startMusic();
+  if (OPT.smp && MUS.cur) MUS.cur.S.inst.forEach(auLoad);
   sfx('click');
   renderOptions();
 });

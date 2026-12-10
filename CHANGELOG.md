@@ -28,6 +28,7 @@ A complete overhaul of the sound: real instruments, a new soundtrack and new sou
   - *The Devoured Seraph*: the same hymn, corrupted: D minor with a flat second, tritones in the strings, a distorted bass, a dissonant choir and the Devourer's music box breaking through. It gets heavier as its health drops, and the Last Judgement plays it at its peak, a semitone higher.
   - *The Fall*: the Void's music, darker, while the Devourer comes back.
   - *The ending*: the main theme again, slow, with choir, harp and strings.
+- Options: **Couper le son** (mutes everything) and **Vrais instruments** (turn it off to play only the synthesized instruments, with nothing to download).
 
 ### Changed
 - **Every sound effect was redone** with soft attacks, filters and reverb instead of raw square and sawtooth beeps:
