@@ -1093,7 +1093,7 @@ function upBoss(e, dt, sf) {
         e.swing = 1;
         const [mx, my] = mouth(),
           f = i / (n - 1);
-        eShot('fire', mx, my, w.x + 200 - f * 300 + rnd(-25, 25), GROUND - rnd(25, 110));
+        eShot('fire', mx, my, w.x + 200 - f * 300 + rnd(-70, 70), GROUND - rnd(10, 160));
         G.eprojs[G.eprojs.length - 1].r = 20;
         if (i % 3 === 0) sfx('fireup');
       }
@@ -1113,8 +1113,8 @@ function upBoss(e, dt, sf) {
         for (let k = 0; k < n; k++)
           later(0.6 + k * 0.5, () => {
             if (e.dead) return;
-            const x = WZ[0].x + (k % 3 === 2 ? rnd(-130, 130) : rnd(-25, 25));
-            eShot('meteor', x + rnd(120, 260), -60, x, GROUND - 40);
+            const x = WZ[0].x + (k % 3 === 2 ? rnd(-200, 200) : rnd(-75, 75));
+            eShot('meteor', W / 2 + rnd(-120, 120), -60, x, GROUND - 40);
           });
       }
       if (B.pt > 1 + (B.ph ? 6 : 4) * 0.5) {

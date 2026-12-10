@@ -12,8 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Automatic quality reacts faster (it checks every 1.2 s instead of 2 s and steps down below 48 fps).
 - When too many bombs wait on the ground, the oldest ones go off sooner.
 - **Volcano Dragon** patterns reworked:
-  - Its fire breath now sweeps right over you (starting a little in front, crossing you, ending just behind) and spits more fireballs (14, or 18 when angry).
-  - The fireballs falling from the sky are now **meteorites**: burning rocks that fall fast, straight onto you (most of them right on you, a few just around), and leave a crater. Shoot them down!
+  - Its fire breath now sweeps right over you (starting a little in front, crossing you, ending just behind) and spits more fireballs (14, or 18 when angry), spread wider around you.
+  - The fireballs falling from the sky are now **meteorites**: burning rocks that fall fast from the top middle of the screen onto you (most of them on or near you, a few further around), and leave a crater. Shoot them down!
   - Instead of diving at you to bite, it now opens its jaws wide and **draws energy in**; hit it hard to interrupt it, or it unleashes a **mega fire breath**.
 - Flame walls move faster and can no longer be knocked back.
 - After its roll, whether it hit you or you stopped it, the **Great Yeti** now backs off to its place instead of staying right next to you.
