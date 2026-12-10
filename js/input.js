@@ -7,7 +7,7 @@ document.addEventListener('keydown', ev => {
   if (Q.k === 'jq' && Q.st === 'clash') {
     ev.preventDefault();
     jqClick(W / 2 + rnd(-200, 200), H / 2 + rnd(-100, 100));
-  }
+  } else if (Q.k === 'fin') jqClick(0, 0);
 });
 let scale = 1;
 const bgc = $('#bgc'),

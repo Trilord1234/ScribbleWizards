@@ -6103,6 +6103,7 @@ function upSQ(dt) {
     return;
   }
   if (Q.k === 'jq') return upJQ(dt);
+  if (Q.k === 'fin') return upFin(dt);
 }
 // drawn in the arena (after particles): darkness, the rift, the broken Devourer and its attack
 function drawSQ() {
@@ -6329,6 +6330,10 @@ function jqFailHearts(Q) {
 function jqClick(x, y) {
   const Q = G.sq;
   if (!Q) return;
+  if (Q.k === 'fin') {
+    if (Q.st === 'space' || Q.st === 'home') Q.skip = 1;
+    return;
+  }
   if (Q.k !== 'jq') return;
   if (Q.st === 'clash') {
     Q.p = Math.min(1, Q.p + 0.03);
@@ -6552,7 +6557,8 @@ function upJQ(dt) {
   } else if (Q.st === 'win') {
     if (T > 0.6) {
       e.hp = 0;
-      finEnd();
+      G.sq = { k: 'fin', t: 0, e, ev: {}, st: 'ash', st_t: 0, scene: 1, p: 1 };
+      G.plat = G.plat;
     }
   }
 }
@@ -6844,6 +6850,11 @@ function drawSQScene() {
     t = G.time,
     w = WZ[0];
   if (Q.k === 'jq') return drawClash(Q);
+  if (Q.k === 'fin') {
+    if (Q.st === 'ash') return drawAsh(Q);
+    if (Q.st === 'space') return drawSpace(Q);
+    if (Q.st === 'home') return drawHome(Q);
+  }
 }
 function clashLayout(Q) {
   const pan = Q.st === 'pan' ? clamp(Q.st_t / 2, 0, 1) : 1,
@@ -7041,6 +7052,421 @@ function beamFx(x0, y0, x1, y1, th, cols) {
     ctx.stroke();
   });
   ctx.restore();
+}
+function upFin(dt) {
+  const Q = G.sq,
+    T = (Q.st_t += dt),
+    go = s => {
+      Q.st = s;
+      Q.st_t = 0;
+      Q.skip = 0;
+    };
+  if (Q.st === 'ash') {
+    if (T > 1.4 && Math.random() < 0.95)
+      for (let i = 0; i < 3; i++)
+        part(
+          'chunk',
+          1180 + rnd(-300, 300),
+          520 + rnd(-260, 200),
+          rnd(40, 220),
+          rnd(-160, -20),
+          2.2,
+          0,
+          Math.random() < 0.6 ? '#2a2228' : '#6a5a60',
+          { g: -20, w: rnd(4, 10), h: rnd(3, 6), vr: rnd(-4, 4) }
+        );
+    if (T > 1.2 && once2(Q, 'ash')) {
+      sfx('evil');
+      dvSfx('roar');
+    }
+    if (T > 6) go('space');
+  } else if (Q.st === 'space') {
+    if (T > 0.2 && once2(Q, 'sp')) sfx('fireup');
+    if (T > 6 || (Q.skip && T > 1)) go('home');
+  } else if (Q.st === 'home') {
+    if (T > 9.5 || (Q.skip && T > 1.5)) finEnd();
+  }
+}
+function drawAsh(Q) {
+  const e = Q.e,
+    T = Q.st_t;
+  const sg = ctx.createLinearGradient(0, 0, 0, H);
+  sg.addColorStop(0, '#3a2a58');
+  sg.addColorStop(0.6, '#d0a080');
+  sg.addColorStop(1, '#ffe8c0');
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, 0, W, H);
+  // the angel turns black and crumbles into ashes
+  const ash = clamp((T - 1) / 1.5, 0, 1),
+    gone = clamp((T - 2.6) / 2.4, 0, 1);
+  if (gone < 1) {
+    const ox = e.x,
+      oy = e.y;
+    e.x = 1180;
+    e.y = 520 + e.h / 2 + gone * 60;
+    e.sS = 1.05;
+    ctx.save();
+    ctx.globalAlpha = 1 - gone;
+    const Tn = tintBegin(
+      e,
+      SER_FUSE.f + ` brightness(${(1 - ash * 0.88).toFixed(2)}) saturate(${(1 - ash).toFixed(2)})`
+    );
+    try {
+      drawEnemy0(e);
+    } finally {
+      if (Tn) tintEnd(Tn);
+      e.x = ox;
+      e.y = oy;
+      e.sS = 0;
+    }
+    ctx.restore();
+  }
+  drawParticles();
+  // our spell still covers the screen at first
+  const cover = 1 - clamp((T - 0.3) / 1.2, 0, 1);
+  if (cover > 0) {
+    ctx.fillStyle = `rgba(255,248,220,${cover})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T > 3)
+    outlined(
+      'Le Séraphin Dévoré tombe en cendres…',
+      W / 2,
+      140,
+      '#fff3b0',
+      '900 40px "Cinzel Decorative", serif',
+      'center',
+      7
+    );
+  if (T > 5.2) {
+    ctx.fillStyle = `rgba(255,255,255,${clamp((T - 5.2) / 0.8, 0, 1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+function drawSpace(Q) {
+  const T = Q.st_t,
+    t = G.time;
+  ctx.fillStyle = '#02010a';
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 160; i++) {
+    const x = (i * 977) % W,
+      y = (i * 613) % H,
+      a = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.7 + i));
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.fillRect(x, y, i % 7 ? 1.5 : 2.5, i % 7 ? 1.5 : 2.5);
+  }
+  // the planet, with the island and its clouds
+  const R = 1500,
+    px = W / 2,
+    py = H + R - 330;
+  const pg = ctx.createRadialGradient(px - 300, py - R, 100, px, py, R);
+  pg.addColorStop(0, '#5ab0ff');
+  pg.addColorStop(0.5, '#1a5aa8');
+  pg.addColorStop(1, '#0a1a40');
+  ctx.fillStyle = pg;
+  ctx.beginPath();
+  ctx.arc(px, py, R, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#3a8a4a';
+  ctx.beginPath();
+  ctx.ellipse(px + 60, py - R + 90, 160, 40, -0.05, 0, TAU);
+  ctx.fill();
+  for (let i = 0; i < 14; i++) {
+    const a = -Math.PI / 2 + (i - 7) * 0.05 + t * 0.003;
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.beginPath();
+    ctx.ellipse(
+      px + Math.cos(a) * (R - 40),
+      py + Math.sin(a) * (R - 40),
+      70 + (i % 3) * 30,
+      14,
+      a + Math.PI / 2,
+      0,
+      TAU
+    );
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(120,200,255,.6)';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.arc(px, py, R + 6, Math.PI * 1.2, Math.PI * 1.8);
+  ctx.stroke();
+  // our beam piercing the clouds, rising into space
+  const k = clamp(T / 1.2, 0, 1),
+    bx = px + 60,
+    by = py - R + 80,
+    top = by - (by + 200) * k;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [lw, col] of [
+    [120, 'rgba(255,200,80,.25)'],
+    [50, 'rgba(255,230,150,.7)'],
+    [16, '#ffffff'],
+  ]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw * (1 - clamp((T - 4) / 2, 0, 1) * 0.8);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + (top - by) * -0.05, top);
+    ctx.stroke();
+  }
+  const g = ctx.createRadialGradient(bx, by, 4, bx, by, 220);
+  g.addColorStop(0, 'rgba(255,255,230,.9)');
+  g.addColorStop(1, 'rgba(255,200,80,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(bx, by, 220, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  // a ring of cloud blown away around the beam
+  ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - clamp(T / 3, 0, 1))})`;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(bx, by, 40 + T * 120, 10 + T * 30, 0, 0, TAU);
+  ctx.stroke();
+  if (T < 0.8) {
+    ctx.fillStyle = `rgba(255,255,255,${1 - T / 0.8})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T > 5.2) {
+    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 5.2) / 0.8, 0, 1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+function drawHome(Q) {
+  const T = Q.st_t,
+    t = G.time,
+    w = WZ[0];
+  // inside the wizard's house: wooden walls, a stone fireplace, an armchair
+  ctx.fillStyle = '#3a2416';
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 12; i++) {
+    ctx.fillStyle = i % 2 ? '#4a2e1c' : '#43291a';
+    ctx.fillRect(i * 140, 0, 140, GROUND);
+  }
+  ctx.fillStyle = '#2a180e';
+  ctx.fillRect(0, GROUND, W, H - GROUND);
+  for (let i = 0; i < 10; i++) {
+    ctx.fillStyle = 'rgba(0,0,0,.2)';
+    ctx.fillRect(0, GROUND + i * 14, W, 2);
+  }
+  // window with the starry night
+  ctx.fillStyle = '#0a1030';
+  ctx.fillRect(200, 220, 180, 200);
+  for (let i = 0; i < 20; i++) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(205 + ((i * 53) % 170), 225 + ((i * 37) % 190), 2, 2);
+  }
+  ctx.strokeStyle = '#6a4a2a';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(200, 220, 180, 200);
+  ctx.beginPath();
+  ctx.moveTo(290, 220);
+  ctx.lineTo(290, 420);
+  ctx.moveTo(200, 320);
+  ctx.lineTo(380, 320);
+  ctx.stroke();
+  // fireplace
+  const fx = 1080;
+  ctx.fillStyle = '#6a6470';
+  ctx.fillRect(fx - 200, 330, 400, GROUND - 330);
+  ctx.fillStyle = '#4a4450';
+  for (let r = 0; r < 8; r++)
+    for (let c2 = 0; c2 < 6; c2++) {
+      ctx.strokeStyle = '#3a3440';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fx - 200 + c2 * 67 + (r % 2) * 30, 330 + r * 58, 67, 58);
+    }
+  ctx.fillStyle = '#7a5a3a';
+  ctx.fillRect(fx - 230, 310, 460, 30);
+  ctx.fillStyle = '#120806';
+  ctx.beginPath();
+  ctx.moveTo(fx - 120, GROUND);
+  ctx.lineTo(fx - 120, 520);
+  ctx.quadraticCurveTo(fx, 440, fx + 120, 520);
+  ctx.lineTo(fx + 120, GROUND);
+  ctx.fill();
+  // the fire
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const gl = ctx.createRadialGradient(fx, GROUND - 40, 10, fx, GROUND - 40, 600);
+  gl.addColorStop(0, 'rgba(255,170,60,.55)');
+  gl.addColorStop(1, 'rgba(255,120,30,0)');
+  ctx.fillStyle = gl;
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 7; i++) {
+    const x = fx - 60 + i * 20,
+      h = 70 + 40 * Math.abs(Math.sin(t * 5 + i * 1.7));
+    const fg = ctx.createLinearGradient(0, GROUND - h, 0, GROUND);
+    fg.addColorStop(0, 'rgba(255,240,150,0)');
+    fg.addColorStop(0.4, 'rgba(255,170,50,.9)');
+    fg.addColorStop(1, 'rgba(255,90,20,.9)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(x - 16, GROUND - 10);
+    ctx.quadraticCurveTo(x - 10, GROUND - h * 0.6, x + Math.sin(t * 7 + i) * 6, GROUND - h);
+    ctx.quadraticCurveTo(x + 10, GROUND - h * 0.6, x + 16, GROUND - 10);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#4a2a14';
+  ctx.fillRect(fx - 80, GROUND - 16, 160, 14);
+  // armchair
+  const ax = 760;
+  ctx.fillStyle = '#8a2a3a';
+  ctx.strokeStyle = '#4a1420';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect
+    ? ctx.roundRect(ax - 90, GROUND - 230, 180, 170, 30)
+    : ctx.rect(ax - 90, GROUND - 230, 180, 170);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillRect(ax - 120, GROUND - 120, 240, 80);
+  ctx.strokeRect(ax - 120, GROUND - 120, 240, 80);
+  ctx.fillStyle = '#5a1a26';
+  ctx.fillRect(ax - 110, GROUND - 40, 20, 40);
+  ctx.fillRect(ax + 90, GROUND - 40, 20, 40);
+  // the wizard walks in from the door and settles in the chair
+  const walk = clamp(T / 3.2, 0, 1),
+    sit = T > 3.4;
+  const wx = 60 + (ax - 60) * walk;
+  ctx.fillStyle = '#2a180e';
+  ctx.fillRect(10, 380, 120, GROUND - 380);
+  ctx.fillStyle = '#6a4a2a';
+  ctx.fillRect(
+    130 - 120 * (1 - clamp((T - 3) / 0.6, 0, 1)) * (T < 0.6 ? T / 0.6 : 1),
+    380,
+    12,
+    GROUND - 380
+  );
+  ctx.save();
+  ctx.translate(wx, sit ? GROUND - 96 : GROUND - Math.abs(Math.sin(T * 8)) * 4 * (1 - walk));
+  const sc = 2.1;
+  ctx.scale(sc, sc);
+  ctx.fillStyle = w.robe || '#5a3aa8';
+  ctx.strokeStyle = '#1a0a2a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-16, 0);
+  ctx.lineTo(-8, -34);
+  ctx.lineTo(8, -34);
+  ctx.lineTo(16, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffdcb8';
+  ctx.beginPath();
+  ctx.arc(0, -40, 9, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f4f4f8';
+  ctx.beginPath();
+  ctx.moveTo(-7, -37);
+  ctx.quadraticCurveTo(0, -16, 7, -37);
+  ctx.fill();
+  if (sit) {
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-5, -42);
+    ctx.lineTo(-1, -42);
+    ctx.moveTo(2, -42);
+    ctx.lineTo(6, -42);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.arc(3, -42, 1.5, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = w.robe || '#5a3aa8';
+  ctx.strokeStyle = '#1a0a2a';
+  ctx.lineWidth = 2.5;
+  ctx.save();
+  ctx.translate(0, -47);
+  ctx.rotate(sit ? -0.5 : -0.1);
+  ctx.beginPath();
+  ctx.moveTo(-15, 2);
+  ctx.lineTo(15, 2);
+  ctx.lineTo(3, -34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  if (ADV.halo || true) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(255,230,140,.85)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(sit ? -12 : 0, -86, 13, 4, sit ? -0.4 : 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+  // Zzz
+  if (sit)
+    for (let i = 0; i < 3; i++) {
+      const f = (t * 0.5 + i / 3) % 1;
+      ctx.globalAlpha = Math.sin(f * Math.PI);
+      outlined(
+        'z',
+        ax - 30 + f * 80,
+        GROUND - 260 - f * 160,
+        '#ffffff',
+        `900 ${24 + f * 30}px Nunito, sans-serif`,
+        'center',
+        4
+      );
+      ctx.globalAlpha = 1;
+    }
+  // a little blanket appears
+  if (T > 4.2) {
+    ctx.fillStyle = '#3a6ac8';
+    ctx.globalAlpha = clamp((T - 4.2) / 0.6, 0, 1);
+    ctx.beginPath();
+    ctx.moveTo(ax - 80, GROUND - 150);
+    ctx.quadraticCurveTo(ax, GROUND - 130, ax + 80, GROUND - 150);
+    ctx.lineTo(ax + 90, GROUND - 60);
+    ctx.lineTo(ax - 90, GROUND - 60);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  if (T > 5.2) {
+    const a = clamp((T - 5.2) / 1, 0, 1);
+    ctx.globalAlpha = a;
+    outlined('Fin', W / 2, 190, '#ffd76e', '900 90px "Cinzel Decorative", serif', 'center', 9);
+    outlined(
+      'Merci d’avoir joué !',
+      W / 2,
+      260,
+      '#fff',
+      '800 34px Nunito, sans-serif',
+      'center',
+      6
+    );
+    ctx.globalAlpha = 1;
+  }
+  if (T < 0.8) {
+    ctx.fillStyle = `rgba(0,0,0,${1 - T / 0.8})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T > 8.6) {
+    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 8.6) / 0.9, 0, 1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T > 1.5)
+    outlined(
+      'Touche l’écran pour passer',
+      W - 30,
+      H - 30,
+      'rgba(255,255,255,.6)',
+      '700 18px Nunito, sans-serif',
+      'right',
+      3
+    );
 }
 function finEnd() {
   const Q = G.sq,
