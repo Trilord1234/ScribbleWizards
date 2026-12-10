@@ -1047,8 +1047,12 @@ function cxGround(p, f, x) {
   return true;
 }
 // ✦ (E key or right click): raises your shield if your circle has one, and sends the Codex call
+// in the heavens (secret level) a golden celestial shield is always there, even when the shield spell is not in the circle
+const celestial = () => G.mode === 'arena' && G.sub === 'adv' && G.level && G.level.secret;
 function raiseShield(w) {
-  if (!w.layers || !w.layers.includes('shield') || G.qte || G.over) return false;
+  const hasSh = w.layers && w.layers.includes('shield'),
+    gold = w === WZ[0] && celestial();
+  if ((!hasSh && !gold) || G.qte || G.over) return false;
   if ((w.shieldCd || 0) > 0) {
     if (!(w.shTxtT > G.time)) {
       w.shTxtT = G.time + 0.8;
@@ -1064,18 +1068,25 @@ function raiseShield(w) {
   }
   const spec = compW(w),
     n = spec.n.shield || 0,
-    L = LV(spec, 'shield');
+    L = hasSh ? LV(spec, 'shield') : 1;
   w.shield = L >= 2 || n >= 2 ? 5 : 3;
   w.shieldCd = w.shield + (G.mode === 'duel' ? 4 : 2);
   w.shieldLv = L;
+  w.shieldGold = gold;
   w.shieldDark = spec.dark;
   w.shieldBounce = spec.syn.has('bouncyshield');
   w.shieldIce = spec.syn.has('igloo');
   txt(
     w.x,
     GROUND - 220,
-    spec.dark ? "Bouclier d'épines !" : w.shieldIce ? 'Igloo !' : 'Bouclier !',
-    '#9fe3ff',
+    gold
+      ? 'Bouclier céleste !'
+      : spec.dark
+        ? "Bouclier d'épines !"
+        : w.shieldIce
+          ? 'Igloo !'
+          : 'Bouclier !',
+    gold ? '#ffd76e' : '#9fe3ff',
     26
   );
   sfx('shield');

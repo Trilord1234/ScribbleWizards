@@ -164,7 +164,118 @@ function nearestCoin(e) {
   const c = e.lure;
   return c && (c.fly || !c.dead) ? c : null;
 }
+// the star button (bottom left): raises the shield and calls the Codex; golden in the heavens
+const STARBTN = { x: 62, r: 42 };
+const starBtnY = () => H - 56;
+function starBtnOn() {
+  const w = WZ[0];
+  return (
+    G.mode === 'arena' &&
+    G.sub !== 'menu' &&
+    !G.over &&
+    !G.sq &&
+    (celestial() || (w.layers && w.layers.includes('shield')) || codexUnlocked())
+  );
+}
+function drawStarBtn() {
+  if (!starBtnOn()) return;
+  const w = WZ[0],
+    gold = celestial(),
+    has = gold || (w.layers && w.layers.includes('shield')),
+    cd = Math.max(0, w.shieldCd || 0),
+    up = w.shield > 0,
+    ready = has && cd <= 0 && !up,
+    t = G.time;
+  const x = STARBTN.x,
+    y = starBtnY(),
+    r = STARBTN.r,
+    main = gold ? '#ffd76e' : has ? '#62c8ff' : '#8a84a8';
+  ctx.save();
+  ctx.translate(x, y);
+  if (ready || up) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 1.7);
+    g.addColorStop(0, gold ? 'rgba(255,215,110,.45)' : 'rgba(98,200,255,.35)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.7, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  const bg = ctx.createRadialGradient(0, -r * 0.3, 4, 0, 0, r);
+  bg.addColorStop(0, gold ? '#5a3a10' : '#2a2050');
+  bg.addColorStop(1, gold ? '#2a1a04' : '#0a0620');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = gold ? '#c8962a' : '#3a3060';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  if (has && !ready && !up && w.shieldCd) {
+    const tot = (w.shieldLv >= 2 ? 5 : 3) + 2;
+    ctx.strokeStyle = main;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 4, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - cd / tot));
+    ctx.stroke();
+  } else if (ready || up) {
+    ctx.strokeStyle = gold
+      ? `rgba(255,230,150,${0.6 + 0.4 * Math.sin(t * 5)})`
+      : `rgba(98,200,255,${0.6 + 0.4 * Math.sin(t * 5)})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 4, 0, TAU);
+    ctx.stroke();
+  }
+  // the star itself
+  ctx.save();
+  ctx.rotate(gold ? t * 0.4 : 0);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const rr = i % 2 ? r * 0.22 : r * 0.58,
+      a = -Math.PI / 2 + (i * Math.PI) / 4;
+    i
+      ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr)
+      : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  const sg = ctx.createLinearGradient(0, -r * 0.6, 0, r * 0.6);
+  sg.addColorStop(0, ready || up ? '#ffffff' : '#c8c0e0');
+  sg.addColorStop(1, ready || up ? main : '#6a6488');
+  ctx.fillStyle = sg;
+  ctx.fill();
+  ctx.strokeStyle = gold ? '#7a5a10' : '#1a1438';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+  const lbl = !has
+    ? ''
+    : up
+      ? 'Actif !'
+      : ready
+        ? gold
+          ? 'Bouclier céleste'
+          : 'Bouclier'
+        : Math.ceil(cd) + ' s';
+  outlined(
+    lbl,
+    r + 12,
+    6,
+    ready || up ? (gold ? '#ffe9a0' : '#bfeaff') : '#a8a0c0',
+    '800 16px Nunito, sans-serif',
+    'left',
+    4
+  );
+  ctx.restore();
+}
+function starBtnHit(wp) {
+  return starBtnOn() && Math.hypot(wp.x - STARBTN.x, wp.y - starBtnY()) < STARBTN.r + 10;
+}
 function hurtWizard(force) {
+  if (G.hearts <= 0) return;
   if (!force && G.invT > G.time) return;
   G.invT = G.time + 1.3;
   G.hearts--;
@@ -625,6 +736,14 @@ function upEnemy(e, dt) {
   if (e.dead) return;
   if (D.part) {
     upVoidPart(e, dt);
+    return;
+  }
+  if (D.sEye) {
+    upSEye(e, dt);
+    return;
+  }
+  if (D.sWheel) {
+    upSWheel(e, dt);
     return;
   }
   if (D.boss) {

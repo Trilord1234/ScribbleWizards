@@ -1482,13 +1482,7 @@ function dmgEnemy(e, d, x, silent) {
     }
     return;
   }
-  if (e.boss && e.boss.trans > 0) {
-    if (!(e.shT > G.time)) {
-      e.shT = G.time + 1;
-      txt(e.x, e.y - e.h - 20, 'Invulnérable !', '#fff3b0', 24);
-    }
-    return;
-  }
+  if (e.kind === 'seraph' && serShield(e)) return;
   if (e.boss && (e.boss.inhale > 0 || e.boss.sing > 0)) d *= 1.5;
   if (e.boss && (e.boss.roll > 0 || e.boss.inhale > 0 || e.boss.sing > 0))
     e.boss.chk = (e.boss.chk || 0) + d;
@@ -1530,7 +1524,21 @@ function dmgEnemy(e, d, x, silent) {
       sfx('break');
     }
   }
-  if (e.hp <= 0) kill(e);
+  if (e.hp <= 0) {
+    if (e.kind === 'seraph') {
+      e.hp = 1;
+      if (!e.boss.fused) {
+        if (e.boss.esDone) serFall(e);
+        else e.hp = e.max * 0.05;
+      } else {
+        e.hp = e.max * 0.3;
+        if (!e.boss.jq) {
+          e.boss.jq = 1;
+          serJQStart(e);
+        }
+      }
+    } else kill(e);
+  }
 }
 function kill(e) {
   if (e.kind === 'mage') {
