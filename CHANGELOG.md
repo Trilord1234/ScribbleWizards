@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [3.4.0]
+
+### Added
+- **The empty star**: a marble pedestal on the island's south shore, between the treasure and the ocean, holds a big empty star. It fills up with every star you earn in the 16 levels, in normal mode **and** in hard mode (96 in all). Walk up to it to see the count.
+- **The Path to the Heavens**: once the star is full, click it. A beam of light falls on it, golden steps rise into the sky, your wizard climbs them and everything turns white…
+- **Secret level « Le Trône céleste »** in the heavens: a golden sky above the clouds, floating marble pillars, its own calm and luminous music. Two waves of **cherubs** (winged eyes) and **luminous souls**, then the secret boss.
+- **The Seraph**, a "biblically accurate" angel: wheels within wheels of gold covered in eyes, six wings, a blazing eye at its heart and a halo. Three phases, with a flash of light and a few seconds of invulnerability between them:
+  - *The Wheels of Fire*: fans of golden feathers (shoot them down), pillars of light that strike where you stand, and a gaze beam that sweeps the ground towards you. Raise your shield (✦) against the pillars and the beam.
+  - *The Six Wings*: its wings open and are covered with eyes, one wheel breaks off, the attacks get faster and it calls cherubs.
+  - *The Judgement*: it bursts into flames and sometimes **sings**: hit it hard to interrupt the song, or the Judgement falls (2 hearts, unless your shield is up).
+- **The Celestial Halo**: beating the Seraph earns a halo, with its own ceremony; it floats above your wizard's head on the map and in combat.
+- In hard mode, the boss becomes **the Fallen Seraph**, in cold silver-blue.
+
+### Changed
+- The treasure you dig up near the red cross is now a **chocolate cake** (with ganache, cream and a cherry).
+
 ## [3.3.2]
 
 ### Changed

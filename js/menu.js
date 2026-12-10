@@ -9,7 +9,7 @@ function showScr(id) {
   scrCur = id;
   menuEl.hidden = false;
   document.querySelectorAll('.scr').forEach(s => (s.hidden = s.id !== 'scr-' + id));
-  if (id === 'solo') $('#advstars').textContent = '★ ' + totalStars() + ' / ' + LEVELS.length * 3;
+  if (id === 'solo') $('#advstars').textContent = '★ ' + totalStars() + ' / ' + MAINLV().length * 3;
   if (id === 'levels') renderLevels();
   if (id === 'options') renderOptions();
   if (G.sub !== 'menu') G.paused = true;
@@ -1677,7 +1677,7 @@ function mapSize() {
 }
 function renderLevels() {
   mapEnsure();
-  $('#lvstars').textContent = '★ ' + totalStars() + ' / ' + LEVELS.length * 3;
+  $('#lvstars').textContent = '★ ' + totalStars() + ' / ' + MAINLV().length * 3;
   const hb = $('#hardbtn');
   hb.hidden = !hardUnlocked();
   hb.classList.toggle('on', !!ADV.hard);
@@ -4595,7 +4595,7 @@ function showResult(win, stars, better) {
     sb.appendChild(s);
   }
   sb.hidden = !win;
-  const next = LEVELS[L.i + 1];
+  const next = LEVELS[L.i + 1] && !LEVELS[L.i + 1].secret && !L.secret ? LEVELS[L.i + 1] : null;
   $('#res-sub').textContent = win
     ? (stars === 3
         ? 'Parfait, sans perdre un seul cœur !'
@@ -4603,15 +4603,17 @@ function showResult(win, stars, better) {
           ? 'Bravo ! Perds moins de cœurs pour avoir 3 étoiles.'
           : 'Gagné ! Essaie de garder plus de cœurs.') +
       (better ? ' Nouveau record !' : '') +
-      (L.center
-        ? G.hard
-          ? ' Le Dévoreur est vaincu… même en mode Difficile !'
-          : ' Le Dévoreur est vaincu ! Le Codex Interdit et le mode Difficile sont à toi.'
-        : next && next.world !== L.world && WORLDS[next.world].bonus && L.boss
-          ? " Tu as fini l'aventure ! Un passage vers le Néant s'est ouvert…"
-          : !next && L.boss
-            ? " Tu as fini l'aventure, grand sorcier !"
-            : '')
+      (L.secret
+        ? ' Le Séraphin s’incline devant toi. Les Cieux te saluent !'
+        : L.center
+          ? G.hard
+            ? ' Le Dévoreur est vaincu… même en mode Difficile !'
+            : ' Le Dévoreur est vaincu ! Le Codex Interdit et le mode Difficile sont à toi.'
+          : next && next.world !== L.world && WORLDS[next.world].bonus && L.boss
+            ? " Tu as fini l'aventure ! Un passage vers le Néant s'est ouvert…"
+            : !next && L.boss
+              ? " Tu as fini l'aventure, grand sorcier !"
+              : '')
     : 'Les monstres ont été plus forts cette fois. Change ton cercle et réessaie !';
   const nb = $('#res-new'),
     ns0 = win ? (G.newSyms || []).slice() : [],

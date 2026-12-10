@@ -4690,6 +4690,732 @@ Object.assign(DRAW2, {
   },
 });
 
+// ---------- the Seraph (v3.4): wheels within wheels covered in eyes, six burning wings, a blinding core ----------
+// a pale, holy eye: white sclera, blue-to-gold iris, golden lids
+function angelEye(c, r, lx, ly, o, fierce) {
+  c.fillStyle = 'rgba(120,80,20,.35)';
+  c.beginPath();
+  c.ellipse(0, r * 0.06, r * 1.45, r * 1.05, 0, 0, TAU);
+  c.fill();
+  if (o <= 0.05) {
+    c.strokeStyle = '#a8781a';
+    c.lineWidth = Math.max(1.5, r * 0.14);
+    c.beginPath();
+    c.moveTo(-r * 1.2, 0);
+    c.quadraticCurveTo(0, r * 0.4, r * 1.2, 0);
+    c.stroke();
+    return;
+  }
+  c.save();
+  c.beginPath();
+  c.ellipse(0, 0, r * 1.25, r * o, 0, 0, TAU);
+  c.clip();
+  c.fillStyle = '#fffdf5';
+  c.fillRect(-r * 1.3, -r, r * 2.6, r * 2);
+  const ix = lx * r * 0.4,
+    iy = ly * r * 0.28,
+    ir = r * 0.62,
+    g = c.createRadialGradient(ix, iy, ir * 0.1, ix, iy, ir);
+  if (fierce) {
+    g.addColorStop(0, '#fff6c0');
+    g.addColorStop(0.5, '#ff7a1a');
+    g.addColorStop(1, '#8a1a00');
+  } else {
+    g.addColorStop(0, '#fffbe0');
+    g.addColorStop(0.45, '#ffcf40');
+    g.addColorStop(0.75, '#5aa8ff');
+    g.addColorStop(1, '#1a3a8a');
+  }
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(ix, iy, ir, 0, TAU);
+  c.fill();
+  c.fillStyle = '#1a1020';
+  c.beginPath();
+  c.arc(ix, iy, ir * 0.32, 0, TAU);
+  c.fill();
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.arc(ix - ir * 0.35, iy - ir * 0.35, ir * 0.18, 0, TAU);
+  c.fill();
+  c.restore();
+  c.strokeStyle = '#c8901a';
+  c.lineWidth = Math.max(1.5, r * 0.12);
+  c.beginPath();
+  c.ellipse(0, 0, r * 1.25, r * o, 0, 0, TAU);
+  c.stroke();
+  c.strokeStyle = 'rgba(255,240,180,.8)';
+  c.lineWidth = Math.max(1, r * 0.06);
+  c.beginPath();
+  c.ellipse(0, -r * o * 0.15, r * 1.32, r * o * 1.1, 0, Math.PI * 1.15, Math.PI * 1.85);
+  c.stroke();
+}
+Object.assign(DRAW2, {
+  cherub(e, dir, still) {
+    // a winged eye: four wings around a single golden eye
+    const t = e.t,
+      cy = -e.h / 2,
+      fl = Math.sin(t * 14),
+      w = WZ[0],
+      a = Math.atan2(GROUND - 80 - (e.y - e.h / 2), w.x - e.x);
+    ctx.save();
+    ctx.translate(0, cy);
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 52);
+    glow.addColorStop(0, 'rgba(255,240,180,.55)');
+    glow.addColorStop(1, 'rgba(255,220,120,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 52, 0, TAU);
+    ctx.fill();
+    for (const [sx, sy, rot] of [
+      [-1, -1, -0.5],
+      [1, -1, 0.5],
+      [-1, 1, 0.6],
+      [1, 1, -0.6],
+    ]) {
+      ctx.save();
+      ctx.rotate(rot * (sy < 0 ? 1 + fl * 0.25 : 1 - fl * 0.15));
+      ctx.scale(sx, sy);
+      for (let i = 0; i < 4; i++) {
+        const L = 34 - i * 5,
+          an = -0.25 - i * 0.28;
+        ctx.save();
+        ctx.rotate(an);
+        ctx.fillStyle = i % 2 ? '#fff6dc' : '#ffffff';
+        ctx.strokeStyle = '#c8a060';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(10, -4);
+        ctx.quadraticCurveTo(10 + L * 0.6, -9, 10 + L, 0);
+        ctx.quadraticCurveTo(10 + L * 0.6, 7, 10, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    ctx.fillStyle = '#ffd76e';
+    ctx.beginPath();
+    ctx.arc(0, 0, 21, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#a8781a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    angelEye(
+      ctx,
+      13,
+      Math.cos(a),
+      Math.sin(a),
+      e.stun > 0 ? 0.2 : 0.85 + 0.1 * Math.sin(t * 3),
+      false
+    );
+    ctx.strokeStyle = `rgba(255,230,140,${0.6 + 0.3 * Math.sin(t * 4)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, -34, 16, 5, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  },
+  seraph(e, dir, still) {
+    const B = e.boss || {},
+      t = e.t,
+      ph = B.ph || 1,
+      cy = -e.h / 2,
+      w = WZ[0],
+      fierce = ph >= 3,
+      tr = B.trans > 0 ? B.trans : 0;
+    const look = Math.atan2(GROUND - 80 - (e.y + cy), w.x - e.x),
+      lx = Math.cos(look),
+      ly = Math.sin(look);
+    ctx.save();
+    ctx.translate(0, cy);
+    // glory: a huge halo of light and slow god rays
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const gl = ctx.createRadialGradient(0, 0, 30, 0, 0, 420);
+    gl.addColorStop(0, fierce ? 'rgba(255,220,160,.55)' : 'rgba(255,250,220,.55)');
+    gl.addColorStop(0.5, fierce ? 'rgba(255,120,40,.18)' : 'rgba(255,220,130,.18)');
+    gl.addColorStop(1, 'rgba(255,200,100,0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath();
+    ctx.arc(0, 0, 420, 0, TAU);
+    ctx.fill();
+    ctx.rotate(t * 0.05);
+    for (let i = 0; i < 16; i++) {
+      ctx.rotate(TAU / 16);
+      ctx.fillStyle = i % 2 ? 'rgba(255,245,200,.1)' : 'rgba(255,230,160,.07)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(620, -40);
+      ctx.lineTo(620, 40);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // six wings: two over the face, two over the feet, two to fly. Folded in the first phase, spread wide after.
+    const open = ph === 1 ? 0.15 + 0.05 * Math.sin(t) : 0.92 + 0.08 * Math.sin(t * 1.4);
+    const WINGS = [
+      [-1.3, -0.72, 1.0],
+      [-0.42, 0.04, 1.2],
+      [0.95, 0.72, 0.85],
+    ];
+    const fCol = fierce ? ['#fff4e4', '#ffc890', '#ff7a2a'] : ['#ffffff', '#fff0cc', '#f0c060'];
+    const wing = (L, k, side) => {
+      const P = u => [u * L, -Math.sin(u * Math.PI) * L * 0.14];
+      // primaries: long feathers hanging off the arm, longest at the tip
+      for (let i = 11; i >= 0; i--) {
+        const u = 0.18 + i * 0.075,
+          [bx, by] = P(u),
+          dir = Math.PI / 2 - 0.35 - u * 1.05 + Math.sin(t * 2 + i + k) * 0.03,
+          fl = L * (0.28 + 0.5 * u),
+          cs = Math.cos(dir),
+          sn = Math.sin(dir);
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(dir);
+        const g = ctx.createLinearGradient(0, 0, fl, 0);
+        g.addColorStop(0, fCol[0]);
+        g.addColorStop(0.65, fCol[1]);
+        g.addColorStop(1, fCol[2]);
+        ctx.fillStyle = g;
+        ctx.strokeStyle = fierce ? '#9a4a10' : '#a87420';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -7);
+        ctx.quadraticCurveTo(fl * 0.6, -15, fl, 0);
+        ctx.quadraticCurveTo(fl * 0.6, 11, 0, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(150,100,30,.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.lineTo(fl - 8, 0);
+        ctx.stroke();
+        if (ph >= 2 && i % 3 === 1) {
+          ctx.save();
+          ctx.translate(fl * 0.6, 0);
+          ctx.rotate(-dir);
+          angelEye(
+            ctx,
+            7.5,
+            lx * side,
+            ly,
+            0.45 + 0.45 * Math.abs(Math.sin(t * 1.5 + i + k * 2)),
+            fierce
+          );
+          ctx.restore();
+        }
+        ctx.restore();
+        if (fierce && Math.random() < 0.012)
+          part(
+            'fire',
+            e.x + side * (bx + cs * fl),
+            e.y + cy + by + sn * fl,
+            0,
+            -60,
+            0.6,
+            9,
+            'orange'
+          );
+      }
+      // the arm and its coverts (small rounded feathers)
+      ctx.strokeStyle = fierce ? '#8a3a10' : '#a07020';
+      ctx.lineWidth = 16;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let u = 0.15; u <= 1.001; u += 0.05) {
+        const [x, y] = P(u);
+        u < 0.16 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = fCol[1];
+      ctx.lineWidth = 11;
+      ctx.stroke();
+      for (let i = 0; i < 9; i++) {
+        const u = 0.2 + i * 0.09,
+          [x, y] = P(u);
+        ctx.fillStyle = i % 2 ? fCol[0] : fCol[1];
+        ctx.strokeStyle = 'rgba(160,110,40,.8)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(x + 4, y + 10, 15 - u * 6, 9, 0.5, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+      }
+    };
+    for (let k = 0; k < 3; k++)
+      for (const side of [-1, 1]) {
+        const [a0, a1, lm] = WINGS[k],
+          ang = a0 + (a1 - a0) * open + Math.sin(t * 1.6 + k) * 0.05 * open;
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.rotate(ang);
+        ctx.translate(40, 0);
+        wing(210 * lm * (0.75 + 0.25 * open), k, side);
+        ctx.restore();
+      }
+    // wheels within wheels: three golden rings turning on different axes, covered in eyes
+    const rings = B.rings || [1, 1, 1];
+    const RINGS = [
+      [170, 0.35, 0.6, 0],
+      [150, 1.2, -0.8, 1],
+      [128, -0.7, 1.1, 2],
+    ];
+    const ringPts = (R, tilt, spin, i) => {
+      const pts = [];
+      for (let k = 0; k < 64; k++) {
+        const a = (k / 64) * TAU;
+        const x = Math.cos(a) * R,
+          y = Math.sin(a) * R,
+          z = 0;
+        const ct = Math.cos(tilt + t * spin * 0.6),
+          st = Math.sin(tilt + t * spin * 0.6);
+        const y2 = y * ct,
+          z2 = y * st;
+        const cr = Math.cos(i * 1.1 + t * 0.2),
+          sr = Math.sin(i * 1.1 + t * 0.2);
+        pts.push([x * cr - y2 * sr, x * sr + y2 * cr, z2]);
+      }
+      return pts;
+    };
+    const drawRing = (pts, front, i) => {
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 64; k++) {
+        const p = pts[k],
+          q = pts[(k + 1) % 64];
+        if (p[2] + q[2] > 0 !== front) continue;
+        const sh = 0.6 + (0.4 * ((p[2] + q[2]) / 2 / 170 + 1)) / 2;
+        ctx.strokeStyle = '#6a4a10';
+        ctx.lineWidth = 20;
+        ctx.beginPath();
+        ctx.moveTo(p[0], p[1]);
+        ctx.lineTo(q[0], q[1]);
+        ctx.stroke();
+        ctx.strokeStyle = `rgb(${(255 * sh) | 0},${(200 * sh) | 0},${(80 * sh) | 0})`;
+        ctx.lineWidth = 14;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255,250,210,${0.6 * sh})`;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      // eyes along the ring
+      for (let k = 0; k < 64; k += 8) {
+        const p = pts[k];
+        if (p[2] > 0 !== front) continue;
+        ctx.save();
+        ctx.translate(p[0], p[1]);
+        const sc = 0.75 + (0.25 * (p[2] / 170 + 1)) / 2;
+        ctx.scale(sc, sc);
+        angelEye(
+          ctx,
+          9,
+          lx,
+          ly,
+          B.sing > 0 ? 1 : 0.4 + 0.5 * Math.abs(Math.sin(t * 0.8 + k + i * 3)),
+          fierce
+        );
+        ctx.restore();
+      }
+    };
+    const P3 = RINGS.map(([R, tilt, spin, i]) =>
+      rings[i] ? ringPts(R, tilt, spin * (1 + (ph - 1) * 0.6), i) : null
+    );
+    P3.forEach((pts, i) => pts && drawRing(pts, false, i));
+    // the core: a blazing eye in white fire
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3),
+      cr = 52 + pulse * 6 + (B.sing > 0 ? 20 * (1 - B.sing / 3.4) : 0);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const cg = ctx.createRadialGradient(0, 0, 6, 0, 0, cr * 2.4);
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(0.3, fierce ? 'rgba(255,190,110,.9)' : 'rgba(255,240,190,.9)');
+    cg.addColorStop(1, 'rgba(255,170,60,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(0, 0, cr * 2.4, 0, TAU);
+    ctx.fill();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU + t * 0.8,
+        L = cr * (1.4 + 0.3 * Math.sin(t * 6 + i));
+      ctx.fillStyle = 'rgba(255,230,160,.5)';
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a - 0.12) * cr * 0.8, Math.sin(a - 0.12) * cr * 0.8);
+      ctx.lineTo(Math.cos(a) * L, Math.sin(a) * L);
+      ctx.lineTo(Math.cos(a + 0.12) * cr * 0.8, Math.sin(a + 0.12) * cr * 0.8);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.scale(1.6, 1.6);
+    angelEye(ctx, 24, lx, ly, e.stun > 0 ? 0.15 : 0.9, fierce);
+    ctx.restore();
+    P3.forEach((pts, i) => pts && drawRing(pts, true, i));
+    // halo above
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(255,236,160,${0.7 + 0.3 * pulse})`;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.ellipse(0, -235, 92, 18, 0, 0, TAU);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+    ctx.restore();
+    // singing: rings of light pulsing out from the core
+    if (B.sing > 0) {
+      const k = 1 - B.sing / 3.4;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) {
+        const f = (t * 1.4 + i / 4) % 1;
+        ctx.strokeStyle = `rgba(255,240,180,${(1 - f) * (0.4 + 0.5 * k)})`;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 60 + f * 380, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // phase change: a flash of white light
+    if (tr > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(255,250,230,${Math.min(0.8, tr * 0.5)})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 300, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+    // its attacks on the ground: pillars of light and the gaze beam (drawn in arena coordinates)
+    ctx.save();
+    ctx.translate(-e.x, -e.y);
+    for (const p of B.pills || []) {
+      if (p.t < p.warn) {
+        const k = p.t / p.warn;
+        ctx.strokeStyle = `rgba(255,220,120,${0.4 + 0.5 * k})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.ellipse(p.x, GROUND - 4, 48, 12, 0, 0, TAU);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(255,240,180,${0.15 + 0.25 * k})`;
+        ctx.fillRect(p.x - 4 - 40 * k, 0, 8 + 80 * k, GROUND);
+      } else {
+        const f = (p.t - p.warn) / 0.45;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createLinearGradient(p.x - 60, 0, p.x + 60, 0);
+        g.addColorStop(0, 'rgba(255,220,120,0)');
+        g.addColorStop(0.5, `rgba(255,255,235,${1 - f})`);
+        g.addColorStop(1, 'rgba(255,220,120,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x - 60, 0, 120, GROUND + 10);
+        ctx.restore();
+      }
+    }
+    if (B.beam) {
+      const b = B.beam,
+        ex = e.x,
+        ey = e.y + cy;
+      if (b.t < b.warn) {
+        ctx.strokeStyle = `rgba(255,80,60,${0.3 + 0.5 * (b.t / b.warn)})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(b.x0, GROUND);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        const x = b.x;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const [lw, col] of [
+          [34, 'rgba(255,170,60,.35)'],
+          [16, 'rgba(255,230,150,.85)'],
+          [5, 'rgba(255,255,255,1)'],
+        ]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = lw;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ex, ey);
+          ctx.lineTo(x, GROUND - 4);
+          ctx.stroke();
+        }
+        const g = ctx.createRadialGradient(x, GROUND - 6, 2, x, GROUND - 6, 70);
+        g.addColorStop(0, 'rgba(255,255,230,.9)');
+        g.addColorStop(1, 'rgba(255,150,40,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, GROUND - 6, 70, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        if (Math.random() < 0.6) part('fire', x, GROUND - 8, rnd(-40, 40), -120, 0.5, 10, 'orange');
+      }
+    }
+    ctx.restore();
+  },
+});
+// ---------- the Seraph's fight: three phases ----------
+function upSeraph(e, dt, slow) {
+  const B = e.boss,
+    w = WZ[0],
+    ratio = e.hp / e.max;
+  if (!B.ph) {
+    B.ph = 1;
+    B.patT = 2.4;
+    B.pills = [];
+    B.rings = [1, 1, 1];
+  }
+  // floats high above the clouds, drifting slowly
+  const tx = W * 0.64 + Math.sin(B.t * 0.35) * 90,
+    ty = 560 + Math.sin(B.t * 0.8) * 22;
+  e.x += (tx - e.x) * Math.min(1, dt * 1.5);
+  e.y += (ty - e.y) * Math.min(1, dt * 1.5);
+  // phases
+  const want = ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3;
+  if (want > B.ph) {
+    B.ph = want;
+    B.trans = 2.2;
+    B.pat = null;
+    B.beam = null;
+    B.sing = 0;
+    B.pills = [];
+    G.flash = 0.7;
+    G.shake = 24;
+    sfx('horn');
+    setTimeout(() => sfx('win'), 300);
+    if (want === 2) {
+      banner('Les Six Ailes', 'Ses ailes s’ouvrent… et elles ont des yeux.');
+      B.rings[2] = 0;
+      for (let i = 0; i < 14; i++)
+        part(
+          'chunk',
+          e.x + rnd(-120, 120),
+          e.y - e.h / 2 + rnd(-120, 120),
+          rnd(-300, 300),
+          rnd(-400, -100),
+          1.3,
+          0,
+          '#ffd76e',
+          { g: 900, w: rnd(8, 14), h: rnd(5, 9), vr: rnd(-8, 8) }
+        );
+    }
+    if (want === 3) {
+      banner('Le Jugement', 'Il s’embrase. Frappe-le quand il chante !');
+      B.rings[1] = 0;
+      for (let i = 0; i < 14; i++)
+        part(
+          'chunk',
+          e.x + rnd(-120, 120),
+          e.y - e.h / 2 + rnd(-120, 120),
+          rnd(-300, 300),
+          rnd(-400, -100),
+          1.3,
+          0,
+          '#ffd76e',
+          { g: 900, w: rnd(8, 14), h: rnd(5, 9), vr: rnd(-8, 8) }
+        );
+    }
+  }
+  if (B.trans > 0) {
+    B.trans -= dt;
+    return;
+  }
+  const ph = B.ph,
+    sp = ph === 3 ? 1.35 : ph === 2 ? 1.15 : 1;
+  // pillars of light: a warning on the ground, then the column strikes
+  for (const p of B.pills) {
+    p.t += dt * slow;
+    if (!p.hit && p.t >= p.warn) {
+      p.hit = 1;
+      G.shake = Math.max(G.shake, 7);
+      sfx('boom');
+      burst(p.x, GROUND - 6, '#fff3b0', 16, 300);
+      G.decals.push({ x: p.x, r: 46, c: 'rgba(255,200,90,.35)', l: 4, ml: 4 });
+      if (Math.abs(p.x - w.x) < 52) {
+        if (w.shield > 0) {
+          txt(w.x, GROUND - 200, 'Bloqué !', '#9fe3ff', 26);
+          sfx('shield');
+        } else hurtWizard();
+      }
+    }
+  }
+  B.pills = B.pills.filter(p => p.t < p.warn + 0.45);
+  // the gaze beam sweeping the ground towards you
+  if (B.beam) {
+    const b = B.beam;
+    b.t += dt * slow;
+    if (b.t >= b.warn) {
+      const f = Math.min(1, (b.t - b.warn) / b.dur);
+      b.x = b.x0 + (b.x1 - b.x0) * f;
+      if (!b.hit && Math.abs(b.x - w.x) < 34) {
+        b.hit = 1;
+        if (w.shield > 0) {
+          txt(w.x, GROUND - 200, 'Bloqué !', '#9fe3ff', 26);
+          sfx('shield');
+        } else hurtWizard();
+      }
+      if (f >= 1) B.beam = null;
+    }
+  }
+  // the song (third phase): hit it hard enough or face the Judgement
+  if (B.sing > 0) {
+    B.sing -= dt * slow;
+    G.shake = Math.max(G.shake, 2 + 6 * (1 - B.sing / 3.4));
+    if (Math.random() < 0.5) {
+      const a = rnd(0, TAU),
+        r = rnd(200, 420);
+      part(
+        'spark',
+        e.x + Math.cos(a) * r,
+        e.y - e.h / 2 + Math.sin(a) * r,
+        -Math.cos(a) * r * 2,
+        -Math.sin(a) * r * 2,
+        0.4,
+        4,
+        '#fff3b0'
+      );
+    }
+    if (B.chk >= e.max * 0.04) {
+      B.sing = 0;
+      B.pat = null;
+      B.patT = 2;
+      e.stun = 1.2;
+      txt(e.x, e.y - e.h - 30, 'Interrompu !', '#9fe3ff', 34);
+      sfx('break');
+      G.shake = 16;
+      burst(e.x, e.y - e.h / 2, '#fff3b0', 30, 400);
+    } else if (B.sing <= 0) {
+      B.sing = 0;
+      B.pat = null;
+      B.patT = 2.2;
+      banner('JUGEMENT !', '');
+      G.flash = 1;
+      G.shake = 34;
+      sfx('boom');
+      sfx('horn');
+      if (w.shield > 0) {
+        txt(w.x, GROUND - 220, 'Ton bouclier tient !', '#9fe3ff', 30);
+        sfx('shield');
+      } else {
+        hurtWizard(true);
+        later(0.25, () => hurtWizard(true));
+      }
+    }
+    return;
+  }
+  if (e.stun > 0) return;
+  // patterns
+  B.patT -= dt * slow * sp;
+  if (!B.pat && B.patT <= 0) {
+    const PATS =
+      ph === 1
+        ? ['feathers', 'pillars', 'feathers', 'gaze']
+        : ph === 2
+          ? ['feathers', 'gaze', 'pillars', 'cherubs', 'feathers', 'pillars']
+          : ['feathers', 'sing', 'pillars', 'gaze', 'feathers', 'sing', 'cherubs'];
+    B.pat = PATS[(B.pi = (B.pi || 0) + 1) % PATS.length];
+    B.pt = 0;
+    B.k = 0;
+  }
+  if (!B.pat) return;
+  B.pt += dt * slow;
+  const cx = e.x,
+    cy = e.y - e.h / 2;
+  if (B.pat === 'feathers') {
+    // fans of feathers: shoot them down!
+    const vol = ph === 1 ? 1 : 2,
+      n = 5 + ph * 2;
+    if (B.pt > 0.5 + B.k * 0.7 && B.k < vol) {
+      B.k++;
+      e.swing = 1;
+      sfx('whoosh');
+      for (let i = 0; i < n; i++) {
+        const f = i / (n - 1) - 0.5;
+        eShot(
+          'feather',
+          cx + rnd(-60, 60),
+          cy + rnd(-40, 40),
+          w.x + f * 420,
+          GROUND - 60 + Math.abs(f) * 80
+        );
+      }
+    }
+    if (B.k >= vol && B.pt > 1.6 + vol * 0.7) {
+      B.pat = null;
+      B.patT = 1.6;
+    }
+  } else if (B.pat === 'pillars') {
+    if (B.k === 0) {
+      B.k = 1;
+      txt(W / 2, 170, 'Colonnes de lumière !', '#ffd76e', 34);
+      sfx('magic');
+      const n = 2 + ph;
+      for (let i = 0; i < n; i++)
+        B.pills.push({
+          x: clamp(w.x + (i === 0 ? 0 : rnd(-260, 320)), 60, W - 60),
+          t: -i * 0.35,
+          warn: 1.1,
+        });
+    }
+    if (B.pt > 2.2 + ph * 0.35) {
+      B.pat = null;
+      B.patT = 1.4;
+    }
+  } else if (B.pat === 'gaze') {
+    if (B.k === 0) {
+      B.k = 1;
+      txt(W / 2, 170, 'Son regard te cherche…', '#ff8a6a', 30);
+      B.beam = {
+        t: 0,
+        warn: 0.9,
+        dur: 1.3 - ph * 0.15,
+        x0: Math.min(W - 40, w.x + 520),
+        x1: w.x - 220,
+        x: 0,
+        hit: 0,
+      };
+    }
+    if (!B.beam) {
+      B.pat = null;
+      B.patT = 1.6;
+    }
+  } else if (B.pat === 'cherubs') {
+    if (B.k === 0) {
+      B.k = 1;
+      txt(W / 2, 170, 'Des chérubins !', '#ffd76e', 30);
+      for (let i = 0; i < 2 + (ph === 3 ? 1 : 0); i++)
+        later(i * 0.3, () => {
+          if (e.dead) return;
+          spawnEnemy('cherub');
+          const c = G.enemies[G.enemies.length - 1];
+          c.x = cx + rnd(-60, 60);
+          c.y = cy + rnd(-30, 60);
+        });
+    }
+    if (B.pt > 1.4) {
+      B.pat = null;
+      B.patT = 1.6;
+    }
+  } else if (B.pat === 'sing') {
+    B.sing = 3.4;
+    B.chk = 0;
+    banner('Le Séraphin chante…', 'Frappe-le fort pour l’interrompre !');
+    sfx('magic');
+    B.pat = 'singing';
+  } else if (B.pat === 'singing') {
+    if (!(B.sing > 0)) B.pat = null;
+  }
+}
+
 /* ---------- drawing: projectiles ---------- */
 const GS = new Map();
 function glowSpr(col) {
