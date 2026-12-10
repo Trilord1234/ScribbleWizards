@@ -29,6 +29,15 @@ A complete overhaul of the sound: real instruments, a new soundtrack and new sou
   - *The Fall*: the Void's music, darker, while the Devourer comes back.
   - *The ending*: the main theme again, slow, with choir, harp and strings.
 
+### Changed
+- **Every sound effect was redone** with soft attacks, filters and reverb instead of raw square and sawtooth beeps:
+  - Casting plays a note of a scale (the same spell twice is not the same note), and hits, pops and breaks vary slightly so repeats do not sound mechanical.
+  - Victories, stars, chests and coins use the harp, the xylophone and bells; boss arrivals a war horn; fanfares real trumpets and a timpani.
+  - Heavier explosions, thunder and walls, metal clashes that ring, ice that tinkles, glass that really shatters.
+  - The Star Devourer roars and growls (distorted, trembling voices), its beams and slams have weight, and its death ends with a choir.
+  - The adventure map: footsteps, the frog, the duck and the rift were redone too.
+- Sounds that were silent now play: the shooting-star ring (Codex call) and the sparkle when the Seraph seals its eye or sings.
+
 ### Removed
 - The old generated music (bare oscillators).
 

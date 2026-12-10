@@ -819,214 +819,514 @@ function auDrum(k, t, v = 1, o = {}) {
       break; // reverse-cymbal swell leading into a hit
   }
 }
+/* ---------- sound (effects) ---------- */
+// a tone that glides from f0 to f1 (soft attack, smooth decay, optional low-pass and vibrato)
+function auTone(t, f0, f1, dur, v, o = {}) {
+  if (!AC || AU.vo > AU.max + 16) return;
+  const s = auOsc(o.w || 'sine', f0, t),
+    g = AC.createGain(),
+    out = auOut(o.out || AU.sw, o.pan || 0),
+    nodes = [g];
+  if (f1 && f1 !== f0)
+    s.frequency.exponentialRampToValueAtTime(Math.max(f1, 10), t + (o.glide || dur));
+  let head = s;
+  if (o.lp) {
+    const fl = AC.createBiquadFilter();
+    fl.type = 'lowpass';
+    fl.frequency.value = o.lp;
+    fl.Q.value = o.q || 0.7;
+    head.connect(fl);
+    head = fl;
+    nodes.push(fl);
+  }
+  if (o.vib) {
+    const l = auOsc('sine', o.vib, t),
+      lg = AC.createGain();
+    lg.gain.value = o.vd || 30;
+    l.connect(lg);
+    lg.connect(s.detune);
+    l.start(t);
+    l.stop(t + dur + 0.1);
+  }
+  const a = o.a || 0.006;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0002), t + a);
+  if (o.hold) g.gain.setValueAtTime(Math.max(v, 0.0002), t + o.hold);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  head.connect(g);
+  g.connect(out);
+  s.start(t);
+  s.stop(t + dur + 0.05);
+  auDone(s, nodes.concat(out !== (o.out || AU.sw) ? [out] : []));
+}
+// a monster growl: detuned saws through distortion, shaken by a fast tremolo
+function auGrowl(t, f0, f1, dur, v, o = {}) {
+  if (!AC) return;
+  const ws = AC.createWaveShaper(),
+    cv = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) cv[i] = Math.tanh((i / 512 - 1) * 5);
+  ws.curve = cv;
+  const fl = AC.createBiquadFilter();
+  fl.type = 'lowpass';
+  fl.frequency.setValueAtTime(o.lp || 900, t);
+  fl.frequency.exponentialRampToValueAtTime(Math.max(120, (o.lp || 900) * 0.35), t + dur);
+  fl.Q.value = 3;
+  const am = AC.createGain(),
+    g = AC.createGain(),
+    trem = auOsc('sine', o.rate || 27, t),
+    tg = AC.createGain();
+  tg.gain.value = 0.45;
+  am.gain.value = 0.55;
+  trem.connect(tg);
+  tg.connect(am.gain);
+  const oscs = [trem];
+  for (const dt of [-14, 0, 11]) {
+    const s = auOsc('sawtooth', f0, t);
+    s.detune.value = dt;
+    s.frequency.exponentialRampToValueAtTime(Math.max(f1, 15), t + dur);
+    s.connect(ws);
+    oscs.push(s);
+  }
+  ws.connect(fl);
+  fl.connect(am);
+  am.connect(g);
+  g.connect(o.out || AU.sw);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + (o.a || 0.12));
+  g.gain.setValueAtTime(v, t + dur * 0.55);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  oscs.forEach(x => {
+    x.start(t);
+    x.stop(t + dur + 0.05);
+  });
+  auDone(oscs[1], [g, am, fl, ws]);
+}
+const PENT = [72, 74, 76, 79, 81, 84, 86, 88];
+const vr = () => 0.94 + Math.random() * 0.12;
+const SFX = {};
+{
+  const P = () => ({ out: AU.sw }),
+    nz = (t, d, ty, f0, f1, v, o) => auNz(t, d, ty, f0, f1, v, Object.assign(P(), o)),
+    th = (t, f0, f1, d, v, o) => auThump(t, f0, f1, d, v, Object.assign(P(), o));
+  const tn = auTone,
+    bell = (m, t, d, v) => auSyn('bell', m, t, d, v, P()),
+    pl = (i, m, t, d, v) => auNote(i, m, t, d, v, P());
+  const pick = a => a[(Math.random() * a.length) | 0];
+  Object.assign(SFX, {
+    // spells
+    cast: t => {
+      bell(pick(PENT) + 12, t, 0.4, 0.24);
+      tn(t, 520 * vr(), 1150, 0.13, 0.055);
+      nz(t, 0.17, 'bandpass', 800, 3400, 0.08, { q: 1.3, a: 0.03 });
+    },
+    dcast: t => {
+      tn(t, 240, 70, 0.32, 0.13, { w: 'triangle', lp: 900 });
+      nz(t, 0.3, 'bandpass', 700, 140, 0.12, { q: 2, a: 0.02 });
+      th(t, 95, 40, 0.3, 0.2);
+      bell(pick(PENT) - 12, t, 0.6, 0.15);
+    },
+    hit: t => {
+      th(t, 200 * vr(), 70, 0.11, 0.38);
+      nz(t, 0.07, 'bandpass', 1600 * vr(), 800, 0.16);
+    },
+    thud: t => {
+      th(t, 115 * vr(), 48, 0.17, 0.42);
+      nz(t, 0.13, 'lowpass', 700, 200, 0.22);
+    },
+    boing: t => {
+      tn(t, 170, 540, 0.14, 0.2);
+      tn(t + 0.12, 540, 250, 0.18, 0.12, { vib: 9, vd: 40 });
+    },
+    croc: t => {
+      nz(t, 0.045, 'bandpass', 2600, 0, 0.3, { q: 2 });
+      nz(t + 0.065, 0.045, 'bandpass', 2100, 0, 0.24, { q: 2 });
+      th(t, 260, 110, 0.11, 0.22);
+    },
+    coin: t => {
+      pl('xylo', 88, t, 0.3, 0.75);
+      pl('xylo', 95, t + 0.075, 0.6, 0.75);
+    },
+    break: t => {
+      const k = vr();
+      nz(t, 0.3, 'bandpass', 1300 * k, 450, 0.38, { q: 0.9 });
+      nz(t + 0.03, 0.08, 'highpass', 3000, 0, 0.2);
+      nz(t + 0.09, 0.06, 'bandpass', 2300 * k, 0, 0.16, { q: 3 });
+      nz(t + 0.15, 0.05, 'bandpass', 1700 * k, 0, 0.12, { q: 3 });
+      th(t, 150, 58, 0.22, 0.32);
+    },
+    freeze: t => {
+      bell(91, t, 0.7, 0.45);
+      bell(98, t + 0.06, 0.6, 0.32);
+      bell(103, t + 0.12, 0.5, 0.2);
+      nz(t, 0.55, 'highpass', 6000, 9500, 0.1, { a: 0.05 });
+    },
+    boom: t => {
+      th(t, 95 * vr(), 30, 1, 0.95, { drop: 0.4 });
+      nz(t, 1.2, 'lowpass', 2400, 110, 0.75);
+      nz(t, 0.45, 'bandpass', 850, 300, 0.38, { q: 0.6 });
+      nz(t + 0.02, 0.25, 'highpass', 3200, 0, 0.16);
+      nz(t + 0.12, 0.7, 'lowpass', 400, 80, 0.3, { a: 0.08 });
+    },
+    zap: t => {
+      nz(t, 0.22, 'highpass', 2600, 0, 0.28);
+      tn(t, 1500, 220, 0.18, 0.09, { w: 'sawtooth', lp: 3500 });
+      nz(t + 0.05, 0.06, 'bandpass', 5000, 0, 0.18, { q: 2 });
+      th(t, 110, 55, 0.2, 0.25);
+    },
+    wall: t => {
+      nz(t, 0.65, 'lowpass', 520, 110, 0.55);
+      th(t, 72, 34, 0.55, 0.55, { drop: 0.3 });
+      nz(t + 0.05, 0.3, 'bandpass', 900, 300, 0.12);
+    },
+    hurt: t => {
+      tn(t, 540, 250, 0.24, 0.2, { w: 'triangle' });
+      tn(t, 400, 185, 0.27, 0.12);
+      nz(t, 0.13, 'bandpass', 1300, 0, 0.18);
+      th(t, 130, 60, 0.22, 0.35);
+    },
+    pop: t => {
+      const k = vr();
+      tn(t, 420 * k, 1300 * k, 0.085, 0.36, { a: 0.002, glide: 0.06 });
+    },
+    evil: t => {
+      auChoir([45, 46, 52], t, 0.55, 0.55, { out: AU.sw, vow: 'o', att: 0.06, rel: 0.6 });
+      th(t, 82, 38, 0.6, 0.4, { drop: 0.3 });
+      nz(t, 0.6, 'bandpass', 300, 120, 0.15, { q: 3, a: 0.05 });
+    },
+    win: t => {
+      [72, 76, 79, 84].forEach((m, i) => pl('harp', m, t + i * 0.075, 0.9, 0.7));
+      bell(96, t + 0.3, 1, 0.3);
+    },
+    tick: t => {
+      tn(t, 1500, 1420, 0.05, 0.14);
+      nz(t, 0.03, 'bandpass', 3200, 0, 0.1, { q: 2 });
+    },
+    add: (t, n) => {
+      const m = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93][Math.max(0, Math.min(9, (n | 0) - 1))];
+      bell(m, t, 0.45, 0.42);
+      tn(t, auHz(m), auHz(m) * 1.01, 0.12, 0.06, { w: 'triangle' });
+    },
+    lvl: t => {
+      [79, 84, 88, 91].forEach((m, i) => pl('xylo', m, t + i * 0.06, 0.4, 0.7));
+      bell(96, t + 0.22, 1.1, 0.3);
+      nz(t + 0.2, 0.6, 'highpass', 7000, 0, 0.06, { a: 0.05 });
+    },
+    remove: t => {
+      tn(t, 640, 300, 0.13, 0.15);
+      nz(t, 0.05, 'bandpass', 1800, 0, 0.07);
+    },
+    spawn: t => {
+      nz(t, 0.28, 'bandpass', 480, 1700, 0.32, { a: 0.09, q: 1.5 });
+      tn(t, 200, 340, 0.2, 0.08);
+    },
+    squeak: t => {
+      tn(t, 1800, 2600, 0.07, 0.07);
+      tn(t + 0.07, 2400, 1900, 0.06, 0.05);
+    },
+    step: t => {
+      th(t, 62, 30, 0.45, 0.75, { drop: 0.16 });
+      nz(t, 0.28, 'lowpass', 280, 70, 0.38);
+    },
+    horn: t => {
+      pl('horn', 50, t, 1.1, 0.95);
+      pl('horn', 57, t + 0.16, 0.95, 0.75);
+      pl('trombone', 38, t, 1.2, 0.7);
+    },
+    fanfare: t => {
+      [72, 76, 79].forEach((m, i) => pl('trumpet', m, t + i * 0.13, 0.11, 0.8));
+      pl('trumpet', 84, t + 0.39, 0.7, 0.9);
+      pl('trumpet', 76, t + 0.39, 0.7, 0.55);
+      auDrum('timp', t + 0.39, 0.7, { out: AU.sw, wet: AU.sw, m: 36 });
+    },
+    sad: t => {
+      [67, 66, 65, 64].forEach((m, i) =>
+        pl('clarinet', m, t + i * 0.32, i === 3 ? 0.8 : 0.28, 0.6)
+      );
+    },
+    grow: t => {
+      tn(t, 300, 900, 0.42, 0.12);
+      tn(t + 0.05, 450, 1350, 0.36, 0.05, { w: 'triangle' });
+      nz(t, 0.42, 'bandpass', 1800, 4200, 0.09, { a: 0.12 });
+    },
+    whoosh: t => {
+      nz(t, 0.34, 'bandpass', 500 * vr(), 2700, 0.5, { a: 0.11, q: 1.2 });
+    },
+    fireup: t => {
+      nz(t, 0.42, 'bandpass', 380, 1700, 0.32, { a: 0.06, q: 0.8 });
+      [0.05, 0.13, 0.22].forEach(d => nz(t + d, 0.04, 'highpass', 3500, 0, 0.1));
+      th(t, 120, 70, 0.3, 0.22);
+    },
+    gulp: t => {
+      tn(t, 430, 140, 0.16, 0.26);
+      tn(t + 0.14, 210, 90, 0.15, 0.2);
+    },
+    thunder: t => {
+      nz(t, 0.16, 'highpass', 2000, 0, 0.55);
+      nz(t + 0.04, 2, 'lowpass', 1000, 80, 0.75, { a: 0.04 });
+      th(t, 60, 28, 1.4, 0.55, { drop: 0.7 });
+    },
+    timestop: t => {
+      nz(t, 0.7, 'highpass', 4500, 600, 0.26, { a: 0.62 });
+      tn(t, 1200, 150, 0.95, 0.13);
+      bell(60, t + 0.62, 1.8, 0.55);
+      bell(67, t + 0.62, 1.6, 0.3);
+      th(t + 0.62, 80, 38, 0.7, 0.45);
+    },
+    rumble: t => {
+      nz(t, 1.1, 'lowpass', 190, 80, 0.55, { a: 0.12 });
+      th(t, 52, 32, 1.1, 0.45, { drop: 0.9 });
+    },
+    snore: t => {
+      nz(t, 0.7, 'lowpass', 520, 240, 0.18, { a: 0.32 });
+      tn(t, 110, 92, 0.7, 0.06, { w: 'sawtooth', lp: 380, a: 0.3 });
+    },
+    chest: t => {
+      [72, 74, 76, 79, 81, 84, 86, 88, 91].forEach((m, i) =>
+        pl('harp', m, t + i * 0.042, 0.8, 0.55)
+      );
+      bell(96, t + 0.4, 1.4, 0.4);
+      bell(103, t + 0.48, 1.2, 0.25);
+    },
+    ko: t => {
+      tn(t, 620, 90, 0.75, 0.17, { w: 'triangle', vib: 7, vd: 60 });
+      tn(t, 460, 70, 0.75, 0.1);
+      th(t + 0.55, 90, 40, 0.3, 0.3);
+    },
+    splash: t => {
+      nz(t, 0.48, 'bandpass', 1900, 420, 0.38, { q: 0.7 });
+      for (let i = 0; i < 3; i++) {
+        const f = 500 + Math.random() * 700;
+        tn(t + 0.12 + i * 0.07, f, f * 1.9, 0.06, 0.08, { a: 0.002 });
+      }
+    },
+    click: t => {
+      tn(t, 1300, 1120, 0.04, 0.11);
+      nz(t, 0.02, 'bandpass', 4200, 0, 0.04, { q: 3 });
+    },
+    clash: t => {
+      const k = vr();
+      [
+        [1240, 0.5],
+        [1873, 0.35],
+        [2650, 0.3],
+        [3410, 0.22],
+      ].forEach(([f, d], i) => tn(t, f * k, f * k * 0.995, d, 0.13 / (1 + i * 0.4), { a: 0.001 }));
+      nz(t, 0.12, 'highpass', 3500, 0, 0.3);
+    },
+    page: t => {
+      nz(t, 0.26, 'bandpass', 2600, 3800, 0.2, { a: 0.05, q: 0.8 });
+      nz(t + 0.13, 0.15, 'bandpass', 3600, 2400, 0.12, { q: 0.8 });
+    },
+    note: t => {
+      const m = pick(PENT);
+      pl('harp', m, t, 0.9, 0.7);
+      bell(m + 12, t, 0.5, 0.12);
+    },
+    portal: t => {
+      tn(t, 220, 1760, 0.55, 0.1);
+      nz(t, 0.65, 'bandpass', 300, 3200, 0.22, { a: 0.32 });
+      [84, 88, 91, 96].forEach((m, i) => bell(m, t + 0.4 + i * 0.05, 0.8, 0.2));
+    },
+    shield: t => {
+      bell(88, t, 0.55, 0.32);
+      bell(95, t + 0.04, 0.45, 0.22);
+      tn(t, 900, 1380, 0.26, 0.07);
+      nz(t, 0.32, 'highpass', 5200, 0, 0.08, { a: 0.03 });
+    },
+    rain: t => {
+      nz(t, 1.3, 'highpass', 2600, 0, 0.13, { a: 0.22, hold: 0.8 });
+    },
+    wind: t => {
+      nz(t, 1.25, 'bandpass', 330, 950, 0.55, { a: 0.42, q: 1.6 });
+    },
+    web: t => {
+      nz(t, 0.13, 'bandpass', 2300, 800, 0.26, { q: 2 });
+      tn(t, 920, 300, 0.13, 0.12, { w: 'triangle' });
+    },
+    potion: t => {
+      [0, 0.07, 0.15].forEach(d => {
+        const f = 480 + Math.random() * 520;
+        tn(t + d, f, f * 1.8, 0.07, 0.15, { a: 0.002 });
+      });
+    },
+    magic: t => {
+      for (let i = 0; i < 6; i++)
+        bell(
+          PENT[(i * 2 + ((Math.random() * 2) | 0)) % PENT.length] + 12,
+          t + i * 0.055,
+          0.7,
+          0.22
+        );
+      nz(t, 0.6, 'highpass', 6500, 0, 0.07, { a: 0.1 });
+    },
+    sring: t => {
+      bell(96, t, 0.9, 0.38);
+      bell(103, t + 0.08, 0.8, 0.28);
+      tn(t, 2000, 4200, 0.32, 0.035);
+    },
+  });
+}
 const lastS = {};
 function sfx(type, arg = 1) {
-  if (!type || OPT.sfx <= 0 || (G.sub === 'menu' && !UI_SFX.has(type))) return;
+  if (!type || OPT.sfx <= 0 || OPT.mute || (G.sub === 'menu' && !UI_SFX.has(type))) return;
   try {
     ensureAudio();
-    if (!AC) return;
+    if (!AC || !SFX[type]) return;
     const now = AC.currentTime;
     if (lastS[type] && now - lastS[type] < 0.05) return;
     lastS[type] = now;
-    const tone = (f1, f2, dur, wave = 'sine', vol = 0.08, delay = 0) => {
-      const o = AC.createOscillator(),
-        g = AC.createGain();
-      o.type = wave;
-      o.frequency.setValueAtTime(f1, now + delay);
-      o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + delay + dur);
-      g.gain.setValueAtTime(vol, now + delay);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
-      o.connect(g).connect(sfxBus());
-      o.start(now + delay);
-      o.stop(now + delay + dur + 0.02);
-    };
-    const noise = (dur, freq, vol = 0.12) => {
-      const s = AC.createBufferSource(),
-        f = AC.createBiquadFilter(),
-        g = AC.createGain();
-      s.buffer = noiseBuf;
-      f.type = 'lowpass';
-      f.frequency.value = freq;
-      g.gain.setValueAtTime(vol, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      s.connect(f).connect(g).connect(sfxBus());
-      s.start(now);
-      s.stop(now + dur);
-    };
-    switch (type) {
-      case 'cast':
-        tone(420, 980, 0.16, 'sine', 0.06);
-        tone(840, 1500, 0.12, 'triangle', 0.03, 0.03);
+    SFX[type](now + 0.005, arg);
+  } catch (e) {}
+}
+// the Devourer and the Seraph's big moments
+function dvSfx(k) {
+  if (OPT.sfx <= 0 || OPT.mute) return;
+  ensureAudio();
+  if (!AC) return;
+  const t = AC.currentTime + 0.005,
+    P = { out: AU.sw },
+    nz = (t2, d, ty, f0, f1, v, o) => auNz(t2, d, ty, f0, f1, v, Object.assign({ out: AU.sw }, o)),
+    th = (t2, f0, f1, d, v, o) => auThump(t2, f0, f1, d, v, Object.assign({ out: AU.sw }, o)),
+    bell = (m, t2, d, v) => auSyn('bell', m, t2, d, v, P);
+  try {
+    switch (k) {
+      case 'roar':
+        auGrowl(t, 92, 38, 2.2, 0.38, { lp: 1000 });
+        nz(t, 2.2, 'bandpass', 950, 130, 0.38, { q: 2.2, a: 0.15, hold: 1 });
+        th(t, 58, 28, 2, 0.6, { drop: 1.6, a: 0.1 });
         break;
-      case 'dcast':
-        tone(300, 90, 0.25, 'sawtooth', 0.04);
-        tone(150, 60, 0.25, 'sine', 0.06);
+      case 'drone':
+        auGrowl(t, 37, 31, 5, 0.22, { lp: 260, rate: 9, a: 1 });
+        nz(t, 5, 'lowpass', 220, 80, 0.3, { a: 1.2, hold: 3 });
         break;
-      case 'hit':
-        tone(220, 90, 0.09, 'square', 0.04);
-        noise(0.06, 1800, 0.05);
+      case 'charge':
+        auTone(t, 200, 1300, 1.6, 0.09, Object.assign({ w: 'sawtooth', lp: 2600, a: 0.8 }, P));
+        nz(t, 1.6, 'bandpass', 300, 4500, 0.3, { a: 1.45, q: 1.2 });
+        bell(88, t + 1.5, 0.8, 0.3);
         break;
-      case 'thud':
-        noise(0.09, 700, 0.08);
+      case 'beam':
+        nz(t, 1.3, 'bandpass', 3200, 450, 0.55, { q: 1.4, a: 0.02 });
+        auTone(t, 320, 60, 1.2, 0.12, Object.assign({ w: 'sawtooth', lp: 1600 }, P));
+        th(t, 70, 35, 1.2, 0.55, { drop: 0.8 });
         break;
-      case 'boing':
-        tone(180, 620, 0.12, 'sine', 0.08);
-        tone(620, 240, 0.14, 'sine', 0.05, 0.11);
+      case 'slam':
+        th(t, 82, 24, 0.95, 0.95, { drop: 0.35 });
+        nz(t, 0.8, 'lowpass', 900, 60, 0.6);
+        nz(t, 1.6, 'highpass', 4800, 3000, 0.14, { a: 0.01 });
         break;
-      case 'croc':
-        noise(0.05, 4000, 0.1);
-        tone(320, 140, 0.07, 'square', 0.05);
+      case 'inhale':
+        nz(t, 3.4, 'bandpass', 200, 2600, 0.32, { a: 3.1, q: 1.3 });
+        auTone(t, 48, 75, 3.4, 0.1, Object.assign({ w: 'sawtooth', lp: 320, a: 2.6 }, P));
         break;
-      case 'coin':
-        tone(988, 988, 0.08, 'triangle', 0.06);
-        tone(1319, 1319, 0.18, 'triangle', 0.06, 0.07);
+      case 'spit':
+        nz(t, 0.5, 'bandpass', 1600, 200, 0.45, { q: 1.2 });
+        th(t, 140, 48, 0.45, 0.45);
         break;
-      case 'break':
-        noise(0.3, 1400, 0.16);
-        tone(160, 60, 0.2, 'triangle', 0.06);
-        break;
-      case 'freeze':
-        tone(1800, 2600, 0.2, 'triangle', 0.04);
-        tone(2400, 3200, 0.15, 'sine', 0.03, 0.05);
-        break;
-      case 'boom':
-        noise(0.5, 500, 0.22);
-        tone(110, 35, 0.45, 'sine', 0.18);
-        break;
-      case 'zap':
-        tone(900, 200, 0.15, 'sawtooth', 0.04);
-        noise(0.1, 6000, 0.05);
-        break;
-      case 'wall':
-        noise(0.45, 300, 0.18);
-        break;
-      case 'hurt':
-        tone(320, 110, 0.3, 'square', 0.06);
-        break;
-      case 'pop':
-        tone(600, 1400, 0.06, 'sine', 0.06);
-        break;
-      case 'evil':
-        tone(200, 100, 0.5, 'sawtooth', 0.05);
-        tone(203, 98, 0.5, 'sawtooth', 0.05);
-        break;
-      case 'win':
-        [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.06, i * 0.09));
+      case 'chime':
+        [91, 90, 87, 86, 82].forEach((m, i) => bell(m, t + i * 0.12, 1.3, 0.35));
         break;
       case 'tick':
-        tone(880, 880, 0.1, 'square', 0.04);
+        auTone(t, 1200, 1500, 0.15, 0.1, Object.assign({ w: 'triangle' }, P));
+        bell(84, t + 0.04, 0.4, 0.25);
         break;
-      case 'add': {
-        const m = Math.pow(1.26, arg - 1);
-        tone(440 * m, 660 * m, 0.1, 'triangle', 0.06);
+      case 'parry':
+        SFX.clash(t);
+        bell(93, t, 0.8, 0.45);
+        bell(100, t + 0.03, 0.6, 0.25);
+        th(t, 160, 90, 0.2, 0.3);
         break;
-      }
-      case 'lvl':
-        [660, 880, 1320].forEach((f, i) => tone(f, f * 1.01, 0.14, 'triangle', 0.06, i * 0.07));
-        tone(1760, 1760, 0.4, 'sine', 0.03, 0.2);
+      case 'crack':
+        nz(t, 0.26, 'highpass', 4200, 1500, 0.42);
+        [0.03, 0.07, 0.12].forEach(d =>
+          nz(t + d, 0.04, 'bandpass', 2500 + Math.random() * 2500, 0, 0.18, { q: 4 })
+        );
+        th(t, 300, 80, 0.3, 0.3);
         break;
-      case 'remove':
-        tone(500, 250, 0.1, 'sine', 0.05);
+      case 'shatter':
+        for (let i = 0; i < 14; i++) {
+          const d = Math.random() * 0.5;
+          nz(t + d, 0.06, 'bandpass', 3000 + Math.random() * 6000, 0, 0.16, { q: 6 });
+          if (i % 3 === 0) bell(96 + ((Math.random() * 12) | 0), t + d, 0.35, 0.12);
+        }
+        nz(t, 0.7, 'highpass', 5000, 1800, 0.35);
+        th(t, 200, 40, 0.8, 0.45, { drop: 0.5 });
         break;
-      case 'spawn':
-        tone(200, 420, 0.12, 'sine', 0.05);
+      case 'reflect':
+        [72, 76, 79, 84].forEach((m, i) => auNote('harp', m, t + i * 0.07, 0.9, 0.7, P));
+        nz(t, 0.8, 'bandpass', 400, 3200, 0.28, { a: 0.3 });
+        bell(96, t + 0.3, 1, 0.3);
         break;
-      case 'squeak':
-        tone(2200, 2800, 0.06, 'square', 0.02);
+      case 'death':
+        auGrowl(t, 140, 24, 3.4, 0.5, { lp: 1200, rate: 18 });
+        nz(t, 3.3, 'bandpass', 1300, 80, 0.55, { q: 1.5, a: 0.2, hold: 1.5 });
+        auChoir([50, 51, 57], t + 0.4, 2.4, 0.35, { out: AU.sw, vow: 'o', att: 0.8, rel: 1.5 });
+        th(t + 2.8, 70, 25, 1.4, 0.8, { drop: 0.6 });
         break;
+      case 'implode':
+        auTone(t, 40, 420, 0.6, 0.38, Object.assign({ a: 0.5 }, P));
+        nz(t, 0.62, 'lowpass', 100, 4200, 0.5, { a: 0.55 });
+        [72, 76, 79, 83, 84].forEach((m, i) => bell(m, t + 0.6 + i * 0.1, 2.5, 0.3));
+        auChoir([60, 64, 67, 71], t + 0.6, 2.2, 0.35, { out: AU.sw, att: 0.3, rel: 2 });
+        break;
+    }
+  } catch (e) {}
+}
+// the adventure map
+function mapSfx(k) {
+  if (OPT.sfx <= 0 || OPT.mute) return;
+  ensureAudio();
+  if (!AC) return;
+  const t = AC.currentTime + 0.005,
+    P = { out: AU.sw },
+    nz = (t2, d, ty, f0, f1, v, o) => auNz(t2, d, ty, f0, f1, v, Object.assign({ out: AU.sw }, o)),
+    bell = (m, t2, d, v) => auSyn('bell', m, t2, d, v, P);
+  try {
+    switch (k) {
       case 'step':
-        tone(70, 40, 0.18, 'sine', 0.16);
-        noise(0.1, 200, 0.08);
+        nz(t, 0.07, 'lowpass', 700 * vr(), 0, 0.12);
+        auThump(t, 180, 120, 0.06, 0.08, P);
         break;
-      case 'horn':
-        tone(196, 196, 0.5, 'sawtooth', 0.04);
-        tone(294, 294, 0.5, 'sawtooth', 0.03, 0.15);
+      case 'arrive':
+        auNote('harp', 79, t, 0.7, 0.55, P);
+        auNote('harp', 86, t + 0.08, 0.9, 0.55, P);
         break;
-      case 'fanfare':
-        [523, 659, 784, 1047, 784, 1047].forEach((f, i) =>
-          tone(f, f, 0.22, 'square', 0.035, i * 0.12)
+      case 'locked':
+        auThump(t, 170, 120, 0.14, 0.22, P);
+        nz(t, 0.06, 'bandpass', 900, 0, 0.12, { q: 2 });
+        break;
+      case 'fog':
+        nz(t, 2.6, 'bandpass', 300, 2400, 0.25, { a: 1.2, q: 0.8 });
+        [72, 76, 79, 84].forEach((m, i) => bell(m, t + 0.6 + i * 0.25, 1.2, 0.3));
+        break;
+      case 'rift':
+        auGrowl(t, 72, 30, 3, 0.22, { lp: 700, rate: 14 });
+        nz(t, 3, 'bandpass', 1500, 80, 0.25, { q: 1.5, a: 0.3 });
+        break;
+      case 'croak':
+        [0, 0.17].forEach(d =>
+          auTone(
+            t + d,
+            190,
+            120,
+            0.13,
+            0.08,
+            Object.assign({ w: 'sawtooth', lp: 900, vib: 30, vd: 80 }, P)
+          )
         );
         break;
-      case 'sad':
-        [392, 370, 349, 330].forEach((f, i) => tone(f, f * 0.97, 0.35, 'sawtooth', 0.04, i * 0.3));
+      case 'quack':
+        [0, 0.15].forEach(d =>
+          auTone(t + d, 720, 460, 0.12, 0.1, Object.assign({ w: 'sawtooth', lp: 1900, q: 4 }, P))
+        );
         break;
-      case 'grow':
-        tone(300, 900, 0.35, 'sine', 0.05);
-        tone(600, 1800, 0.35, 'sine', 0.02, 0.05);
-        break;
-      case 'whoosh':
-        noise(0.25, 2500, 0.08);
-        break;
-      case 'fireup':
-        noise(0.3, 900, 0.1);
-        tone(120, 200, 0.3, 'sawtooth', 0.03);
-        break;
-      case 'gulp':
-        tone(400, 120, 0.2, 'sine', 0.1);
-        tone(150, 90, 0.15, 'sine', 0.08, 0.15);
-        break;
-      case 'thunder':
-        noise(0.9, 250, 0.3);
-        noise(0.2, 3000, 0.12);
-        break;
-      case 'timestop':
-        tone(1200, 200, 0.8, 'sine', 0.06);
-        tone(600, 100, 0.8, 'triangle', 0.05);
-        break;
-      case 'rumble':
-        noise(0.8, 140, 0.25);
-        break;
-      case 'snore':
-        tone(120, 90, 0.4, 'sawtooth', 0.03);
-        break;
-      case 'chest':
-        [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.05, i * 0.08));
-        break;
-      case 'ko':
-        tone(600, 80, 0.6, 'square', 0.05);
+      case 'boing':
+        SFX.boing(t);
         break;
       case 'splash':
-        noise(0.35, 1500, 0.12);
-        tone(800, 300, 0.2, 'sine', 0.04);
+        SFX.splash(t);
         break;
-      case 'click':
-        tone(1200, 900, 0.04, 'sine', 0.04);
-        break;
-      case 'clash':
-        tone(1400, 380, 0.14, 'square', 0.04);
-        noise(0.12, 4500, 0.09);
-        break;
-      case 'page':
-        noise(0.35, 2400, 0.07);
-        tone(300, 600, 0.3, 'sine', 0.03);
-        break;
-      case 'note': {
-        const f = [523, 587, 659, 784, 880][(Math.random() * 5) | 0];
-        tone(f, f, 0.25, 'triangle', 0.07);
-        tone(f * 2, f * 2, 0.2, 'sine', 0.02, 0.02);
-        break;
-      }
-      case 'portal':
-        tone(200, 1600, 0.35, 'sine', 0.06);
-        tone(1600, 300, 0.3, 'triangle', 0.03, 0.2);
-        break;
-      case 'shield':
-        tone(900, 1400, 0.25, 'sine', 0.05);
-        tone(1350, 2100, 0.25, 'sine', 0.03, 0.05);
-        break;
-      case 'rain':
-        noise(1.2, 3000, 0.06);
-        break;
-      case 'wind':
-        noise(1, 600, 0.15);
-        tone(150, 300, 0.8, 'sawtooth', 0.02);
-        break;
-      case 'web':
-        tone(1500, 300, 0.12, 'square', 0.03);
-        noise(0.08, 5000, 0.05);
-        break;
-      case 'potion':
-        [0, 0.07, 0.14].forEach(d => tone(600 + Math.random() * 600, 1200, 0.08, 'sine', 0.05, d));
+      case 'magic':
+        SFX.magic(t);
         break;
     }
   } catch (e) {}
