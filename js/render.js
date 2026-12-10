@@ -6068,22 +6068,23 @@ function upSQ(dt) {
       s.ph += dt * s.sp;
       s.open = Math.sin(s.ph * 3) > -0.9 ? 1 : 0;
     }
-    // the angel collapses (sinks, its wheels slow down, its eyes close), wakes up in pain when attacked, then is overwhelmed
+    // the angel collapses, wakes up in pain when it is attacked, then is overwhelmed
     B.dying =
       T < 2.4
         ? ez(T / 2.4)
-        : T < 6.2
+        : T < 5.2
           ? 1
-          : T < 8.6
+          : T < 10.4
             ? 0.45 + 0.1 * Math.sin(T * 9)
             : T < 11
               ? 1
               : clamp(1 - (T - 11) / 1.6, 0, 1);
-    B.wide = T > 6.2 && T < 8.6 ? 1 : 0;
+    B.wide = T > 5.2 && T < 10.4 ? 1 : 0;
     e.t -= dt * 0.85 * B.dying;
     e.y = 440 + 170 * B.dying;
     e.x = W / 2 + (B.wide ? rnd(-7, 7) : 0);
-    const c = serCore(e);
+    const c = serCore(e),
+      R0 = FALL_RIFT;
     if (T < 2.6 && Math.random() < 0.8)
       part(
         'chunk',
@@ -6100,69 +6101,96 @@ function upSQ(dt) {
       dvSfx('crack');
       G.shake = 24;
     }
-    if (T > 2.6 && T < 4.6 && Math.random() < 0.3) {
+    if (T > 2.6 && T < 4.2 && Math.random() < 0.3) {
       G.shake = Math.max(G.shake, 10);
       dvSfx('crack');
     }
-    if (T > 4.2 && once('emerge')) {
-      dvSfx('roar');
-      G.shake = 44;
-      G.flash = 0.35;
-      banner('Le Dévoreur d’Étoiles', '');
+    // 1. inside the rift, its maw charges a star of energy
+    if (T > 3.6 && once('charge')) {
       dvSfx('drone');
+      sfx('fireup');
     }
-    // the broken Devourer: dripping, smoking, sparking from its cracks
-    const P = fallDevPos(Q);
-    if (T > 3.8 && T < 10.8 && P.s > 0.1) {
-      if (Math.random() < 0.5)
+    if (T > 3.6 && T < 5.2) {
+      for (let i = 0; i < 3; i++) {
+        const a = rnd(0, TAU),
+          r = rnd(120, 300);
         part(
-          'drop',
-          P.px + rnd(-200, 200) * P.s,
-          P.py + rnd(40, 160) * P.s,
-          rnd(-20, 20),
-          rnd(30, 90),
-          1.4,
-          rnd(3, 6),
-          '#9d5cff',
-          { g: 700 }
+          'spark',
+          R0[0] + Math.cos(a) * r,
+          R0[1] + Math.sin(a) * r,
+          -Math.cos(a) * r * 2.4,
+          -Math.sin(a) * r * 2.4,
+          0.4,
+          rnd(2, 5),
+          Math.random() < 0.5 ? '#ff9de2' : '#ffffff'
         );
-      if (Math.random() < 0.25)
-        part(
-          'smoke',
-          P.px + rnd(-250, 250) * P.s,
-          P.py + rnd(-150, 50) * P.s,
-          rnd(-20, 20),
-          rnd(-60, -20),
-          1.4,
-          rnd(14, 26),
-          'rgba(40,20,50,.5)'
-        );
-      if (Math.random() < 0.15)
-        burst(P.px + rnd(-220, 220) * P.s, P.py + rnd(-120, 80) * P.s, '#ffd0f0', 5, 160);
+      }
+      G.shake = Math.max(G.shake, 3 + (T - 3.6) * 4);
     }
-    if (T > 6.2 && once('attack')) {
+    // 2. the laser from its maw strikes the angel
+    if (T > 5.2 && once('laser')) {
       dvSfx('beam');
-      G.shake = 30;
+      dvSfx('roar');
+      G.shake = 34;
+      G.flash = 0.4;
       sfx('horn');
     }
-    if (T > 6.2 && T < 8.6) {
-      G.shake = Math.max(G.shake, 8);
-      if (Math.random() < 0.8)
+    if (T > 5.2 && T < 6.9) {
+      G.shake = Math.max(G.shake, 10);
+      if (Math.random() < 0.9)
         burst(
-          c.x + rnd(-220, 220),
-          c.y + rnd(-160, 160),
-          Math.random() < 0.5 ? '#b04dff' : '#fff3b0',
+          c.x + rnd(-160, 160),
+          c.y + rnd(-120, 120),
+          Math.random() < 0.5 ? '#ff6ac8' : '#fff3b0',
           6,
-          300
+          320
         );
-      if (Math.random() < 0.08) G.flash = Math.max(G.flash, 0.25);
     }
-    if (T > 8.6 && once('merge')) {
+    // 3. a tentacle lashes out of the rift and grabs it
+    if (T > 6.9 && once('tent')) {
+      dvSfx('crack');
+      G.shake = 22;
+    }
+    // 4. the Devourer bursts out all at once, coils around the angel and merges into it
+    if (T > 8.1 && once('burst')) {
       dvSfx('roar');
-      sfx('evil');
+      dvSfx('shatter');
+      G.shake = 50;
+      G.flash = 0.5;
+      banner('Le Dévoreur d’Étoiles', '');
+      for (let i = 0; i < 30; i++)
+        part(
+          'chunk',
+          R0[0],
+          R0[1],
+          rnd(-500, 500),
+          rnd(-500, 300),
+          1.4,
+          0,
+          Math.random() < 0.5 ? '#3a0c22' : '#7a3a8a',
+          { g: 600, w: rnd(8, 20), h: rnd(6, 14), vr: rnd(-8, 8) }
+        );
     }
-    // a vortex of light and void pouring into its heart
-    if (T > 8.6 && T < 10.9) {
+    if (T > 8.4 && T < 10.4) {
+      const P = fallDevPos(Q);
+      for (let i = 0; i < 3; i++)
+        part(
+          'spark',
+          P.px + rnd(-30, 30),
+          P.py + rnd(-30, 30),
+          rnd(-60, 60),
+          rnd(-60, 60),
+          0.7,
+          rnd(3, 7),
+          i % 2 ? '#c27bff' : '#ff6ac8'
+        );
+      G.shake = Math.max(G.shake, 8 + (T - 8.4) * 6);
+      if (once('coil')) {
+        sfx('evil');
+        sfx('whoosh');
+      }
+    }
+    if (T > 10.4 && T < 10.9) {
       for (let i = 0; i < 6; i++) {
         const a = rnd(0, TAU),
           r = rnd(250, 650),
@@ -6171,14 +6199,13 @@ function upSQ(dt) {
           'spark',
           c.x + Math.cos(a) * r,
           c.y + Math.sin(a) * r * 0.7,
-          -Math.cos(a) * sp * 0.8 - Math.sin(a) * sp * 0.9,
-          (-Math.sin(a) * sp * 0.8 + Math.cos(a) * sp * 0.9) * 0.7,
-          0.45,
+          -Math.cos(a) * sp,
+          -Math.sin(a) * sp * 0.7,
+          0.4,
           rnd(3, 6),
           i % 2 ? '#c27bff' : '#fff3b0'
         );
       }
-      G.shake = Math.max(G.shake, 6 + (T - 8.6) * 7);
     }
     if (T > 10.85 && once('implode')) {
       G.flash = 1;
@@ -6239,7 +6266,8 @@ function drawSQ() {
   const T = Q.t,
     e = Q.e,
     c = serCore(e),
-    t = G.time;
+    t = G.time,
+    [rx, ry] = FALL_RIFT;
   const dark = clamp((T - 2.4) / 1.5, 0, 1) * (T < 11 ? 1 : clamp(1 - (T - 11) / 1.5, 0, 1));
   if (dark > 0) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -6248,10 +6276,8 @@ function drawSQ() {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
-  // the rift in the sky: it cracks open with violet lightning, then gapes onto deep space
-  const rk = clamp((T - 2.6) / 1.6, 0, 1) * (T < 9 ? 1 : clamp(1 - (T - 9) / 1.5, 0, 1)),
-    rx = 430,
-    ry = 200,
+  // the rift in the sky
+  const rk = clamp((T - 2.6) / 1.4, 0, 1) * (T < 9 ? 1 : clamp(1 - (T - 9) / 1.5, 0, 1)),
     rke = 1 - Math.pow(1 - rk, 3);
   if (rk > 0) {
     ctx.save();
@@ -6265,7 +6291,7 @@ function drawSQ() {
     ctx.arc(0, 0, 460 * rke, 0, TAU);
     ctx.fill();
     const L = 400 * rke,
-      Hh = 140 * rke * rke,
+      Hh = 150 * rke * rke,
       edge = sgn => {
         for (let i = 0; i <= 16; i++) {
           const f = i / 16,
@@ -6293,12 +6319,72 @@ function drawSQ() {
       ctx.fillStyle = k % 3 ? '#e8f4ff' : '#ffd0f0';
       ctx.fillRect(Math.sin(k * 9.1) * L, Math.cos(k * 4.3) * Hh, 2, 2);
     }
+    // its maw, seen through the rift: a ring of hooked teeth around a burning throat
+    const mo = clamp((T - 3.4) / 0.6, 0, 1) * (T < 8.1 ? 1 : 0);
+    if (mo > 0) {
+      const R = 95 * mo;
+      ctx.fillStyle = '#3a0c22';
+      ctx.beginPath();
+      ctx.arc(0, 0, R + 26, 0, TAU);
+      ctx.fill();
+      const tg = ctx.createRadialGradient(0, 0, 4, 0, 0, R);
+      tg.addColorStop(0, '#ffd0f0');
+      tg.addColorStop(0.35, '#ff3a8a');
+      tg.addColorStop(1, '#2a0010');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, TAU);
+      ctx.fill();
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * TAU + t * 0.4;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.translate(R + 6, 0);
+        ctx.fillStyle = '#efe4d2';
+        ctx.strokeStyle = '#2a0610';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -7);
+        ctx.quadraticCurveTo(-14, -2, -26, 4);
+        ctx.lineTo(0, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (const [ex, ey] of [
+        [-150, -30],
+        [140, -40],
+        [-90, 60],
+        [110, 50],
+      ]) {
+        ctx.save();
+        ctx.translate(ex * mo, ey * mo);
+        dvEye(
+          ctx,
+          16 * mo,
+          Math.cos(Math.atan2(c.y - ry, c.x - rx) + 0.45),
+          Math.sin(Math.atan2(c.y - ry, c.x - rx) + 0.45),
+          0.9,
+          true,
+          t,
+          ex | 0
+        );
+        ctx.restore();
+      }
+    }
     ctx.restore();
     ctx.strokeStyle = `rgba(230,180,255,${0.7 + 0.3 * Math.sin(t * 9)})`;
     ctx.lineWidth = 5;
+    ctx.beginPath();
+    edge(-1);
+    for (let i = 16; i >= 0; i--) {
+      const f = i / 16;
+      ctx.lineTo(-L + f * 2 * L, Hh * Math.sin(f * Math.PI) + (((i * 5) % 3) - 1) * 14 * rke);
+    }
+    ctx.closePath();
     ctx.stroke();
-    // lightning crawling out of it
-    if (T < 5.2)
+    if (T < 4.2)
       for (let i = 0; i < 3; i++) {
         if (Math.random() < 0.5) continue;
         ctx.strokeStyle = i % 2 ? '#f0d8ff' : '#b04dff';
@@ -6316,9 +6402,168 @@ function drawSQ() {
       }
     ctx.restore();
   }
-  // the Devourer comes out of the rift, attacks, then spirals into the Seraph's heart
+  // 1. a star of energy charging in front of its maw
+  if (T > 3.6 && T < 5.4) {
+    const k = clamp((T - 3.6) / 1.6, 0, 1),
+      R = 14 + 90 * k * k + Math.sin(t * 30) * 4;
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, R * 2.4);
+    g.addColorStop(0, 'rgba(255,255,255,.95)');
+    g.addColorStop(0.3, 'rgba(255,110,200,.75)');
+    g.addColorStop(1, 'rgba(176,77,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 2.4, 0, TAU);
+    ctx.fill();
+    ctx.rotate(t * 3);
+    ctx.fillStyle = '#ffd0f0';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? R * 0.42 : R,
+        a = -Math.PI / 2 + (i * Math.PI) / 5;
+      i
+        ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+        : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 2. the laser, from its maw into the angel
+  if (T > 5.2 && T < 7) {
+    const k = Math.min(1, (T - 5.2) / 0.15) * (T < 6.8 ? 1 : (7 - T) / 0.2),
+      W0 = 150 * k + Math.sin(t * 50) * 10,
+      ang = Math.atan2(c.y - ry, c.x - rx),
+      L = Math.hypot(c.x - rx, c.y - ry);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(rx, ry);
+    ctx.rotate(ang);
+    for (const [wf, col] of [
+      [1.7, 'rgba(176,77,255,.22)'],
+      [1, 'rgba(255,70,190,.65)'],
+      [0.55, 'rgba(255,170,235,.9)'],
+      [0.2, 'rgba(255,255,255,1)'],
+    ]) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      for (let i = 0; i <= 20; i++) {
+        const f = i / 20,
+          w2 = (W0 * wf * (0.5 + 0.5 * f)) / 2 + Math.sin(t * 40 + f * 18) * 6 * wf;
+        i ? ctx.lineTo(f * L, -w2) : ctx.moveTo(0, -w2);
+      }
+      for (let i = 20; i >= 0; i--) {
+        const f = i / 20,
+          w2 = (W0 * wf * (0.5 + 0.5 * f)) / 2 + Math.sin(t * 37 + f * 15 + 2) * 6 * wf;
+        ctx.lineTo(f * L, w2);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,230,255,.85)';
+    ctx.lineWidth = 2.5;
+    for (let n = 0; n < 3; n++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 20; i++) {
+        const f = i / 20,
+          y = Math.sin(f * 14 + t * 30 + n * 2.1) * W0 * 0.45 + rnd(-4, 4);
+        i ? ctx.lineTo(f * L, y) : ctx.moveTo(0, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const fl = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, 260);
+    fl.addColorStop(0, 'rgba(255,255,255,.9)');
+    fl.addColorStop(0.4, 'rgba(255,110,200,.6)');
+    fl.addColorStop(1, 'rgba(120,40,255,0)');
+    ctx.fillStyle = fl;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 260, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  // 3. a tentacle lashes out of the rift and coils around the angel
+  if (T > 6.9 && T < 8.4) {
+    const k = clamp((T - 6.9) / 0.45, 0, 1),
+      coil = clamp((T - 7.35) / 0.6, 0, 1),
+      ta = Math.atan2(ry - c.y, rx - c.x),
+      Rc = 250;
+    const ax = c.x + Math.cos(ta) * Rc,
+      ay = c.y + Math.sin(ta) * Rc,
+      ex = rx + (ax - rx) * k,
+      ey = ry + (ay - ry) * k;
+    dvTentacle(
+      ctx,
+      rx,
+      ry,
+      (rx + ex) / 2 + 40,
+      (ry + ey) / 2 + 80 + Math.sin(t * 6) * 20,
+      ex,
+      ey,
+      70,
+      1,
+      t,
+      3,
+      false
+    );
+    if (coil > 0) {
+      const a0 = ta,
+        a1 = ta + TAU * 1.25 * coil;
+      for (const [lw, col] of [
+        [56, '#2a0610'],
+        [46, '#5a1a3a'],
+        [30, '#7a2a4a'],
+        [8, 'rgba(255,150,200,.6)'],
+      ]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw * (1 - coil * 0.3);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const a = a0 + (a1 - a0) * (i / 40),
+            r = Rc - (i / 40) * 60 * coil;
+          i
+            ? ctx.lineTo(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.75)
+            : ctx.moveTo(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.75);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffb0d0';
+      for (let i = 2; i < 40; i += 3) {
+        const a = a0 + (a1 - a0) * (i / 40),
+          r = Rc - (i / 40) * 60 * coil - 12;
+        ctx.beginPath();
+        ctx.arc(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.75, 5, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
+  // 4. the Devourer bursts out and coils around the angel, faster and faster, into its heart
   const P = fallDevPos(Q);
   if (P.s > 0.02) {
+    if (T > 8.4) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 18; i++) {
+        const Pp = fallDevPos(Q, T - i * 0.03);
+        ctx.strokeStyle = `rgba(190,90,255,${0.5 * (1 - i / 18)})`;
+        ctx.lineWidth = 60 * Pp.s * (1 - i / 18) + 4;
+        const Pn = fallDevPos(Q, T - (i + 1) * 0.03);
+        ctx.beginPath();
+        ctx.moveTo(Pp.px, Pp.py);
+        ctx.lineTo(Pn.px, Pn.py);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     const st = Q.dv;
     ctx.save();
     ctx.globalAlpha = P.a;
@@ -6331,57 +6576,17 @@ function drawSQ() {
     } catch (err) {}
     ctx.restore();
   }
-  if (T > 6.2 && T < 8.8) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const [lw, col] of [
-      [50, 'rgba(150,40,255,.35)'],
-      [22, 'rgba(210,150,255,.85)'],
-      [8, 'rgba(255,240,255,1)'],
-    ]) {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = lw * (0.8 + 0.2 * Math.sin(t * 30));
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(P.px, P.py + 30);
-      ctx.lineTo(c.x, c.y);
-      ctx.stroke();
-    }
-    const g = ctx.createRadialGradient(c.x, c.y, 10, c.x, c.y, 200);
-    g.addColorStop(0, 'rgba(255,240,255,.8)');
-    g.addColorStop(1, 'rgba(176,77,255,0)');
-    ctx.fillStyle = g;
+  if (T > 8.1 && T < 8.5) {
+    const k = (T - 8.1) / 0.4;
+    ctx.strokeStyle = `rgba(230,180,255,${1 - k})`;
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.arc(c.x, c.y, 200, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    // tentacles lash out and wrap around its wings
-    for (let i = 0; i < 4; i++) {
-      const k = clamp((T - 6.2 - i * 0.25) / 0.6, 0, 1);
-      if (k <= 0) continue;
-      const tx = c.x + [-420, -140, 260, 460][i],
-        ty = c.y + [-80, 180, 160, -120][i],
-        ex = P.px + (tx - P.px) * k,
-        ey = P.py + (ty - P.py) * k;
-      dvTentacle(
-        ctx,
-        P.px + ((i - 1.5) * 40 * P.s) / 0.5,
-        P.py + (60 * P.s) / 0.5,
-        (P.px + ex) / 2,
-        Math.max(P.py, ey) + 140 + Math.sin(t * 5 + i) * 40,
-        ex,
-        ey,
-        42,
-        i < 2 ? -1 : 1,
-        t,
-        i,
-        false
-      );
-    }
+    ctx.arc(rx, ry, 60 + k * 500, 0, TAU);
+    ctx.stroke();
   }
   // implosion: a sphere of void swallows the light, then everything bursts
-  if (T > 10 && T < 10.95) {
-    const k = (T - 10) / 0.95,
+  if (T > 10.1 && T < 10.95) {
+    const k = (T - 10.1) / 0.85,
       r = 240 * Math.sin(k * Math.PI * 0.85) * (1 - k * 0.3);
     const g = ctx.createRadialGradient(c.x, c.y, r * 0.2, c.x, c.y, r);
     g.addColorStop(0, '#000000');
@@ -6391,39 +6596,35 @@ function drawSQ() {
     ctx.beginPath();
     ctx.arc(c.x, c.y, r, 0, TAU);
     ctx.fill();
-    ctx.strokeStyle = `rgba(230,190,255,${0.8})`;
+    ctx.strokeStyle = 'rgba(230,190,255,.8)';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(c.x, c.y, r * 0.95, 0, TAU);
     ctx.stroke();
   }
 }
-// where the broken Devourer is during the fall cinematic
-function fallDevPos(Q) {
-  const T = Q.t,
+const FALL_RIFT = [430, 200];
+// where the Devourer is: hidden in the rift, then it bursts out and spirals around the angel into its heart
+function fallDevPos(Q, Tq) {
+  const T = Tq === undefined ? Q.t : Tq,
     c = serCore(Q.e),
-    t = G.time,
-    rx = 430,
-    ry = 200;
-  const em = clamp((T - 3.6) / 2, 0, 1),
-    ease = 1 - Math.pow(1 - em, 3),
-    mg = clamp((T - 8.6) / 2.2, 0, 1),
-    mgE = mg * mg;
-  let px = rx + 60 * ease,
-    py = ry + 40 * ease,
-    s = 0.04 + 0.46 * ease,
-    rot = 0.12 + Math.sin(t * 2.3) * 0.05 + (T > 3.6 && T < 6 ? rnd(-0.02, 0.02) : 0);
-  if (mg > 0) {
-    const a = mgE * 7,
-      d = 1 - mgE,
-      ox = px - c.x,
-      oy = py - c.y;
-    px = c.x + (ox * Math.cos(a) - oy * Math.sin(a)) * d;
-    py = c.y + (ox * Math.sin(a) + oy * Math.cos(a)) * d;
-    s *= 1 - mgE * 0.96;
-    rot += mgE * 6;
-  }
-  return { px, py, s, rot, a: T < 3.6 ? 0 : Math.min(1, em * 2) * (1 - mgE * 0.4) };
+    [rx, ry] = FALL_RIFT;
+  if (T < 8.1) return { px: rx, py: ry, s: 0, rot: 0, a: 0 };
+  const b = clamp((T - 8.1) / 0.3, 0, 1),
+    sc0 = 0.1 + 0.4 * (1 - Math.pow(1 - b, 3));
+  if (T < 8.4) return { px: rx + 40 * b, py: ry + 40 * b, s: sc0, rot: 0.15, a: 1 };
+  const k = clamp((T - 8.4) / 2, 0, 1),
+    a0 = Math.atan2(ry + 40 - c.y, rx + 40 - c.x),
+    r0 = Math.hypot(rx + 40 - c.x, ry + 40 - c.y),
+    ang = a0 + k * k * TAU * 2.6,
+    r = r0 * (1 - k) * (1 - k * 0.2);
+  return {
+    px: c.x + Math.cos(ang) * r,
+    py: c.y + Math.sin(ang) * r * 0.7,
+    s: 0.5 * (1 - k * 0.92),
+    rot: ang + Math.PI / 2,
+    a: 1 - k * 0.3,
+  };
 }
 
 /* ----- the final judgement: a three-part QTE (only taps/clicks, it works on a phone) ----- */
@@ -8690,7 +8891,7 @@ function serMergeFx(e) {
   const Q = G.sq;
   if (!Q || Q.k !== 'fall') return;
   const T = Q.t,
-    k = clamp((T - 8.8) / 2.1, 0, 1) * (T < 11.05 ? 1 : 0);
+    k = clamp((T - 9.2) / 1.7, 0, 1) * (T < 11.05 ? 1 : 0);
   if (k <= 0) return;
   const c = serCore(e),
     t = G.time,

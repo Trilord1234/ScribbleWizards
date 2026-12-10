@@ -168,7 +168,14 @@ function nearestCoin(e) {
 const STARBTN = { x: 62, r: 42 };
 const starBtnY = () => H - 56;
 function starBtnOn() {
-  return G.mode === 'arena' && G.sub !== 'menu' && !G.over && !(G.sq && G.sq.scene);
+  const w = WZ[0];
+  return (
+    G.mode === 'arena' &&
+    G.sub !== 'menu' &&
+    !G.over &&
+    !G.sq &&
+    (celestial() || (w.layers && w.layers.includes('shield')) || codexUnlocked())
+  );
 }
 function drawStarBtn() {
   if (!starBtnOn()) return;
@@ -245,7 +252,7 @@ function drawStarBtn() {
   ctx.stroke();
   ctx.restore();
   const lbl = !has
-    ? 'Codex'
+    ? ''
     : up
       ? 'Actif !'
       : ready
