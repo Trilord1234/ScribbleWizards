@@ -201,7 +201,8 @@ Object.assign(EK, {
   },
 });
 const heavy = e =>
-  e.kind === 'golem' || !!(EK[e.kind] && (EK[e.kind].boss || EK[e.kind].dummy || EK[e.kind].part));
+  e.kind === 'golem' ||
+  !!(EK[e.kind] && (EK[e.kind].boss || EK[e.kind].dummy || EK[e.kind].part || EK[e.kind].nokb));
 
 // Status immunities: cleared every frame, with a small "Immunisé !" popup.
 function immuneFx(e, D) {
@@ -342,6 +343,23 @@ function eShot(kind, x, y, tx, ty, T) {
       rot: 0,
       sky: y < 80 || vy < -200,
     });
+  } else if (kind === 'meteor') {
+    // a burning rock falling fast from the sky, straight onto its target
+    const d = Math.hypot(tx - x, ty - y) || 1,
+      sp = 640;
+    G.eprojs.push({
+      kind,
+      x,
+      y,
+      vx: ((tx - x) / d) * sp,
+      vy: ((ty - y) / d) * sp,
+      g: 0,
+      r: 30,
+      rot: 0,
+      vr: rnd(-4, 4),
+      sky: true,
+      seed: Math.random() * 99,
+    });
   } else {
     const d = Math.hypot(tx - x, ty - y) || 1,
       sp = kind === 'arrow' ? 560 : kind === 'void' ? 250 : 430;
@@ -369,6 +387,21 @@ function upEProjs(dt) {
     s.rot += dt * 6;
     if (s.kind === 'void' && Math.random() < 0.6)
       part('spark', s.x, s.y, rnd(-30, 30), rnd(-30, 30), 0.5, 4, '#c9a6ff');
+    if (s.kind === 'meteor') {
+      s.rot += (s.vr || 0) * dt;
+      part(
+        'fire',
+        s.x + rnd(-14, 14),
+        s.y + rnd(-14, 14),
+        -s.vx * 0.25,
+        -s.vy * 0.25,
+        0.5,
+        rnd(14, 24),
+        'orange'
+      );
+      if (Math.random() < 0.5)
+        part('smoke', s.x, s.y, -s.vx * 0.1, -s.vy * 0.1, 1, rnd(10, 16), 'rgba(50,40,40,.5)');
+    }
     if (s.kind === 'fire' && Math.random() < 0.8)
       part(
         'fire',
@@ -425,9 +458,30 @@ function upEProjs(dt) {
     if (s.y > GROUND - 6 || s.x < -60 || s.x > W + 60) {
       s.dead = true;
       if (s.y > GROUND - 6) {
-        burst(s.x, GROUND - 6, s.kind === 'fire' ? '#ff8a3d' : '#ffffff', 14, 220);
-        if (s.kind === 'fire')
-          G.decals.push({ x: s.x, r: 40, c: 'rgba(30,10,0,.45)', l: 6, ml: 6 });
+        if (s.kind === 'meteor') {
+          burst(s.x, GROUND - 6, '#ff8a3d', 30, 420);
+          burst(s.x, GROUND - 6, '#ffe08a', 12, 260);
+          part('ring', s.x, GROUND - 6, 0, 0, 0.4, 90, '#ff8a3d');
+          for (let i = 0; i < 8; i++)
+            part(
+              'chunk',
+              s.x,
+              GROUND - 10,
+              rnd(-320, 320),
+              rnd(-520, -160),
+              1,
+              0,
+              Math.random() < 0.5 ? '#3a2a24' : '#ff6a1a',
+              { g: 1300, w: rnd(6, 12), h: rnd(5, 9), vr: rnd(-10, 10) }
+            );
+          G.decals.push({ x: s.x, r: 70, c: 'rgba(30,10,0,.55)', l: 8, ml: 8 });
+          G.shake = Math.max(G.shake, 10);
+          sfx('boom');
+        } else {
+          burst(s.x, GROUND - 6, s.kind === 'fire' ? '#ff8a3d' : '#ffffff', 14, 220);
+          if (s.kind === 'fire')
+            G.decals.push({ x: s.x, r: 40, c: 'rgba(30,10,0,.45)', l: 6, ml: 6 });
+        }
       }
     }
   }
@@ -566,6 +620,60 @@ function drawEProjs() {
       ctx.beginPath();
       ctx.arc(0, 0, s.r * 0.45, 0, TAU);
       ctx.fill();
+    } else if (s.kind === 'meteor') {
+      // fiery tail behind, then the rock with glowing cracks
+      ctx.rotate(-s.rot);
+      const a = Math.atan2(s.vy, s.vx);
+      ctx.save();
+      ctx.rotate(a);
+      ctx.globalCompositeOperation = 'lighter';
+      const tg = ctx.createLinearGradient(-160, 0, 0, 0);
+      tg.addColorStop(0, 'rgba(255,80,0,0)');
+      tg.addColorStop(0.6, 'rgba(255,140,30,.55)');
+      tg.addColorStop(1, 'rgba(255,240,170,.9)');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.moveTo(-170, 0);
+      ctx.quadraticCurveTo(-60, -s.r * 1.2, 4, -s.r * 0.9);
+      ctx.lineTo(4, s.r * 0.9);
+      ctx.quadraticCurveTo(-60, s.r * 1.2, -170, 0);
+      ctx.fill();
+      const gl = ctx.createRadialGradient(0, 0, 4, 0, 0, s.r * 2);
+      gl.addColorStop(0, 'rgba(255,200,90,.7)');
+      gl.addColorStop(1, 'rgba(255,80,0,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath();
+      ctx.arc(0, 0, s.r * 2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      ctx.rotate(s.rot);
+      const rr = seeded((s.seed * 1000) | 0);
+      ctx.fillStyle = '#3a2a24';
+      ctx.strokeStyle = '#120806';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < 9; i++) {
+        const b = (i / 9) * TAU,
+          q = s.r * (0.8 + rr() * 0.3);
+        ctx.lineTo(Math.cos(b) * q, Math.sin(b) * q);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#5a4438';
+      ctx.beginPath();
+      ctx.arc(-s.r * 0.25, -s.r * 0.25, s.r * 0.35, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255,${(150 + 80 * Math.sin(G.time * 12)) | 0},40,.95)`;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-s.r * 0.6, s.r * 0.1);
+      ctx.lineTo(-s.r * 0.1, s.r * 0.25);
+      ctx.lineTo(s.r * 0.3, -s.r * 0.1);
+      ctx.moveTo(-s.r * 0.1, s.r * 0.25);
+      ctx.lineTo(0, s.r * 0.6);
+      ctx.stroke();
     } else if (s.kind === 'ice') {
       ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx) - Math.PI / 2);
       ctx.fillStyle = '#d8f4ff';
@@ -755,6 +863,18 @@ function upBoss(e, dt, sf) {
       }
     }
     upBossArmor(e, B, ratio, 'fire');
+    // after a roll (stopped or not) he backs off to his place
+    if (B.retreat && !(B.roll > 0)) {
+      e.x += 420 * dt * slow;
+      e.swing = 0;
+      if (Math.random() < 0.4)
+        part('snow', e.x + 50, GROUND - rnd(0, 30), rnd(60, 160), rnd(-80, -20), 0.6, 4, '#fff');
+      if (e.x >= home) {
+        e.x = home;
+        B.retreat = 0;
+      }
+      return;
+    }
     // roll: he curls into a giant snowball and rolls at you; hit him hard to stop him
     if (B.roll > 0) {
       B.roll -= dt;
@@ -764,10 +884,21 @@ function upBoss(e, dt, sf) {
         part('snow', e.x + 60, GROUND - rnd(0, 40), rnd(40, 120), rnd(-80, -20), 0.6, 4, '#fff');
       if (B.chk >= e.max * 0.05) {
         B.roll = 0;
-        e.stun = 1.4;
+        B.retreat = 1;
         txt(e.x, e.y - 220, 'Arrêté !', '#9fe3ff', 34);
         sfx('break');
         G.shake = 12;
+        for (let i = 0; i < 4; i++)
+          part(
+            'star',
+            e.x + rnd(-40, 40),
+            e.y - e.h - rnd(0, 30),
+            rnd(-60, 60),
+            rnd(-80, -20),
+            0.9,
+            8,
+            '#fff07a'
+          );
       } else if (e.x < w.x + 200 + e.w / 2 + 10) {
         B.roll = 0;
         G.shake = 24;
@@ -777,6 +908,7 @@ function upBoss(e, dt, sf) {
           sfx('shield');
         } else hurtWizard();
         e.x += 160;
+        B.retreat = 1;
       }
       return;
     }
@@ -812,36 +944,82 @@ function upBoss(e, dt, sf) {
       sfx('horn');
     }
     const PATS = B.ph
-      ? ['breath', 'wall', 'meteor', 'swoop', 'volley', 'wall', 'breath', 'swoop']
-      : ['volley', 'breath', 'volley', 'meteor', 'swoop', 'wall'];
-    if (B.swoop > 0) {
-      // swoop: he dives down in front of you; push him back or he bites
-      B.swoop -= dt * slow;
-      const sx = w.x + 360,
-        sy = GROUND - 150;
-      e.x += (sx - e.x) * Math.min(1, dt * 4);
-      e.y += (sy - e.y) * Math.min(1, dt * 4);
-      e.cruise = e.y;
-      e.dir = -1;
-      if (B.chk >= e.max * 0.045) {
-        B.swoop = 0;
+      ? ['breath', 'wall', 'meteor', 'inhale', 'volley', 'wall', 'breath', 'inhale']
+      : ['volley', 'breath', 'volley', 'meteor', 'inhale', 'wall'];
+    if (B.mega > 0) {
+      // the mega fire breath: a huge stream of fire sweeping over you
+      B.mega -= dt * slow;
+      e.swing = 1;
+      G.shake = Math.max(G.shake, 10);
+      B.megaK = (B.megaK || 0) + dt * slow;
+      while (B.megaK > 0.045) {
+        B.megaK -= 0.045;
+        const f = 1 - B.mega / 1.5,
+          mx = e.x - 80,
+          my = e.y - e.h / 2 + 18;
+        eShot('fire', mx, my, w.x + 260 - f * 420 + rnd(-30, 30), GROUND - rnd(10, 120));
+        const s2 = G.eprojs[G.eprojs.length - 1];
+        s2.r = 32;
+        s2.vx *= 1.25;
+        s2.vy *= 1.25;
+      }
+      if (Math.random() < 0.3) sfx('fireup');
+      if (B.mega <= 0) {
+        B.mega = 0;
         B.pat = null;
-        B.patT = 1.6;
-        txt(e.x, e.y - 140, 'Repoussé !', '#9fe3ff', 34);
-        sfx('shield');
-        G.shake = 10;
-        e.stun = 0.6;
-      } else if (B.swoop <= 0) {
+        B.patT = 1.8;
+      }
+      return;
+    }
+    if (B.inhale > 0) {
+      // he opens his jaws wide and draws energy in; hit him hard to interrupt him, or he unleashes a mega fire breath
+      B.inhale -= dt * slow;
+      e.swing = 0;
+      const [mx, my] = [e.x - 80, e.y - e.h / 2 + 18];
+      for (let i = 0; i < 3; i++) {
+        const a = rnd(0, TAU),
+          r = rnd(160, 380);
+        part(
+          'spark',
+          mx + Math.cos(a) * r,
+          my + Math.sin(a) * r,
+          -Math.cos(a) * r * 2.4,
+          -Math.sin(a) * r * 2.4,
+          0.4,
+          rnd(3, 6),
+          Math.random() < 0.5 ? '#ffb36b' : '#fff3a0'
+        );
+      }
+      G.shake = Math.max(G.shake, 3 + 6 * (1 - B.inhale / 3.2));
+      if (B.chk >= e.max * 0.04) {
+        B.inhale = 0;
         B.pat = null;
-        B.patT = 1.4;
-        e.swing = 1;
-        sfx('boom');
-        G.shake = 22;
-        if (w.shield > 0) {
-          txt(w.x, GROUND - 230, 'BLOQUÉ !', '#9fe3ff', 28);
-          sfx('shield');
-        } else hurtWizard();
-        txt(e.x, e.y - 140, 'CROC !', '#ff6a3a', 36);
+        B.patT = 1.8;
+        e.stun = 1;
+        txt(e.x - 80, e.y - 160, 'Interrompu !', '#9fe3ff', 34);
+        sfx('break');
+        G.shake = 14;
+        burst(mx, my, '#ffb36b', 30, 360);
+        for (let i = 0; i < 8; i++)
+          part(
+            'smoke',
+            mx,
+            my,
+            rnd(-80, 80),
+            rnd(-120, -40),
+            1.2,
+            rnd(12, 20),
+            'rgba(60,50,50,.6)'
+          );
+      } else if (B.inhale <= 0) {
+        B.inhale = 0;
+        B.mega = 1.5;
+        B.megaK = 0;
+        banner('MÉGA SOUFFLE !', 'Lève ton bouclier !');
+        G.flash = 0.35;
+        G.shake = 26;
+        sfx('horn');
+        sfx('fireup');
       }
       return;
     }
@@ -906,15 +1084,16 @@ function upBoss(e, dt, sf) {
         }
         return;
       }
-      const n = B.ph ? 12 : 9,
-        st = Math.floor((B.pt - 1.3) / 0.11);
+      // the breath sweeps over the wizard: it starts a bit in front, crosses him and ends just behind
+      const n = B.ph ? 18 : 14,
+        st = Math.floor((B.pt - 1.3) / 0.075);
       if (st >= B.k - 1 && B.k - 1 < n) {
         const i = B.k - 1;
         B.k++;
         e.swing = 1;
         const [mx, my] = mouth(),
           f = i / (n - 1);
-        eShot('fire', mx, my, w.x + 560 - f * 560, GROUND - 30);
+        eShot('fire', mx, my, w.x + 200 - f * 300 + rnd(-70, 70), GROUND - rnd(10, 160));
         G.eprojs[G.eprojs.length - 1].r = 20;
         if (i % 3 === 0) sfx('fireup');
       }
@@ -923,30 +1102,31 @@ function upBoss(e, dt, sf) {
         B.patT = B.ph ? 1.4 : 2.2;
       }
     } else if (B.pat === 'meteor') {
+      // meteorites aimed at the wizard (most of them right on him, a few just around): shoot them down!
       if (B.k === 0) {
         B.k = 1;
-        txt(W / 2, 180, 'Pluie de météores !', '#ff8a3d', 36);
+        txt(W / 2, 180, 'Pluie de météorites !', '#ff8a3d', 36);
         G.shake = 14;
         sfx('horn');
         e.swing = 1;
-        const n = B.ph ? 8 : 6;
-        for (let k = 0; k < n; k++) {
-          const x = clamp(w.x + rnd(-60, 560), 60, W - 60);
-          later(0.6 + k * 0.3, () => {
-            if (!e.dead) eShot('fire', x + 140, -40, x, GROUND);
+        const n = B.ph ? 6 : 4;
+        for (let k = 0; k < n; k++)
+          later(0.6 + k * 0.5, () => {
+            if (e.dead) return;
+            const x = WZ[0].x + (k % 3 === 2 ? rnd(-200, 200) : rnd(-75, 75));
+            eShot('meteor', W / 2 + rnd(-120, 120), -60, x, GROUND - 40);
           });
-        }
       }
-      if (B.pt > 1 + (B.ph ? 8 : 6) * 0.3) {
+      if (B.pt > 1 + (B.ph ? 6 : 4) * 0.5) {
         B.pat = null;
         B.patT = B.ph ? 1.2 : 2;
       }
-    } else if (B.pat === 'swoop') {
-      B.swoop = 2.6;
+    } else if (B.pat === 'inhale') {
+      B.inhale = 3.2;
       B.chk = 0;
-      banner('Il fonce sur toi !', 'Frappe-le fort pour le repousser');
-      sfx('whoosh');
-      B.pat = 'swooping';
+      banner('Il aspire l’énergie !', 'Frappe-le fort pour l’interrompre');
+      sfx('rumble');
+      B.pat = 'inhaling';
     } else if (B.pat === 'wall') {
       if (B.k === 0) {
         B.k = 1;
@@ -1048,7 +1228,8 @@ Object.assign(EK, {
   flameWall: {
     n: 'Mur de flammes',
     hp: 260,
-    spd: 62,
+    spd: 110,
+    nokb: true,
     w: 70,
     h: 150,
     rad: 34,
@@ -2172,6 +2353,16 @@ function qteStart(e, n, life) {
   G.firing = false;
   G.letterbox = 99;
   e.dv.mouthT = 1;
+  // clear the arena: no stray spells, shots or ground effects raining down during the super attack
+  G.projs.length = 0;
+  G.eprojs.length = 0;
+  G.zones.length = 0;
+  G.bolts.length = 0;
+  G.cast.length = 0;
+  G.texts.length = 0;
+  for (const p of G.parts) p.l = Math.min(p.l, 0.15);
+  burst(w.x, GROUND - 90, '#9fe3ff', 30, 500);
+  sfx('shield');
   banner(
     'SUPER ATTAQUE !',
     'Ton bouclier se lève : clique sur les runes avant qu’elles s’éteignent !'
@@ -3376,21 +3567,21 @@ function dvTear(c, x, y, w, h, a, seed, open, t, bodyX, bodyY) {
   c.save();
   dvTearPath(c, x, y, w, h, a, seed, open);
   c.clip();
-  const sp = dvSpace();
-  c.drawImage(
-    sp,
-    -700 + Math.sin(t * 0.05 + seed) * 60 - x * 0.35,
-    -450 + Math.cos(t * 0.04 + seed) * 40 - y * 0.35,
-    1400,
-    900
-  );
+  // only the part of the starfield behind this wound is copied (copying the whole picture for each wound is slow)
+  const sp = dvSpace(),
+    dx = -700 + Math.sin(t * 0.05 + seed) * 60 - x * 0.35,
+    dy = -450 + Math.cos(t * 0.04 + seed) * 40 - y * 0.35,
+    bw = Math.max(w, h) * 1.3 + 12;
+  const sx = clamp(x - bw - dx, 0, 1400 - 2 * bw),
+    sy = clamp(y - bw - dy, 0, 900 - 2 * bw);
+  c.drawImage(sp, sx, sy, 2 * bw, 2 * bw, x - bw, y - bw, 2 * bw, 2 * bw);
   c.globalCompositeOperation = 'lighter';
   const ig = c.createRadialGradient(x, y, 2, x, y, w);
   ig.addColorStop(0, 'rgba(255,120,220,0)');
   ig.addColorStop(0.75, 'rgba(255,60,170,.12)');
   ig.addColorStop(1, 'rgba(255,90,200,.55)');
   c.fillStyle = ig;
-  c.fillRect(x - w * 1.2, y - w, w * 2.4, w * 2);
+  c.fillRect(x - w * 1.3, y - w * 1.3, w * 2.6, w * 2.6);
   c.restore();
   // glowing torn edge, then the ragged lip of flesh
   c.save();
@@ -3628,6 +3819,61 @@ function dvBodyPath(c, t, rx, ry, cr) {
   }
   c.closePath();
 }
+let DVB = null;
+function dvBodyBase(crack, HS) {
+  const key = Math.round(crack * 10) + '|' + (HS ? HS.f : '');
+  if (DVB && DVB.key === key) return DVB.cv;
+  const rx = 600,
+    ry = 360,
+    cv = (DVB && DVB.cv) || document.createElement('canvas');
+  cv.width = rx * 2 + 60;
+  cv.height = ry * 2 + 60;
+  let c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, rx + 30, ry + 30);
+  if (HS && HS.f) c = tintCtx(c, HS.f);
+  const cr = Math.round(crack * 10) / 10;
+  const bg = c.createRadialGradient(0, 80, 40, 0, 20, 640);
+  bg.addColorStop(0, '#6a1a3a');
+  bg.addColorStop(0.35, '#3c0c22');
+  bg.addColorStop(0.75, '#1c0412');
+  bg.addColorStop(1, '#0a0108');
+  c.fillStyle = bg;
+  dvBodyPath(c, 0, rx, ry, cr);
+  c.fill();
+  c.save();
+  dvBodyPath(c, 0, rx, ry, 0);
+  c.clip();
+  c.strokeStyle = 'rgba(0,0,0,.4)';
+  c.lineWidth = 8;
+  for (let i = 0; i < 9; i++) {
+    const f = 0.35 + i * 0.075,
+      a0 = 0.4 + i * 0.7;
+    c.beginPath();
+    c.ellipse(0, 40, rx * f, ry * f, 0, a0, a0 + 1.3 + Math.sin(i) * 0.4);
+    c.stroke();
+  }
+  c.strokeStyle = 'rgba(255,140,180,.2)';
+  c.lineWidth = 3;
+  for (let i = 0; i < 9; i++) {
+    const f = 0.35 + i * 0.075,
+      a0 = 0.4 + i * 0.7;
+    c.beginPath();
+    c.ellipse(0, 34, rx * f, ry * f, 0, a0 + 0.1, a0 + 1.1);
+    c.stroke();
+  }
+  const sg = c.createLinearGradient(0, -ry, 0, 0);
+  sg.addColorStop(0, 'rgba(255,190,220,.12)');
+  sg.addColorStop(1, 'rgba(255,190,220,0)');
+  c.fillStyle = sg;
+  c.fillRect(-rx, -ry, rx * 2, ry);
+  c.restore();
+  dvBodyPath(c, 0, rx, ry, cr);
+  c.lineWidth = 10;
+  c.strokeStyle = '#06000a';
+  c.stroke();
+  DVB = { key, cv };
+  return cv;
+}
 function drawDevourer(e) {
   const V = e.dv || { ph: 1, t: 0, eyes: [], mouth: 0.2, crack: 0, intro: 0, hurt: 0 },
     t = G.time,
@@ -3747,36 +3993,13 @@ function drawDevourer(e) {
     }
     ctx.restore();
   }
-  const bg = ctx.createRadialGradient(0, 80, 40, 0, 20, 640);
-  bg.addColorStop(0, '#6a1a3a');
-  bg.addColorStop(0.35, '#3c0c22');
-  bg.addColorStop(0.75, '#1c0412');
-  bg.addColorStop(1, '#0a0108');
-  ctx.fillStyle = bg;
-  dvBodyPath(ctx, t, rx, ry, V.crack);
-  ctx.fill();
+  // the flesh itself (gradient, folds, sheen, outline) is drawn once into a cached picture, then only breathes
+  const sb = 1 + 0.012 * Math.sin(t * 1.5);
+  ctx.scale(sb, sb);
+  ctx.drawImage(dvBodyBase(V.crack || 0, hardSkin(e)), -rx - 30, -ry - 30);
   ctx.save();
-  dvBodyPath(ctx, t, rx, ry, 0);
+  dvBodyPath(ctx, 0, rx, ry, 0);
   ctx.clip();
-  // skin folds following the shape
-  ctx.strokeStyle = 'rgba(0,0,0,.4)';
-  ctx.lineWidth = 8;
-  for (let i = 0; i < 9; i++) {
-    const f = 0.35 + i * 0.075,
-      a0 = 0.4 + i * 0.7;
-    ctx.beginPath();
-    ctx.ellipse(0, 40, rx * f, ry * f, 0, a0, a0 + 1.3 + Math.sin(i) * 0.4);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(255,140,180,.2)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 9; i++) {
-    const f = 0.35 + i * 0.075,
-      a0 = 0.4 + i * 0.7;
-    ctx.beginPath();
-    ctx.ellipse(0, 34, rx * f, ry * f, 0, a0 + 0.1, a0 + 1.1);
-    ctx.stroke();
-  }
   // veins that pulse with the heartbeat
   const beat = 0.5 + 0.5 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 8);
   ctx.lineCap = 'round';
@@ -3833,18 +4056,9 @@ function drawDevourer(e) {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
-  // wet sheen near the top
-  const sg = ctx.createLinearGradient(0, -ry, 0, 0);
-  sg.addColorStop(0, 'rgba(255,190,220,.12)');
-  sg.addColorStop(1, 'rgba(255,190,220,0)');
-  ctx.fillStyle = sg;
-  ctx.fillRect(-rx, -ry, rx * 2, ry);
   ctx.restore();
-  // outline and rim light
-  dvBodyPath(ctx, t, rx, ry, V.crack);
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = '#06000a';
-  ctx.stroke();
+  // rim light
+  dvBodyPath(ctx, 0, rx, ry, Math.round((V.crack || 0) * 10) / 10);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineWidth = 4;

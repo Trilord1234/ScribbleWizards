@@ -132,7 +132,7 @@ const SYMS = [
     k: 'shield',
     n: 'Bouclier',
     c: '#62c8ff',
-    d: 'Ton sorcier a un bouclier magique pendant quelques secondes.',
+    d: 'Appuie sur ✦ (touche E ou clic droit) : ton sorcier lève un bouclier magique pendant quelques secondes.',
     bonus: 1,
   },
   {
@@ -167,7 +167,7 @@ const SYMS = [
     k: 'potion',
     n: 'Potion',
     c: '#7cf27c',
-    d: 'Rétrécit les monstres (tout petits et plus fragiles) et soigne ton sorcier.',
+    d: 'Rétrécit les monstres (tout petits et plus fragiles) et soigne ton sorcier (un cœur au plus toutes les 30 s).',
     bonus: 1,
   },
 ];
@@ -607,7 +607,7 @@ const SYN = [
     a: 'star',
     b: 'heart',
     n: "Étoiles d'amour",
-    d: 'Chaque étoile filante qui touche soigne ton sorcier.',
+    d: 'Chaque étoile filante qui touche soigne ton sorcier (un cœur au plus toutes les 30 s).',
   },
   {
     id: 'sawfish',

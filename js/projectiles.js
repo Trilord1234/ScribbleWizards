@@ -346,7 +346,7 @@ function shoot(spec, x, y, a, o) {
   return grp;
 }
 function fire(w, ang) {
-  if (w.broke > 0) return;
+  if (w.broke > 0 || G.qte) return;
   const cx0 = G.projs.length;
   const spec = compW(w),
     { sx, sy, a: a0 } = aimInfo(w),
@@ -459,7 +459,7 @@ function fire(w, ang) {
       sfx('cast');
     });
   if (spec.n.arrow) sfx('whoosh');
-  if (spec.n.shield && (w.shieldCd || 0) <= 0) {
+  if (spec.n.shield && w !== WZ[0] && (w.shieldCd || 0) <= 0) {
     const n = spec.n.shield,
       L = LV(spec, 'shield');
     w.shield = L >= 2 || n >= 2 ? 5 : 3;
@@ -1149,6 +1149,18 @@ function bounceFx(p, x, y) {
   }
   if (p.spec.n.tree && !p.spec.dark && y >= GROUND - 2) addPlant(x, 'flower');
 }
+// Healing spells give a heart back as before, but at most one heart every 30 seconds (adventure only).
+const HEAL_CD = 30;
+function healHeart(x, col) {
+  if (G.hearts >= G.maxHearts) return false;
+  if ((G.healCd || 0) > G.time) {
+    return false;
+  }
+  G.hearts++;
+  G.healCd = G.time + HEAL_CD;
+  txt(x, GROUND - 200, '+1 ♥', '#ff6b9a', 30);
+  return true;
+}
 function steal(p, amt, x, y) {
   const w = p.owner;
   if (!w) return;
@@ -1173,10 +1185,7 @@ function steal(p, amt, x, y) {
     G.steal += amt;
     if (G.steal >= 90) {
       G.steal = 0;
-      if (G.hearts < G.maxHearts) {
-        G.hearts++;
-        txt(w.x, GROUND - 200, '+1 ♥', '#ff6b9a', 30);
-      }
+      healHeart(w.x);
     }
   }
 }
@@ -1473,8 +1482,8 @@ function dmgEnemy(e, d, x, silent) {
     }
     return;
   }
-  if (e.boss && e.boss.swoop > 0) d *= 1.5;
-  if (e.boss && (e.boss.roll > 0 || e.boss.swoop > 0)) e.boss.chk = (e.boss.chk || 0) + d;
+  if (e.boss && e.boss.inhale > 0) d *= 1.5;
+  if (e.boss && (e.boss.roll > 0 || e.boss.inhale > 0)) e.boss.chk = (e.boss.chk || 0) + d;
   if (e.wind > 0) e.windDmg = (e.windDmg || 0) + d;
   if (e.laser > 0) e.lzDmg = (e.lzDmg || 0) + d;
   if (e.freeze > 0 && e.brittle) {
@@ -2270,10 +2279,7 @@ function healOwner(own, hp, heartFrac) {
     G.potion = (G.potion || 0) + heartFrac;
     if (G.potion >= 1) {
       G.potion = 0;
-      if (G.hearts < G.maxHearts) {
-        G.hearts++;
-        txt(own.x, GROUND - 200, '+1 ♥', '#9dff9d', 30);
-      }
+      healHeart(own.x);
     }
   }
 }
