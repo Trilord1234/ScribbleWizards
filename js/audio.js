@@ -292,6 +292,19 @@ const SONGS = {
     drums: 1,
     drone: 1,
   },
+  // the heavens: slow, bright, choir-like (lydian)
+  heaven: {
+    bpm: 76,
+    chords: [
+      [60, 64, 67, 71],
+      [62, 66, 69, 74],
+      [57, 60, 64, 67],
+      [59, 62, 66, 71],
+    ],
+    scale: [72, 74, 76, 78, 79, 83, 84],
+    arp: 'sine',
+    drone: 1,
+  },
 };
 function curSong() {
   if (
@@ -301,6 +314,7 @@ function curSong() {
     ((G.boss && G.boss.kind === 'devourer') || G.qte)
   )
     return 'devourer';
+  if (G.mode === 'arena' && G.sub === 'adv' && G.level && G.level.secret) return 'heaven';
   const dk = G.mode === 'duel' ? WZ.some(w => w.dark) : WZ[0].dark;
   return G.mode === 'duel' ? (dk ? 'dueldark' : 'duel') : dk ? 'dark' : 'arena';
 }

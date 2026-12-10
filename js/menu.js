@@ -9,7 +9,7 @@ function showScr(id) {
   scrCur = id;
   menuEl.hidden = false;
   document.querySelectorAll('.scr').forEach(s => (s.hidden = s.id !== 'scr-' + id));
-  if (id === 'solo') $('#advstars').textContent = '★ ' + totalStars() + ' / ' + LEVELS.length * 3;
+  if (id === 'solo') $('#advstars').textContent = '★ ' + totalStars() + ' / ' + MAINLV().length * 3;
   if (id === 'levels') renderLevels();
   if (id === 'options') renderOptions();
   if (G.sub !== 'menu') G.paused = true;
@@ -766,21 +766,69 @@ function mapAnim(c, t) {
   {
     const X = MAPEGG.treasure;
     if (X.open) {
-      c.fillStyle = '#5a3a1a';
+      const cx = X.x,
+        cy = X.y;
+      // a chocolate cake dug out of the ground: plate, two sponge layers, ganache drips, cream and a cherry
+      c.fillStyle = 'rgba(0,0,0,.3)';
       c.beginPath();
-      c.ellipse(X.x, X.y, 16, 8, 0, 0, TAU);
+      c.ellipse(cx, cy + 2, 22, 7, 0, 0, TAU);
       c.fill();
-      c.fillStyle = '#8a5a2a';
-      c.fillRect(X.x - 11, X.y - 12, 22, 12);
-      c.fillStyle = '#ffd76e';
-      c.fillRect(X.x - 11, X.y - 7, 22, 3);
-      c.fillStyle = '#ff6fae';
+      c.fillStyle = '#f4f0ea';
+      c.strokeStyle = '#b8b0a4';
+      c.lineWidth = 1.2;
       c.beginPath();
-      c.arc(X.x - 4, X.y - 13, 3, 0, TAU);
-      c.arc(X.x + 4, X.y - 14, 3, 0, TAU);
+      c.ellipse(cx, cy, 20, 6, 0, 0, TAU);
       c.fill();
+      c.stroke();
+      c.fillStyle = '#5a2e14';
+      c.fillRect(cx - 14, cy - 20, 28, 18);
+      c.fillStyle = '#4a2410';
+      c.beginPath();
+      c.ellipse(cx, cy - 2, 14, 4, 0, 0, Math.PI);
+      c.fill();
+      c.fillStyle = '#f2d2a8';
+      c.fillRect(cx - 14, cy - 12, 28, 2.5);
+      c.fillStyle = '#3a1a08';
+      c.beginPath();
+      c.ellipse(cx, cy - 20, 14, 4.5, 0, 0, TAU);
+      c.fill();
+      for (const [dx, L] of [
+        [-11, 5],
+        [-5, 8],
+        [2, 4],
+        [8, 7],
+        [12, 3],
+      ]) {
+        c.beginPath();
+        c.moveTo(cx + dx - 1.8, cy - 19);
+        c.lineTo(cx + dx - 1.8, cy - 19 + L);
+        c.arc(cx + dx, cy - 19 + L, 1.8, Math.PI, 0, true);
+        c.lineTo(cx + dx + 1.8, cy - 19);
+        c.fill();
+      }
+      c.fillStyle = '#fff6ea';
+      for (const dx of [-8, 0, 8]) {
+        c.beginPath();
+        c.arc(cx + dx, cy - 22, 2.6, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = '#d81a3a';
+      c.beginPath();
+      c.arc(cx, cy - 26, 3.2, 0, TAU);
+      c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(cx - 1, cy - 27, 1, 0, TAU);
+      c.fill();
+      c.strokeStyle = '#3a6a1a';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(cx, cy - 29);
+      c.quadraticCurveTo(cx + 2, cy - 33, cx + 4, cy - 34);
+      c.stroke();
     }
   }
+  mapShrine(c, t);
   {
     const N = MAPEGG.nessie,
       dt2 = MAP.dt || 0.016;
@@ -1156,6 +1204,7 @@ const MAPEGG = {
   duck: { x: 1330, y: 690, r: 30, w: 2 },
   stones: { x: 380, y: 340, r: 44, w: 0 },
   treasure: { x: 790, y: 885, r: 26, w: 0 },
+  star: { x: 985, y: 880, r: 38, w: 0 },
   nessie: { x: 870, y: 620, r: 70, w: 0 },
 };
 const KONAMI = [
@@ -1677,7 +1726,7 @@ function mapSize() {
 }
 function renderLevels() {
   mapEnsure();
-  $('#lvstars').textContent = '★ ' + totalStars() + ' / ' + LEVELS.length * 3;
+  $('#lvstars').textContent = '★ ' + totalStars() + ' / ' + MAINLV().length * 3;
   const hb = $('#hardbtn');
   hb.hidden = !hardUnlocked();
   hb.classList.toggle('on', !!ADV.hard);
@@ -1716,7 +1765,7 @@ function renderLevels() {
   setTimeout(() => MAP.cv.focus({ preventScroll: true }), 60);
 }
 function mapEggs() {
-  const n = Object.keys(ADV.eggs || {}).filter(k => k !== 'konami').length,
+  const n = Object.keys(ADV.eggs || {}).filter(k => k !== 'konami' && k !== 'star').length,
     el = $('#mapeggs');
   el.hidden = !n;
   el.textContent = '🥚 Secrets trouvés : ' + n + ' / 6';
@@ -1941,6 +1990,316 @@ function mapCard() {
   el.append(th, h, n, s, r, b);
   el.hidden = false;
 }
+/* ----- l'étoile vide (v3.4) : elle se remplit avec les étoiles des niveaux, en mode normal et Difficile ----- */
+function mapShrine(c, t) {
+  const E = MAPEGG.star,
+    x = E.x,
+    y = E.y,
+    have = shrineStars(),
+    max = SHRINE_MAX(),
+    k = Math.min(1, have / max),
+    full = have >= max,
+    a = E.anim || 0;
+  c.fillStyle = 'rgba(0,0,0,.3)';
+  c.beginPath();
+  c.ellipse(x, y + 4, 30, 9, 0, 0, TAU);
+  c.fill();
+  // marble pedestal
+  const pg = c.createLinearGradient(x - 22, 0, x + 22, 0);
+  pg.addColorStop(0, '#cfc8bd');
+  pg.addColorStop(0.5, '#fbf8f2');
+  pg.addColorStop(1, '#a8a094');
+  c.fillStyle = pg;
+  c.strokeStyle = '#6a6258';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(x - 24, y);
+  c.lineTo(x + 24, y);
+  c.lineTo(x + 20, y - 8);
+  c.lineTo(x - 20, y - 8);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillRect(x - 12, y - 26, 24, 18);
+  c.strokeRect(x - 12, y - 26, 24, 18);
+  c.beginPath();
+  c.moveTo(x - 18, y - 26);
+  c.lineTo(x + 18, y - 26);
+  c.lineTo(x + 15, y - 32);
+  c.lineTo(x - 15, y - 32);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#c8a040';
+  c.fillRect(x - 12, y - 19, 24, 2);
+  // the star itself, floating above
+  const sy = y - 62 + Math.sin(t * 1.6) * 3 - (a > 0 ? Math.sin((a / 1.2) * Math.PI) * 8 : 0),
+    R = 24,
+    star = new Path2D();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? R * 0.45 : R,
+      an = -Math.PI / 2 + (i * Math.PI) / 5;
+    i
+      ? star.lineTo(x + Math.cos(an) * r, sy + Math.sin(an) * r)
+      : star.moveTo(x + Math.cos(an) * r, sy + Math.sin(an) * r);
+  }
+  star.closePath();
+  if (full) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(x, sy, 4, x, sy, 70 + 8 * Math.sin(t * 3));
+    g.addColorStop(0, 'rgba(255,240,170,.9)');
+    g.addColorStop(1, 'rgba(255,200,80,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, sy, 78, 0, TAU);
+    c.fill();
+    c.translate(x, sy);
+    c.rotate(t * 0.3);
+    for (let i = 0; i < 8; i++) {
+      c.rotate(TAU / 8);
+      c.fillStyle = 'rgba(255,240,190,.18)';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(90, -7);
+      c.lineTo(90, 7);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+    if (Math.random() < 0.25)
+      MAP.parts.push({
+        x: x + rnd(-20, 20),
+        y: sy + rnd(-10, 10),
+        vx: rnd(-15, 15),
+        vy: rnd(-50, -20),
+        l: 1.2,
+        c: '#fff3b0',
+        s: 2.5,
+        g: 0,
+        glow: 1,
+      });
+  }
+  c.fillStyle = 'rgba(20,24,50,.55)';
+  c.fill(star);
+  if (k > 0) {
+    c.save();
+    c.clip(star);
+    const top = sy + R - 2 * R * k,
+      fg = c.createLinearGradient(0, sy + R, 0, sy - R);
+    fg.addColorStop(0, '#ffb020');
+    fg.addColorStop(1, '#fff3a0');
+    c.fillStyle = fg;
+    c.fillRect(x - R, top, 2 * R, sy + R - top + 1);
+    // a little wave on the surface of the starlight
+    if (!full) {
+      c.fillStyle = 'rgba(255,255,230,.7)';
+      c.beginPath();
+      for (let i = 0; i <= 12; i++) {
+        const xx = x - R + (i * R) / 6,
+          yy = top + Math.sin(t * 4 + i) * 1.5;
+        i ? c.lineTo(xx, yy) : c.moveTo(xx, yy);
+      }
+      c.lineTo(x + R, top + 3);
+      c.lineTo(x - R, top + 3);
+      c.fill();
+    }
+    c.restore();
+  }
+  c.lineWidth = 2.5;
+  c.strokeStyle = full ? '#fff6c0' : '#d8c890';
+  c.stroke(star);
+  // little counter under the star when the wizard is near
+  const W = MAP.wiz;
+  if (W && Math.hypot(W.x - x, W.y - y) < 160 && !full) {
+    c.font = '900 13px Nunito, sans-serif';
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = 'rgba(20,10,40,.8)';
+    const s = '★ ' + have + ' / ' + max;
+    c.strokeText(s, x, y + 18);
+    c.fillStyle = '#ffd76e';
+    c.fillText(s, x, y + 18);
+    c.textAlign = 'left';
+  }
+}
+function mapShrineClick() {
+  const E = MAPEGG.star,
+    have = shrineStars(),
+    max = SHRINE_MAX();
+  E.anim = 1.2;
+  E.n = (E.n || 0) + 1;
+  if (have < max) {
+    mapSfx('locked');
+    const hard = hardUnlocked();
+    mapSay(
+      [E.x, E.y - 70],
+      '★ ' +
+        have +
+        ' / ' +
+        max +
+        (E.n % 2
+          ? hard
+            ? ' · 3★ partout, normal ET Difficile'
+            : ' · elle attend la lumière…'
+          : ' · remplis-moi d’étoiles !')
+    );
+    for (let i = 0; i < 8; i++)
+      MAP.parts.push({
+        x: E.x + rnd(-14, 14),
+        y: E.y - 62 + rnd(-14, 14),
+        vx: rnd(-40, 40),
+        vy: rnd(-80, -20),
+        l: 0.8,
+        c: '#ffd76e',
+        s: 2.5,
+        g: 0,
+        glow: 1,
+      });
+    return;
+  }
+  // full: the path to the heavens opens
+  MAP.keys = {};
+  MAP.wiz.way = [];
+  MAP.wiz.tx = null;
+  MAP.view = 'near';
+  MAP.ascend = { t: 0, sx: MAP.wiz.x, sy: MAP.wiz.y };
+  mapSfx('magic');
+  setTimeout(() => sfx('horn'), 600);
+  mapSay([E.x, E.y - 80], 'L’étoile est pleine… un chemin s’ouvre vers les Cieux !');
+}
+// cinematic: a beam of light falls on the star, golden steps rise into the sky, the wizard climbs, everything turns white
+function mapAscendFx(c, cv, dt) {
+  const A = MAP.ascend,
+    E = MAPEGG.star,
+    C = MAP.cam,
+    s = C.s;
+  A.t += dt;
+  const t = A.t,
+    sc = (x, y) => [cv.width / 2 + (x - C.cx) * s, cv.height / 2 + (y - C.cy) * s];
+  const base = sc(E.x, E.y - 60),
+    steps = 14,
+    stepUp = Math.min(steps, Math.max(0, (t - 1.2) * 6));
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'lighter';
+  // the beam from the sky
+  const bw = ((Math.min(1, t / 1) * 70 * s) / 3.4) * 3;
+  const bg = c.createLinearGradient(base[0] - bw, 0, base[0] + bw, 0);
+  bg.addColorStop(0, 'rgba(255,240,180,0)');
+  bg.addColorStop(0.5, `rgba(255,250,220,${Math.min(0.8, t * 0.6)})`);
+  bg.addColorStop(1, 'rgba(255,240,180,0)');
+  c.fillStyle = bg;
+  c.fillRect(base[0] - bw, 0, bw * 2, base[1] + (40 * s) / 3);
+  c.globalCompositeOperation = 'source-over';
+  // steps of light spiralling up towards the top of the screen
+  const stepPos = i => {
+    const f = i / steps;
+    return [base[0] + Math.sin(f * 5) * 60 * (1 - f) + f * 40, base[1] - 30 - f * (base[1] + 60)];
+  };
+  for (let i = 0; i < Math.floor(stepUp); i++) {
+    const [x, y] = stepPos(i),
+      w = 56 * (1 - (i / steps) * 0.6),
+      h = 12 * (1 - (i / steps) * 0.5);
+    c.fillStyle = 'rgba(160,110,30,.9)';
+    c.fillRect(x - w / 2, y, w, h);
+    const g = c.createLinearGradient(0, y - 4, 0, y + 4);
+    g.addColorStop(0, '#fffbe0');
+    g.addColorStop(1, '#ffd76e');
+    c.fillStyle = g;
+    c.fillRect(x - w / 2, y - 4, w, 6);
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = 'rgba(255,240,180,.25)';
+    c.beginPath();
+    c.ellipse(x, y, w * 0.8, h * 1.6, 0, 0, TAU);
+    c.fill();
+    c.globalCompositeOperation = 'source-over';
+  }
+  // the wizard walks to the star, then climbs
+  const W = MAP.wiz;
+  if (t < 1.4) {
+    W.x += (E.x - 30 - W.x) * Math.min(1, dt * 3);
+    W.y += (E.y + 6 - W.y) * Math.min(1, dt * 3);
+    W.moving = true;
+    W.walk += dt * 10;
+  } else if (t > 3.6) {
+    const f = Math.min(steps - 1, (t - 3.6) * 4.5),
+      i = Math.floor(f),
+      [x, y] = stepPos(i);
+    W.hide = true;
+    W.moving = false;
+    c.save();
+    c.translate(x, y - 4);
+    const z = 1 - (i / steps) * 0.6;
+    c.scale(z * 1.6, z * 1.6);
+    c.fillStyle = WZ[0].robe;
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-10, 0);
+    c.lineTo(-5, -22);
+    c.lineTo(5, -22);
+    c.lineTo(10, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffdcb8';
+    c.beginPath();
+    c.arc(0, -27, 6, 0, TAU);
+    c.fill();
+    c.fillStyle = WZ[0].robe;
+    c.beginPath();
+    c.moveTo(-10, -31);
+    c.lineTo(10, -31);
+    c.lineTo(2, -55);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+  // sparkles everywhere
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 40; i++) {
+    const f = (i * 0.137 + t * 0.25) % 1,
+      x = base[0] + Math.sin(i * 7.1) * 140,
+      y = base[1] - f * base[1];
+    c.fillStyle = `rgba(255,245,200,${0.6 * Math.sin(f * Math.PI) * Math.min(1, t)})`;
+    c.beginPath();
+    c.arc(x, y, 2 + (i % 3), 0, TAU);
+    c.fill();
+  }
+  c.globalCompositeOperation = 'source-over';
+  // white fade and title
+  const fade = clamp((t - 6) / 1.2, 0, 1);
+  if (fade > 0) {
+    c.fillStyle = `rgba(255,252,240,${fade})`;
+    c.fillRect(0, 0, cv.width, cv.height);
+  }
+  if (t > 1.6 && t < 7.2) {
+    const a = Math.min(1, (t - 1.6) * 1.5) * (t > 6.4 ? 1 - (t - 6.4) / 0.8 : 1);
+    c.globalAlpha = Math.max(0, a);
+    c.font = `900 ${Math.round(cv.width / 28)}px Nunito, sans-serif`;
+    c.textAlign = 'center';
+    c.lineWidth = 6;
+    c.strokeStyle = 'rgba(80,50,10,.7)';
+    c.strokeText('Le Chemin des Cieux', cv.width / 2, cv.height * 0.16);
+    c.fillStyle = '#fff3b0';
+    c.fillText('Le Chemin des Cieux', cv.width / 2, cv.height * 0.16);
+    c.textAlign = 'left';
+    c.globalAlpha = 1;
+  }
+  c.restore();
+  if (t > 7.4 && !A.go) {
+    A.go = 1;
+    const i = LEVELS.findIndex(L => L.secret);
+    MAP.ascend = null;
+    MAP.wiz.hide = false;
+    MAP.stop = true;
+    MAP.keys = {};
+    hideMenu();
+    startLevel(i);
+  }
+}
 function mapPlay() {
   const L = MAP.near && mapLv(MAP.near);
   if (!L) return;
@@ -1966,7 +2325,7 @@ function mapHit(x, y) {
   return null;
 }
 function mapClick(x, y) {
-  if (MAP.lift && MAP.lift.length) return;
+  if ((MAP.lift && MAP.lift.length) || MAP.ascend) return;
   const h = mapHit(x, y);
   if (h && h.egg) return mapEgg(h.egg);
   if (h && h.node) {
@@ -1987,7 +2346,7 @@ function mapClick(x, y) {
   MAP.parts.push({ x, y, vx: 0, vy: 0, l: 0.5, c: 'rgba(255,215,110,.9)', s: 6, g: 0 });
 }
 function mapKey(e) {
-  if ($('#scr-levels').hidden || menuEl.hidden || MAP.suck) return;
+  if ($('#scr-levels').hidden || menuEl.hidden || MAP.suck || MAP.ascend) return;
   // Konami code: a rainbow wizard
   const want = KONAMI[MAP.konami];
   if (e.key === want || e.key.toLowerCase() === want) {
@@ -2024,6 +2383,7 @@ function mapSay(p, s) {
 /* ----- easter eggs ----- */
 function mapEgg(k) {
   const E = MAPEGG[k];
+  if (k === 'star') return mapShrineClick();
   E.n = (E.n || 0) + 1;
   E.anim = 1.2;
   if (k === 'frog') {
@@ -2121,7 +2481,7 @@ function mapEgg(k) {
         g: 600,
         glow: 1,
       });
-    mapSay([E.x, E.y - 30], 'Un trésor… de bonbons !');
+    mapSay([E.x, E.y - 30], 'Un trésor… un gâteau au chocolat !');
   } else if (k === 'nessie') {
     if (!E.tm) E.tm = 0.001;
     mapSfx('splash');
@@ -2703,6 +3063,7 @@ function mapDraw() {
     c.globalAlpha = 1;
   }
   if (MAP.suck) mapSuck(c, cv, dt);
+  if (MAP.ascend) mapAscendFx(c, cv, dt);
 }
 // Hard mode cinematic: a red vortex swallows every drawing and wand you won.
 function mapSuckStart() {
@@ -3170,7 +3531,7 @@ function mapRift(c, t) {
 }
 function mapWizard(c, t) {
   const W = MAP.wiz;
-  if (!W) return;
+  if (!W || W.hide) return;
   const walking = W.moving,
     bob = walking ? Math.abs(Math.sin(W.walk)) * 6 : Math.sin(t * 2) * 1.5,
     rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : WZ[0].robe;
@@ -3265,6 +3626,17 @@ function mapWizard(c, t) {
       s: 3,
       g: 0,
     });
+  if (ADV.halo) {
+    const ws = 1.6 / (1 + (MAP.zk - 1) * 0.45);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = `rgba(255,230,140,${0.75 + 0.25 * Math.sin(t * 3)})`;
+    c.lineWidth = 3 * ws;
+    c.beginPath();
+    c.ellipse(W.x, W.y - 8 - 82 * ws, 12 * ws, 3.5 * ws, 0, 0, TAU);
+    c.stroke();
+    c.restore();
+  }
 }
 
 /* ----- reliques : baguettes, Codex Interdit et mode Difficile (chacun sa cérémonie) ----- */
@@ -3336,7 +3708,9 @@ function relicNext() {
         ? 'codex'
         : k === 'dark:'
           ? 'dark'
-          : 'hard';
+          : k === 'halo:'
+            ? 'halo'
+            : 'hard';
   const R = {
     kind,
     t: 0,
@@ -3385,7 +3759,8 @@ function relicTargets(R) {
   // clickable spots for the current stage (used by Enter for keyboard players)
   if (R.kind === 'wand') return [{ x: 500, y: R.st < 2 ? 470 : 230, r: R.st < 2 ? 120 : 160 }];
   if (R.kind === 'syms') return [{ x: 500, y: 330, r: R.st < 2 ? 70 : 300 }];
-  if (R.kind === 'dark') return [{ x: 500, y: R.st < 2 ? 330 : 360, r: R.st < 2 ? 130 : 300 }];
+  if (R.kind === 'dark' || R.kind === 'halo')
+    return [{ x: 500, y: R.st < 2 ? 330 : 360, r: R.st < 2 ? 130 : 300 }];
   if (R.kind === 'codex') {
     const l = R.locks.filter(o => !o.broken);
     return l.length ? l.map(o => ({ x: o.x, y: o.y, r: 44 })) : [{ x: 500, y: 360, r: 260 }];
@@ -3454,6 +3829,19 @@ function relicClick(px, py) {
         R.flash = 1;
         rlBurst(500, 440, '#fff3b0', 60, 520);
       }
+    } else if (R.st === 2) {
+      R.st = 3;
+      R.t2 = 0;
+      sfx('lvl');
+    }
+  } else if (R.kind === 'halo') {
+    if (R.st === 0 && hit) {
+      R.st = 1;
+      R.t2 = 0;
+      R.flash = 1;
+      sfx('win');
+      rlBurst(500, 330, '#fff3b0', 90, 640);
+      rlBurst(500, 330, '#ffd76e', 40, 400);
     } else if (R.st === 2) {
       R.st = 3;
       R.t2 = 0;
@@ -3602,9 +3990,11 @@ function relicDraw(R) {
         ? ['#2a0006', '#050002']
         : R.kind === 'dark'
           ? ['#1a0630', '#030008']
-          : R.kind === 'codex'
-            ? ['#2a0a48', '#050010']
-            : ['#3a2a10', '#08060a'];
+          : R.kind === 'halo'
+            ? ['#6a5aa8', '#1a1440']
+            : R.kind === 'codex'
+              ? ['#2a0a48', '#050010']
+              : ['#3a2a10', '#08060a'];
   const g = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
   g.addColorStop(0, bgc[0]);
   g.addColorStop(1, bgc[1]);
@@ -3642,6 +4032,7 @@ function relicDraw(R) {
   if (R.kind === 'syms') drawRelicScroll(c, R);
   else if (R.kind === 'wand') drawRelicWand(c, R);
   else if (R.kind === 'codex') drawRelicCodex(c, R);
+  else if (R.kind === 'halo') drawRelicHalo(c, R);
   else if (R.kind === 'dark') drawRelicDark(c, R);
   else drawRelicHard(c, R);
   for (const p of RL.parts) {
@@ -3655,7 +4046,7 @@ function relicDraw(R) {
   // pulsing hint rings on what to click
   if (R.st === 0 && t > 0.8)
     for (const tg of relicTargets(R)) {
-      if (R.kind === 'wand' || R.kind === 'syms' || R.kind === 'dark') break;
+      if (R.kind === 'wand' || R.kind === 'syms' || R.kind === 'dark' || R.kind === 'halo') break;
       c.strokeStyle = `rgba(255,215,110,${0.5 + 0.4 * Math.sin(t * 6)})`;
       c.lineWidth = 3;
       c.beginPath();
@@ -3670,9 +4061,11 @@ function relicDraw(R) {
           ? 'Clique 3 fois sur le coffre !'
           : R.kind === 'codex'
             ? 'Brise les 4 cadenas !'
-            : R.kind === 'dark'
-              ? 'Clique 3 fois sur l’orbe des ténèbres !'
-              : 'Clique sur les fissures du sceau !'
+            : R.kind === 'halo'
+              ? 'Attrape l’auréole !'
+              : R.kind === 'dark'
+                ? 'Clique 3 fois sur l’orbe des ténèbres !'
+                : 'Clique sur les fissures du sceau !'
       : R.st === 2
         ? R.kind === 'wand'
           ? 'Clique pour prendre la baguette'
@@ -4419,6 +4812,134 @@ function drawRelicDark(c, R) {
     );
   }
 }
+function drawRelicHalo(c, R) {
+  // the halo of the Seraph floats down; catch it and it settles on your wizard's head
+  const t = R.t,
+    k = R.st >= 1 ? Math.min(1, R.t2 / 1.2 + (R.st > 1 ? 1 : 0)) : 0;
+  rlText(
+    c,
+    R.st >= 1 ? 'L’AURÉOLE CÉLESTE' : 'Une lumière descend des Cieux…',
+    500,
+    70,
+    R.st >= 1 ? 44 : 32,
+    '#fff3b0'
+  );
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  const g = c.createRadialGradient(500, 330, 10, 500, 330, 360);
+  g.addColorStop(0, `rgba(255,245,200,${0.45 + 0.2 * Math.sin(t * 2) + k * 0.3})`);
+  g.addColorStop(1, 'rgba(255,220,140,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(500, 330, 360, 0, TAU);
+  c.fill();
+  c.translate(500, 330);
+  c.rotate(t * 0.1);
+  for (let i = 0; i < 14; i++) {
+    c.rotate(TAU / 14);
+    c.fillStyle = 'rgba(255,240,190,.08)';
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(520, -30);
+    c.lineTo(520, 30);
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+  // feathers drifting down
+  for (let i = 0; i < 10; i++) {
+    const x = 160 + ((i * 97 + t * 30) % 680),
+      y = ((i * 61 + t * 40) % 600) + 40;
+    c.save();
+    c.translate(x, y);
+    c.rotate(Math.sin(t + i) * 0.6);
+    c.fillStyle = 'rgba(255,250,235,.8)';
+    c.beginPath();
+    c.moveTo(-14, 0);
+    c.quadraticCurveTo(0, -6, 14, 0);
+    c.quadraticCurveTo(0, 6, -14, 0);
+    c.fill();
+    c.restore();
+  }
+  // the halo (it moves onto the head of a little wizard once caught)
+  const hx = 500,
+    hy = 330 + Math.sin(t * 1.5) * 10,
+    sc = R.st >= 1 ? 1 - k * 0.55 : 1;
+  if (R.st >= 1) {
+    c.save();
+    c.translate(500, 560);
+    c.scale(1.4, 1.4);
+    c.fillStyle = WZ[0].robe;
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-40, 0);
+    c.lineTo(-20, -90);
+    c.lineTo(20, -90);
+    c.lineTo(40, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffdcb8';
+    c.beginPath();
+    c.arc(0, -104, 20, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#f4f4f8';
+    c.beginPath();
+    c.moveTo(-15, -98);
+    c.quadraticCurveTo(0, -50, 15, -98);
+    c.fill();
+    c.fillStyle = WZ[0].robe;
+    c.beginPath();
+    c.moveTo(-34, -118);
+    c.lineTo(34, -118);
+    c.lineTo(8, -200);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+  c.save();
+  c.translate(hx, R.st >= 1 ? 330 - k * 90 : hy);
+  c.scale(sc, sc);
+  c.globalCompositeOperation = 'lighter';
+  for (const [lw, col] of [
+    [26, 'rgba(255,220,120,.25)'],
+    [12, 'rgba(255,240,170,.8)'],
+    [4, '#ffffff'],
+  ]) {
+    c.strokeStyle = col;
+    c.lineWidth = lw;
+    c.beginPath();
+    c.ellipse(0, 0, 110, 26, 0, 0, TAU);
+    c.stroke();
+  }
+  c.restore();
+  if (R.st >= 1 && Math.random() < 0.4)
+    RL.parts.push({
+      x: rnd(300, 700),
+      y: rnd(150, 520),
+      vx: rnd(-20, 20),
+      vy: rnd(-80, -20),
+      l: 1.2,
+      ml: 1.2,
+      s: rnd(2, 4),
+      c: Math.random() < 0.5 ? '#fff3b0' : '#ffffff',
+      g: 0,
+    });
+  if (R.st >= 2)
+    rlWrap(
+      c,
+      'Le Séraphin est vaincu. Ton sorcier porte désormais son auréole, sur la carte comme au combat.',
+      500,
+      630,
+      820,
+      30,
+      22,
+      '#fff6dc'
+    );
+}
 function drawRelicHard(c, R) {
   const t = R.t;
   rlText(
@@ -4595,7 +5116,7 @@ function showResult(win, stars, better) {
     sb.appendChild(s);
   }
   sb.hidden = !win;
-  const next = LEVELS[L.i + 1];
+  const next = LEVELS[L.i + 1] && !LEVELS[L.i + 1].secret && !L.secret ? LEVELS[L.i + 1] : null;
   $('#res-sub').textContent = win
     ? (stars === 3
         ? 'Parfait, sans perdre un seul cœur !'
@@ -4603,22 +5124,31 @@ function showResult(win, stars, better) {
           ? 'Bravo ! Perds moins de cœurs pour avoir 3 étoiles.'
           : 'Gagné ! Essaie de garder plus de cœurs.') +
       (better ? ' Nouveau record !' : '') +
-      (L.center
-        ? G.hard
-          ? ' Le Dévoreur est vaincu… même en mode Difficile !'
-          : ' Le Dévoreur est vaincu ! Le Codex Interdit et le mode Difficile sont à toi.'
-        : next && next.world !== L.world && WORLDS[next.world].bonus && L.boss
-          ? " Tu as fini l'aventure ! Un passage vers le Néant s'est ouvert…"
-          : !next && L.boss
-            ? " Tu as fini l'aventure, grand sorcier !"
-            : '')
+      (L.secret
+        ? ' Le Séraphin s’incline devant toi. Les Cieux te saluent !'
+        : L.center
+          ? G.hard
+            ? ' Le Dévoreur est vaincu… même en mode Difficile !'
+            : ' Le Dévoreur est vaincu ! Le Codex Interdit et le mode Difficile sont à toi.'
+          : next && next.world !== L.world && WORLDS[next.world].bonus && L.boss
+            ? " Tu as fini l'aventure ! Un passage vers le Néant s'est ouvert…"
+            : !next && L.boss
+              ? " Tu as fini l'aventure, grand sorcier !"
+              : '')
     : 'Les monstres ont été plus forts cette fois. Change ton cercle et réessaie !';
   const nb = $('#res-new'),
     ns0 = win ? (G.newSyms || []).slice() : [],
     nw = win ? G.newWand : null;
   if (nw) ns0.unshift('wand:' + nw.id);
   const symK = ns0.filter(
-      k => !(k.startsWith('wand:') || k === 'codex:' || k === 'hard:' || k === 'dark:')
+      k =>
+        !(
+          k.startsWith('wand:') ||
+          k === 'codex:' ||
+          k === 'hard:' ||
+          k === 'dark:' ||
+          k === 'halo:'
+        )
     ),
     relics = ns0.filter(k => !symK.includes(k)),
     ns = [];

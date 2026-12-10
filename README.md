@@ -37,6 +37,7 @@ The game pauses while the grimoire is open.
 - **Adventure**: an island map where your wizard walks freely, with a close view and an overview; 15 levels in 3 worlds hidden under fog until you reach them, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock more after most levels; some levels give a new wand instead, and every wand you own adds magic for your circle. Lose as few hearts as possible to earn 3 stars. Progress is saved.
   - Beat the dragon to open the bonus stage **« Le Néant »**: you stand in the middle, monsters come from both sides, and the final boss waits at the end: the Star Devourer, with its own music and a shield quick-time event.
   - Beat the secret boss to unlock **hard mode** and the **Forbidden Codex**. Hard mode is a new game: monsters have 3× to 5× more HP, and you win back every drawing and wand from the start, with a separate set of spells. Finish hard mode to unlock the **dark mage**.
+  - Fill the **empty star** on the south shore with every star from normal and hard mode to open the path to the heavens, and face the secret boss: **the Seraph**.
 - **Training**: break props and test your spells on a dummy that shows your damage per second.
 - **Duel**: each player builds a circle for their wizard within a shared **magic budget** (6, 10, 15, 20 or free). The wizards then fight on their own: they move, dodge, aim, and their spells can clash in mid-air. Five maps are picked at random.
 - **Multiplayer**: coming soon.

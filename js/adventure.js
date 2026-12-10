@@ -362,7 +362,7 @@ function eShot(kind, x, y, tx, ty, T) {
     });
   } else {
     const d = Math.hypot(tx - x, ty - y) || 1,
-      sp = kind === 'arrow' ? 560 : kind === 'void' ? 250 : 430;
+      sp = kind === 'arrow' ? 560 : kind === 'void' ? 250 : kind === 'feather' ? 380 : 430;
     G.eprojs.push({
       kind,
       x,
@@ -370,7 +370,7 @@ function eShot(kind, x, y, tx, ty, T) {
       vx: ((tx - x) / d) * sp,
       vy: ((ty - y) / d) * sp,
       g: 0,
-      r: kind === 'arrow' ? 12 : kind === 'void' ? 30 : 24,
+      r: kind === 'arrow' ? 12 : kind === 'void' ? 30 : kind === 'feather' ? 15 : 24,
       rot: 0,
       sky: y < 80,
     });
@@ -620,6 +620,36 @@ function drawEProjs() {
       ctx.beginPath();
       ctx.arc(0, 0, s.r * 0.45, 0, TAU);
       ctx.fill();
+    } else if (s.kind === 'feather') {
+      // a golden feather of light, pointing where it flies
+      ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx));
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gl = ctx.createRadialGradient(0, 0, 2, 0, 0, 30);
+      gl.addColorStop(0, 'rgba(255,240,180,.6)');
+      gl.addColorStop(1, 'rgba(255,200,90,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath();
+      ctx.arc(0, 0, 30, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      const fg = ctx.createLinearGradient(-26, 0, 26, 0);
+      fg.addColorStop(0, '#ffd76e');
+      fg.addColorStop(1, '#fffbea');
+      ctx.fillStyle = fg;
+      ctx.strokeStyle = '#a8781a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-26, 0);
+      ctx.quadraticCurveTo(-4, -11, 26, 0);
+      ctx.quadraticCurveTo(-4, 11, -26, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#a8781a';
+      ctx.beginPath();
+      ctx.moveTo(-30, 0);
+      ctx.lineTo(22, 0);
+      ctx.stroke();
     } else if (s.kind === 'meteor') {
       // fiery tail behind, then the rock with glowing cracks
       ctx.rotate(-s.rot);
@@ -756,6 +786,10 @@ function upBoss(e, dt, sf) {
     slow = (e.slowT > 0 ? 0.5 : 1) * sf;
   if (e.kind === 'devourer') {
     upDevourer(e, dt);
+    return;
+  }
+  if (e.kind === 'seraph') {
+    upSeraph(e, dt, slow);
     return;
   }
   if (e.kind === 'slimeKing') {
@@ -1323,7 +1357,43 @@ Object.assign(EK, {
     tip: 'Le yéti de feu ne brûle jamais, mais la glace l’éteint !',
   }),
 });
+// the heavens: angels instead of monsters
+Object.assign(EK, {
+  cherub: {
+    n: 'Chérubin',
+    hp: 120,
+    spd: 70,
+    w: 58,
+    h: 58,
+    rad: 28,
+    pow: 10,
+    fly: 1,
+    col: '#ffd76e',
+    imm: ['charm', 'fear'],
+    tip: 'Les chérubins sont des yeux ailés : ils volent vite, vise-les en hauteur !',
+  },
+  soul: VARIANT('specter', {
+    n: 'Âme lumineuse',
+    hpMul: 1.3,
+    tint: 'sepia(1) saturate(2.6) hue-rotate(2deg) brightness(1.35)',
+  }),
+  seraph: {
+    n: 'Le Séraphin',
+    noDebuff: 1,
+    hp: 60000,
+    spd: 0,
+    w: 360,
+    h: 380,
+    rad: 150,
+    pow: 2,
+    fly: 1,
+    col: '#ffd76e',
+    boss: 1,
+    imm: BOSSIMM.concat('freeze', 'burn', 'pois'),
+  },
+});
 const BIOME = {
+  heaven: { specter: 'soul', golem: 'golem' },
   snow: { gloubi: 'frostGloubi', bat: 'frostBat' },
   volcano: { yeti: 'fireYeti', bat: 'emberBat', gloubi: 'magmaGloubi', shroom: 'ashShroom' },
 };
@@ -1489,6 +1559,7 @@ const WORLDS = [
   { id: 'snow', n: 'Les montagnes gelées', c: '#9fe3ff' },
   { id: 'volcano', n: 'Le volcan du dragon', c: '#ff8a3d' },
   { id: 'void', n: 'Le Néant (stage bonus)', c: '#b04dff', bonus: 1 },
+  { id: 'heaven', n: 'Les Cieux (secret)', c: '#ffd76e', bonus: 1 },
 ];
 const LAYOUTS = {
   open: add => {
@@ -1526,6 +1597,7 @@ const LAYOUTS = {
     add('crate', 560, GROUND - 56, 56, 56, 30);
   },
   void: add => {},
+  heaven: add => {},
   boss: add => {
     add('pillar', 560, GROUND - 120, 44, 120, 120, { stack: false });
     add('vase', 565, GROUND - 164, 34, 44, 12);
@@ -1662,6 +1734,14 @@ const LEVELS = [
     'Tu es au centre : les monstres arrivent des deux côtés ! Casse les yeux du Dévoreur pour toucher son cœur, et frappe les tentacules quand ils se lèvent.',
     { boss: 1, center: 1 }
   ),
+  LV_(
+    4,
+    'Le Trône céleste',
+    'heaven',
+    ['cherub:5 specter:3', 'cherub:4 specter:4 golem:1', 'seraph:1'],
+    'Le Séraphin a trois phases. Tire sur ses plumes, lève ton bouclier (✦) contre ses rayons, et frappe-le fort quand il chante pour l’interrompre !',
+    { boss: 1, secret: 1 }
+  ),
 ];
 LEVELS.forEach((L, i) => {
   L.i = i;
@@ -1671,6 +1751,11 @@ LEVELS.forEach((L, i) => {
   if (L.center) {
     L.mul = 1.9;
     L.elite = 1;
+    return;
+  }
+  if (L.secret) {
+    L.mul = 10;
+    L.elite = 2;
     return;
   }
   L.elite = i < 3 ? 0 : i < 5 ? 1 : i < 10 ? 2 : 3;
@@ -1774,11 +1859,25 @@ function dropLocked(w) {
 }
 const curBudget = () =>
   G.mode === 'duel' ? G.budget : G.sub === 'adv' && G.level ? playerMana() : 0;
-const lvUnlocked = i => i === 0 || (curStars()[LEVELS[i - 1].id] || 0) > 0;
-const totalStars = () => Object.values(curStars()).reduce((a, b) => a + b, 0);
+const lvUnlocked = i =>
+  LEVELS[i] && LEVELS[i].secret ? shrineFull() : i === 0 || (curStars()[LEVELS[i - 1].id] || 0) > 0;
+// the secret level (the star shrine) does not count in the star totals
+const MAINLV = () => LEVELS.filter(L => !L.secret);
+const totalStars = () => MAINLV().reduce((a, L) => a + (curStars()[L.id] || 0), 0);
+// the empty star on the map fills with every star won, in normal and in hard mode
+const SHRINE_MAX = () => MAINLV().length * 6;
+const shrineStars = () =>
+  MAINLV().reduce(
+    (a, L) => a + Math.min(3, ADV.stars[L.id] || 0) + Math.min(3, (ADV.hstars || {})[L.id] || 0),
+    0
+  );
+const shrineFull = () => shrineStars() >= SHRINE_MAX();
 
 function startLevel(i) {
-  if (LEVELS[i]) {
+  if (LEVELS[i] && LEVELS[i].secret) {
+    ADV.mapPos = [MAPEGG.star.x - 50, MAPEGG.star.y + 10];
+    MAP.fromLevel = false;
+  } else if (LEVELS[i]) {
     MAP.at = LEVELS[i].id;
     ADV.mapAt = MAP.at;
     MAP.fromLevel = true;
@@ -1786,8 +1885,8 @@ function startLevel(i) {
   const L = LEVELS[i];
   setMode('arena', 'adv');
   G.level = L;
-  G.hard = !!(ADV.hard && hardUnlocked());
-  G.advWave = 0;
+  G.hard = !L.secret && !!(ADV.hard && hardUnlocked());
+  /* the secret level has a single version: it needs both normal and hard stars */ G.advWave = 0;
   G.hearts = G.maxHearts = L.center ? 10 : 5;
   G.score = 0;
   G.broken = 0;
@@ -1797,7 +1896,10 @@ function startLevel(i) {
   LAYOUTS[L.layout](add);
   G.props = P;
   applyTheme();
-  banner(L.name, 'Monde ' + (L.world + 1) + ' · niveau ' + ((i % 5) + 1));
+  banner(
+    L.name,
+    L.secret ? 'Niveau secret · les Cieux' : 'Monde ' + (L.world + 1) + ' · niveau ' + ((i % 5) + 1)
+  );
   G.tip = L.tip;
   G.tipT = 9;
   dropLocked(WZ[0]);
@@ -1860,6 +1962,11 @@ function levelWin() {
   store.set('sw_adv', ADV);
   if (!old && !G.hard && L.id === 'l16') G.newSyms.push('codex:', 'hard:');
   if (!old && G.hard && L.id === 'l16') G.newSyms.push('dark:');
+  if (L.secret && !ADV.halo) {
+    ADV.halo = true;
+    store.set('sw_adv', ADV);
+    G.newSyms.push('halo:');
+  }
   G.over = true;
   G.flash = 0.6;
   for (let i = 0; i < 30; i++)
