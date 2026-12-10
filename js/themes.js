@@ -9,6 +9,7 @@ const THEMES = {
   volcano: { n: 'Volcan', moon: '#ffb08a', stars: 0.3 },
   sunset: { n: 'Coucher de soleil', sun: 1, stars: 0 },
   void: { n: 'Le Néant', moon: '#c9a6ff', stars: 1 },
+  heaven: { n: 'Les Cieux', sun: 1, stars: 0 },
 };
 let OPT = Object.assign(
   { sfx: 80, music: 60, bg: 'auto', shake: true, nums: true },
@@ -380,6 +381,91 @@ const PAINT = {
     c.ellipse(W / 2, GROUND + 8, 160, 22, 0, 0, TAU);
     c.stroke();
   },
+  heaven(c, R) {
+    // above the clouds: a golden sky, a blinding light far away, marble ruins floating among the clouds
+    skyGrad(c, ['#3a5aa8', '#8aa8e8', '#ffd9a8', '#fff2d0']);
+    glowBlob(c, W * 0.62, 240, 520, 'rgba(255,240,190,.55)');
+    glowBlob(c, W * 0.62, 240, 220, 'rgba(255,255,240,.7)');
+    c.save();
+    c.translate(W * 0.62, 240);
+    for (let i = 0; i < 18; i++) {
+      c.rotate(TAU / 18);
+      c.fillStyle = i % 2 ? 'rgba(255,245,200,.16)' : 'rgba(255,230,160,.1)';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(1400, -60);
+      c.lineTo(1400, 60);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+    const cloud = (x, y, w, h, col) => {
+      c.fillStyle = col;
+      for (let i = 0; i < 7; i++) {
+        c.beginPath();
+        c.ellipse(
+          x + (i - 3) * w * 0.16 + (R() - 0.5) * w * 0.1,
+          y - Math.sin((i / 6) * Math.PI) * h * 0.5,
+          w * 0.2,
+          h * 0.5,
+          0,
+          0,
+          TAU
+        );
+        c.fill();
+      }
+    };
+    for (let i = 0; i < 7; i++)
+      cloud(R() * W, 120 + R() * 220, 300 + R() * 260, 70 + R() * 40, 'rgba(255,255,255,.45)');
+    // floating marble pillars and broken arches
+    for (let i = 0; i < 5; i++) {
+      const x = 120 + i * 300 + R() * 80,
+        y = 360 + R() * 160,
+        h = 140 + R() * 120;
+      c.fillStyle = 'rgba(250,244,230,.8)';
+      c.fillRect(x, y - h, 34, h);
+      c.fillStyle = 'rgba(220,210,190,.8)';
+      c.fillRect(x - 8, y - h - 14, 50, 14);
+      c.fillRect(x - 8, y, 50, 12);
+      c.strokeStyle = 'rgba(200,190,170,.6)';
+      c.lineWidth = 2;
+      for (let k = 1; k < 4; k++) {
+        c.beginPath();
+        c.moveTo(x + k * 8.5, y - h);
+        c.lineTo(x + k * 8.5, y);
+        c.stroke();
+      }
+      cloud(x + 17, y + 30, 160, 40, 'rgba(255,255,255,.7)');
+    }
+    for (let i = 0; i < 6; i++)
+      cloud(R() * W, 520 + R() * 120, 360 + R() * 300, 90 + R() * 40, 'rgba(255,250,240,.75)');
+    // the floor: a sea of clouds with a golden path
+    const g = c.createLinearGradient(0, GROUND - 30, 0, H);
+    g.addColorStop(0, '#fffaf0');
+    g.addColorStop(0.4, '#f2e6d0');
+    g.addColorStop(1, '#d8c6a8');
+    c.fillStyle = g;
+    c.fillRect(0, GROUND, W, H - GROUND);
+    for (let x = -40; x < W + 60; x += 70 + R() * 40) {
+      c.fillStyle = 'rgba(255,255,255,.95)';
+      c.beginPath();
+      c.ellipse(x, GROUND + 6, 60 + R() * 30, 22 + R() * 10, 0, 0, TAU);
+      c.fill();
+    }
+    c.strokeStyle = 'rgba(255,200,90,.7)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(0, GROUND + 40);
+    c.quadraticCurveTo(W / 2, GROUND + 20, W, GROUND + 40);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,215,110,.5)';
+    c.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      c.beginPath();
+      c.ellipse(W / 2, GROUND + 60, 120 + i * 90, 14 + i * 4, 0, 0, Math.PI);
+      c.stroke();
+    }
+  },
   sunset(c, R) {
     skyGrad(c, ['#2a1a5a', '#8a3a7a', '#ff7a5a', '#ffc77a']);
     glowBlob(c, 1180, 470, 420, 'rgba(255,220,140,.45)');
@@ -573,6 +659,7 @@ function paintVignette(t) {
       volcano: '60,6,0',
       sunset: '70,20,40',
       void: '40,0,60',
+      heaven: '120,80,20',
     }[t] || '20,8,60';
   const g = c.createRadialGradient(w / 2, h * 0.55, h * 0.35, w / 2, h * 0.55, w * 0.62);
   g.addColorStop(0, `rgba(${tint},0)`);
