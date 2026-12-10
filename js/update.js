@@ -10,6 +10,11 @@ function update(dt) {
     upCosmetic(dt);
     return;
   }
+  if (G.sq) {
+    upSQ(dt);
+    upCosmetic(dt);
+    return;
+  }
   const w0 = WZ[0];
   if (G.mode === 'arena') {
     w0.cd -= dt;

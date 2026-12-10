@@ -1524,7 +1524,19 @@ function dmgEnemy(e, d, x, silent) {
       sfx('break');
     }
   }
-  if (e.hp <= 0) kill(e);
+  if (e.hp <= 0) {
+    if (e.kind === 'seraph') {
+      e.hp = 1;
+      if (!e.boss.fused) serFall(e);
+      else {
+        e.hp = e.max * 0.3;
+        if (!e.boss.jq) {
+          e.boss.jq = 1;
+          serJQStart(e);
+        }
+      }
+    } else kill(e);
+  }
 }
 function kill(e) {
   if (e.kind === 'mage') {

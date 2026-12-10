@@ -5427,6 +5427,10 @@ function upSeraph(e, dt, slow) {
   if (!B.fused) {
     const want = ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3;
     if (want > B.ph) serPhase(e, want);
+  } else if (ratio <= 0.35 && !B.jq) {
+    B.jq = 1;
+    serJQStart(e);
+    return;
   }
   if (B.trans > 0) {
     B.trans -= dt;
@@ -5932,6 +5936,1129 @@ function seraphFusedFx(e) {
   }
   ctx.restore();
   ctx.restore();
+}
+
+/* ===== v4.0: the Seraph falls, the Star Devourer comes back, they merge; then the final judgement ===== */
+// G.sq is a scripted sequence: while it runs, the normal game update is paused (like the Devourer's QTE)
+function serFall(e) {
+  const B = e.boss;
+  if (B.fused || G.sq) return;
+  B.lock = 1;
+  B.sing = 0;
+  B.pat = null;
+  B.pills = [];
+  B.beams = [];
+  B.waves = [];
+  B.sealed = 0;
+  e.hp = 1;
+  serClear(e);
+  // the Devourer, badly beaten: cracked all over, most of its eyes gone
+  const st = { kind: 'devourer', x: W / 2, y: 420, w: 300, h: 300, t: 0, hp: 1, max: 1 };
+  devourerIntro(st);
+  st.shielded = false;
+  st.dv.intro = 0;
+  st.dv.ph = 3;
+  st.dv.crack = 1;
+  st.dv.eyes = st.dv.eyes.filter((_, i) => i % 3 === 0);
+  st.dv.mouth = st.dv.mouthT = 0.55;
+  G.letterbox = 99;
+  G.banner = null;
+  G.sq = { k: 'fall', t: 0, e, dv: st, ev: {} };
+  banner('Le Séraphin s’effondre…', '');
+  sfx('horn');
+}
+// clears the arena: shots, spells, ground effects, minions of the boss
+function serClear(e) {
+  G.projs.length = 0;
+  G.eprojs.length = 0;
+  G.zones.length = 0;
+  G.bolts.length = 0;
+  G.cast.length = 0;
+  G.firing = false;
+  for (const o of G.enemies)
+    if (o !== e && !o.dead) {
+      o.dead = true;
+      burst(o.x, o.y - o.h / 2, '#fff3b0', 14, 260);
+    }
+}
+function upSQ(dt) {
+  const Q = G.sq;
+  Q.t += dt;
+  const e = Q.e;
+  if (e) {
+    e.t = (e.t || 0) + dt;
+    if (e.boss) e.boss.t += dt;
+  }
+  const once = k => (Q.ev[k] ? false : (Q.ev[k] = 1));
+  if (Q.k === 'fall') {
+    const B = e.boss,
+      T = Q.t,
+      st = Q.dv;
+    st.t += dt;
+    st.dv.t += dt;
+    st.dv.mouth += (st.dv.mouthT - st.dv.mouth) * Math.min(1, dt * 4);
+    for (const s of st.dv.eyes) {
+      s.ph += dt * s.sp;
+      s.open = Math.sin(s.ph * 3) > -0.9 ? 1 : 0;
+    }
+    B.dying = clamp(T / 2.4, 0, 1) * (T < 9.5 ? 1 : clamp(1 - (T - 9.5) / 2, 0, 1));
+    if (T < 2.4 && Math.random() < 0.7) {
+      const c = serCore(e);
+      part(
+        'chunk',
+        c.x + rnd(-500, 500),
+        c.y + rnd(-300, 100),
+        rnd(-60, 60),
+        rnd(20, 80),
+        2.4,
+        0,
+        '#fff8e8',
+        { g: 120, w: rnd(14, 24), h: rnd(5, 8), vr: rnd(-3, 3) }
+      );
+    }
+    if (T > 2.6 && once('rift')) {
+      dvSfx('crack');
+      G.shake = 20;
+      banner('…', 'Quelque chose déchire le ciel');
+    }
+    if (T > 4 && once('emerge')) {
+      dvSfx('roar');
+      G.shake = 40;
+      G.flash = 0.5;
+      banner('Le Dévoreur d’Étoiles !', 'Il n’était pas mort… et il a faim.');
+      dvSfx('drone');
+    }
+    if (T > 6.2 && once('attack')) {
+      dvSfx('beam');
+      G.shake = 30;
+      banner('Il attaque l’ange !', '');
+    }
+    if (T > 6.2 && T < 8.6) {
+      G.shake = Math.max(G.shake, 8);
+      if (Math.random() < 0.8) {
+        const c = serCore(e);
+        burst(
+          c.x + rnd(-200, 200),
+          c.y + rnd(-150, 150),
+          Math.random() < 0.5 ? '#b04dff' : '#fff3b0',
+          6,
+          300
+        );
+      }
+    }
+    if (T > 8.6 && once('merge')) {
+      dvSfx('roar');
+      sfx('evil');
+      banner('Ils fusionnent !', '');
+    }
+    if (T > 8.6 && T < 11) {
+      const c = serCore(e);
+      for (let i = 0; i < 3; i++) {
+        const a = rnd(0, TAU),
+          r = rnd(300, 700);
+        part(
+          'streak',
+          c.x + Math.cos(a) * r,
+          c.y + Math.sin(a) * r,
+          -Math.cos(a) * r * 2,
+          -Math.sin(a) * r * 2,
+          0.5,
+          4,
+          '#c27bff',
+          { a }
+        );
+      }
+      G.shake = Math.max(G.shake, 6 + (T - 8.6) * 6);
+    }
+    if (T > 11 && once('fused')) {
+      B.fused = 1;
+      B.rings = [1, 0, 0];
+      e.hp = e.max;
+      G.flash = 1;
+      G.shake = 60;
+      sfx('boom');
+      dvSfx('shatter');
+      dvSfx('roar');
+      const heal = Math.min(3, G.maxHearts - G.hearts);
+      G.hearts += heal;
+      if (heal) txt(WZ[0].x, GROUND - 230, '+' + heal + ' ♥', '#ff6fae', 44);
+      banner('Le Séraphin Dévoré', 'Les deux boss ne font plus qu’un !');
+      const c = serCore(e);
+      burst(c.x, c.y, '#c27bff', 90, 900);
+      burst(c.x, c.y, '#ffffff', 50, 700);
+      for (let i = 0; i < 4; i++)
+        part('ring', c.x, c.y, 0, 0, 0.6 + i * 0.15, 200 + i * 120, i % 2 ? '#ffffff' : '#b04dff');
+    }
+    if (T > 13.2) {
+      G.sq = null;
+      G.letterbox = 0;
+      B.lock = 0;
+      B.dying = 0;
+      serPhase(e, 4);
+      B.trans = 1.2;
+      B.sealN = 8;
+      B.sealT = 1.8;
+      updUI();
+    }
+    return;
+  }
+  if (Q.k === 'jq') return upJQ(dt);
+}
+// drawn in the arena (after particles): darkness, the rift, the broken Devourer and its attack
+function drawSQ() {
+  const Q = G.sq;
+  if (!Q) return;
+  if (Q.k === 'jq') return drawJQ();
+  if (Q.k !== 'fall') return;
+  const T = Q.t,
+    e = Q.e,
+    c = serCore(e),
+    t = G.time;
+  const dark = clamp((T - 2.4) / 1.5, 0, 1) * (T < 11 ? 1 : clamp(1 - (T - 11) / 1.5, 0, 1));
+  if (dark > 0) {
+    ctx.fillStyle = `rgba(20,0,35,${0.5 * dark})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  // the rift in the sky
+  const rk = clamp((T - 2.6) / 1.2, 0, 1) * (T < 9 ? 1 : clamp(1 - (T - 9) / 1.5, 0, 1)),
+    rx = 360,
+    ry = 230;
+  if (rk > 0) {
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.rotate(-0.5);
+    const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 320 * rk);
+    g.addColorStop(0, 'rgba(176,77,255,.6)');
+    g.addColorStop(1, 'rgba(176,77,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 320 * rk, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#05010e';
+    ctx.beginPath();
+    const L = 260 * rk,
+      Hh = 70 * rk;
+    for (let i = 0; i <= 12; i++) {
+      const x = -L + (i / 12) * 2 * L,
+        y = -Hh * Math.sin((i / 12) * Math.PI) - (i % 2 ? 12 : -6) * rk;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    for (let i = 12; i >= 0; i--) {
+      const x = -L + (i / 12) * 2 * L,
+        y = Hh * Math.sin((i / 12) * Math.PI) + (i % 2 ? 12 : -6) * rk;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = `rgba(230,180,255,${0.7 + 0.3 * Math.sin(t * 9)})`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    for (let k = 0; k < 14; k++) {
+      ctx.fillStyle = '#e8f4ff';
+      ctx.fillRect(Math.sin(k * 9) * L * 0.8, Math.cos(k * 4) * Hh * 0.5, 2, 2);
+    }
+    ctx.restore();
+  }
+  // the Devourer comes out of the rift, then rushes into the Seraph's heart
+  if (T > 3.6) {
+    const st = Q.dv,
+      em = clamp((T - 3.6) / 1.6, 0, 1),
+      ease = 1 - Math.pow(1 - em, 3),
+      mg = clamp((T - 8.6) / 2.4, 0, 1),
+      mgE = mg * mg;
+    let px = rx + 40,
+      py = ry + 30,
+      s = 0.08 + 0.42 * ease;
+    px += (c.x - px) * mgE;
+    py += (c.y - py) * mgE;
+    s *= 1 - mgE * 0.95;
+    if (s > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, em * 1.5) * (1 - mgE * 0.5);
+      ctx.translate(px, py);
+      ctx.scale(s, s);
+      ctx.rotate(Math.sin(t * 3) * 0.04 * (1 - mg));
+      ctx.translate(-st.x, -(st.y - st.h / 2));
+      try {
+        drawDevourer(st);
+      } catch (err) {}
+      ctx.restore();
+    }
+    // tentacles and a void beam lashing at the angel
+    if (T > 6.2 && T < 8.8) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [lw, col] of [
+        [46, 'rgba(150,40,255,.35)'],
+        [20, 'rgba(210,150,255,.85)'],
+        [7, 'rgba(255,240,255,1)'],
+      ]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw * (0.8 + 0.2 * Math.sin(t * 30));
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(px, py + 30);
+        ctx.lineTo(c.x, c.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+      for (let i = 0; i < 3; i++) {
+        const k = clamp((T - 6.2 - i * 0.3) / 0.6, 0, 1),
+          tx = c.x + [-380, 0, 380][i],
+          ty = c.y + [-60, 160, -100][i];
+        if (k <= 0) continue;
+        const ex = px + (tx - px) * k,
+          ey = py + (ty - py) * k;
+        dvTentacle(
+          ctx,
+          px + (i - 1) * 40,
+          py + 60,
+          (px + ex) / 2,
+          Math.max(py, ey) + 120 + Math.sin(t * 5 + i) * 30,
+          ex,
+          ey,
+          40,
+          i - 1 || 1,
+          t,
+          i,
+          false
+        );
+      }
+    }
+  }
+  if (T > 10.6 && T < 11.2) {
+    ctx.fillStyle = `rgba(255,255,255,${1 - Math.abs(T - 10.9) / 0.3})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/* ----- the final judgement: a three-part QTE (only taps/clicks, it works on a phone) ----- */
+function serJQStart(e) {
+  const B = e.boss;
+  B.lock = 1;
+  B.sing = 0;
+  B.pat = null;
+  B.pills = [];
+  B.beams = [];
+  B.waves = [];
+  B.sealed = 0;
+  serClear(e);
+  const w = WZ[0];
+  G.letterbox = 99;
+  G.firing = false;
+  G.sq = {
+    k: 'jq',
+    t: 0,
+    e,
+    ev: {},
+    part: 1,
+    st: 'intro',
+    runes: [],
+    made: 0,
+    miss: 0,
+    orbs: 0,
+    cx: w.x,
+    cy: GROUND - 90,
+    dome: 0,
+    cracks: [],
+    beams: [],
+    swords: [0, 0],
+    swCrack: [0, 0],
+    swAng: [0, 0],
+  };
+  banner('LE JUGEMENT DERNIER', 'Il rassemble toute sa puissance…');
+  sfx('horn');
+  dvSfx('roar');
+  G.shake = 30;
+  G.flash = 0.6;
+}
+function jqRune(Q, a, life, src) {
+  const R = 175,
+    r = {
+      a,
+      x: Q.cx + Math.cos(a) * R,
+      y: Q.cy + Math.sin(a) * R,
+      t: 0,
+      life,
+      glyph: CX_GLYPH[(Math.random() * CX_GLYPH.length) | 0],
+      src,
+    };
+  Q.runes.push(r);
+  dvSfx('tick');
+  return r;
+}
+function jqHit(Q, r) {
+  // a rune not tapped in time: the dome cracks
+  r.done = 1;
+  Q.miss++;
+  Q.cracks.push({ a: r.a, seed: Math.random() * 1000 });
+  G.shake = 18;
+  G.flash = Math.max(G.flash, 0.2);
+  dvSfx('crack');
+  burst(r.x, r.y, '#ff4a6a', 20, 300);
+  txt(r.x, r.y - 40, 'CRAC !', '#ff6a8a', 28);
+}
+function jqDamage(Q, pc, lbl) {
+  const e = Q.e,
+    d = Math.round(e.max * pc),
+    c = serCore(e);
+  if (d <= 0) return;
+  e.hp = Math.max(e.max * 0.04, e.hp - d);
+  txt(c.x, c.y - 120, '-' + d, '#ffd76e', 56);
+  if (lbl) txt(c.x, c.y - 180, lbl, '#fff3b0', 34);
+  burst(c.x, c.y, '#fff3b0', 60, 800);
+  G.shake = 40;
+  G.hitstop = 0.1;
+  sfx('boom');
+}
+function jqFailHearts(Q) {
+  if (Q.miss >= 3) {
+    banner('Le bouclier se brise !', '');
+    G.flash = 0.8;
+    dvSfx('shatter');
+    serHurt(G.hearts > 2 ? 2 : 1);
+    for (let i = 0; i < 30; i++)
+      part('chunk', Q.cx, Q.cy, rnd(-500, 500), rnd(-600, -100), 1.2, 0, '#9fe3ff', {
+        g: 1200,
+        w: rnd(6, 14),
+        h: rnd(4, 10),
+        vr: rnd(-10, 10),
+      });
+  }
+}
+function jqClick(x, y) {
+  const Q = G.sq;
+  if (!Q) return;
+  if (Q.k !== 'jq') return;
+  if (Q.st === 'clash') {
+    Q.p = Math.min(1, Q.p + 0.03);
+    Q.taps = (Q.taps || 0) + 1;
+    Q.tapFx = 1;
+    part('spark', x, y, rnd(-80, 80), rnd(-120, -20), 0.35, 4, '#fff3b0');
+    if (Q.taps % 4 === 0) sfx('click');
+    return;
+  }
+  let best = null,
+    bd = 80;
+  for (const r of Q.runes) {
+    if (r.done) continue;
+    const d = Math.hypot(r.x - x, r.y - y);
+    if (d < bd) {
+      bd = d;
+      best = r;
+    }
+  }
+  if (!best) return;
+  best.done = 1;
+  best.ok = 1;
+  Q.made++;
+  part('sring', best.x, best.y, 0, 0, 0.4, 60, '#ffd76e');
+  burst(best.x, best.y, '#ffd76e', 18, 320);
+  dvSfx('parry');
+  if (Q.part === 1) {
+    Q.orbs++;
+    txt(best.x, best.y - 40, 'Lumière +1', '#fff3b0', 26);
+  } else {
+    const s = best.src;
+    Q.swCrack[s] = Math.min(1, Q.swCrack[s] + 0.25);
+    Q.swKick = Q.swKick || [0, 0];
+    Q.swKick[s] = 1;
+    txt(best.x, best.y - 40, 'Paré ! L’épée se fissure', '#e0c2ff', 24);
+    sfx('break');
+  }
+}
+function upJQ(dt) {
+  const Q = G.sq,
+    e = Q.e,
+    w = WZ[0],
+    c = serCore(e);
+  Q.st_t = (Q.st_t || 0) + dt;
+  const T = Q.st_t;
+  const go = s => {
+    Q.st = s;
+    Q.st_t = 0;
+  };
+  w.shield = Math.max(w.shield || 0, Q.st === 'clash' ? 0 : 0.2);
+  for (const r of Q.runes) {
+    if (r.done) continue;
+    r.t += dt;
+    if (r.t >= r.life) jqHit(Q, r);
+  }
+  if (Q.swKick) for (let i = 0; i < 2; i++) Q.swKick[i] = Math.max(0, Q.swKick[i] - dt * 3);
+  if (Q.st === 'intro') {
+    Q.dome = Math.min(1, T / 1.2);
+    if (T > 2.4) {
+      go('beams');
+      Q.n = 0;
+      Q.next = 0.4;
+      banner('Rayons du Néant !', 'Touche les runes pour parer et charger ta lumière !');
+      dvSfx('beam');
+    }
+  } else if (Q.st === 'beams') {
+    // Part 1: the Devourer's destructive beams from the wings' eyes; each parried rune charges a ball of light
+    Q.next -= dt;
+    const N = 7;
+    if (Q.next <= 0 && Q.n < N) {
+      Q.n++;
+      Q.next = rnd(0.65, 0.95);
+      const s = Q.n % 2 ? -1 : 1,
+        src = [c.x + s * rnd(300, 520), c.y + rnd(-180, 40)],
+        a = clamp(Math.atan2(src[1] - Q.cy, src[0] - Q.cx), -Math.PI * 0.95, -Math.PI * 0.05);
+      const r = jqRune(Q, a, 1.25);
+      Q.beams.push({ r, src });
+    }
+    G.shake = Math.max(G.shake, 4);
+    if (Q.n >= N && Q.runes.every(r => r.done)) {
+      go('counter');
+      banner(
+        Q.orbs ? 'Contre-attaque !' : 'Aucune lumière…',
+        Q.orbs ? Q.orbs + ' boules de lumière' : ''
+      );
+      jqFailHearts(Q);
+      Q.cracks = [];
+      Q.miss = 0;
+      Q.runes = [];
+      Q.beams = [];
+      sfx('fireup');
+    }
+  } else if (Q.st === 'counter') {
+    // the balls fly at it… and it summons two swords that bat them away onto the edges of the arena
+    if (T > 0.6 && once2(Q, 'swords')) {
+      Q.swords = [1, 1];
+      banner('Deux épées de feu !', 'Il pare ta contre-attaque !');
+      sfx('horn');
+      G.shake = 24;
+    }
+    if (T > 1.6 && once2(Q, 'parry')) {
+      G.shake = 50;
+      G.flash = 0.6;
+      sfx('boom');
+      dvSfx('shatter');
+      for (const s of [-1, 1]) {
+        const x = W / 2 + s * 520;
+        for (let i = 0; i < 30; i++)
+          part(
+            'chunk',
+            x + rnd(-200, 200),
+            GROUND - rnd(0, 40),
+            rnd(-400, 400),
+            rnd(-700, -200),
+            1.6,
+            0,
+            Math.random() < 0.5 ? '#e8dccc' : '#c8a060',
+            { g: 1200, w: rnd(10, 26), h: rnd(8, 16), vr: rnd(-8, 8) }
+          );
+        burst(x, GROUND - 40, '#fff3b0', 50, 600);
+      }
+      G.plat = { l: W / 2 - 210, r: W / 2 + 210, t: 0 };
+      jqDamage(Q, 0.012 * Q.orbs, Q.orbs ? 'Quelques éclats passent !' : '');
+    }
+    if (T > 3.6) {
+      go('swords');
+      Q.n = 0;
+      Q.next = 0.6;
+      banner('L’arène s’effondre !', 'Pare ses épées : touche les runes !');
+    }
+  } else if (Q.st === 'swords') {
+    // Part 2: the swords strike in turn; each parry cracks them a little more (the corruption eats them)
+    Q.next -= dt;
+    const N = 8;
+    if (Q.next <= 0 && Q.n < N) {
+      const s = Q.n % 2;
+      Q.n++;
+      Q.next = rnd(0.8, 1.05);
+      const a = s ? rnd(-0.75, -0.3) : rnd(-Math.PI + 0.3, -Math.PI + 0.75);
+      const r = jqRune(Q, a, 1.1, s);
+      Q.swAng[s] = 1;
+      sfx('whoosh');
+    }
+    for (let i = 0; i < 2; i++) Q.swAng[i] = Math.max(0, Q.swAng[i] - dt * 1.2);
+    if (Q.n >= N && Q.runes.every(r => r.done)) {
+      go('break');
+      const ok = Q.made - (Q.orbs || 0);
+      jqFailHearts(Q);
+      Q.swords = [2, 2];
+      G.flash = 0.8;
+      G.shake = 50;
+      dvSfx('shatter');
+      sfx('boom');
+      banner('Les épées se brisent !', 'La corruption les a rongées');
+      for (const s of [-1, 1])
+        for (let i = 0; i < 30; i++)
+          part(
+            'chunk',
+            c.x + s * 260,
+            c.y + 120,
+            rnd(-500, 500),
+            rnd(-500, 100),
+            1.6,
+            0,
+            i % 2 ? '#ffb040' : '#5a1a9a',
+            { g: 900, w: rnd(10, 24), h: rnd(4, 9), vr: rnd(-10, 10) }
+          );
+      jqDamage(Q, 0.02 + 0.014 * Math.max(0, ok), 'Les épées volent en éclats !');
+    }
+  } else if (Q.st === 'break') {
+    if (T > 2.4) {
+      go('pan');
+      Q.runes = [];
+      Q.cracks = [];
+      Q.miss = 0;
+      Q.scene = 1;
+      banner('', '');
+      G.banner = null;
+      sfx('whoosh');
+    }
+  } else if (Q.st === 'pan') {
+    // Part 3: the camera follows the angel: you on the left, it on the right, both charging an enormous spell
+    if (T > 2 && once2(Q, 'charge')) {
+      banner('Il charge son dernier sort !', 'Charge le tien…');
+      sfx('fireup');
+      dvSfx('beam');
+    }
+    if (T > 4.2) {
+      go('clash');
+      Q.p = 0.5;
+      Q.taps = 0;
+      banner('TAPE ! TAPE ! TAPE !', 'Tape sur l’écran pour que ton sort prenne le dessus !');
+      G.flash = 0.8;
+      G.shake = 40;
+      sfx('boom');
+      dvSfx('beam');
+    }
+  } else if (Q.st === 'clash') {
+    const push = Math.min(0.13, 0.06 + 0.01 * T);
+    Q.p -= push * dt;
+    Q.tapFx = Math.max(0, (Q.tapFx || 0) - dt * 4);
+    G.shake = Math.max(G.shake, 8);
+    if (Math.random() < dt * 4) dvSfx('beam');
+    if (Q.p <= 0.06) {
+      Q.p = 0.5;
+      Q.st_t = 0;
+      G.flash = 0.8;
+      G.shake = 50;
+      sfx('boom');
+      banner('Son sort t’écrase !', 'Recommence, tape plus vite !');
+      serHurt(2);
+    } else if (Q.p >= 0.94) {
+      go('win');
+      G.flash = 1;
+      G.shake = 60;
+      sfx('boom');
+      sfx('win');
+      banner('', '');
+      G.banner = null;
+    }
+  } else if (Q.st === 'win') {
+    if (T > 0.6) {
+      e.hp = 0;
+      finEnd();
+    }
+  }
+}
+const once2 = (Q, k) => (Q.ev[k] ? false : (Q.ev[k] = 1));
+// dome, runes, beams and swords of the judgement (drawn in the arena)
+function drawJQ() {
+  const Q = G.sq,
+    e = Q.e,
+    c = serCore(e),
+    t = G.time,
+    w = WZ[0];
+  if (Q.scene) return;
+  ctx.save();
+  ctx.fillStyle = `rgba(10,0,25,${0.35 * Math.min(1, (Q.st_t || 0) * 2 + (Q.st !== 'intro' ? 1 : 0))})`;
+  ctx.fillRect(0, 0, W, H);
+  // swords: two giant flaming blades held at its sides, cracking as you parry them
+  for (let s = 0; s < 2; s++) {
+    if (!Q.swords[s]) continue;
+    const sd = s ? 1 : -1,
+      broken = Q.swords[s] === 2;
+    if (broken && Q.st_t > 0.3 && Q.st === 'break') continue;
+    const sw = Q.swAng[s] || 0,
+      kick = (Q.swKick && Q.swKick[s]) || 0,
+      bx = c.x + sd * 300,
+      by = c.y + 80,
+      tipx = Q.cx + sd * 60,
+      tipy = Q.cy - 140;
+    const ang =
+      Math.atan2(tipy - by, tipx - bx) * sw +
+      (sd < 0 ? Math.PI * 0.62 : Math.PI * 0.38) * (1 - sw) -
+      kick * 0.2 * sd;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(ang);
+    const L = 560 * (Q.st === 'counter' ? Math.min(1, Q.st_t * 2) : 1);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const fg = ctx.createLinearGradient(0, 0, L, 0);
+    fg.addColorStop(0, 'rgba(255,170,60,.0)');
+    fg.addColorStop(0.3, 'rgba(255,150,50,.5)');
+    fg.addColorStop(1, 'rgba(255,240,180,.8)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(40, -46);
+    ctx.quadraticCurveTo(L * 0.6, -60 - Math.sin(t * 12) * 10, L + 30, 0);
+    ctx.quadraticCurveTo(L * 0.6, 60, 40, 46);
+    ctx.fill();
+    ctx.restore();
+    const bg = ctx.createLinearGradient(0, -20, 0, 20);
+    bg.addColorStop(0, '#fffbe0');
+    bg.addColorStop(0.5, '#ffd76e');
+    bg.addColorStop(1, '#b8862a');
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = '#6a4a10';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(60, -22);
+    ctx.lineTo(L, 0);
+    ctx.lineTo(60, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#c8a040';
+    ctx.fillRect(30, -60, 30, 120);
+    ctx.strokeRect(30, -60, 30, 120);
+    ctx.fillStyle = '#6a4a10';
+    ctx.fillRect(-60, -10, 90, 20);
+    // the corruption: violet cracks eating the blade
+    const k = Q.swCrack[s] || 0;
+    if (k > 0) {
+      ctx.strokeStyle = `rgba(200,100,255,${0.6 + 0.4 * Math.sin(t * 10)})`;
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 2 + k * 10; i++) {
+        const x0 = 80 + ((i * 97) % (L - 120));
+        ctx.beginPath();
+        ctx.moveTo(x0, -14 + (i % 3) * 8);
+        ctx.lineTo(x0 + 26, (i % 2 ? 1 : -1) * 16);
+        ctx.lineTo(x0 + 48, (i % 2 ? -1 : 1) * 6);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  // the counter-attack balls of light
+  if (Q.st === 'counter') {
+    const n = Q.orbs || 0,
+      T = Q.st_t;
+    for (let i = 0; i < n; i++) {
+      const f = clamp((T - i * 0.08) / 1.6, 0, 1),
+        sd = i % 2 ? 1 : -1;
+      let x, y;
+      if (f < 1) {
+        x = Q.cx + (c.x - Q.cx) * f + Math.sin(f * Math.PI) * sd * 200;
+        y = Q.cy - 60 + (c.y - Q.cy + 60) * f;
+      } else {
+        const g = clamp((T - 1.6) / 0.4, 0, 1);
+        x = c.x + sd * 560 * g;
+        y = c.y + (GROUND - c.y) * g;
+      }
+      if (T > 2.1) continue;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gg = ctx.createRadialGradient(x, y, 2, x, y, 40);
+      gg.addColorStop(0, '#fff');
+      gg.addColorStop(0.5, 'rgba(255,230,140,.8)');
+      gg.addColorStop(1, 'rgba(255,200,80,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(x, y, 40, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  // charged balls orbiting the wizard during part 1
+  if (Q.st === 'beams' && Q.orbs)
+    for (let i = 0; i < Q.orbs; i++) {
+      const a = t * 2 + (i / Q.orbs) * TAU,
+        x = Q.cx + Math.cos(a) * 120,
+        y = Q.cy - 40 + Math.sin(a) * 40;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gg = ctx.createRadialGradient(x, y, 2, x, y, 22);
+      gg.addColorStop(0, '#fff');
+      gg.addColorStop(1, 'rgba(255,210,90,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+  // beams hammering the dome
+  for (const b of Q.beams) {
+    const r = b.r;
+    if (r.done && !r.ok) continue;
+    if (r.done && r.t > r.life) continue;
+    const k = r.done ? 0.3 : clamp(r.t / r.life, 0, 1);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [lw, col] of [
+      [30 + 20 * k, 'rgba(150,40,255,.35)'],
+      [12 + 8 * k, 'rgba(210,150,255,.8)'],
+      [4, '#fff'],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(b.src[0], b.src[1]);
+      ctx.lineTo(r.x, r.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // the dome
+  if (Q.dome > 0 && !Q.scene) {
+    const R = 175 * Q.dome;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const dg = ctx.createRadialGradient(Q.cx, Q.cy, R * 0.3, Q.cx, Q.cy, R);
+    dg.addColorStop(0, 'rgba(120,200,255,.05)');
+    dg.addColorStop(0.85, 'rgba(140,210,255,.22)');
+    dg.addColorStop(1, 'rgba(200,240,255,.55)');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.arc(Q.cx, Q.cy, R, Math.PI, 0);
+    ctx.lineTo(Q.cx + R, Q.cy + 90);
+    ctx.lineTo(Q.cx - R, Q.cy + 90);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = `rgba(200,240,255,${0.7 + 0.3 * Math.sin(t * 8)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(Q.cx, Q.cy, R, Math.PI, 0);
+    ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.lineWidth = 2;
+    for (const k of Q.cracks) {
+      const R0 = 175,
+        x0 = Q.cx + Math.cos(k.a) * R0,
+        y0 = Q.cy + Math.sin(k.a) * R0;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      let x = x0,
+        y = y0;
+      for (let j = 0; j < 5; j++) {
+        x += Math.cos(k.a + Math.PI + Math.sin(k.seed + j) * 0.9) * 26;
+        y += Math.sin(k.a + Math.PI + Math.cos(k.seed + j) * 0.9) * 26;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  // runes to tap
+  for (const r of Q.runes) {
+    if (r.done) continue;
+    const k = r.t / r.life,
+      R = 46 - 10 * k;
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    ctx.fillStyle = `rgba(30,10,60,.75)`;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#ffd76e';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k));
+    ctx.stroke();
+    ctx.fillStyle = '#fff3b0';
+    ctx.font = '900 34px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(r.glyph, 0, 2);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+// the arena edges blown away: a small platform over the void
+function drawPlat() {
+  const P = G.plat;
+  if (!P) return;
+  const t = G.time;
+  ctx.save();
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? 0 : P.r,
+      x1 = s < 0 ? P.l : W,
+      edge = s < 0 ? P.l : P.r;
+    // the void where the ground was: deep violet with stars, a glow along the broken edge
+    ctx.beginPath();
+    ctx.moveTo(s < 0 ? 0 : W, GROUND - 46);
+    for (let i = 0; i <= 14; i++) {
+      const f = i / 14,
+        x = s < 0 ? f * edge : W - f * (W - edge);
+      ctx.lineTo(x, GROUND - 46 + Math.sin(i * 2.7) * 10 + (i % 2) * 8);
+    }
+    ctx.lineTo(edge, GROUND + 6);
+    ctx.lineTo(edge - s * 30, H);
+    ctx.lineTo(s < 0 ? 0 : W, H);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, GROUND - 50, 0, H);
+    g.addColorStop(0, 'rgba(40,10,70,.85)');
+    g.addColorStop(0.3, '#12041f');
+    g.addColorStop(1, '#05010e');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = `rgba(200,120,255,${0.5 + 0.3 * Math.sin(t * 3)})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    for (let i = 0; i < 10; i++) {
+      const x = x0 + ((i * 131 + 40) % Math.max(1, x1 - x0)),
+        y = GROUND - 20 + ((i * 53) % 120);
+      ctx.fillStyle = `rgba(230,210,255,${0.4 + 0.4 * Math.sin(t * 2 + i)})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+    // falling rubble
+    for (let i = 0; i < 5; i++) {
+      const f = (t * 0.4 + i / 5) % 1,
+        x = edge - s * (40 + i * 70),
+        y = GROUND + f * 140;
+      ctx.globalAlpha = 1 - f;
+      ctx.fillStyle = '#8a7a68';
+      ctx.fillRect(x, y, 10 + (i % 3) * 4, 8);
+      ctx.globalAlpha = 1;
+    }
+  }
+  // the jagged rock under the platform
+  ctx.fillStyle = '#9a8a78';
+  ctx.beginPath();
+  ctx.moveTo(P.l, GROUND - 6);
+  ctx.lineTo(P.r, GROUND - 6);
+  ctx.lineTo(P.r - 30, GROUND + 50);
+  ctx.lineTo(W / 2 + 40, GROUND + 90);
+  ctx.lineTo(W / 2, GROUND + 130);
+  ctx.lineTo(W / 2 - 60, GROUND + 80);
+  ctx.lineTo(P.l + 20, GROUND + 50);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#5a4a3a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ----- full-screen scenes: the clash, the ashes, the view from space, the nap ----- */
+function drawSQScene() {
+  const Q = G.sq,
+    e = Q.e,
+    t = G.time,
+    w = WZ[0];
+  if (Q.k === 'jq') return drawClash(Q);
+}
+function clashLayout(Q) {
+  const pan = Q.st === 'pan' ? clamp(Q.st_t / 2, 0, 1) : 1,
+    k = pan < 0.5 ? 2 * pan * pan : 1 - Math.pow(-2 * pan + 2, 2) / 2;
+  return {
+    k,
+    wx: W / 2 + (330 - W / 2) * k,
+    sx: W / 2 + (1180 - W / 2) * k,
+    sy: 440 + (520 - 440) * k,
+    ss: SER_S + (1.05 - SER_S) * k,
+    sky: -260 * k,
+  };
+}
+function drawClash(Q) {
+  const e = Q.e,
+    t = G.time,
+    w = WZ[0],
+    L = clashLayout(Q);
+  // stormy golden sky (the camera pans with the angel)
+  const sg = ctx.createLinearGradient(0, 0, 0, H);
+  sg.addColorStop(0, '#2a0a48');
+  sg.addColorStop(0.5, '#a0507a');
+  sg.addColorStop(1, '#ffcf80');
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(L.sky, 0);
+  for (let i = 0; i < 9; i++) {
+    const x = ((i * 260) % 2200) - 200,
+      y = 520 + (i % 3) * 60;
+    ctx.fillStyle = `rgba(255,236,210,${0.35 + 0.1 * (i % 3)})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 220, 60, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  // the void under the little platform
+  const vg = ctx.createLinearGradient(0, GROUND, 0, H);
+  vg.addColorStop(0, 'rgba(20,6,40,.9)');
+  vg.addColorStop(1, '#05010e');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, GROUND, W, H - GROUND);
+  // the angel on the right
+  const ox = e.x,
+    oy = e.y;
+  e.x = L.sx;
+  e.y = L.sy + e.h / 2;
+  e.sS = L.ss;
+  try {
+    drawEnemy(e);
+    seraphFusedFx(e);
+  } finally {
+    e.x = ox;
+    e.y = oy;
+    e.sS = 0;
+  }
+  const c = { x: L.sx, y: L.sy };
+  // the wizard on his platform, on the left
+  ctx.fillStyle = '#c8b898';
+  ctx.beginPath();
+  ctx.moveTo(L.wx - 150, GROUND - 6);
+  ctx.lineTo(L.wx + 150, GROUND - 6);
+  ctx.lineTo(L.wx + 90, GROUND + 70);
+  ctx.lineTo(L.wx, GROUND + 120);
+  ctx.lineTo(L.wx - 100, GROUND + 60);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fff6e4';
+  ctx.fillRect(L.wx - 150, GROUND - 10, 300, 8);
+  const ox2 = w.x,
+    side = w.side,
+    aim = G.aim;
+  w.x = L.wx;
+  w.side = 1;
+  G.aim = { x: c.x, y: c.y };
+  try {
+    drawWizard(w, GROUND, null);
+  } finally {
+    w.x = ox2;
+    w.side = side;
+    G.aim = aim;
+  }
+  // the two spells
+  const tip = [L.wx + 60, GROUND - 170];
+  if (Q.st === 'pan' && Q.st_t > 2) {
+    const k = clamp((Q.st_t - 2) / 2.2, 0, 1);
+    orbFx(tip[0], tip[1], 30 + 120 * k, '#fff3b0', 'rgba(255,200,80,');
+    orbFx(c.x, c.y, 40 + 160 * k, '#f0d0ff', 'rgba(170,70,255,');
+  }
+  if (Q.st === 'clash' || Q.st === 'win') {
+    const p = Q.st === 'win' ? 1 : Q.p,
+      mx = tip[0] + (c.x - tip[0]) * p,
+      my = tip[1] + (c.y - tip[1]) * p,
+      thick = 170 + 30 * Math.sin(t * 20);
+    beamFx(tip[0], tip[1], mx, my, thick, [
+      'rgba(255,190,60,.35)',
+      'rgba(255,230,150,.8)',
+      '#ffffff',
+    ]);
+    if (Q.st !== 'win')
+      beamFx(c.x, c.y, mx, my, thick * 1.05, [
+        'rgba(150,40,255,.35)',
+        'rgba(210,150,255,.8)',
+        '#fff0ff',
+      ]);
+    orbFx(
+      mx,
+      my,
+      120 + 40 * Math.sin(t * 25) + (Q.tapFx || 0) * 40,
+      '#ffffff',
+      'rgba(255,230,200,'
+    );
+    for (let i = 0; i < 4; i++) {
+      ctx.strokeStyle = i % 2 ? '#e0c2ff' : '#fff3b0';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      let x = mx,
+        y = my;
+      ctx.moveTo(x, y);
+      for (let j = 0; j < 6; j++) {
+        x += rnd(-50, 50);
+        y += rnd(-60, 60);
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    if (Math.random() < 0.9)
+      part(
+        'spark',
+        mx,
+        my,
+        rnd(-600, 600),
+        rnd(-600, 600),
+        0.4,
+        rnd(3, 7),
+        Math.random() < 0.5 ? '#fff3b0' : '#e0c2ff'
+      );
+    // the tug-of-war meter
+    if (Q.st === 'clash') {
+      const bw = 700,
+        bx = W / 2 - bw / 2,
+        by = 60;
+      ctx.fillStyle = 'rgba(10,0,25,.7)';
+      ctx.fillRect(bx - 6, by - 6, bw + 12, 36);
+      ctx.fillStyle = '#ffd76e';
+      ctx.fillRect(bx, by, bw * Q.p, 24);
+      ctx.fillStyle = '#9d5cff';
+      ctx.fillRect(bx + bw * Q.p, by, bw * (1 - Q.p), 24);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(bx + bw * Q.p - 3, by - 8, 6, 40);
+      outlined(
+        'TAPE SUR L’ÉCRAN !',
+        W / 2,
+        140 + Math.sin(t * 10) * 4,
+        '#fff3b0',
+        '900 44px Nunito, sans-serif',
+        'center',
+        7
+      );
+    }
+  }
+  drawParticles();
+  if (Q.st === 'win') {
+    ctx.fillStyle = `rgba(255,250,230,${clamp(Q.st_t / 0.6, 0, 1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (G.flash > 0) {
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(0.85, G.flash)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+function orbFx(x, y, r, core, rgba) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+  g.addColorStop(0, core);
+  g.addColorStop(0.4, rgba + '.8)');
+  g.addColorStop(1, rgba + '0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+function beamFx(x0, y0, x1, y1, th, cols) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  [th, th * 0.5, th * 0.18].forEach((lw, i) => {
+    ctx.strokeStyle = cols[i];
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+function finEnd() {
+  const Q = G.sq,
+    e = Q.e;
+  G.sq = null;
+  G.plat = null;
+  G.letterbox = 0;
+  G.banner = null;
+  if (e) {
+    e.dead = true;
+    e.hp = 0;
+    G.enemies = G.enemies.filter(o => o !== e);
+  }
+  G.boss = null;
+  G.spawnQ = [];
+  G.waveActive = false;
+  G.advWave = G.level.waves.length;
+  levelWin();
 }
 
 /* ---------- drawing: projectiles ---------- */
@@ -7553,6 +8680,16 @@ function render() {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
   if (sk > 0) ctx.translate(rnd(-sk, sk) * 0.6, rnd(-sk, sk) * 0.6);
+  const cine = !!(G.sq && G.sq.scene);
+  if (cine !== G.cineOn) {
+    G.cineOn = cine;
+    document.body.classList.toggle('cine', cine);
+  }
+  if (cine) {
+    drawSQScene();
+    ctx.restore();
+    return;
+  }
   const tw = (THEMES[G.theme] || THEMES.night).stars;
   if (tw)
     for (const s of TW) {
@@ -7576,6 +8713,7 @@ function render() {
   drawDecals();
   for (const z of G.zones) if (!FRONTZ.has(z.t)) drawZone(z);
   for (const pl of G.plants) drawPlant(pl);
+  drawPlat();
   const active = G.mode === 'duel' ? WZ : [WZ[0]];
   for (const w of active) {
     ctx.save();
@@ -7657,6 +8795,7 @@ function render() {
   drawEProjs();
   drawParticles();
   drawQTE();
+  drawSQ();
   drawLights();
   for (const b of G.bolts)
     if (b.sky) {
