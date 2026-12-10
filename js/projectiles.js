@@ -346,7 +346,7 @@ function shoot(spec, x, y, a, o) {
   return grp;
 }
 function fire(w, ang) {
-  if (w.broke > 0) return;
+  if (w.broke > 0 || G.qte) return;
   const cx0 = G.projs.length;
   const spec = compW(w),
     { sx, sy, a: a0 } = aimInfo(w),

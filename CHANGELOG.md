@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Automatic quality reacts faster (it checks every 1.2 s instead of 2 s and steps down below 48 fps).
 - When too many bombs wait on the ground, the oldest ones go off sooner.
 
+### Fixed
+- When the Star Devourer starts its super attack, every spell, enemy shot and ground effect on screen is cleared, and you can't cast until the QTE is over, so nothing rains down during the shield phase.
+
 ## [3.3.1]
 
 ### Added

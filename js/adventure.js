@@ -2172,6 +2172,16 @@ function qteStart(e, n, life) {
   G.firing = false;
   G.letterbox = 99;
   e.dv.mouthT = 1;
+  // clear the arena: no stray spells, shots or ground effects raining down during the super attack
+  G.projs.length = 0;
+  G.eprojs.length = 0;
+  G.zones.length = 0;
+  G.bolts.length = 0;
+  G.cast.length = 0;
+  G.texts.length = 0;
+  for (const p of G.parts) p.l = Math.min(p.l, 0.15);
+  burst(w.x, GROUND - 90, '#9fe3ff', 30, 500);
+  sfx('shield');
   banner(
     'SUPER ATTAQUE !',
     'Ton bouclier se lève : clique sur les runes avant qu’elles s’éteignent !'
