@@ -6451,10 +6451,10 @@ function serJQStart(e) {
     cy: GROUND - 90,
     dome: 0,
     cracks: [],
-    beam: null,
+    bq: [],
     swCrack: [0, 0],
-    swords: [],
-    swHit: [],
+    gcr: [],
+    lie: 0,
   };
   banner('LE JUGEMENT DERNIER', 'Il rassemble toute sa puissance…');
   sfx('horn');
@@ -6494,7 +6494,7 @@ function serSwordStart(e) {
     esp: 0.5,
     esCrack: 0,
   };
-  banner('L’ÉPÉE DE FEU', 'Elle tombe du ciel sur toi : touche les runes pour la repousser !');
+  banner('L’ÉPÉE DE FEU', 'Elle s’abat sur ton bouclier : touche les runes pour la repousser !');
   sfx('horn');
   G.shake = 24;
 }
@@ -6524,9 +6524,7 @@ function jqHit(Q, r) {
   dvSfx('crack');
   burst(r.x, r.y, '#ff4a6a', 20, 300);
   txt(r.x, r.y - 40, 'CRAC !', '#ff6a8a', 28);
-  if (Q.beam && Q.beam.r === r) {
-    Q.beam.surge = 0.35;
-  }
+  if (r.beam) r.beam.surge = 0.4;
   if (Q.mode === 'sword') Q.esp = Math.max(0, Q.esp - 0.18);
 }
 function jqDamage(Q, pc, lbl) {
@@ -6542,8 +6540,8 @@ function jqDamage(Q, pc, lbl) {
   G.hitstop = 0.1;
   sfx('boom');
 }
-function jqFailHearts(Q) {
-  if (Q.miss >= 3) {
+function jqFailHearts(Q, lim) {
+  if (Q.miss >= lim) {
     banner('Le bouclier se brise !', '');
     G.flash = 0.8;
     dvSfx('shatter');
@@ -6561,12 +6559,12 @@ function jqClick(x, y) {
   const Q = G.sq;
   if (!Q) return;
   if (Q.k === 'fin') {
-    if (Q.st === 'space' || Q.st === 'home') Q.skip = 1;
+    if (Q.st === 'space' || Q.st === 'home' || Q.st === 'halo') Q.skip = 1;
     return;
   }
   if (Q.k !== 'jq') return;
   if (Q.st === 'clash') {
-    Q.p = Math.min(1, Q.p + 0.03);
+    Q.p = Math.min(1, Q.p + (Q.surgeT > 0 ? 0.012 : 0.03));
     Q.taps = (Q.taps || 0) + 1;
     Q.tapFx = 1;
     part('spark', x, y, rnd(-80, 80), rnd(-120, -20), 0.35, 4, '#fff3b0');
@@ -6601,21 +6599,36 @@ function jqClick(x, y) {
     return;
   }
   if (Q.part === 1) {
-    if (Q.beam && Q.beam.r === best) Q.beam.split = 0.001;
-    txt(best.x, best.y - 40, 'Contre !', '#fff3b0', 26);
+    Q.orbs++;
+    txt(best.x, best.y - 40, 'Lumière +1', '#fff3b0', 24);
   } else {
     const s = best.src;
-    Q.swCrack[s] = Math.min(1, Q.swCrack[s] + 0.25);
-    txt(best.x, best.y - 50, 'Paré ! L’épée se fissure', '#e0c2ff', 24);
+    Q.swCrack[s] = Math.min(1, Q.swCrack[s] + 0.075);
+    Q.kick = Q.kick || [0, 0];
+    Q.kick[s] = 1;
+    txt(best.x, best.y - 50, 'Paré !', '#e0c2ff', 24);
     sfx('break');
+    for (let i = 0; i < 6; i++)
+      part(
+        'chunk',
+        best.x + rnd(-20, 20),
+        best.y - rnd(20, 120),
+        rnd(-200, 200),
+        rnd(-300, 0),
+        1,
+        0,
+        i % 2 ? '#ffd76e' : '#7a3ac8',
+        { g: 1200, w: rnd(4, 9), h: rnd(3, 6), vr: rnd(-10, 10) }
+      );
   }
 }
 const once2 = (Q, k) => (Q.ev[k] ? false : (Q.ev[k] = 1));
-// where the Seraph's beams come from: the eyes on its wings
-function jqBeamSrc(c, n) {
-  const s = n % 2 ? -1 : 1;
-  return [c.x + s * (330 + (n % 3) * 70), c.y - 120 + (n % 3) * 60];
-}
+// the three beams: from its eye first, then from the right wing, then from the left one
+const jqSrcs = c => [
+  [c.x, c.y],
+  [c.x + 430, c.y - 90],
+  [c.x - 430, c.y - 90],
+];
 function upJQ(dt) {
   const Q = G.sq,
     e = Q.e,
@@ -6633,168 +6646,214 @@ function upJQ(dt) {
     if (r.t >= r.life) jqHit(Q, r);
   }
   if (Q.mode === 'sword') return upEpee(dt);
+  for (const b of Q.bq || []) {
+    b.t += dt;
+    if (b.surge > 0) b.surge -= dt;
+    if (b.off > 0) b.off += dt;
+  }
   if (Q.st === 'intro') {
     Q.dome = Math.min(1, T / 1.2);
     if (T > 2.4) {
       go('beams');
-      Q.n = 0;
-      Q.next = 0.3;
-      banner('Rayons du Néant !', 'Touche les runes : ta lumière fend ses rayons en deux !');
-      dvSfx('beam');
+      Q.next = 1.2;
+      banner('Rayons du Néant !', 'Touche les runes pour tenir et charger ta lumière !');
     }
   } else if (Q.st === 'beams') {
-    // Part 1: one destructive beam at a time, like the Devourer's, crashing on the shield and pouring around it.
-    // A parried rune sends a golden ball up the beam that splits it in two and bursts on the eye that fired it.
-    const N = 6,
-      B = Q.beam;
-    if (B) {
-      B.t += dt;
-      if (B.split > 0) {
-        B.split = Math.min(1, B.split + dt / 0.55);
-        if (B.split >= 1 && !B.done) {
-          B.done = 1;
-          B.off = 0.01;
-          Q.orbs++;
-          burst(B.src[0], B.src[1], '#fff3b0', 40, 500);
-          burst(B.src[0], B.src[1], '#c27bff', 20, 300);
-          sfx('boom');
-          G.shake = 20;
-          jqDamage(Q, 0.01, '');
-        }
-      }
-      if (B.surge > 0) {
-        B.surge -= dt;
-        if (B.surge <= 0) {
-          B.off = 0.01;
-          B.done = 1;
-        }
-      }
-      if (B.off > 0) {
-        B.off += dt;
-        if (B.off > 0.3) Q.beam = null;
-      }
-    }
-    G.shake = Math.max(G.shake, Q.beam && !Q.beam.off ? 5 : 2);
-    if (!Q.beam) {
-      Q.next -= dt;
-      if (Q.next <= 0 && Q.n < N) {
-        const src = jqBeamSrc(c, Q.n);
-        Q.n++;
-        const a = clamp(Math.atan2(src[1] - Q.cy, src[0] - Q.cx), -Math.PI * 0.92, -Math.PI * 0.08);
-        const r = jqRune(Q, a, 1.3);
-        Q.beam = { src, r, t: 0, split: 0 };
-        Q.next = 0.3;
+    // Part 1: one beam after another, and all of them stay on, pouring around the shield; every parried rune charges light
+    const srcs = jqSrcs(c);
+    for (let i = 0; i < 3; i++)
+      if (Q.bq.length === i && T >= i * 1.2) {
+        const s = srcs[i];
+        Q.bq.push({
+          i,
+          src: s,
+          a: clamp(Math.atan2(s[1] - Q.cy, s[0] - Q.cx), -Math.PI * 0.92, -Math.PI * 0.08),
+          t: 0,
+        });
         dvSfx('beam');
+        G.shake = 30;
       }
+    for (const b of Q.bq) b.src = jqSrcs(c)[b.i];
+    G.shake = Math.max(G.shake, 3 + 2 * Q.bq.length);
+    Q.next -= dt;
+    const active = Q.runes.filter(r => !r.done).length,
+      dur = 12;
+    if (T < dur && Q.next <= 0 && active < 2 && Q.bq.length) {
+      const b = Q.bq[(Math.random() * Q.bq.length) | 0],
+        r = jqRune(Q, b.a + rnd(-0.18, 0.18), 1.15);
+      r.beam = b;
+      Q.next = rnd(0.45, 0.75);
     }
-    if (Q.n >= N && !Q.beam) {
+    if (T >= dur && !active) {
+      for (const b of Q.bq) b.off = 0.01;
       go('counter');
-      banner(
-        Q.orbs ? 'Contre-attaque !' : 'Aucune lumière…',
-        Q.orbs
-          ? 'Tu lui renvoies ' + Q.orbs + ' sort' + (Q.orbs > 1 ? 's' : '') + ' de lumière'
-          : ''
-      );
-      jqFailHearts(Q);
+      jqFailHearts(Q, 5);
       Q.cracks = [];
       Q.miss = 0;
       Q.runes = [];
+      banner(Q.orbs ? 'Contre-attaque !' : 'Aucune lumière…', '');
       sfx('fireup');
-      jqCounterPlan(Q, c);
     }
   } else if (Q.st === 'counter') {
-    // the golden spells fly at it… swords dive from the sky onto each of them, then plunge into the arena and shatter it
-    for (const S of Q.swords) {
-      if (!S.hitBall && T >= S.tP) {
-        S.hitBall = 1;
-        if (S.ball) {
-          burst(S.P[0], S.P[1], '#fff3b0', 40, 500);
-          sfx('boom');
-          G.shake = Math.max(G.shake, 18);
-        }
-        dvSfx('parry');
-      }
-      if (!S.hitGround && T >= S.tI) {
-        S.hitGround = 1;
-        G.shake = 40;
-        G.flash = Math.max(G.flash, 0.3);
-        sfx('boom');
-        dvSfx('shatter');
-        platBreak(S.I[0], 150);
-        burst(S.I[0], GROUND - 10, '#fff6e4', 30, 500);
-      }
-    }
-    if (T > 0.4 && once2(Q, 'swords'))
-      banner('Des épées tombent du ciel !', 'Il intercepte tes sorts…');
-    if (T > 3.2 && once2(Q, 'collapse')) {
-      platBreak(W / 2 - 600, 760);
-      platBreak(W / 2 + 600, 760);
-      banner('L’arène s’effondre !', '');
-      G.shake = 50;
-      sfx('boom');
-    }
-    if (T > 4.4) {
-      go('swords');
-      Q.part = 2;
-      Q.n = 0;
-      Q.next = 0.8;
-      Q.swords = [];
-      Q.made = 0;
-      banner(
-        'Deux épées géantes !',
-        'Elles forcent sur ton bouclier : touche les runes pour les repousser !'
-      );
+    // three golden balls: the middle one strikes its eye, the swords bat away the other two; then they plunge into the ground
+    if (T > 0.35 && once2(Q, 'sw')) {
+      Q.bq = [];
       sfx('horn');
     }
-  } else if (Q.st === 'swords') {
-    // Part 2: two giant swords slam point-first onto the shield and force on it; each parry pushes them back and cracks them
-    Q.next -= dt;
-    const N = 8;
-    const busy = Q.runes.some(r => !r.done);
-    if (Q.next <= 0 && Q.n < N && !busy) {
-      const s = Q.n % 2;
-      Q.n++;
-      Q.next = 0.35;
-      const a = -Math.PI / 2 + (s ? 1 : -1) * rnd(0.3, 0.55);
-      jqRune(Q, a, 1.5, s);
-      sfx('whoosh');
+    if (T > 1.4 && once2(Q, 'mid') && Q.orbs) {
+      jqDamage(Q, Math.min(0.14, 0.012 * Q.orbs), 'En plein dans l’œil !');
+      dvSfx('roar');
     }
-    for (const r of Q.runes)
-      if (!r.done && r.t / r.life > 0.32 && !r.slam) {
-        r.slam = 1;
-        G.shake = 26;
-        dvSfx('parry');
-        sfx('boom');
-        burst(r.x, r.y, '#ffb040', 26, 400);
+    if (T > 1.2 && once2(Q, 'parry')) {
+      dvSfx('parry');
+      sfx('boom');
+      G.shake = 30;
+    }
+    if (T > 2.55 && once2(Q, 'plant')) {
+      G.shake = 50;
+      sfx('boom');
+      dvSfx('shatter');
+      for (const s of [-1, 1]) {
+        const x = Q.cx + s * 270;
+        burst(x, GROUND, '#fff6e4', 40, 600);
+        for (let i = 0; i < 20; i++)
+          part(
+            'chunk',
+            x,
+            GROUND - 4,
+            rnd(-300, 300),
+            rnd(-500, -100),
+            1.4,
+            0,
+            Math.random() < 0.5 ? '#fffaf0' : '#e8d6b8',
+            { g: 1300, w: rnd(8, 20), h: rnd(6, 14), vr: rnd(-6, 6) }
+          );
+        Q.gcr.push(jqCrack(x, s));
       }
-    for (const r of Q.runes)
-      if (!r.done && r.t / r.life > 0.4 && Math.random() < 0.7)
+    }
+    if (T > 3.4 && once2(Q, 'charge')) {
+      sfx('fireup');
+      dvSfx('beam');
+    }
+    if (T > 4.2 && once2(Q, 'boom')) {
+      G.flash = 1;
+      G.shake = 70;
+      sfx('boom');
+      dvSfx('shatter');
+      for (const s of [-1, 1])
+        for (let i = 0; i < 50; i++)
+          part(
+            'chunk',
+            Q.cx + s * 270,
+            GROUND - 10,
+            rnd(-700, 700),
+            rnd(-900, -100),
+            1.8,
+            0,
+            i % 3 ? '#fffaf0' : '#ffb040',
+            { g: 1300, w: rnd(10, 30), h: rnd(8, 18), vr: rnd(-8, 8) }
+          );
+    }
+    if (T > 4.5) {
+      go('black');
+      Q.scene = 1;
+      G.banner = null;
+      G.plat = { all: 1, t0: G.time };
+      Q.gcr = [];
+      Q.dome = 0;
+      Q.lie = 1;
+    }
+  } else if (Q.st === 'black') {
+    if (T > 1.1) go('wake');
+  } else if (Q.st === 'wake') {
+    if (T > 1.6 && once2(Q, 'rise')) {
+      dvSfx('roar');
+      G.shake = 20;
+    }
+    if (T > 3.3) {
+      go('getup');
+      Q.scene = 0;
+      G.flash = 0.5;
+    }
+  } else if (Q.st === 'getup') {
+    // back in the arena (or what is left of it): the wizard jumps back to his feet and raises his shield
+    Q.lie = Math.max(0, 1 - Math.max(0, T - 0.25) / 0.3);
+    if (T > 0.25 && once2(Q, 'up')) sfx('whoosh');
+    Q.dome = clamp((T - 0.5) / 0.4, 0, 1);
+    if (T > 0.6 && once2(Q, 'sh')) sfx('shield');
+    if (T > 1.05 && once2(Q, 'slam')) {
+      G.shake = 50;
+      sfx('boom');
+      dvSfx('parry');
+      burst(Q.cx, Q.cy - 175, '#ffb040', 40, 500);
+    }
+    if (T > 1.3) {
+      go('swords');
+      Q.part = 2;
+      Q.made = 0;
+      Q.next = 0.3;
+      banner('Les épées forcent sur ton bouclier !', 'Touche les runes : la corruption les ronge…');
+    }
+  } else if (Q.st === 'swords') {
+    // Part 2: both swords press point-first at the same time, crossed; many runes; they crack and crumble little by little
+    const dur = 14,
+      active = Q.runes.filter(r => !r.done).length;
+    Q.next -= dt;
+    if (T < dur && Q.next <= 0 && active < 3) {
+      const s = Math.random() < 0.5 ? 0 : 1,
+        a = -Math.PI / 2 + (s ? 1 : -1) * rnd(0.1, 0.8);
+      jqRune(Q, a, 1.2, s);
+      Q.next = rnd(0.3, 0.6);
+    }
+    const cyc = T % 3.5;
+    if (cyc < dt && T > 1) {
+      G.shake = 40;
+      sfx('boom');
+      dvSfx('parry');
+    }
+    for (let s = 0; s < 2; s++) {
+      const P = jqCross(Q, s);
+      if (Math.random() < 0.5)
         part(
           'spark',
-          r.x,
-          r.y,
+          P.cx,
+          P.cy,
           rnd(-300, 300),
-          rnd(-300, 50),
+          rnd(-260, 40),
           0.4,
           rnd(2, 5),
           Math.random() < 0.5 ? '#ffd76e' : '#9fe3ff',
           { drag: 2 }
         );
-    if (Q.n >= N && Q.runes.every(r => r.done) && Q.st_t > 0) {
+      if (Math.random() < Q.swCrack[s] * 0.25)
+        part(
+          'chunk',
+          P.cx + rnd(-40, 40),
+          P.cy - rnd(40, 300),
+          rnd(-100, 100),
+          rnd(-60, 60),
+          1.2,
+          0,
+          Math.random() < 0.5 ? '#ffd76e' : '#5a1a9a',
+          { g: 1000, w: rnd(4, 9), h: rnd(3, 6), vr: rnd(-10, 10) }
+        );
+    }
+    if (Q.kick) for (let i = 0; i < 2; i++) Q.kick[i] = Math.max(0, Q.kick[i] - dt * 4);
+    if (T >= dur && !active) {
       go('break');
-      const ok = Q.made;
-      jqFailHearts(Q);
+      jqFailHearts(Q, 6);
+      Q.swCrack = [1, 1];
       G.flash = 0.8;
       G.shake = 50;
       dvSfx('shatter');
       sfx('boom');
       banner('Les épées se brisent !', 'La corruption les a rongées');
       for (const s of [-1, 1])
-        for (let i = 0; i < 30; i++)
+        for (let i = 0; i < 40; i++)
           part(
             'chunk',
-            Q.cx + s * 140,
-            Q.cy - 300,
+            Q.cx + s * 160 + rnd(-60, 60),
+            Q.cy - 200 - rnd(0, 300),
             rnd(-500, 500),
             rnd(-500, 100),
             1.6,
@@ -6802,7 +6861,7 @@ function upJQ(dt) {
             i % 2 ? '#ffb040' : '#5a1a9a',
             { g: 900, w: rnd(10, 24), h: rnd(4, 9), vr: rnd(-10, 10) }
           );
-      jqDamage(Q, 0.02 + 0.014 * ok, 'Les épées volent en éclats !');
+      jqDamage(Q, 0.02 + 0.006 * Q.made, 'Les épées volent en éclats !');
     }
   } else if (Q.st === 'break') {
     if (T > 2.4) {
@@ -6826,6 +6885,8 @@ function upJQ(dt) {
       go('clash');
       Q.p = 0.5;
       Q.taps = 0;
+      Q.surges = 0;
+      Q.surgeT = 0;
       banner('TAPE ! TAPE ! TAPE !', 'Tape sur l’écran pour que ton sort prenne le dessus !');
       G.flash = 0.3;
       G.shake = 40;
@@ -6833,9 +6894,25 @@ function upJQ(dt) {
       dvSfx('beam');
     }
   } else if (Q.st === 'clash') {
-    const push = Math.min(0.13, 0.06 + 0.01 * T);
-    Q.p -= push * dt;
+    // it fights back: its push comes in waves, and the first two times you get close to winning it surges and throws you back
+    const push = Math.min(0.12, 0.06 + 0.01 * T) * (1 + 0.45 * Math.sin(T * 2.6));
     Q.tapFx = Math.max(0, (Q.tapFx || 0) - dt * 4);
+    if (Q.surgeT > 0) {
+      Q.surgeT -= dt;
+      Q.p += (0.36 - Q.p) * Math.min(1, dt * 5);
+      G.shake = Math.max(G.shake, 22);
+    } else Q.p -= push * dt;
+    if (Q.p >= 0.84 && Q.surges < 2 && !(Q.surgeT > 0)) {
+      Q.surges++;
+      Q.surgeT = 0.9;
+      banner(
+        Q.surges === 1 ? 'Il redouble de puissance !' : 'Il refuse de tomber !',
+        'Continue de taper !'
+      );
+      dvSfx('roar');
+      sfx('boom');
+      G.flash = 0.35;
+    }
     G.shake = Math.max(G.shake, 8);
     if (Math.random() < dt * 4) dvSfx('beam');
     if (Q.p <= 0.06) {
@@ -6872,32 +6949,17 @@ function upJQ(dt) {
     }
   }
 }
-// the counter-attack: one golden spell per parried beam, one sword diving on each
-function jqCounterPlan(Q, c) {
-  const n = Q.orbs,
-    ns = Math.max(2, n),
-    tip = [Q.cx + 26, Q.cy - 72];
-  Q.balls = [];
-  Q.swords = [];
-  for (let j = 0; j < ns; j++) {
-    const side = j % 2 ? 1 : -1,
-      d = 300 + (j >> 1) * 140,
-      I = [W / 2 + side * d, GROUND + 6];
-    const L0 = 0.5 + j * 0.13,
-      tgt = [W / 2 + side * d * 0.45, c.y + 60],
-      f = 0.6,
-      P = [
-        tip[0] + (tgt[0] - tip[0]) * f,
-        tip[1] + (tgt[1] - tip[1]) * f - Math.sin(f * Math.PI) * 60,
-      ];
-    const dx = P[0] - I[0],
-      dy = P[1] - I[1],
-      dl = Math.hypot(dx, dy),
-      S = [P[0] + (dx / dl) * 1000, P[1] + (dy / dl) * 1000];
-    const ball = j < n ? { L0, tgt, tip } : null;
-    if (ball) Q.balls.push(ball);
-    Q.swords.push({ S, P, I, ball, tP: L0 + f * 0.9, tI: L0 + f * 0.9 + 0.16 });
+// a crack spreading in the ground from where a sword is planted
+function jqCrack(x, s) {
+  const p = [[x, GROUND]];
+  let cx = x,
+    cy = GROUND;
+  for (let i = 0; i < 9; i++) {
+    cx += s * rnd(20, 45) * (i % 3 ? 1 : -0.6);
+    cy += rnd(-6, 10);
+    p.push([cx, Math.max(GROUND - 6, cy)]);
   }
+  return { p, t0: G.time };
 }
 // the Sword of Fire (before the fusion)
 function upEpee(dt) {
@@ -6916,13 +6978,15 @@ function upEpee(dt) {
       go('esPush');
       Q.n = 0;
       Q.next = 0.2;
-      G.shake = 40;
+      G.shake = 50;
+      G.flash = 0.3;
       sfx('boom');
       dvSfx('parry');
+      burst(Q.cx, Q.cy - 175, '#ffb040', 50, 600);
     }
   } else if (Q.st === 'esPush') {
     G.shake = Math.max(G.shake, 6);
-    if (Math.random() < 0.8)
+    if (Math.random() < 0.9)
       part(
         'spark',
         Q.cx,
@@ -6935,6 +6999,10 @@ function upEpee(dt) {
         { drag: 2 }
       );
     Q.esp = Math.max(0, Q.esp - dt * 0.04);
+    if (T % 2.4 < dt && T > 1) {
+      G.shake = 36;
+      sfx('boom');
+    }
     Q.next -= dt;
     const N = 6;
     if (Q.next <= 0 && Q.n < N && !Q.runes.some(r => !r.done)) {
@@ -6973,7 +7041,6 @@ function upEpee(dt) {
       }
     }
   } else if (Q.st === 'esWin') {
-    // its light pours back into the Seraph's eye: it collapses
     if (T > 0.6 && once2(Q, 'back')) {
       jqDamage(Q, 0.02, 'Sa propre lumière le frappe !');
     }
@@ -6997,193 +7064,164 @@ function upEpee(dt) {
 }
 
 /* ----- drawing the judgement ----- */
-// a Devourer-style beam crashing on the dome and pouring all around it; `split` sends a golden ball up the beam that cleaves it in two
+// a Devourer-style beam crashing on the dome and pouring all around it
 function drawDomeBeam(Q, B, t) {
   const RD = 175 * Q.dome,
     [sx, sy] = B.src,
-    a0 = B.r.a,
+    a0 = B.a,
     ix = Q.cx + Math.cos(a0) * RD,
     iy = Q.cy + Math.sin(a0) * RD;
   const grow = Math.min(1, B.t / 0.3),
-    fade = B.off ? Math.max(0, 1 - B.off / 0.3) : 1,
+    fade = B.off ? Math.max(0, 1 - B.off / 0.4) : 1,
     surge = B.surge > 0,
-    W0 = (surge ? 220 : 130) * grow * fade + Math.sin(t * 50) * 6;
+    W0 = (surge ? 200 : 120) * grow * fade + Math.sin(t * 50 + B.i) * 6;
   if (W0 <= 2) return;
-  const sp = B.split || 0,
-    bx = ix + (sx - ix) * sp,
-    by = iy + (sy - iy) * sp,
-    ang = Math.atan2(iy - sy, ix - sx),
-    Lfull = Math.hypot(ix - sx, iy - sy),
-    L = sp > 0 ? Math.hypot(bx - sx, by - sy) : Lfull;
+  const ang = Math.atan2(iy - sy, ix - sx),
+    L = Math.hypot(ix - sx, iy - sy);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(ang);
   for (const [wf, col] of [
-    [1.7, 'rgba(176,77,255,.22)'],
-    [1, 'rgba(255,70,190,.65)'],
-    [0.55, 'rgba(255,170,235,.9)'],
+    [1.7, 'rgba(176,77,255,.2)'],
+    [1, 'rgba(255,70,190,.6)'],
+    [0.55, 'rgba(255,170,235,.85)'],
     [0.2, 'rgba(255,255,255,1)'],
   ]) {
     ctx.fillStyle = col;
     ctx.beginPath();
     for (let i = 0; i <= 20; i++) {
       const f = i / 20,
-        w2 = (W0 * wf * (0.38 + (0.62 * f * L) / Lfull)) / 2 + Math.sin(t * 40 + f * 18) * 5 * wf;
+        w2 = (W0 * wf * (0.38 + 0.62 * f)) / 2 + Math.sin(t * 40 + f * 18 + B.i) * 5 * wf;
       i ? ctx.lineTo(f * L, -w2) : ctx.moveTo(0, -w2);
     }
     for (let i = 20; i >= 0; i--) {
       const f = i / 20,
-        w2 =
-          (W0 * wf * (0.38 + (0.62 * f * L) / Lfull)) / 2 + Math.sin(t * 37 + f * 15 + 2) * 5 * wf;
+        w2 = (W0 * wf * (0.38 + 0.62 * f)) / 2 + Math.sin(t * 37 + f * 15 + 2 + B.i) * 5 * wf;
       ctx.lineTo(f * L, w2);
     }
     ctx.closePath();
     ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(255,230,255,.85)';
+  ctx.strokeStyle = 'rgba(255,230,255,.8)';
   ctx.lineWidth = 2.5;
-  for (let n = 0; n < 3; n++) {
+  for (let n = 0; n < 2; n++) {
     ctx.beginPath();
     for (let i = 0; i <= 16; i++) {
       const f = i / 16,
-        y = Math.sin(f * 14 + t * 30 + n * 2.1) * W0 * 0.42 * (0.4 + 0.6 * f) + rnd(-3, 3);
+        y = Math.sin(f * 14 + t * 30 + n * 2.1 + B.i) * W0 * 0.42 * (0.4 + 0.6 * f) + rnd(-3, 3);
       i ? ctx.lineTo(f * L, y) : ctx.moveTo(0, y);
     }
     ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(255,255,255,.7)';
+  ctx.strokeStyle = 'rgba(255,255,255,.65)';
   ctx.lineWidth = 4;
-  for (let r = 0; r < 5; r++) {
-    const f = (t * 2.2 + r / 5) % 1;
-    if (f * Lfull > L) continue;
-    const wd = (0.4 + 0.6 * f) * W0 * 0.7;
+  for (let r = 0; r < 4; r++) {
+    const f = (t * 2.2 + r / 4 + B.i * 0.3) % 1,
+      wd = (0.4 + 0.6 * f) * W0 * 0.7;
     ctx.globalAlpha = 1 - f * 0.6;
     ctx.beginPath();
-    ctx.ellipse(f * Lfull, 0, 9, wd / 2, 0, 0, TAU);
+    ctx.ellipse(f * L, 0, 9, wd / 2, 0, 0, TAU);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  // cleaved by the golden ball: the two halves bend away around it
-  if (sp > 0)
-    for (const sd of [-1, 1]) {
-      ctx.save();
-      ctx.translate(L, 0);
-      ctx.rotate(Math.PI + sd * 0.75);
-      for (const [wf, col] of [
-        [1, 'rgba(255,70,190,.55)'],
-        [0.45, 'rgba(255,200,240,.85)'],
-      ]) {
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.moveTo(0, -W0 * wf * 0.25);
-        ctx.lineTo(260, -W0 * wf * 0.05);
-        ctx.lineTo(260, W0 * wf * 0.05);
-        ctx.lineTo(0, W0 * wf * 0.25);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
   ctx.restore();
-  if (sp > 0) {
-    // the golden ball racing up the beam
-    const g = ctx.createRadialGradient(bx, by, 2, bx, by, 60);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.35, 'rgba(255,220,110,.95)');
-    g.addColorStop(1, 'rgba(255,180,60,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(bx, by, 60, 0, TAU);
-    ctx.fill();
-    if (Math.random() < 0.9)
-      part('spark', bx, by, rnd(-200, 200), rnd(-200, 200), 0.35, 4, '#fff3b0');
-  } else {
-    // the beam splits and pours down both sides of the dome, to the ground
-    const flow = W0 * 0.32;
-    for (const side of [-1, 1]) {
-      const aEnd = side < 0 ? Math.PI - 0.02 : TAU + 0.02,
-        a1 = (a0 + TAU) % TAU;
-      for (const [wf, col] of [
-        [1.6, 'rgba(176,77,255,.3)'],
-        [1, 'rgba(255,90,200,.75)'],
-        [0.4, 'rgba(255,240,255,.95)'],
-      ]) {
-        ctx.strokeStyle = col;
-        ctx.lineCap = 'round';
-        for (let i = 0; i < 10; i++) {
-          const f0 = i / 10,
-            f1 = (i + 1) / 10,
-            w = flow * wf * (1 - f0 * 0.75);
-          ctx.lineWidth = Math.max(1, w);
-          ctx.beginPath();
-          ctx.arc(
-            Q.cx,
-            Q.cy,
-            RD + w * 0.35,
-            a1 + (aEnd - a1) * f0,
-            a1 + (aEnd - a1) * f1,
-            side < 0
-          );
-          ctx.stroke();
-        }
-        const w = Math.max(1, flow * wf * 0.3),
-          x0 = Q.cx + side * (RD + w * 0.35);
-        ctx.lineWidth = w;
+  // it splits and pours down both sides of the dome, to the ground
+  const flow = W0 * 0.3;
+  for (const side of [-1, 1]) {
+    const aEnd = side < 0 ? Math.PI - 0.02 : TAU + 0.02,
+      a1 = (a0 + TAU) % TAU;
+    for (const [wf, col] of [
+      [1.6, 'rgba(176,77,255,.25)'],
+      [1, 'rgba(255,90,200,.6)'],
+      [0.4, 'rgba(255,240,255,.85)'],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 10; i++) {
+        const f0 = i / 10,
+          f1 = (i + 1) / 10,
+          w = flow * wf * (1 - f0 * 0.75);
+        ctx.lineWidth = Math.max(1, w);
         ctx.beginPath();
-        ctx.moveTo(x0, Q.cy - 2);
-        for (let j = 1; j <= 6; j++)
-          ctx.lineTo(x0 + side * Math.sin(t * 30 + j * 2) * 2, Q.cy + (90 * j) / 6);
+        ctx.arc(Q.cx, Q.cy, RD + w * 0.35, a1 + (aEnd - a1) * f0, a1 + (aEnd - a1) * f1, side < 0);
         ctx.stroke();
       }
-      ctx.fillStyle = '#fff';
-      for (let j = 0; j < 4; j++) {
-        const f = (t * 1.8 + j / 4) % 1,
-          a = a1 + (aEnd - a1) * f,
-          r = RD + flow * 0.4;
-        ctx.globalAlpha = 1 - f;
-        ctx.beginPath();
-        ctx.arc(Q.cx + Math.cos(a) * r, Q.cy + Math.sin(a) * r, 4 + flow * 0.1 * (1 - f), 0, TAU);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      const gx = Q.cx + side * (RD + flow * 0.15),
-        gy = Q.cy + 90,
-        sg = ctx.createRadialGradient(gx, gy, 2, gx, gy, 70 + flow);
-      sg.addColorStop(0, 'rgba(255,240,255,.9)');
-      sg.addColorStop(0.3, 'rgba(255,120,220,.6)');
-      sg.addColorStop(1, 'rgba(176,77,255,0)');
-      ctx.fillStyle = sg;
+      const w = Math.max(1, flow * wf * 0.3),
+        x0 = Q.cx + side * (RD + w * 0.35);
+      ctx.lineWidth = w;
       ctx.beginPath();
-      ctx.ellipse(gx, gy - 6, 70 + flow, 34 + flow * 0.4, 0, 0, TAU);
-      ctx.fill();
-      if (Math.random() < 0.7)
-        part(
-          'spark',
-          gx,
-          gy - 4,
-          side * rnd(80, 480),
-          rnd(-420, -80),
-          0.6,
-          rnd(3, 6),
-          Math.random() < 0.5 ? '#ff9de2' : '#ffffff',
-          { drag: 1.5 }
-        );
+      ctx.moveTo(x0, Q.cy - 2);
+      for (let j = 1; j <= 6; j++)
+        ctx.lineTo(x0 + side * Math.sin(t * 30 + j * 2) * 2, Q.cy + (90 * j) / 6);
+      ctx.stroke();
     }
-    const fl = ctx.createRadialGradient(ix, iy, 4, ix, iy, W0 * 1.1);
-    fl.addColorStop(0, 'rgba(255,255,255,1)');
-    fl.addColorStop(0.35, 'rgba(255,130,225,.75)');
-    fl.addColorStop(1, 'rgba(120,40,255,0)');
-    ctx.fillStyle = fl;
+    ctx.fillStyle = '#fff';
+    for (let j = 0; j < 3; j++) {
+      const f = (t * 1.8 + j / 3 + B.i * 0.2) % 1,
+        a = a1 + (aEnd - a1) * f,
+        r = RD + flow * 0.4;
+      ctx.globalAlpha = 1 - f;
+      ctx.beginPath();
+      ctx.arc(Q.cx + Math.cos(a) * r, Q.cy + Math.sin(a) * r, 4 + flow * 0.1 * (1 - f), 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const gx = Q.cx + side * (RD + flow * 0.15),
+      gy = Q.cy + 90,
+      sg = ctx.createRadialGradient(gx, gy, 2, gx, gy, 70 + flow);
+    sg.addColorStop(0, 'rgba(255,240,255,.8)');
+    sg.addColorStop(0.3, 'rgba(255,120,220,.5)');
+    sg.addColorStop(1, 'rgba(176,77,255,0)');
+    ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.arc(ix, iy, W0 * 1.1, 0, TAU);
+    ctx.ellipse(gx, gy - 6, 70 + flow, 34 + flow * 0.4, 0, 0, TAU);
     ctx.fill();
+    if (Math.random() < 0.5)
+      part(
+        'spark',
+        gx,
+        gy - 4,
+        side * rnd(80, 480),
+        rnd(-420, -80),
+        0.6,
+        rnd(3, 6),
+        Math.random() < 0.5 ? '#ff9de2' : '#ffffff',
+        { drag: 1.5 }
+      );
   }
+  const fl = ctx.createRadialGradient(ix, iy, 4, ix, iy, W0 * 1.1);
+  fl.addColorStop(0, 'rgba(255,255,255,1)');
+  fl.addColorStop(0.35, 'rgba(255,130,225,.7)');
+  fl.addColorStop(1, 'rgba(120,40,255,0)');
+  ctx.fillStyle = fl;
+  ctx.beginPath();
+  ctx.arc(ix, iy, W0 * 1.1, 0, TAU);
+  ctx.fill();
   ctx.restore();
 }
-// a sword falling point-first: drawn from the tip back to the hilt
+// a sword drawn from its tip back to its hilt
 function drawSwordTip(tx, ty, ang, L, crack, t, glow) {
   drawJudgeSword(tx - Math.cos(ang) * L, ty - Math.sin(ang) * L, ang, L, crack, t, glow);
+}
+// the two crossed swords of part 2: their tips press on the dome, crossing above it
+function jqCross(Q, s) {
+  const sd = s ? 1 : -1,
+    RD = 175 * Math.max(0.01, Q.dome),
+    a = -Math.PI / 2 + sd * 0.42,
+    cx = Q.cx + Math.cos(a) * RD,
+    cy = Q.cy + Math.sin(a) * RD;
+  const ang = Math.PI / 2 - sd * 0.62,
+    T = Q.st_t;
+  let lift = 0;
+  if (Q.st === 'getup') lift = Math.max(0, 1 - (T - 0.6) / 0.45) * 900;
+  else if (Q.st === 'swords') {
+    const cyc = T % 3.5;
+    lift = cyc > 3.1 ? ((cyc - 3.1) / 0.4) * 120 : cyc < 0.08 ? (1 - cyc / 0.08) * 120 : 0;
+    lift -= 14 + 6 * Math.sin(T * 30) - ((Q.kick && Q.kick[s]) || 0) * 50;
+  } else if (Q.st === 'break') lift = -14;
+  return { cx, cy, x: cx - Math.cos(ang) * lift, y: cy - Math.sin(ang) * lift, ang };
 }
 function drawJQ() {
   const Q = G.sq,
@@ -7197,59 +7235,29 @@ function drawJQ() {
   ctx.fillStyle = `rgba(10,0,25,${0.3 * Math.min(1, T * 2 + (Q.st !== 'intro' && Q.st !== 'esIntro' ? 1 : 0))})`;
   ctx.fillRect(0, 0, W, H);
   if (Q.mode === 'sword') drawEpee(Q, c, t);
-  // part 1: the beam
-  if (Q.beam) drawDomeBeam(Q, Q.beam, t);
-  // the counter-attack: golden spells, swords diving on them and into the arena
-  if (Q.st === 'counter') {
-    for (const b of Q.balls || []) {
-      const f = (T - b.L0) / 0.9;
-      if (f < 0) continue;
-      const S = Q.swords.find(s => s.ball === b);
-      if (S && T >= S.tP) continue;
-      const x = b.tip[0] + (b.tgt[0] - b.tip[0]) * f,
-        y = b.tip[1] + (b.tgt[1] - b.tip[1]) * f - Math.sin(Math.min(1, f) * Math.PI) * 60;
-      orbFx(x, y, 44, '#ffffff', 'rgba(255,210,90,');
-      if (Math.random() < 0.6) part('spark', x, y, rnd(-60, 60), rnd(40, 120), 0.4, 3, '#fff3b0');
-    }
-    for (const S of Q.swords) {
-      const t0 = S.tP - 0.28;
-      if (T < t0) continue;
-      const ang = Math.atan2(S.I[1] - S.S[1], S.I[0] - S.S[0]);
-      let tx, ty;
-      if (T < S.tP) {
-        const u = (T - t0) / 0.28;
-        tx = S.S[0] + (S.P[0] - S.S[0]) * u;
-        ty = S.S[1] + (S.P[1] - S.S[1]) * u;
-      } else if (T < S.tI) {
-        const u = (T - S.tP) / (S.tI - S.tP);
-        tx = S.P[0] + (S.I[0] - S.P[0]) * u;
-        ty = S.P[1] + (S.I[1] - S.P[1]) * u;
-      } else {
-        tx = S.I[0] + Math.cos(ang) * 40;
-        ty = S.I[1] + Math.sin(ang) * 40;
-      }
-      if (T < S.tI) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = 'rgba(255,200,110,.35)';
-        ctx.lineWidth = 30;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(tx - Math.cos(ang) * 500, ty - Math.sin(ang) * 500);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-        ctx.restore();
-      }
-      const sink = T >= S.tI ? Math.max(0, 1 - (T - S.tI) * 0.4) : 1;
-      if (T > 3.2) continue;
-      drawSwordTip(tx, ty, ang, 300, 0, t, sink);
+  for (const b of Q.bq || []) drawDomeBeam(Q, b, t);
+  // cracks in the ground where the swords are planted
+  for (const k of Q.gcr || []) {
+    const n = Math.max(2, Math.ceil(k.p.length * Math.min(1, (t - k.t0) / 0.5)));
+    for (const [lw, col] of [
+      [7, 'rgba(40,20,10,.8)'],
+      [3, `rgba(255,170,60,${0.6 + 0.3 * Math.sin(t * 9)})`],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let j = 0; j < n; j++)
+        j ? ctx.lineTo(k.p[j][0], k.p[j][1]) : ctx.moveTo(k.p[j][0], k.p[j][1]);
+      ctx.stroke();
     }
   }
-  // part 2: two giant swords forcing on the dome
-  if (Q.st === 'swords' || (Q.st === 'break' && T < 0.15))
-    for (let s2 = 0; s2 < 2; s2++) {
-      const P = jqPress(Q, s2);
-      drawSwordTip(P.x, P.y, P.ang, 560, Q.swCrack[s2] || 0, t, P.glow);
+  if (Q.st === 'counter') drawCounter(Q, c, t, T);
+  // part 2: the crossed swords pressing on the dome
+  if (Q.st === 'getup' || Q.st === 'swords' || (Q.st === 'break' && T < 0.15))
+    for (let s = 0; s < 2; s++) {
+      const P = jqCross(Q, s);
+      drawSwordTip(P.x, P.y, P.ang, 560, Q.swCrack[s], t, 1 - Q.swCrack[s] * 0.6);
     }
   // the dome
   if (Q.dome > 0) {
@@ -7272,7 +7280,6 @@ function drawJQ() {
     ctx.beginPath();
     ctx.arc(Q.cx, Q.cy, R, Math.PI, 0);
     ctx.stroke();
-    // hexagon pattern shimmering on the shield
     ctx.strokeStyle = 'rgba(200,240,255,.18)';
     ctx.lineWidth = 1.5;
     for (let i = 0; i < 7; i++) {
@@ -7305,6 +7312,29 @@ function drawJQ() {
       }
       ctx.stroke();
     }
+    // where the swords press: the shield glows and bends
+    if (Q.st === 'swords' || (Q.mode === 'sword' && Q.st === 'esPush')) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pts =
+        Q.mode === 'sword'
+          ? [[Q.cx, Q.cy - 175]]
+          : [0, 1].map(s => {
+              const P = jqCross(Q, s);
+              return [P.cx, P.cy];
+            });
+      for (const [x, y] of pts) {
+        const g = ctx.createRadialGradient(x, y, 2, x, y, 90);
+        g.addColorStop(0, 'rgba(255,255,230,.9)');
+        g.addColorStop(0.4, 'rgba(150,220,255,.5)');
+        g.addColorStop(1, 'rgba(120,200,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, 90, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
   // runes to tap
   for (const r of Q.runes) {
@@ -7329,50 +7359,101 @@ function drawJQ() {
     ctx.fillText(r.glyph, 0, 2);
     ctx.restore();
   }
+  // charged light gathering around the wand during part 1
+  if (Q.st === 'beams' && Q.orbs)
+    orbFx(
+      Q.cx + 26,
+      Q.cy - 72,
+      16 + Math.min(Q.orbs, 14) * 4 + Math.sin(t * 10) * 3,
+      '#ffffff',
+      'rgba(255,210,90,'
+    );
   ctx.restore();
 }
-// a giant sword pressing point-first on the dome: it rises, slams down, then forces; a parry pushes it back
-function jqPress(Q, s2) {
-  const sd = s2 ? 1 : -1,
-    RD = 175,
+// the counter-attack: three golden balls, the swords batting two of them away, then plunging into the ground and exploding
+function drawCounter(Q, c, t, T) {
+  const tip = [Q.cx + 26, Q.cy - 72],
+    srcs = jqSrcs(c),
+    rB = 22 + Math.min(Q.orbs, 14) * 3,
     ez = k => k * k * (3 - 2 * k);
-  let r = null;
-  for (let i = Q.runes.length - 1; i >= 0; i--)
-    if (Q.runes[i].src === s2) {
-      r = Q.runes[i];
-      break;
+  // the balls
+  if (Q.orbs)
+    for (let i = 0; i < 3; i++) {
+      const f = clamp((T - 0.4) / 1, 0, 1);
+      if (f <= 0) continue;
+      const tg = i === 0 ? [c.x, c.y] : [srcs[i][0] - (i === 1 ? 160 : -160), srcs[i][1] + 60];
+      let x = tip[0] + (tg[0] - tip[0]) * f,
+        y = tip[1] + (tg[1] - tip[1]) * f - Math.sin(f * Math.PI) * 80 * (i ? 1 : 0.3);
+      if (i && T > 1.4) {
+        const g = (T - 1.4) / 0.5;
+        if (g > 1) continue;
+        x += (i === 1 ? 1 : -1) * 900 * g;
+        y -= 500 * g;
+      }
+      if (!i && T > 1.4) continue;
+      orbFx(x, y, rB, '#ffffff', 'rgba(255,210,90,');
     }
-  const a = r ? r.a : -Math.PI / 2 + sd * 0.45,
-    cxA = Q.cx + Math.cos(a) * RD,
-    cyA = Q.cy + Math.sin(a) * RD,
-    ang = a + Math.PI;
-  let off = 300,
-    glow = 0,
-    jit = 0;
-  if (r) {
-    const k = r.done ? (r.ok ? r.tapK : 1) : r.t / r.life;
-    const at = k =>
-      k < 0.22
-        ? 300 - 40 * ez(k / 0.22)
-        : k < 0.32
-          ? 260 * (1 - Math.pow((k - 0.22) / 0.1, 2))
-          : -22 * ez((k - 0.32) / 0.68);
-    off = at(k);
-    glow = k > 0.32 ? 1 : 0;
-    jit = k > 0.32 && !r.done ? 3 : 0;
-    if (r.done) {
-      const d = clamp((Q.st_t - (r.endAt || 0)) / 0.5, 0, 1);
-      off = r.ok ? off + (300 - off) * ez(d) : -55 + (300 + 55) * ez(clamp((d - 0.3) / 0.7, 0, 1));
+  // the two swords: they appear by its wings, bat the balls away, rise, then dive and plant in the ground
+  for (let s = 0; s < 2; s++) {
+    const sd = s ? 1 : -1,
+      base = [c.x + sd * 330, c.y - 40],
+      plant = [Q.cx + sd * 270, GROUND + 50];
+    const app = clamp((T - 0.2) / 0.4, 0, 1);
+    if (app <= 0) continue;
+    // held by the hilt next to its wings; the parry swings the blade outward around the hilt
+    const sw = clamp((T - 1.1) / 0.3, 0, 1) * (1 - clamp((T - 1.6) / 0.3, 0, 1)),
+      rise = ez(clamp((T - 1.9) / 0.35, 0, 1)),
+      dive = clamp((T - 2.3) / 0.25, 0, 1);
+    let ang = Math.PI / 2 + sd * 0.1 - sd * 1.1 * ez(sw),
+      hx = base[0],
+      hy = base[1] - 200 - 380 * rise,
+      tx = hx + Math.cos(ang) * 420,
+      ty = hy + Math.sin(ang) * 420;
+    if (dive > 0) {
+      const d2 = dive * dive,
+        sx = base[0],
+        sy = base[1] - 160;
+      ang = Math.atan2(plant[1] - sy, plant[0] - sx);
+      tx = sx + (plant[0] - sx) * d2;
+      ty = sy + (plant[1] - sy) * d2;
+    }
+    if (dive > 0 && dive < 1) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,200,110,.35)';
+      ctx.lineWidth = 34;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(base[0], base[1] - 160);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // planted: it heats up, glows red and shakes, then explodes
+    const heat = clamp((T - 3.3) / 0.9, 0, 1),
+      jit = heat * 6;
+    ctx.save();
+    ctx.globalAlpha = app;
+    drawSwordTip(tx + rnd(-jit, jit), ty + rnd(-jit, jit), ang, 420, heat * 0.8, t, 0.5 + heat);
+    ctx.restore();
+    if (heat > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gx = plant[0],
+        gy = GROUND - 120,
+        g = ctx.createRadialGradient(gx, gy, 4, gx, gy, 160 + 140 * heat);
+      g.addColorStop(0, `rgba(255,240,200,${0.4 + 0.5 * heat})`);
+      g.addColorStop(0.5, `rgba(255,120,40,${0.3 * heat})`);
+      g.addColorStop(1, 'rgba(255,80,20,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(gx, gy, 160 + 140 * heat, 0, TAU);
+      ctx.fill();
+      ctx.restore();
     }
   }
-  return {
-    x: cxA - Math.cos(ang) * off + rnd(-jit, jit),
-    y: cyA - Math.sin(ang) * off + rnd(-jit, jit),
-    ang,
-    glow,
-  };
 }
-// the Sword of Fire: an enormous blade pushing down on the top of the shield
+// the Sword of Fire: an enormous blade slamming down point-first and pushing on the top of the shield
 function drawEpee(Q, c, t) {
   const T = Q.st_t,
     RD = 175,
@@ -7380,13 +7461,19 @@ function drawEpee(Q, c, t) {
   let pen = 0;
   if (Q.st === 'esIntro') {
     const k = clamp((T - 0.6) / 1.6, 0, 1);
-    pen = -900 * (1 - k * k);
-  } else if (Q.st === 'esPush') pen = 18 - 160 * Q.esp + (Q.esKick || 0) * -30 + rnd(-3, 3);
-  else if (Q.st === 'esWin') {
+    pen = -1100 * (1 - k * k * k);
+  } else if (Q.st === 'esPush') {
+    const cyc = T % 2.4;
+    pen =
+      6 +
+      16 * (1 - Q.esp) +
+      Math.sin(T * 32) * 2 -
+      (Q.esKick || 0) * 70 -
+      (cyc > 2.1 ? ((cyc - 2.1) / 0.3) * 90 : 0);
+  } else if (Q.st === 'esWin') {
     if (T > 0.15) return;
     pen = -150;
   } else if (Q.st === 'esFail') pen = Math.min(150, T * 900);
-  // the light around it, and a trail while it falls
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createLinearGradient(Q.cx - 160, 0, Q.cx + 160, 0);
@@ -7396,28 +7483,7 @@ function drawEpee(Q, c, t) {
   ctx.fillStyle = g;
   ctx.fillRect(Q.cx - 160, 0, 320, top + pen);
   ctx.restore();
-  drawSwordTip(
-    Q.cx + rnd(-1, 1),
-    top + pen,
-    Math.PI / 2,
-    760,
-    Q.esCrack || 0,
-    t,
-    Q.st === 'esPush' ? 1 : 0.5
-  );
-  if (Q.st === 'esPush') {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const f = ctx.createRadialGradient(Q.cx, top, 4, Q.cx, top, 120);
-    f.addColorStop(0, 'rgba(255,255,230,.9)');
-    f.addColorStop(1, 'rgba(255,170,60,0)');
-    ctx.fillStyle = f;
-    ctx.beginPath();
-    ctx.arc(Q.cx, top, 120, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-  }
-  // its light flowing back into the Seraph's eye after it breaks
+  drawSwordTip(Q.cx, top + pen, Math.PI / 2, 760, Q.esCrack || 0, t, Q.st === 'esPush' ? 1 : 0.5);
   if (Q.st === 'esWin' && T > 0.3 && T < 1.4)
     beamFx(Q.cx, top, c.x, c.y, 60 * (1 - Math.abs(T - 0.85) / 0.55), [
       'rgba(255,180,60,.3)',
@@ -7425,126 +7491,198 @@ function drawEpee(Q, c, t) {
       '#ffffff',
     ]);
 }
-// the arena breaking: the floor of clouds tears open on the sky far below (the sky above is left as it is)
-function platBreak(x, half) {
-  const P = G.plat || (G.plat = { holes: [], l: W / 2 - 220, r: W / 2 + 220 });
-  const a = clamp(x - half, -40, W + 40),
-    b = clamp(x + half, -40, W + 40),
-    cl = x < W / 2 ? [a, Math.min(b, P.l)] : [Math.max(a, P.r), b];
-  if (cl[1] <= cl[0]) return;
-  P.holes.push({ a: cl[0], b: cl[1], t0: G.time });
-  for (let i = 0; i < 24; i++)
-    part(
-      'chunk',
-      rnd(cl[0], cl[1]),
-      GROUND + rnd(-10, 30),
-      rnd(-120, 120),
-      rnd(-300, -60),
-      1.6,
-      0,
-      Math.random() < 0.6 ? '#fffaf0' : '#e8d6b8',
-      { g: 1300, w: rnd(10, 30), h: rnd(8, 18), vr: rnd(-6, 6) }
-    );
-}
+// the arena destroyed: only a floating rock is left under the wizard; through the torn floor of clouds we see the sky far below
 function drawPlat() {
   const P = G.plat;
-  if (!P || !P.holes) return;
-  const t = G.time;
+  if (!P || !P.all) return;
+  const t = G.time,
+    top = GROUND - 18,
+    x0 = WZ[0].x;
   ctx.save();
-  for (const h of P.holes) {
-    const k = clamp((t - h.t0) / 0.7, 0, 1),
-      mid = (h.a + h.b) / 2,
-      a = mid + (h.a - mid) * k,
-      b = mid + (h.b - mid) * k;
-    if (b - a < 2) continue;
-    const top = GROUND - 18;
-    ctx.save();
+  const g = ctx.createLinearGradient(0, top, 0, H);
+  g.addColorStop(0, '#5a7ac8');
+  g.addColorStop(0.45, '#9ab8ec');
+  g.addColorStop(1, '#ffd9a8');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, top, W, H - top);
+  ctx.fillStyle = 'rgba(255,240,190,.3)';
+  for (let i = 0; i < 6; i++) {
+    const x = (i * 283) % W;
     ctx.beginPath();
-    ctx.moveTo(a, H);
-    for (let i = 0; i <= 18; i++) {
-      const x = a + (b - a) * (i / 18);
-      ctx.lineTo(x, top + Math.sin(x * 0.09) * 6 + ((x * 7) % 5));
-    }
-    ctx.lineTo(b, H);
-    ctx.closePath();
-    ctx.clip();
-    // the sky far below the clouds: the same golden light, then a distant sea of clouds
-    const g = ctx.createLinearGradient(0, top, 0, H);
-    g.addColorStop(0, '#5a7ac8');
-    g.addColorStop(0.45, '#9ab8ec');
-    g.addColorStop(1, '#ffd9a8');
-    ctx.fillStyle = g;
-    ctx.fillRect(a, top - 10, b - a, H - top + 10);
-    ctx.fillStyle = 'rgba(255,240,190,.35)';
-    for (let i = 0; i < 4; i++) {
-      const x = a + ((i * 211) % Math.max(1, b - a));
-      ctx.beginPath();
-      ctx.moveTo(x, top);
-      ctx.lineTo(x + 40, top);
-      ctx.lineTo(x + 120, H);
-      ctx.lineTo(x + 60, H);
-      ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    for (let i = 0; i < 14; i++) {
-      const x = ((i * 173 + t * 12) % (W + 200)) - 100,
-        y = H - 30 + (i % 3) * 10;
-      ctx.beginPath();
-      ctx.ellipse(x, y, 90, 18, 0, 0, TAU);
-      ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(255,250,235,.5)';
-    for (let i = 0; i < 8; i++) {
-      const x = ((i * 241 + t * 6) % (W + 200)) - 100,
-        y = GROUND + 50 + (i % 2) * 18;
-      ctx.beginPath();
-      ctx.ellipse(x, y, 60, 10, 0, 0, TAU);
-      ctx.fill();
-    }
-    // pieces of the floor still falling
-    for (let i = 0; i < 6; i++) {
-      const f = (t * 0.35 + i / 6 + h.a * 0.001) % 1,
-        x = a + ((i * 97) % Math.max(1, b - a)),
-        y = top + f * 200;
-      ctx.globalAlpha = 1 - f;
-      ctx.fillStyle = i % 2 ? '#fffaf0' : '#e8d6b8';
-      ctx.beginPath();
-      ctx.ellipse(x, y, 14 - f * 6, 8 - f * 3, 0, 0, TAU);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-    // the thickness of the torn floor: a shadow under its lip
-    const sh = ctx.createLinearGradient(0, top, 0, top + 40);
-    sh.addColorStop(0, 'rgba(60,40,30,.55)');
-    sh.addColorStop(1, 'rgba(60,40,30,0)');
-    ctx.fillStyle = sh;
-    ctx.fillRect(a, top - 10, b - a, 50);
-    ctx.restore();
-    // torn cloud edges along both sides of the hole
-    for (const ex of [a, b]) {
-      if (ex <= 0 || ex >= W) continue;
-      const s = ex === a ? -1 : 1;
-      ctx.fillStyle = '#fffaf0';
-      for (let j = 0; j < 5; j++) {
-        ctx.beginPath();
-        ctx.ellipse(ex + s * (6 + j * 3), GROUND + j * 18, 18 - j * 2, 14 - j * 1.5, 0, 0, TAU);
-        ctx.fill();
-      }
-      ctx.fillStyle = 'rgba(255,200,90,.7)';
-      ctx.fillRect(ex + s * 2 - 3, GROUND + 34, 6, 4);
-    }
+    ctx.moveTo(x, top);
+    ctx.lineTo(x + 50, top);
+    ctx.lineTo(x + 140, H);
+    ctx.lineTo(x + 70, H);
+    ctx.fill();
   }
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (let i = 0; i < 16; i++) {
+    const x = ((i * 173 + t * 12) % (W + 200)) - 100,
+      y = H - 30 + (i % 3) * 10;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 90, 18, 0, 0, TAU);
+    ctx.fill();
+  }
+  // rubble still falling and drifting
+  for (let i = 0; i < 14; i++) {
+    const f = (t * 0.25 + i / 14) % 1,
+      x = (i * 211) % W,
+      y = top + f * 260;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillStyle = i % 2 ? '#fffaf0' : '#e8d6b8';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 16 - f * 6, 9 - f * 3, f * 3, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  const sh = ctx.createLinearGradient(0, top, 0, top + 30);
+  sh.addColorStop(0, 'rgba(60,40,30,.35)');
+  sh.addColorStop(1, 'rgba(60,40,30,0)');
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, top, W, 30);
+  // the floating rock: a chunk of the cloud floor with a rocky underside
+  ctx.fillStyle = '#b8a890';
+  ctx.beginPath();
+  ctx.moveTo(x0 - 230, GROUND);
+  ctx.lineTo(x0 + 230, GROUND);
+  ctx.lineTo(x0 + 190, GROUND + 50);
+  ctx.lineTo(x0 + 120, GROUND + 70);
+  ctx.lineTo(x0 + 60, GROUND + 130);
+  ctx.lineTo(x0, GROUND + 170);
+  ctx.lineTo(x0 - 50, GROUND + 120);
+  ctx.lineTo(x0 - 140, GROUND + 80);
+  ctx.lineTo(x0 - 200, GROUND + 40);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#8a7a64';
+  ctx.beginPath();
+  ctx.moveTo(x0 + 60, GROUND + 130);
+  ctx.lineTo(x0, GROUND + 170);
+  ctx.lineTo(x0 - 50, GROUND + 120);
+  ctx.lineTo(x0 + 10, GROUND + 100);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fffaf0';
+  for (let i = -4; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.ellipse(x0 + i * 50, GROUND + 2 + (i % 2) * 4, 44, 16, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,200,90,.8)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x0 - 200, GROUND + 20);
+  ctx.quadraticCurveTo(x0, GROUND + 10, x0 + 200, GROUND + 20);
+  ctx.stroke();
   ctx.restore();
 }
 
-/* ----- full-screen scenes: the clash, the ashes, the view from space, the nap ----- */
+/* ----- full-screen scenes: waking up, the clash, the ashes, space, the halo, the nap ----- */
 function drawSQScene() {
   const Q = G.sq;
-  if (Q.k === 'jq') return drawClash(Q);
+  if (Q.k === 'jq')
+    return Q.st === 'black'
+      ? ((ctx.fillStyle = '#000'), ctx.fillRect(0, 0, W, H))
+      : Q.st === 'wake'
+        ? drawWake(Q)
+        : drawClash(Q);
   if (Q.k === 'fin') {
     if (Q.st === 'ash') return drawAsh(Q);
     if (Q.st === 'space') return drawSpace(Q);
+    if (Q.st === 'halo') return drawHaloScene(Q);
     if (Q.st === 'home') return drawHome(Q);
+  }
+}
+// first-person: our eyes open on the ruins; the two swords burst out of the ground and rush at us
+function drawWake(Q) {
+  const T = Q.st_t,
+    t = G.time;
+  const sg = ctx.createLinearGradient(0, 0, 0, H);
+  sg.addColorStop(0, '#3a2a58');
+  sg.addColorStop(0.6, '#b08070');
+  sg.addColorStop(1, '#5a7ac8');
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath();
+    ctx.ellipse((i * 260 + 80) % W, 200 + (i % 3) * 60, 200, 50, 0, 0, TAU);
+    ctx.fill();
+  }
+  // the ruins of the arena, seen lying down (the horizon is tilted)
+  ctx.save();
+  ctx.translate(W / 2, H * 0.62);
+  ctx.rotate(-0.12 + Math.sin(T * 1.3) * 0.02);
+  ctx.fillStyle = '#e8d6b8';
+  for (let i = -8; i <= 8; i++) {
+    ctx.beginPath();
+    ctx.ellipse(i * 110, 40 + Math.abs(i) * 6, 90, 40, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,140,60,.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 30, 600, 60, 0, 0, TAU);
+  ctx.fill();
+  // the two swords: they tear out of the ground, then rush at us
+  const rise = clamp((T - 1.2) / 0.5, 0, 1),
+    rush = clamp((T - 1.9) / 1.3, 0, 1),
+    sc = 0.4 + rush * rush * 4;
+  for (const s of [-1, 1]) {
+    if (rise <= 0) continue;
+    const x = s * (260 - rush * 220),
+      y = 80 - rise * 260 + rush * 120,
+      ang = -Math.PI / 2 + s * Math.PI * Math.min(1, rush * 2.5);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sc, sc);
+    drawSwordTip(0, 0, ang, 300, 0.3, t, 1);
+    ctx.restore();
+    if (rise < 1 && Math.random() < 0.8)
+      part('chunk', W / 2 + x, H * 0.62 + 40, rnd(-200, 200), rnd(-400, -100), 1, 0, '#e8d6b8', {
+        g: 1300,
+        w: rnd(6, 14),
+        h: rnd(4, 10),
+        vr: rnd(-8, 8),
+      });
+  }
+  ctx.restore();
+  drawParticles();
+  // blurry, half-conscious vision
+  ctx.fillStyle = `rgba(255,255,255,${0.25 * (1 - clamp(T / 2, 0, 1))})`;
+  ctx.fillRect(0, 0, W, H);
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.7);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(60,0,10,.7)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+  // the eyelids: they open, blink shut, then open wide
+  const o =
+      T < 0.5
+        ? (T / 0.5) * 0.35
+        : T < 0.8
+          ? 0.35 - ((T - 0.5) / 0.3) * 0.3
+          : T < 1.2
+            ? 0.05 + ((T - 0.8) / 0.4) * 0.95
+            : 1,
+    gap = H * 0.55 * o;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(W, 0);
+  ctx.lineTo(W, H / 2 - gap);
+  ctx.quadraticCurveTo(W / 2, H / 2 - gap * 2.1, 0, H / 2 - gap);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  ctx.lineTo(W, H);
+  ctx.lineTo(W, H / 2 + gap);
+  ctx.quadraticCurveTo(W / 2, H / 2 + gap * 2.1, 0, H / 2 + gap);
+  ctx.closePath();
+  ctx.fill();
+  if (T > 3) {
+    ctx.fillStyle = `rgba(255,255,255,${(T - 3) / 0.3})`;
+    ctx.fillRect(0, 0, W, H);
   }
 }
 function clashLayout(Q) {
@@ -7559,10 +7697,8 @@ function clashLayout(Q) {
     sky: -260 * k,
   };
 }
-// the sky of the last duel, the little platform and the wizard: shared by the clash and the ashes
-function drawDuelStage(L, skyK) {
-  const t = G.time,
-    w = WZ[0];
+function drawDuelStage(L) {
+  const t = G.time;
   const sg = ctx.createLinearGradient(0, 0, 0, H);
   sg.addColorStop(0, '#2a0a48');
   sg.addColorStop(0.5, '#a0507a');
@@ -7594,20 +7730,24 @@ function drawDuelStage(L, skyK) {
   }
 }
 function drawStageWizard(L, c) {
-  const w = WZ[0];
-  ctx.fillStyle = '#fffaf0';
+  const w = WZ[0],
+    x0 = L.wx;
+  ctx.fillStyle = '#b8a890';
   ctx.beginPath();
-  ctx.ellipse(L.wx, GROUND - 2, 160, 22, 0, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = '#e8d6b8';
-  ctx.beginPath();
-  ctx.moveTo(L.wx - 150, GROUND + 4);
-  ctx.lineTo(L.wx + 150, GROUND + 4);
-  ctx.lineTo(L.wx + 80, GROUND + 70);
-  ctx.lineTo(L.wx, GROUND + 120);
-  ctx.lineTo(L.wx - 90, GROUND + 60);
+  ctx.moveTo(x0 - 160, GROUND);
+  ctx.lineTo(x0 + 160, GROUND);
+  ctx.lineTo(x0 + 120, GROUND + 50);
+  ctx.lineTo(x0 + 40, GROUND + 120);
+  ctx.lineTo(x0 - 30, GROUND + 90);
+  ctx.lineTo(x0 - 130, GROUND + 50);
   ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = '#fffaf0';
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.ellipse(x0 + i * 46, GROUND + 2, 40, 14, 0, 0, TAU);
+    ctx.fill();
+  }
   const ox2 = w.x,
     side = w.side,
     aim = G.aim;
@@ -7652,7 +7792,6 @@ function goldBeam(x0, y0, x1, y1, th, t) {
     ctx.closePath();
     ctx.fill();
   }
-  // two ribbons braiding around the core
   for (const ph of [0, Math.PI]) {
     ctx.strokeStyle = 'rgba(255,250,210,.8)';
     ctx.lineWidth = 4;
@@ -7664,7 +7803,6 @@ function goldBeam(x0, y0, x1, y1, th, t) {
     }
     ctx.stroke();
   }
-  // runic rings rushing forward
   if (th < 520)
     for (let r = 0; r < 6; r++) {
       const f = (t * 1.6 + r / 6) % 1,
@@ -7682,19 +7820,19 @@ function goldBeam(x0, y0, x1, y1, th, t) {
       }
     }
   ctx.restore();
-  // a star of light on the wand
-  orbFx(x0, y0, th * 0.42, '#ffffff', 'rgba(255,220,120,');
+  orbFx(x0, y0, Math.min(th, 520) * 0.42, '#ffffff', 'rgba(255,220,120,');
 }
 function drawClash(Q) {
   const e = Q.e,
     t = G.time,
     L = clashLayout(Q);
   drawDuelStage(L);
-  const ox = e.x,
+  const fight = Q.st === 'clash' ? (Q.surgeT > 0 ? 1 : 0.4) : 0,
+    ox = e.x,
     oy = e.y;
-  e.x = L.sx;
-  e.y = L.sy + e.h / 2;
-  e.sS = L.ss;
+  e.x = L.sx + rnd(-1, 1) * 6 * fight;
+  e.y = L.sy + e.h / 2 + rnd(-1, 1) * 6 * fight;
+  e.sS = L.ss * (1 + 0.04 * fight * Math.sin(t * 14));
   try {
     drawEnemy(e);
     seraphFusedFx(e);
@@ -7721,7 +7859,8 @@ function drawClash(Q) {
             : Q.p;
     const mx = tip[0] + (c.x - tip[0]) * p,
       my = tip[1] + (c.y - tip[1]) * p,
-      base = 300 + 40 * Math.sin(t * 20);
+      base = 300 + 40 * Math.sin(t * 20),
+      theirs = base * (Q.surgeT > 0 ? 1.5 : 1.05) * (1 + 0.12 * Math.sin(t * 2.6 * 2));
     const ours = Q.st === 'win' ? base + 480 * clamp((T - 0.2) / 1, 0, 1) : base;
     if (Q.st === 'win')
       goldBeam(
@@ -7734,7 +7873,7 @@ function drawClash(Q) {
       );
     else {
       goldBeam(tip[0], tip[1], mx, my, ours, t);
-      beamFx(c.x, c.y, mx, my, base * (Q.st === 'lose' ? 1.6 : 1.05), [
+      beamFx(c.x, c.y, mx, my, Q.st === 'lose' ? base * 1.6 : theirs, [
         'rgba(130,30,230,.25)',
         'rgba(190,120,255,.55)',
         'rgba(250,235,255,.95)',
@@ -7750,9 +7889,9 @@ function drawClash(Q) {
       orbFx(
         mx,
         my,
-        130 + 40 * Math.sin(t * 25) + (Q.tapFx || 0) * 50,
+        130 + 40 * Math.sin(t * 25) + (Q.tapFx || 0) * 50 + (Q.surgeT > 0 ? 60 : 0),
         '#ffffff',
-        'rgba(255,230,200,'
+        Q.surgeT > 0 ? 'rgba(220,170,255,' : 'rgba(255,230,200,'
       );
       for (let i = 0; i < 4; i++) {
         ctx.strokeStyle = i % 2 ? '#e0c2ff' : '#fff3b0';
@@ -7965,132 +8104,153 @@ function upFin(dt) {
       Q.skip = 0;
     };
   if (Q.st === 'ash') {
-    // still inside our beam, the angel burns away from left to right; the ashes are blown the way the beam goes
+    // close on the angel inside our beam: it struggles, turns black and burns away; the ashes fly to the right with the beam
     const xD = ashX(T);
-    if (T > 1.1 && T < 5.2)
-      for (let i = 0; i < 9; i++) {
-        const y = 520 + rnd(-320, 260),
+    if (T > 2.6 && T < 6)
+      for (let i = 0; i < 10; i++) {
+        const y = H * 0.48 + rnd(-380, 380),
           ember = Math.random() < 0.2;
         part(
           ember ? 'spark' : 'chunk',
           xD + rnd(-14, 14),
           y,
-          rnd(380, 820),
-          rnd(-90, 40),
-          ember ? 1 : 1.8,
+          rnd(500, 1000),
+          rnd(-80, 40),
+          ember ? 1 : 1.6,
           ember ? 3 : 0,
           ember ? '#ffb050' : Math.random() < 0.6 ? '#1e181c' : '#5a4a50',
-          ember ? { drag: 0.3 } : { g: -10, w: rnd(4, 11), h: rnd(3, 6), vr: rnd(-6, 6), drag: 0.3 }
+          ember ? { drag: 0.2 } : { g: -10, w: rnd(4, 12), h: rnd(3, 7), vr: rnd(-6, 6), drag: 0.2 }
         );
       }
-    if (T > 1.1 && once2(Q, 'ash')) {
-      sfx('evil');
+    if (T > 0.3 && once2(Q, 'cry')) {
       dvSfx('roar');
+      sfx('horn');
     }
-    if (T > 6.6) go('space');
+    if (T > 2.6 && once2(Q, 'ash')) {
+      sfx('evil');
+    }
+    if (T > 7) go('space');
   } else if (Q.st === 'space') {
     if (T > 0.2 && once2(Q, 'sp')) sfx('fireup');
-    if (T > 6.5 || (Q.skip && T > 1)) go('home');
+    if (T > 6.4 || (Q.skip && T > 1)) go('halo');
+  } else if (Q.st === 'halo') {
+    if (T > 1.1 && once2(Q, 'got')) {
+      ADV.halo = true;
+      store.set('sw_adv', ADV);
+      sfx('win');
+    }
+    if (T > 6 || (Q.skip && T > 1.6)) {
+      if (!ADV.halo) {
+        ADV.halo = true;
+        store.set('sw_adv', ADV);
+      }
+      go('home');
+    }
   } else if (Q.st === 'home') {
     if (T > 11 || (Q.skip && T > 1.5)) finEnd();
   }
 }
 // the line where the angel turns to ash, sweeping from left to right like the beam
-const ashX = T => 560 + clamp((T - 1.1) / 3.8, 0, 1) * 1200;
+const ashX = T => -100 + clamp((T - 2.6) / 3.4, 0, 1) * (W + 300);
 function drawAsh(Q) {
   const e = Q.e,
     T = Q.st_t,
-    t = G.time,
-    L = { wx: 330, sx: 1180, sy: 520, ss: 1.05, sky: -260 };
-  drawDuelStage(L);
-  // the angel inside our beam: it turns black, then burns away from left to right
-  const ash = clamp(T / 1.1, 0, 1),
-    xD = ashX(T),
-    tip = [L.wx + 60, GROUND - 170],
-    th = 760 * (1 - clamp(T / 3.5, 0, 1)) + 260,
-    fade = 1 - clamp((T - 4.6) / 1.4, 0, 1);
-  const bEnd = [W + 300, tip[1] + (L.sy - tip[1]) * ((W + 300 - tip[0]) / (L.sx - tip[0]))];
-  if (fade > 0) {
-    ctx.save();
-    ctx.globalAlpha = 0.6 * fade;
-    goldBeam(tip[0], tip[1], bEnd[0], bEnd[1], th, t);
-    ctx.restore();
+    t = G.time;
+  // inside the beam: everything is golden light rushing to the right
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#ffb84a');
+  bg.addColorStop(0.3, '#ffe9a8');
+  bg.addColorStop(0.5, '#fffdf0');
+  bg.addColorStop(0.7, '#ffe9a8');
+  bg.addColorStop(1, '#ffb84a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 40; i++) {
+    const y = (i * 137) % H,
+      x = ((i * 263 + t * (900 + (i % 5) * 200)) % (W + 600)) - 300;
+    ctx.strokeStyle = `rgba(255,255,240,${0.25 + 0.2 * (i % 3)})`;
+    ctx.lineWidth = 2 + (i % 4) * 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 180 + (i % 3) * 120, y);
+    ctx.stroke();
   }
-  if (xD < W + 200) {
+  ctx.restore();
+  // the angel, struggling in the light, then blackening and burning away
+  const xD = ashX(T),
+    dark = clamp((T - 1.2) / 1.4, 0, 1),
+    fight = 1 - clamp((T - 2.6) / 2, 0, 1);
+  if (xD < W + 100) {
     const ox = e.x,
       oy = e.y;
-    e.x = L.sx;
-    e.y = L.sy + e.h / 2 + Math.sin(t * 9) * 4 * ash;
-    e.sS = L.ss;
+    e.x = W / 2 + 60 + rnd(-10, 10) * fight;
+    e.y = H * 0.48 + e.h / 2 + rnd(-10, 10) * fight;
+    e.sS = 1.7;
+    const draw = () => {
+      ctx.save();
+      ctx.translate(e.x, H * 0.48);
+      ctx.rotate(Math.sin(t * 7) * 0.07 * fight);
+      ctx.translate(-e.x, -H * 0.48);
+      const Tn = tintBegin(
+        e,
+        SER_FUSE.f +
+          ` brightness(${(1 - dark * 0.9).toFixed(2)}) saturate(${(1 - dark).toFixed(2)})`
+      );
+      try {
+        drawEnemy0(e);
+      } finally {
+        tintEnd(Tn);
+      }
+      ctx.restore();
+    };
     ctx.save();
     ctx.beginPath();
     ctx.rect(xD, 0, W, H);
     ctx.clip();
-    const Tn = tintBegin(
-      e,
-      SER_FUSE.f + ` brightness(${(1 - ash * 0.9).toFixed(2)}) saturate(${(1 - ash).toFixed(2)})`
-    );
-    try {
-      drawEnemy0(e);
-    } finally {
-      tintEnd(Tn);
-    }
+    draw();
     ctx.restore();
     ctx.save();
     ctx.beginPath();
     ctx.rect(xD, 0, W, H);
     ctx.clip();
-    ctx.globalAlpha = 1 - ash * 0.6;
+    ctx.globalAlpha = 1 - dark * 0.5;
     try {
       seraphFusedFx(e);
     } finally {
       ctx.globalAlpha = 1;
     }
+    ctx.restore();
     e.x = ox;
     e.y = oy;
     e.sS = 0;
-    ctx.restore();
-    if (T > 1.1) {
+    if (T > 2.6) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createLinearGradient(xD - 30, 0, xD + 10, 0);
+      const g = ctx.createLinearGradient(xD - 40, 0, xD + 12, 0);
       g.addColorStop(0, 'rgba(255,150,60,0)');
-      g.addColorStop(0.7, 'rgba(255,160,70,.6)');
+      g.addColorStop(0.7, 'rgba(255,160,70,.7)');
       g.addColorStop(1, 'rgba(255,150,60,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(xD - 30, 180, 40, 640);
+      ctx.fillRect(xD - 40, 0, 52, H);
       ctx.restore();
     }
   }
-  // a veil of the beam over it, so it is clearly burning inside the light
-  if (fade > 0) {
-    ctx.save();
-    ctx.globalAlpha = 0.22 * fade;
-    goldBeam(tip[0], tip[1], bEnd[0], bEnd[1], th, t);
-    ctx.restore();
-  }
-  drawStageWizard(L, { x: L.sx, y: L.sy });
+  // the light washes over it again
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = 'rgba(255,240,190,.18)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
   drawParticles();
-  const cover = 1 - clamp((T - 0.1) / 0.7, 0, 1);
+  const cover = 1 - clamp((T - 0.1) / 0.6, 0, 1);
   if (cover > 0) {
     ctx.fillStyle = `rgba(255,248,220,${cover})`;
     ctx.fillRect(0, 0, W, H);
   }
-  if (T > 2.6) {
-    ctx.globalAlpha = clamp((T - 2.6) / 0.8, 0, 1);
-    outlined(
-      'Le Séraphin Dévoré tombe en cendres…',
-      W / 2,
-      120,
-      '#fff3b0',
-      '900 40px "Cinzel Decorative", serif',
-      'center',
-      7
-    );
-    ctx.globalAlpha = 1;
-  }
-  if (T > 5.8) {
-    ctx.fillStyle = `rgba(255,255,255,${clamp((T - 5.8) / 0.8, 0, 1)})`;
+  if (T > 6.3) {
+    ctx.fillStyle = `rgba(255,255,255,${clamp((T - 6.3) / 0.7, 0, 1)})`;
     ctx.fillRect(0, 0, W, H);
   }
 }
@@ -8126,7 +8286,6 @@ function drawSpace(Q) {
     ctx.arc(x, y, r, 0, TAU);
     ctx.fill();
   }
-  // the planet, with the island under its clouds (on the left of the curve)
   const R = 1500,
     px = W / 2,
     py = H + R - 330,
@@ -8210,59 +8369,61 @@ function drawSpace(Q) {
     ctx.restore();
   }
   ctx.restore();
-  // our beam: it leaves the island and crosses the whole screen, out into space
+  // our beam crosses the whole screen, then thins out to nothing
   const k = clamp(T / 0.8, 0, 1),
     ke = 1 - Math.pow(1 - k, 3),
     ex = W + 400,
     ey = -420,
     bx = ix + (ex - ix) * ke,
     by = iy + (ey - iy) * ke,
-    fade = 1 - clamp((T - 4.6) / 1.4, 0, 1);
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (const [lw, col] of [
-    [170, 'rgba(255,200,80,.22)'],
-    [70, 'rgba(255,230,150,.7)'],
-    [22, '#ffffff'],
-  ]) {
-    ctx.strokeStyle = col;
-    ctx.lineWidth = lw * (0.3 + 0.7 * fade);
-    ctx.lineCap = 'round';
+    thin = 1 - clamp((T - 4) / 1.6, 0, 1);
+  if (thin > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [lw, col] of [
+      [170, 'rgba(255,200,80,.22)'],
+      [70, 'rgba(255,230,150,.7)'],
+      [22, '#ffffff'],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(0.5, lw * thin);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ix, iy);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 30; i++) {
+      const f = ((t * 0.5 + i / 30) % 1) * ke,
+        x = ix + (ex - ix) * f + Math.sin(i * 7 + t * 3) * 26 * thin,
+        y = iy + (ey - iy) * f + Math.cos(i * 5 + t * 3) * 26 * thin;
+      ctx.fillStyle = `rgba(255,245,200,${(1 - f) * thin})`;
+      ctx.fillRect(x, y, 3, 3);
+    }
+    const g = ctx.createRadialGradient(ix, iy, 4, ix, iy, 260 * thin + 20);
+    g.addColorStop(0, 'rgba(255,255,230,.95)');
+    g.addColorStop(1, 'rgba(255,200,80,0)');
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(ix, iy);
-    ctx.lineTo(bx, by);
-    ctx.stroke();
-  }
-  for (let i = 0; i < 30; i++) {
-    const f = ((t * 0.5 + i / 30) % 1) * ke,
-      x = ix + (ex - ix) * f + Math.sin(i * 7 + t * 3) * 26,
-      y = iy + (ey - iy) * f + Math.cos(i * 5 + t * 3) * 26;
-    ctx.fillStyle = `rgba(255,245,200,${(1 - f) * fade})`;
-    ctx.fillRect(x, y, 3, 3);
-  }
-  const g = ctx.createRadialGradient(ix, iy, 4, ix, iy, 260);
-  g.addColorStop(0, `rgba(255,255,230,${0.9 * fade + 0.1})`);
-  g.addColorStop(1, 'rgba(255,200,80,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(ix, iy, 260, 0, TAU);
-  ctx.fill();
-  if (k < 1) {
-    const hg = ctx.createRadialGradient(bx, by, 4, bx, by, 120);
-    hg.addColorStop(0, 'rgba(255,255,240,1)');
-    hg.addColorStop(1, 'rgba(255,210,120,0)');
-    ctx.fillStyle = hg;
-    ctx.beginPath();
-    ctx.arc(bx, by, 120, 0, TAU);
+    ctx.arc(ix, iy, 260 * thin + 20, 0, TAU);
     ctx.fill();
+    if (k < 1) {
+      const hg = ctx.createRadialGradient(bx, by, 4, bx, by, 120);
+      hg.addColorStop(0, 'rgba(255,255,240,1)');
+      hg.addColorStop(1, 'rgba(255,210,120,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(bx, by, 120, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
   }
-  ctx.restore();
   if (T < 0.5) {
     ctx.fillStyle = `rgba(255,255,255,${1 - T / 0.5})`;
     ctx.fillRect(0, 0, W, H);
   }
-  if (T > 2) {
-    ctx.globalAlpha = clamp((T - 2) / 0.8, 0, 1) * (1 - clamp((T - 5) / 0.8, 0, 1));
+  if (T > 1.6) {
+    ctx.globalAlpha = clamp((T - 1.6) / 0.8, 0, 1) * (1 - clamp((T - 4.4) / 0.8, 0, 1));
     outlined(
       'Ta lumière a percé les cieux.',
       W / 2,
@@ -8274,11 +8435,116 @@ function drawSpace(Q) {
     );
     ctx.globalAlpha = 1;
   }
-  if (T > 5.7) {
-    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 5.7) / 0.8, 0, 1)})`;
+  if (T > 5.8) {
+    ctx.fillStyle = `rgba(255,255,255,${clamp((T - 5.8) / 0.6, 0, 1)})`;
     ctx.fillRect(0, 0, W, H);
   }
   if (T > 1)
+    outlined(
+      'Touche l’écran pour passer',
+      W - 30,
+      H - 30,
+      'rgba(255,255,255,.5)',
+      '700 18px Nunito, sans-serif',
+      'right',
+      3
+    );
+}
+// the reward: the halo of the Seraph comes down in a burst of light
+function drawHaloScene(Q) {
+  const T = Q.st_t,
+    t = G.time;
+  const bg = ctx.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H * 0.45, W * 0.75);
+  bg.addColorStop(0, '#6a5aa8');
+  bg.addColorStop(1, '#120c30');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(W / 2, H * 0.45);
+  ctx.rotate(t * 0.12);
+  for (let i = 0; i < 16; i++) {
+    ctx.rotate(TAU / 16);
+    ctx.fillStyle = `rgba(255,240,190,${0.07 + 0.04 * (i % 2)})`;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(1100, -50);
+    ctx.lineTo(1100, 50);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  for (let i = 0; i < 12; i++) {
+    const x = (i * 157 + 120) % W,
+      y = ((i * 61 + t * 40) % (H + 60)) - 30;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(t + i) * 0.6);
+    ctx.fillStyle = 'rgba(255,250,235,.7)';
+    ctx.beginPath();
+    ctx.moveTo(-14, 0);
+    ctx.quadraticCurveTo(0, -6, 14, 0);
+    ctx.quadraticCurveTo(0, 6, -14, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+  const k = clamp(T / 1.1, 0, 1),
+    ke = 1 - Math.pow(1 - k, 3),
+    hy = -80 + (H * 0.45 + 80) * ke + Math.sin(t * 1.6) * 8 * k,
+    pulse = T > 1.1 ? Math.max(0, 1 - (T - 1.1) / 0.6) : 0;
+  orbFx(W / 2, hy, 200 + 90 * pulse, 'rgba(255,250,230,.45)', 'rgba(255,220,140,');
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [lw, col] of [
+    [34, 'rgba(255,220,120,.3)'],
+    [14, 'rgba(255,240,170,.85)'],
+    [5, '#ffffff'],
+  ]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, hy, 170, 40, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (pulse > 0) {
+    ctx.strokeStyle = `rgba(255,255,255,${pulse})`;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, hy, 170 + (1 - pulse) * 400, 40 + (1 - pulse) * 100, 0, 0, TAU);
+    ctx.stroke();
+  }
+  if (T > 1.4) {
+    ctx.globalAlpha = clamp((T - 1.4) / 0.6, 0, 1);
+    outlined(
+      'L’AURÉOLE CÉLESTE',
+      W / 2,
+      H * 0.72,
+      '#fff3b0',
+      '900 58px "Cinzel Decorative", serif',
+      'center',
+      8
+    );
+    outlined(
+      'Ton sorcier portera désormais l’auréole du Séraphin.',
+      W / 2,
+      H * 0.72 + 56,
+      '#ffffff',
+      '800 28px Nunito, sans-serif',
+      'center',
+      5
+    );
+    ctx.globalAlpha = 1;
+  }
+  if (T < 0.6) {
+    ctx.fillStyle = `rgba(255,255,255,${1 - T / 0.6})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T > 5.3) {
+    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 5.3) / 0.7, 0, 1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (T > 1.6)
     outlined(
       'Touche l’écran pour passer',
       W - 30,
@@ -10630,7 +10896,17 @@ function render() {
   drawDevDeath();
   for (const e of G.enemies) if (e.kind !== 'seraph') drawEnemy(e);
   for (const m of G.minions) drawMinion(m);
-  if (G.mode === 'arena') drawWizard(WZ[0], GROUND, null);
+  if (G.mode === 'arena') {
+    const lie = (G.sq && G.sq.lie) || 0;
+    if (lie) {
+      ctx.save();
+      ctx.translate(WZ[0].x, GROUND);
+      ctx.rotate((-lie * Math.PI) / 2);
+      ctx.translate(-WZ[0].x, -GROUND + lie * 20);
+    }
+    drawWizard(WZ[0], GROUND, null);
+    if (lie) ctx.restore();
+  }
   for (const e of G.enemies) if (e.kind === 'seraph') seraphFx(e);
   for (const z of G.zones) if (FRONTZ.has(z.t)) drawZone(z);
   drawHelixRungs();
