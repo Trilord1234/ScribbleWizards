@@ -6514,11 +6514,33 @@ function jqRune(Q, a, life, src) {
   return r;
 }
 function jqHit(Q, r) {
-  // a rune not tapped in time: the dome cracks
+  // a rune not tapped in time: the dome cracks (in the Last Judgement, it costs 4 hearts)
   r.done = 1;
   r.endAt = Q.st_t;
   Q.miss++;
   Q.cracks.push({ a: r.a, seed: Math.random() * 1000 });
+  if (Q.mode === 'final' && (Q.st === 'beams' || Q.st === 'swords')) {
+    banner('Le bouclier cède !', '-4 ♥');
+    G.flash = 0.7;
+    dvSfx('shatter');
+    serHurt(4);
+    for (let i = 0; i < 20; i++)
+      part('chunk', r.x, r.y, rnd(-400, 400), rnd(-500, -100), 1.1, 0, '#9fe3ff', {
+        g: 1200,
+        w: rnd(6, 14),
+        h: rnd(4, 10),
+        vr: rnd(-10, 10),
+      });
+    if (G.hearts <= 0) {
+      const e = Q.e;
+      G.sq = null;
+      G.letterbox = 0;
+      G.plat = null;
+      e.boss.lock = 0;
+      G.hearts = 0;
+      return;
+    }
+  }
   G.shake = 18;
   G.flash = Math.max(G.flash, 0.2);
   dvSfx('crack');
@@ -6599,14 +6621,18 @@ function jqClick(x, y) {
     return;
   }
   if (Q.part === 1) {
-    Q.orbs++;
-    txt(best.x, best.y - 40, 'Lumière +1', '#fff3b0', 24);
+    Q.orbs = Math.floor(Q.made / 3);
+    if (Q.made % 3 === 0) {
+      txt(Q.cx, Q.cy - 260, 'Boule de lumière ' + Q.orbs + ' / 3 !', '#fff3b0', 34);
+      sfx('fireup');
+      burst(Q.cx + 26, Q.cy - 150, '#fff3b0', 30, 400);
+    } else txt(best.x, best.y - 40, (Q.made % 3) + ' / 3', '#fff3b0', 26);
   } else {
     const s = best.src;
-    Q.swCrack[s] = Math.min(1, Q.swCrack[s] + 0.075);
+    Q.swCrack[s] = Math.min(1, Q.swCrack[s] + 1 / 6);
     Q.kick = Q.kick || [0, 0];
     Q.kick[s] = 1;
-    txt(best.x, best.y - 50, 'Paré !', '#e0c2ff', 24);
+    txt(best.x, best.y - 50, 'Paré ! ' + Q.made + ' / 12', '#e0c2ff', 24);
     sfx('break');
     for (let i = 0; i < 6; i++)
       part(
@@ -6656,7 +6682,10 @@ function upJQ(dt) {
     if (T > 2.4) {
       go('beams');
       Q.next = 1.2;
-      banner('Rayons du Néant !', 'Touche les runes pour tenir et charger ta lumière !');
+      banner(
+        'Rayons du Néant !',
+        '3 runes = 1 boule de lumière. Rate une rune et tu perds 4 cœurs !'
+      );
     }
   } else if (Q.st === 'beams') {
     // Part 1: one beam after another, and all of them stay on, pouring around the shield; every parried rune charges light
@@ -6676,22 +6705,19 @@ function upJQ(dt) {
     for (const b of Q.bq) b.src = jqSrcs(c)[b.i];
     G.shake = Math.max(G.shake, 3 + 2 * Q.bq.length);
     Q.next -= dt;
-    const active = Q.runes.filter(r => !r.done).length,
-      dur = 12;
-    if (T < dur && Q.next <= 0 && active < 2 && Q.bq.length) {
-      const b = Q.bq[(Math.random() * Q.bq.length) | 0],
-        r = jqRune(Q, b.a + rnd(-0.18, 0.18), 1.15);
+    const active = Q.runes.filter(r => !r.done).length;
+    if (Q.made < 9 && Q.next <= 0 && !active && Q.bq.length >= 3) {
+      const b = Q.bq[(Math.random() * 3) | 0],
+        r = jqRune(Q, b.a + rnd(-0.18, 0.18), 1.2);
       r.beam = b;
-      Q.next = rnd(0.45, 0.75);
+      Q.next = rnd(0.3, 0.5);
     }
-    if (T >= dur && !active) {
+    if (Q.made >= 9 && !active) {
       for (const b of Q.bq) b.off = 0.01;
       go('counter');
-      jqFailHearts(Q, 5);
       Q.cracks = [];
-      Q.miss = 0;
       Q.runes = [];
-      banner(Q.orbs ? 'Contre-attaque !' : 'Aucune lumière…', '');
+      banner('Contre-attaque !', '');
       sfx('fireup');
     }
   } else if (Q.st === 'counter') {
@@ -6701,7 +6727,7 @@ function upJQ(dt) {
       sfx('horn');
     }
     if (T > 1.4 && once2(Q, 'mid') && Q.orbs) {
-      jqDamage(Q, Math.min(0.14, 0.012 * Q.orbs), 'En plein dans l’œil !');
+      jqDamage(Q, 0.1, 'En plein dans l’œil !');
       dvSfx('roar');
     }
     if (T > 1.2 && once2(Q, 'parry')) {
@@ -6766,11 +6792,13 @@ function upJQ(dt) {
   } else if (Q.st === 'black') {
     if (T > 1.1) go('wake');
   } else if (Q.st === 'wake') {
-    if (T > 1.6 && once2(Q, 'rise')) {
-      dvSfx('roar');
-      G.shake = 20;
+    if (T > 1.3 && once2(Q, 'rise')) {
+      dvSfx('crack');
+      sfx('boom');
     }
-    if (T > 3.3) {
+    if (T > 2.1 && once2(Q, 'aim')) dvSfx('roar');
+    if (T > 2.5 && once2(Q, 'rush')) sfx('whoosh');
+    if (T > 4) {
       go('getup');
       Q.scene = 0;
       G.flash = 0.5;
@@ -6792,18 +6820,18 @@ function upJQ(dt) {
       Q.part = 2;
       Q.made = 0;
       Q.next = 0.3;
-      banner('Les épées forcent sur ton bouclier !', 'Touche les runes : la corruption les ronge…');
+      banner('Les épées forcent sur ton bouclier !', 'Pare 12 fois : la corruption les ronge…');
     }
   } else if (Q.st === 'swords') {
     // Part 2: both swords press point-first at the same time, crossed; many runes; they crack and crumble little by little
-    const dur = 14,
+    const need = 12,
       active = Q.runes.filter(r => !r.done).length;
     Q.next -= dt;
-    if (T < dur && Q.next <= 0 && active < 3) {
-      const s = Math.random() < 0.5 ? 0 : 1,
-        a = -Math.PI / 2 + (s ? 1 : -1) * rnd(0.1, 0.8);
-      jqRune(Q, a, 1.2, s);
-      Q.next = rnd(0.3, 0.6);
+    if (Q.made + active < need && Q.next <= 0 && active < 2) {
+      const s = (Q.sn = (Q.sn || 0) + 1) % 2,
+        a = -Math.PI / 2 + (s ? 1 : -1) * rnd(0.35, 0.85);
+      jqRune(Q, a, 1.25, s);
+      Q.next = rnd(0.45, 0.8);
     }
     const cyc = T % 3.5;
     if (cyc < dt && T > 1) {
@@ -6839,9 +6867,8 @@ function upJQ(dt) {
         );
     }
     if (Q.kick) for (let i = 0; i < 2; i++) Q.kick[i] = Math.max(0, Q.kick[i] - dt * 4);
-    if (T >= dur && !active) {
+    if (Q.made >= need && !active) {
       go('break');
-      jqFailHearts(Q, 6);
       Q.swCrack = [1, 1];
       G.flash = 0.8;
       G.shake = 50;
@@ -7205,14 +7232,14 @@ function drawDomeBeam(Q, B, t) {
 function drawSwordTip(tx, ty, ang, L, crack, t, glow) {
   drawJudgeSword(tx - Math.cos(ang) * L, ty - Math.sin(ang) * L, ang, L, crack, t, glow);
 }
-// the two crossed swords of part 2: their tips press on the dome, crossing above it
+// the two swords of part 2: one on each side, their tips pressing on the dome
 function jqCross(Q, s) {
   const sd = s ? 1 : -1,
     RD = 175 * Math.max(0.01, Q.dome),
-    a = -Math.PI / 2 + sd * 0.42,
+    a = -Math.PI / 2 + sd * 0.62,
     cx = Q.cx + Math.cos(a) * RD,
     cy = Q.cy + Math.sin(a) * RD;
-  const ang = Math.PI / 2 - sd * 0.62,
+  const ang = a + Math.PI,
     T = Q.st_t;
   let lift = 0;
   if (Q.st === 'getup') lift = Math.max(0, 1 - (T - 0.6) / 0.45) * 900;
@@ -7360,21 +7387,32 @@ function drawJQ() {
     ctx.restore();
   }
   // charged light gathering around the wand during part 1
-  if (Q.st === 'beams' && Q.orbs)
-    orbFx(
-      Q.cx + 26,
-      Q.cy - 72,
-      16 + Math.min(Q.orbs, 14) * 4 + Math.sin(t * 10) * 3,
-      '#ffffff',
-      'rgba(255,210,90,'
-    );
+  if (Q.st === 'beams') {
+    for (let i = 0; i < Q.orbs; i++)
+      orbFx(
+        Q.cx + (i - 1) * 70,
+        Q.cy - 250 - (i === 1 ? 20 : 0) + Math.sin(t * 3 + i) * 6,
+        46 + Math.sin(t * 8 + i) * 4,
+        '#ffffff',
+        'rgba(255,210,90,'
+      );
+    const k = Q.made % 3;
+    if (k)
+      orbFx(
+        Q.cx + 26,
+        Q.cy - 72,
+        14 + k * 12 + Math.sin(t * 10) * 3,
+        '#ffffff',
+        'rgba(255,210,90,'
+      );
+  }
   ctx.restore();
 }
 // the counter-attack: three golden balls, the swords batting two of them away, then plunging into the ground and exploding
 function drawCounter(Q, c, t, T) {
   const tip = [Q.cx + 26, Q.cy - 72],
     srcs = jqSrcs(c),
-    rB = 22 + Math.min(Q.orbs, 14) * 3,
+    rB = 52,
     ez = k => k * k * (3 - 2 * k);
   // the balls
   if (Q.orbs)
@@ -7593,78 +7631,251 @@ function drawSQScene() {
     if (Q.st === 'home') return drawHome(Q);
   }
 }
-// first-person: our eyes open on the ruins; the two swords burst out of the ground and rush at us
+// a sword pointing straight at the camera: the tip is nearest, the blade recedes toward the vanishing point
+function swordAtYou(x, y, vx, vy, sc, t) {
+  let dx = vx - x,
+    dy = vy - y;
+  const dl = Math.hypot(dx, dy) || 1;
+  dx /= dl;
+  dy /= dl;
+  const nx = -dy,
+    ny = dx;
+  const Lb = 150 * sc,
+    bx = x + dx * Lb,
+    by = y + dy * Lb,
+    wB = 22 * sc;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const fg = ctx.createRadialGradient(bx, by, 2, bx, by, wB * 4 + 20);
+  fg.addColorStop(0, 'rgba(255,220,140,.7)');
+  fg.addColorStop(1, 'rgba(255,120,40,0)');
+  ctx.fillStyle = fg;
+  ctx.beginPath();
+  ctx.arc(bx, by, wB * 4 + 20, 0, TAU);
+  ctx.fill();
+  for (let i = 0; i < 6; i++) {
+    const a = t * 9 + i;
+    ctx.fillStyle = 'rgba(255,170,60,.35)';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(bx + nx * wB * (1.6 + 0.6 * Math.sin(a)), by + ny * wB * (1.6 + 0.6 * Math.sin(a)));
+    ctx.lineTo(bx - nx * wB * (1.6 + 0.6 * Math.cos(a)), by - ny * wB * (1.6 + 0.6 * Math.cos(a)));
+    ctx.fill();
+  }
+  ctx.restore();
+  // the grip and pommel, far behind, then the winged crossguard
+  ctx.strokeStyle = '#6a3a14';
+  ctx.lineWidth = 9 * sc * 0.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx + dx * 40 * sc * 0.6, by + dy * 40 * sc * 0.6);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd76e';
+  ctx.beginPath();
+  ctx.arc(bx + dx * 46 * sc * 0.6, by + dy * 46 * sc * 0.6, 7 * sc * 0.6, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#c8a040';
+  ctx.lineWidth = 8 * sc * 0.6;
+  ctx.beginPath();
+  ctx.moveTo(bx + nx * 60 * sc * 0.6, by + ny * 60 * sc * 0.6 + dy * 10 * sc);
+  ctx.quadraticCurveTo(
+    bx,
+    by - dy * 4 * sc,
+    bx - nx * 60 * sc * 0.6,
+    by - ny * 60 * sc * 0.6 + dy * 10 * sc
+  );
+  ctx.stroke();
+  // the blade: two facets meeting at the point
+  const g1 = ctx.createLinearGradient(bx + nx * wB, by + ny * wB, bx - nx * wB, by - ny * wB);
+  g1.addColorStop(0, '#fffbe0');
+  g1.addColorStop(0.5, '#ffd76e');
+  g1.addColorStop(0.5, '#c89030');
+  g1.addColorStop(1, '#8a5a10');
+  ctx.fillStyle = g1;
+  ctx.strokeStyle = '#5a3a08';
+  ctx.lineWidth = Math.max(1.5, sc * 1.5);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(bx + nx * wB, by + ny * wB);
+  ctx.lineTo(bx - nx * wB, by - ny * wB);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,240,.8)';
+  ctx.lineWidth = Math.max(1, sc);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+  // the deadly glint on the point
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const L = 14 + 18 * sc,
+    gl = 0.7 + 0.3 * Math.sin(t * 30);
+  ctx.strokeStyle = `rgba(255,255,255,${gl})`;
+  ctx.lineWidth = 1.5 + sc * 0.6;
+  ctx.beginPath();
+  ctx.moveTo(x - L, y);
+  ctx.lineTo(x + L, y);
+  ctx.moveTo(x, y - L);
+  ctx.lineTo(x, y + L);
+  ctx.stroke();
+  const pg = ctx.createRadialGradient(x, y, 1, x, y, L);
+  pg.addColorStop(0, 'rgba(255,255,255,1)');
+  pg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = pg;
+  ctx.beginPath();
+  ctx.arc(x, y, L, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+// first-person: our eyes open on the ruins; the two swords tear out of the ground, turn their points on us and rush at us
 function drawWake(Q) {
   const T = Q.st_t,
-    t = G.time;
-  const sg = ctx.createLinearGradient(0, 0, 0, H);
-  sg.addColorStop(0, '#3a2a58');
-  sg.addColorStop(0.6, '#b08070');
-  sg.addColorStop(1, '#5a7ac8');
-  ctx.fillStyle = sg;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,255,255,.35)';
-  for (let i = 0; i < 7; i++) {
-    ctx.beginPath();
-    ctx.ellipse((i * 260 + 80) % W, 200 + (i % 3) * 60, 200, 50, 0, 0, TAU);
-    ctx.fill();
-  }
-  // the ruins of the arena, seen lying down (the horizon is tilted)
+    t = G.time,
+    ez = k => k * k * (3 - 2 * k);
+  const rise = clamp((T - 1.3) / 0.7, 0, 1),
+    turn = ez(clamp((T - 2) / 0.5, 0, 1)),
+    rush = clamp((T - 2.5) / 1.3, 0, 1);
+  const shk = 4 + rush * 26;
   ctx.save();
-  ctx.translate(W / 2, H * 0.62);
-  ctx.rotate(-0.12 + Math.sin(T * 1.3) * 0.02);
-  ctx.fillStyle = '#e8d6b8';
-  for (let i = -8; i <= 8; i++) {
+  ctx.translate(rnd(-shk, shk) * (rush > 0 ? 1 : 0.2), rnd(-shk, shk) * (rush > 0 ? 1 : 0.2));
+  // lying on the ground: the horizon is tilted and slowly straightens
+  const tilt = -0.32 + 0.18 * ez(clamp(T / 2.4, 0, 1)),
+    hy = H * 0.5;
+  ctx.save();
+  ctx.translate(W / 2, hy);
+  ctx.rotate(tilt);
+  ctx.translate(-W / 2, -hy);
+  const sg = ctx.createLinearGradient(0, -200, 0, hy + 60);
+  sg.addColorStop(0, '#2a1a48');
+  sg.addColorStop(0.7, '#b07a6a');
+  sg.addColorStop(1, '#ffcf90');
+  ctx.fillStyle = sg;
+  ctx.fillRect(-400, -400, W + 800, hy + 460);
+  ctx.fillStyle = 'rgba(255,255,255,.3)';
+  for (let i = 0; i < 8; i++) {
     ctx.beginPath();
-    ctx.ellipse(i * 110, 40 + Math.abs(i) * 6, 90, 40, 0, 0, TAU);
+    ctx.ellipse(((i * 260) % (W + 200)) - 100, 120 + (i % 3) * 70, 220, 46, 0, 0, TAU);
     ctx.fill();
   }
-  ctx.fillStyle = 'rgba(255,140,60,.35)';
-  ctx.beginPath();
-  ctx.ellipse(0, 30, 600, 60, 0, 0, TAU);
-  ctx.fill();
-  // the two swords: they tear out of the ground, then rush at us
-  const rise = clamp((T - 1.2) / 0.5, 0, 1),
-    rush = clamp((T - 1.9) / 1.3, 0, 1),
-    sc = 0.4 + rush * rush * 4;
+  // the ruined floor of clouds, close to our face, with smoke and embers
+  const gg = ctx.createLinearGradient(0, hy, 0, H + 300);
+  gg.addColorStop(0, '#e8d6b8');
+  gg.addColorStop(1, '#8a7a64');
+  ctx.fillStyle = gg;
+  ctx.fillRect(-400, hy, W + 800, H + 400);
+  ctx.fillStyle = '#fffaf0';
+  for (let i = -2; i < 14; i++) {
+    ctx.beginPath();
+    ctx.ellipse(i * 130, hy + 6 + (i % 2) * 6, 80, 22, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#b8a890';
+  for (let i = 0; i < 10; i++) {
+    const x = (i * 197) % W,
+      s = 30 + (i % 4) * 22;
+    ctx.beginPath();
+    ctx.moveTo(x - s, H + 40);
+    ctx.lineTo(x - s * 0.4, hy + 120 + (i % 3) * 60);
+    ctx.lineTo(x + s * 0.6, hy + 140 + (i % 2) * 40);
+    ctx.lineTo(x + s, H + 40);
+    ctx.fill();
+  }
+  for (let i = 0; i < 5; i++) {
+    const f = (t * 0.2 + i / 5) % 1;
+    ctx.fillStyle = `rgba(60,40,50,${0.1 * (1 - f)})`;
+    ctx.beginPath();
+    ctx.arc((i * 330 + 120) % W, hy - f * 260, 60 + f * 90, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  // speed lines rushing out of the vanishing point
+  if (rush > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * TAU + i * 0.37,
+        f = (t * 2.4 + i * 0.113) % 1,
+        r0 = 60 + f * 700,
+        r1 = r0 + 80 + rush * 260;
+      ctx.strokeStyle = `rgba(255,230,200,${0.12 + 0.4 * rush * (1 - f)})`;
+      ctx.lineWidth = 2 + rush * 3;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 + Math.cos(a) * r0, H * 0.46 + Math.sin(a) * r0);
+      ctx.lineTo(W / 2 + Math.cos(a) * r1, H * 0.46 + Math.sin(a) * r1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // the two swords
   for (const s of [-1, 1]) {
     if (rise <= 0) continue;
-    const x = s * (260 - rush * 220),
-      y = 80 - rise * 260 + rush * 120,
-      ang = -Math.PI / 2 + s * Math.PI * Math.min(1, rush * 2.5);
+    const far = [W / 2 + s * 300, hy + 70 - s * 300 * Math.tan(tilt) * 0],
+      near = [W / 2 + s * 110, H * 0.52];
+    const re = Math.pow(rush, 2.2),
+      x = far[0] + (near[0] - far[0]) * re,
+      y = far[1] - 150 * ez(rise) + (near[1] - (far[1] - 150)) * re;
+    const sc = 0.45 * Math.exp(re * 3.1),
+      fore = 1 - 0.72 * turn,
+      ang = -Math.PI / 2 + (Math.PI / 2 + s * 0.35 + Math.PI / 2) * turn;
+    // glow and a glint on the tip, growing as it comes
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(sc, sc);
-    drawSwordTip(0, 0, ang, 300, 0.3, t, 1);
+    ctx.globalCompositeOperation = 'lighter';
+    const gr = 60 * sc + 40 * turn,
+      g = ctx.createRadialGradient(x, y, 2, x, y, gr * 2);
+    g.addColorStop(0, `rgba(255,250,220,${0.5 + 0.5 * turn})`);
+    g.addColorStop(0.4, `rgba(255,170,60,${0.35 + 0.3 * rush})`);
+    g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, gr * 2, 0, TAU);
+    ctx.fill();
     ctx.restore();
-    if (rise < 1 && Math.random() < 0.8)
-      part('chunk', W / 2 + x, H * 0.62 + 40, rnd(-200, 200), rnd(-400, -100), 1, 0, '#e8d6b8', {
-        g: 1300,
-        w: rnd(6, 14),
-        h: rnd(4, 10),
-        vr: rnd(-8, 8),
-      });
+    if (turn < 0.5) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.scale(sc * fore, sc);
+      drawSwordTip(0, 0, 0, 320, 0.35, t, 1);
+      ctx.restore();
+    } else swordAtYou(x, y, far[0] + s * 120, far[1] - 260, sc * (0.6 + (turn - 0.5)), t);
+    if (rise < 1 && Math.random() < 0.9)
+      part(
+        'chunk',
+        far[0] + rnd(-30, 30),
+        far[1],
+        rnd(-260, 260),
+        rnd(-500, -150),
+        1,
+        0,
+        Math.random() < 0.5 ? '#e8d6b8' : '#fffaf0',
+        { g: 1300, w: rnd(6, 16), h: rnd(4, 10), vr: rnd(-8, 8) }
+      );
   }
   ctx.restore();
   drawParticles();
-  // blurry, half-conscious vision
-  ctx.fillStyle = `rgba(255,255,255,${0.25 * (1 - clamp(T / 2, 0, 1))})`;
+  // half-conscious: blurry white at first, a red heartbeat at the edges
+  ctx.fillStyle = `rgba(255,255,255,${0.3 * (1 - clamp(T / 1.8, 0, 1))})`;
   ctx.fillRect(0, 0, W, H);
-  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.7);
+  const beat = 0.55 + 0.25 * Math.max(0, Math.sin(t * 8)) + rush * 0.2,
+    vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.7);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, 'rgba(60,0,10,.7)');
+  vg.addColorStop(1, `rgba(90,0,10,${beat})`);
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
-  // the eyelids: they open, blink shut, then open wide
-  const o =
-      T < 0.5
-        ? (T / 0.5) * 0.35
-        : T < 0.8
-          ? 0.35 - ((T - 0.5) / 0.3) * 0.3
-          : T < 1.2
-            ? 0.05 + ((T - 0.8) / 0.4) * 0.95
-            : 1,
-    gap = H * 0.55 * o;
+  // the eyelids: they open, blink shut, then open wide; they half close again when the swords turn on us
+  let o =
+    T < 0.5
+      ? (T / 0.5) * 0.35
+      : T < 0.8
+        ? 0.35 - ((T - 0.5) / 0.3) * 0.3
+        : T < 1.2
+          ? 0.05 + ((T - 0.8) / 0.4) * 0.95
+          : 1;
+  if (T > 2.1 && T < 2.4) o = 1 - 0.35 * Math.sin(((T - 2.1) / 0.3) * Math.PI);
+  const gap = H * 0.56 * o;
   ctx.fillStyle = '#000';
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -7680,8 +7891,8 @@ function drawWake(Q) {
   ctx.quadraticCurveTo(W / 2, H / 2 + gap * 2.1, 0, H / 2 + gap);
   ctx.closePath();
   ctx.fill();
-  if (T > 3) {
-    ctx.fillStyle = `rgba(255,255,255,${(T - 3) / 0.3})`;
+  if (T > 3.75) {
+    ctx.fillStyle = `rgba(255,240,230,${clamp((T - 3.75) / 0.25, 0, 1)})`;
     ctx.fillRect(0, 0, W, H);
   }
 }

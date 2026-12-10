@@ -165,6 +165,7 @@ function nearestCoin(e) {
   return c && (c.fly || !c.dead) ? c : null;
 }
 function hurtWizard(force) {
+  if (G.hearts <= 0) return;
   if (!force && G.invT > G.time) return;
   G.invT = G.time + 1.3;
   G.hearts--;
