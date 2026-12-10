@@ -54,9 +54,9 @@ Press <kbd>Esc</kbd> or the **Menu** button to pause.
 - **The Forbidden Codex**: an expert grimoire where you program your balls with rules (QUAND / DÈS QUE / TANT QUE, ET / OU / NON, steps, vials, children, bells and 9 ready-made powers)
 - Over 20 kinds of monsters (some with immunities, weaknesses, armour, shields, guards or bows, healers and cleansers, and versions that change with the biome), champions 3 bosses with several attack patterns and a colossal 5-phase eldritch final boss
 - 6 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
-- Options: volumes, background, screen shake, damage numbers, quality
+- Options: volumes (effects, music, spells), mute, real or synthesized instruments, background, screen shake, damage numbers, quality
 - Breakable props that crack progressively, status effects that stack on targets (fire, ice…)
-- Procedural music that changes with the mode, and generated sound effects
+- A soundtrack played by real recorded instruments: one theme per world, epic boss themes that grow with each phase, and mixed sound effects with reverb
 - Automatic quality setting (resolution, particles, glow) to keep the game smooth
 - Spells, settings, discoveries and adventure stars saved locally in the browser
 
@@ -71,7 +71,7 @@ js/magic-circle.js  Symbol drawings and cached magic circle rendering
 js/spells.js        Circle → spell description, fish species
 js/codex.js         Forbidden Codex: rule engine, ball physics hooks, runes, ready-made powers
 js/state.js         Wizards, game state, quality presets
-js/audio.js         Sound effects and procedural music (Web Audio API)
+js/audio.js         Sound engine, the music of every world and boss, sound effects
 js/effects.js       Particles, floating texts, banners
 js/arena.js         Arena and duel map layouts
 js/projectiles.js   Spell movement, collisions, hits, impacts, levels, synergies, zones
@@ -87,9 +87,10 @@ js/input.js         Canvas sizing, mouse, touch, keyboard
 js/ui.js            Grimoire, buttons, settings, fullscreen
 js/menu.js          Title menu, level map, options, pause, results
 js/main.js          Game loop and automatic quality
+sounds/             Recorded instrument notes (mp3, CC BY 3.0)
 ```
 
-The scripts are plain JavaScript loaded in order by `index.html` (no modules, no dependencies), so the game also works when opened straight from the disk. Load order matters: a file may use what earlier files define.
+The scripts are plain JavaScript loaded in order by `index.html` (no modules, no dependencies), so the game also works when opened straight from the disk. The recorded instruments of the music are in `sounds/`; when the page is opened straight from the disk the browser cannot read them, so they come from the jsDelivr CDN, and without internet the game plays synthesized versions of them. Load order matters: a file may use what earlier files define.
 
 ## Contributing
 
@@ -101,6 +102,10 @@ The scripts are plain JavaScript loaded in order by `index.html` (no modules, no
 
 - Desktop app (Electron or Tauri)
 - Android / iOS app (Capacitor, or a PWA wrapped with PWABuilder)
+
+## Credits
+
+Instrument samples: [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus Brosowsky, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The files in `sounds/` were trimmed to a few seconds, mixed to mono and re-encoded; the originals are the npm packages `tonejs-instrument-*-mp3` on jsDelivr.
 
 ## Tech
 

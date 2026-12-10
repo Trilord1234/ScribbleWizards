@@ -3,6 +3,46 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.1.0]
+
+A complete overhaul of the sound: real instruments, a new soundtrack and new sound effects.
+
+### Added
+- **A new sound engine** with real recorded instruments: piano, harp, xylophone, flute, clarinet, violin, cello, double bass, French horn, trumpet, trombone, tuba and organ (samples from [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus Brosowsky, CC BY 3.0). They live in the new `sounds/` folder (62 notes trimmed to a few seconds and mixed to mono: 2.4 MB in all) and are loaded the first time a song needs them; when the game is opened straight from the disk, they come from the jsDelivr CDN instead. Until they arrive, or without internet, soft synthesized stand-ins play the same notes, so the game is never silent.
+- **A real mix**: a concert-hall reverb, a compressor and a limiter (no more harsh peaks), each instrument placed left or right, synthesized drums (kick, snare, taiko, timpani, cymbals, frame drum) and a synth choir.
+- **A new soundtrack**, one theme per place:
+  - *Title screen*: the main theme on flute and harp, the strings join in the second half.
+  - *Adventure map*: the same theme as a travelling song, on clarinet and piano.
+  - *Training*: relaxed xylophone and piano; with the dark mage's grimoire, organ and a music box.
+  - *Duels*: a fast fiddle tune, or an organ and brass battle when a dark mage fights.
+  - *The Enchanted Forest*: a 6/8 jig for flute, harp and clarinet.
+  - *The Frozen Mountains*: piano and music box under cold strings.
+  - *The Dragon's Volcano*: low strings ostinato, horns, trumpets and taiko drums.
+  - *The Void*: an empty, breathing space with a heartbeat and a music box.
+  - *The Heavens*: bright organ, harp, flute and a far-away choir.
+- The music is muffled while the game is paused or the grimoire is open, and the sound stops when the game goes to the background (saves the battery on phones).
+- **Boss themes**:
+  - *World bosses* (King Slime, Great Yeti, Dragon): an orchestral battle theme, played in each boss's own key, with more strings and drums once the boss is below half health.
+  - *The Star Devourer*: a crooked music-box lullaby over a heartbeat (the boss's veins pulse with it) that turns into a monster: every phase adds a layer (choir, trembling strings, taiko, brass, screaming trumpets, a distorted bass) and speeds it up.
+  - *The Seraph*: a sacred war hymn in E minor with organ, choir, church bells, brass and drums. It starts with organ, choir and bells while it descends, then builds phase after phase (violins and trombones for the Six Wings, trumpets and full drums for the Judgement, where the whole song climbs a semitone). The Sword of Fire pushes it to the maximum.
+  - *The Devoured Seraph*: the same hymn, corrupted: D minor with a flat second, tritones in the strings, a distorted bass, a dissonant choir and the Devourer's music box breaking through. It gets heavier as its health drops, and the Last Judgement plays it at its peak, a semitone higher.
+  - *The Fall*: the Void's music, darker, while the Devourer comes back.
+  - *The ending*: the main theme again, slow, with choir, harp and strings.
+- Options: **Sons des sorts**, a volume slider for the sounds of your spells only (casting, hits, explosions, ice, lightning…), and **Couper le son** (mutes everything) and **Vrais instruments** (turn it off to play only the synthesized instruments, with nothing to download).
+
+### Changed
+- **Every sound effect was redone** with soft attacks, filters and reverb instead of raw square and sawtooth beeps:
+  - Casting plays a note of a scale (the same spell twice is not the same note), and hits, pops and breaks vary slightly so repeats do not sound mechanical.
+  - Victories, stars, chests and coins use the harp, the xylophone and bells; boss arrivals a war horn; fanfares real trumpets and a timpani.
+  - Heavier explosions, thunder and walls, metal clashes that ring, ice that tinkles, glass that really shatters.
+  - The Star Devourer roars and growls (distorted, trembling voices), its beams and slams have weight, and its death ends with a choir.
+  - The adventure map: footsteps, the frog, the duck and the rift were redone too.
+- Behind the menus and the adventure map, the demo fight in the background is now silent (its crates breaking sounded like clicks over the music); only the buttons make sounds.
+- Sounds that were silent now play: the shooting-star ring (Codex call) and the sparkle when the Seraph seals its eye or sings.
+
+### Removed
+- The old generated music (bare oscillators).
+
 ## [4.0.0]
 
 The true ending of the game: the Seraph, then the Star Devourer merged into it, then the Last Judgement.

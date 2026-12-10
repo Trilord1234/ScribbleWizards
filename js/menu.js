@@ -1248,84 +1248,6 @@ const bez = (S, t) => [
   (1 - t) * (1 - t) * S.A[0] + 2 * (1 - t) * t * S.C[0] + t * t * S.B[0],
   (1 - t) * (1 - t) * S.A[1] + 2 * (1 - t) * t * S.C[1] + t * t * S.B[1],
 ];
-function mapSfx(k) {
-  if (OPT.sfx <= 0) return;
-  ensureAudio();
-  if (!AC) return;
-  const t = AC.currentTime,
-    out = sfxBus();
-  const o = (type, f0, f1, dur, vol, d = 0) => {
-    const n = AC.createOscillator(),
-      g = AC.createGain();
-    n.type = type;
-    n.frequency.setValueAtTime(f0, t + d);
-    n.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + d + dur);
-    g.gain.setValueAtTime(0.0001, t + d);
-    g.gain.exponentialRampToValueAtTime(vol, t + d + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d + dur);
-    n.connect(g).connect(out);
-    n.start(t + d);
-    n.stop(t + d + dur + 0.05);
-  };
-  const nz = (f0, f1, dur, vol) => {
-    const s = AC.createBufferSource(),
-      f = AC.createBiquadFilter(),
-      g = AC.createGain();
-    s.buffer = noiseBuf;
-    s.loop = true;
-    f.type = 'bandpass';
-    f.frequency.setValueAtTime(f0, t);
-    f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.1);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(out);
-    s.start(t);
-    s.stop(t + dur + 0.05);
-  };
-  switch (k) {
-    case 'step':
-      o('triangle', 220, 180, 0.06, 0.03);
-      break;
-    case 'arrive':
-      o('sine', 660, 990, 0.15, 0.06);
-      o('sine', 990, 990, 0.2, 0.04, 0.08);
-      break;
-    case 'locked':
-      o('square', 160, 120, 0.15, 0.05);
-      break;
-    case 'fog':
-      nz(300, 2400, 2.6, 0.2);
-      for (let i = 0; i < 4; i++)
-        o('sine', [523, 659, 784, 1047][i], [523, 659, 784, 1047][i], 1, 0.04, 0.6 + i * 0.25);
-      break;
-    case 'rift':
-      nz(1500, 80, 3, 0.4);
-      o('sawtooth', 70, 30, 3, 0.2);
-      o('sawtooth', 99, 40, 3, 0.15, 0.3);
-      break;
-    case 'croak':
-      o('sawtooth', 180, 120, 0.12, 0.08);
-      o('sawtooth', 160, 110, 0.14, 0.08, 0.16);
-      break;
-    case 'quack':
-      o('sawtooth', 700, 450, 0.12, 0.07);
-      o('square', 680, 420, 0.12, 0.04, 0.14);
-      break;
-    case 'boing':
-      o('sine', 200, 800, 0.25, 0.1);
-      o('sine', 800, 300, 0.2, 0.06, 0.25);
-      break;
-    case 'splash':
-      nz(2000, 300, 0.4, 0.2);
-      break;
-    case 'magic':
-      for (let i = 0; i < 8; i++)
-        o('triangle', 523 * Math.pow(2, i / 7), 523 * Math.pow(2, i / 7), 0.25, 0.04, i * 0.07);
-      break;
-  }
-}
-
 /* ----- fond (dessiné une fois, puis redessiné quand quelque chose change) ----- */
 function mapBuildBG() {
   const key = [worldOpen(1), worldOpen(2), ADV.hard && hardUnlocked()].join();
@@ -5234,6 +5156,7 @@ function showResult(win, stars, better) {
 function renderOptions() {
   $('#o-sfx').value = OPT.sfx;
   $('#o-music').value = OPT.music;
+  $('#o-spell').value = OPT.spell;
   const bg = $('#o-bg');
   bg.innerHTML = '';
   const sw = {
@@ -5261,6 +5184,8 @@ function renderOptions() {
   for (const [id, key] of [
     ['#o-shake', 'shake'],
     ['#o-nums', 'nums'],
+    ['#o-mute', 'mute'],
+    ['#o-smp', 'smp'],
   ]) {
     const b = $(id);
     b.classList.toggle('on', !!OPT[key]);
@@ -5272,7 +5197,23 @@ function renderOptions() {
 $('#o-sfx').addEventListener('input', e => {
   OPT.sfx = +e.target.value;
   saveOpt();
+  startMusic();
+  auVol();
   sfx('click');
+});
+$('#o-spell').addEventListener('input', e => {
+  OPT.spell = +e.target.value;
+  saveOpt();
+  startMusic();
+  auVol();
+  if (AC && !OPT.mute && OPT.sfx > 0) {
+    AU.o = AU.sp;
+    try {
+      SFX.cast(AC.currentTime + 0.01);
+    } finally {
+      AU.o = null;
+    }
+  }
 });
 $('#o-music').addEventListener('input', e => {
   OPT.music = +e.target.value;
@@ -5288,6 +5229,23 @@ $('#o-shake').addEventListener('click', () => {
 $('#o-nums').addEventListener('click', () => {
   OPT.nums = !OPT.nums;
   saveOpt();
+  sfx('click');
+  renderOptions();
+});
+// sound: mute everything, or play the synthesized instruments only (no download)
+$('#o-mute').addEventListener('click', () => {
+  OPT.mute = !OPT.mute;
+  saveOpt();
+  startMusic();
+  auVol();
+  sfx('click');
+  renderOptions();
+});
+$('#o-smp').addEventListener('click', () => {
+  OPT.smp = !OPT.smp;
+  saveOpt();
+  startMusic();
+  if (OPT.smp && MUS.cur) MUS.cur.S.inst.forEach(auLoad);
   sfx('click');
   renderOptions();
 });
