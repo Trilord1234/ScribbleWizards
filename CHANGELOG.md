@@ -20,6 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Tutorials**: a guided tour with bubbles the first time the Codex opens (and again from the Guide), 8 Guide pages with examples, and 11 ready-made spells to load in one click (Fusée chercheuse, Feu d'artifice, Boomerang, Bombe télécommandée, Ricochets, Flocons gardiens, Métamorphe, Pluie d'étoiles, Mitraillette, Pile ou face, Pieuvre collante).
 
 ### Changed
+- **Softer damage maluses, and every drawing now counts a little**: no drawing is neutral any more, and the changes stay small (from −12 % to +12 %):
+  - Less damage: Heart and Magnet −12 %, Little dots, Egg, Portal and Saw teeth −10 %, Star, Bolt, Arrow, Ghost, Music note and Hourglass −6 %, Cushion, Bubble, Web and Potion −5 %, Cloud, Tornado and Snowflake −4 %, Shield −3 %.
+  - More damage: Tree and Wall +3 %, Gold coin and Fish +4 %, Triangle, Flame and Square +5 %, Biting moon, Bomb and Mountain +8 %, Zigzag and Two lines (gravity) +12 %.
 - The rule language of the old Codex (QUAND / DÈS QUE / TANT QUE, seals, steps, vials, bells and the 9 powers) is replaced by the gates; old Codex programs are not kept. Spells saved in « Mes sorts » only keep the normal circle.
 
 ## [4.3.1]
