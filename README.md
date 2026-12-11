@@ -105,6 +105,8 @@ The scripts are plain JavaScript loaded in order by `index.html` (no modules, no
 
 ## Credits
 
+Created by **Trilord**, with the help of Claude.
+
 Instrument samples: [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus Brosowsky, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The files in `sounds/` were trimmed to a few seconds, mixed to mono and re-encoded; the originals are the npm packages `tonejs-instrument-*-mp3` on jsDelivr.
 
 ## Tech

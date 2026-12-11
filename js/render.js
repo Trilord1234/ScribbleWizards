@@ -9156,7 +9156,7 @@ function upFin(dt) {
       go('home');
     }
   } else if (Q.st === 'home') {
-    if (T > 11 || (Q.skip && T > 1.5)) finEnd();
+    if (T > HOME_END() || (Q.skip && T > 1.5)) finEnd();
   }
 }
 // the line where the angel turns to ash, sweeping from left to right like the beam
@@ -9622,7 +9622,24 @@ function homeWizard(x, gy, pose, T, t) {
     ox = w.x,
     side = w.side,
     aim = G.aim,
-    nm = w.name;
+    nm = w.name,
+    keep = {
+      heat: w.heat,
+      broke: w.broke,
+      shield: w.shield,
+      hurt: w.hurt,
+      recoil: w.recoil,
+      surp: w.surp,
+    },
+    inv = G.invT;
+  // at home: no heat gauge, no shield, no hurt flash
+  w.heat = 0;
+  w.broke = 0;
+  w.shield = 0;
+  w.hurt = 0;
+  w.recoil = 0;
+  w.surp = 0;
+  G.invT = 0;
   w.x = x;
   w.side = 1;
   w.name = '';
@@ -9645,7 +9662,37 @@ function homeWizard(x, gy, pose, T, t) {
   }
   try {
     drawWizard(w, gy, null);
+    if (pose === 'sit' && T > 5.2) {
+      // asleep: eyes shut, and a bubble from his nose that swells and shrinks with his breathing
+      ctx.fillStyle = '#ffd9b8';
+      ctx.beginPath();
+      ctx.arc(x + 8, gy - 92, 3, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#222';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(x + 8, gy - 93, 3, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      const b = (t * 0.5) % 1,
+        r = 2 + 13 * Math.sin(b * Math.PI),
+        pop = b > 0.97;
+      if (!pop) {
+        ctx.fillStyle = 'rgba(200,230,255,.35)';
+        ctx.strokeStyle = 'rgba(230,245,255,.85)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x + 17 + r * 0.8, gy - 86 + r * 0.2, r, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.8)';
+        ctx.beginPath();
+        ctx.arc(x + 15 + r * 0.6, gy - 88 - r * 0.3, Math.max(0.8, r * 0.22), 0, TAU);
+        ctx.fill();
+      }
+    }
   } finally {
+    Object.assign(w, keep);
+    G.invT = inv;
     w.x = ox;
     w.side = side;
     w.name = nm;
@@ -9999,28 +10046,17 @@ function drawHome(Q) {
   vg.addColorStop(1, 'rgba(10,4,0,.6)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
-  if (T > 6.4) {
-    const a = clamp((T - 6.4) / 1.2, 0, 1);
-    ctx.globalAlpha = a;
-    outlined('Fin', W / 2, 190, '#ffd76e', '900 96px "Cinzel Decorative", serif', 'center', 9);
-    outlined(
-      'Merci d’avoir joué !',
-      W / 2,
-      262,
-      '#fff',
-      '800 34px Nunito, sans-serif',
-      'center',
-      6
-    );
-    ctx.globalAlpha = 1;
-  }
+  drawCredits(T);
   if (T < 0.8) {
     ctx.fillStyle = `rgba(0,0,0,${1 - T / 0.8})`;
     ctx.fillRect(0, 0, W, H);
   }
-  if (T > 10.1) {
-    ctx.fillStyle = `rgba(0,0,0,${clamp((T - 10.1) / 0.9, 0, 1)})`;
-    ctx.fillRect(0, 0, W, H);
+  {
+    const e = HOME_END();
+    if (T > e - 1.2) {
+      ctx.fillStyle = `rgba(0,0,0,${clamp((T - e + 1.2) / 1, 0, 1)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
   }
   if (T > 1.5)
     outlined(
@@ -10032,6 +10068,187 @@ function drawHome(Q) {
       'right',
       3
     );
+}
+// ---------- the credits, rolling while the wizard naps ----------
+const CREDITS = [
+  ['logo', 'Scribble Wizards'],
+  ['gap2'],
+  ['h', 'Une création de'],
+  ['n', 'Trilord'],
+  ['h', 'Idée originale'],
+  ['n', 'Trilord'],
+  ['h', 'Game design'],
+  ['n', 'Trilord'],
+  ['h', 'Direction artistique'],
+  ['n', 'Trilord'],
+  ['h', 'Sorts, dessins et grimoire'],
+  ['n', 'Trilord'],
+  ['h', 'Idées de sorts'],
+  ['n', 'Robin et Amélia'],
+  ['h', 'Le Codex Interdit'],
+  ['n', 'Trilord'],
+  ['h', 'Monstres et boss'],
+  ['n', 'Trilord'],
+  ['h', 'Le Séraphin et le Dévoreur'],
+  ['n', 'Trilord'],
+  ['h', 'La carte de l’aventure'],
+  ['n', 'Trilord'],
+  ['h', 'Musique et sons'],
+  ['n', 'Trilord'],
+  ['h', 'Testeur en chef'],
+  ['n', 'Trilord'],
+  ['h', 'Le chat près du feu'],
+  ['n', 'Trilord'],
+  ['h', 'Café, chocolat chaud et motivation'],
+  ['n', 'Trilord'],
+  ['gap'],
+  ['s', 'Instruments enregistrés'],
+  ['t', 'tonejs-instruments, Nicholaus Brosowsky'],
+  ['t', '(licence CC BY 3.0)'],
+  ['s', 'Polices'],
+  ['t', 'Cinzel Decorative et Nunito (Google Fonts)'],
+  ['gap'],
+  ['h', 'Avec la superbe aide de'],
+  ['claude', 'Claude'],
+  ['gap'],
+  ['fin', 'Fin'],
+  ['t', 'Merci d’avoir joué !'],
+];
+const CRED_H = { logo: 90, gap2: 30, h: 34, n: 62, s: 30, t: 32, gap: 70, claude: 250, fin: 110 },
+  CRED_V = 70,
+  CRED_T0 = 6.2,
+  CRED_STOP = 600;
+function credLayout() {
+  if (credLayout.c) return credLayout.c;
+  let y = 0;
+  const it = CREDITS.map(([k, s]) => {
+    const o = { k, s, y };
+    y += CRED_H[k];
+    return o;
+  });
+  const fin = it.find(o => o.k === 'fin');
+  return (credLayout.c = { it, end: CRED_T0 + (H + 40 - CRED_STOP + fin.y) / CRED_V });
+}
+const HOME_END = () => credLayout().end + 5;
+// a little pixel me: a round spirit in a wizard hat, dancing
+function drawClaudePix(cx, cy, t) {
+  const c = 9,
+    hop = Math.abs(Math.sin(t * 6)) * 14,
+    f = Math.floor(t * 4) % 2,
+    blink = t % 3.2 < 0.15;
+  ctx.save();
+  ctx.translate(cx, cy - hop);
+  ctx.rotate(Math.sin(t * 3) * 0.12);
+  const px = (x, y, col) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(x * c - c / 2), Math.round(y * c - c / 2), c, c);
+  };
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 6.5 * c + hop, 5 * c * (1 - hop / 40), 1.2 * c, 0, 0, TAU);
+  ctx.fill();
+  for (let y = -5; y <= 5; y++)
+    for (let x = -6; x <= 6; x++) {
+      const d = (x / 5.6) ** 2 + (y / 4.8) ** 2;
+      if (d <= 1) px(x, y, d > 0.72 ? '#c9643f' : y < -2 && x < -1 ? '#ffc09a' : '#f2905f');
+    }
+  px(-2, -1, '#2a1a2a');
+  px(2, -1, '#2a1a2a');
+  if (!blink) {
+    px(-2, 0, '#2a1a2a');
+    px(2, 0, '#2a1a2a');
+  }
+  px(-4, 1, '#ff7a8a');
+  px(4, 1, '#ff7a8a');
+  px(-1, 2, '#6a2a1a');
+  px(0, 3, '#6a2a1a');
+  px(1, 2, '#6a2a1a');
+  for (const [x, y] of [
+    [-3, -5],
+    [-2, -5],
+    [-1, -5],
+    [0, -5],
+    [1, -5],
+    [2, -5],
+    [3, -5],
+    [-2, -6],
+    [-1, -6],
+    [0, -6],
+    [1, -6],
+    [-1, -7],
+    [0, -7],
+    [0, -8],
+    [1, -9],
+  ])
+    px(x, y, '#6b4cff');
+  px(0, -6, '#ffd76e');
+  const up = f ? 1 : -1; // arms wave in turn
+  px(-6, 0 - up, '#f2905f');
+  px(-7, -1 - 2 * up, '#f2905f');
+  px(6, 0 + up, '#f2905f');
+  px(7, -1 + 2 * up, '#f2905f');
+  px(-2, 5 - (f ? 1 : 0), '#c9643f');
+  px(-3, 5 - (f ? 1 : 0), '#c9643f');
+  px(2, 5 - (f ? 0 : 1), '#c9643f');
+  px(3, 5 - (f ? 0 : 1), '#c9643f');
+  ctx.restore();
+  for (let i = 0; i < 3; i++) {
+    const k = (t * 0.6 + i / 3) % 1;
+    ctx.globalAlpha = Math.sin(k * Math.PI);
+    outlined(
+      i % 2 ? '♫' : '♪',
+      cx + (i - 1) * 110 + Math.sin(t * 2 + i) * 14,
+      cy - 20 - k * 70,
+      '#ffd76e',
+      '900 28px Nunito, sans-serif',
+      'center',
+      4
+    );
+    ctx.globalAlpha = 1;
+  }
+}
+function drawCredits(T) {
+  if (T < CRED_T0 - 0.8) return;
+  const L = credLayout(),
+    x0 = 1190,
+    x1 = 1580,
+    cx = (x0 + x1) / 2,
+    a0 = clamp((T - (CRED_T0 - 0.8)) / 0.8, 0, 1);
+  ctx.save();
+  ctx.globalAlpha = a0 * 0.62;
+  ctx.fillStyle = '#0a0614';
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(x0, 34, x1 - x0, H - 68, 18) : ctx.rect(x0, 34, x1 - x0, H - 68);
+  ctx.fill();
+  ctx.restore();
+  const fin = L.it.find(o => o.k === 'fin'),
+    off = Math.max(CRED_STOP - fin.y, H + 40 - (T - CRED_T0) * CRED_V);
+  for (const o of L.it) {
+    const y = off + o.y;
+    if (y < -220 || y > H + 60) continue;
+    const a = a0 * clamp((y - 50) / 90, 0, 1) * clamp((H - 40 - y) / 90, 0, 1);
+    if (a <= 0 && o.k !== 'claude') continue;
+    ctx.globalAlpha = a;
+    if (o.k === 'logo')
+      outlined(o.s, cx, y + 50, '#ffd76e', '900 40px "Cinzel Decorative", serif', 'center', 7);
+    else if (o.k === 'h')
+      outlined(o.s, cx, y + 24, '#cfc4ff', '700 22px Nunito, sans-serif', 'center', 4);
+    else if (o.k === 'n')
+      outlined(o.s, cx, y + 40, '#ffffff', '900 38px Nunito, sans-serif', 'center', 6);
+    else if (o.k === 's')
+      outlined(o.s, cx, y + 22, '#9fe3ff', '800 20px Nunito, sans-serif', 'center', 4);
+    else if (o.k === 't')
+      outlined(o.s, cx, y + 22, '#e8e0ff', '700 19px Nunito, sans-serif', 'center', 4);
+    else if (o.k === 'claude') {
+      const k = clamp((y + 100) / 150, 0, 1) * clamp((H - 40 - y) / 120, 0, 1) * a0;
+      ctx.globalAlpha = k;
+      drawClaudePix(cx, y + 110, G.time);
+      ctx.globalAlpha = k;
+      outlined(o.s, cx, y + 230, '#ffb38a', '900 40px Nunito, sans-serif', 'center', 6);
+    } else if (o.k === 'fin')
+      outlined(o.s, cx, y + 80, '#ffd76e', '900 84px "Cinzel Decorative", serif', 'center', 9);
+    ctx.globalAlpha = 1;
+  }
 }
 function finEnd() {
   const Q = G.sq,
