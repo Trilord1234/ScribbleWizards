@@ -5858,7 +5858,7 @@ function upSwords4(e, dt) {
       // your spells can break them while they take aim
       for (const p of G.projs) {
         if (p.dead || p.owner !== w || s.t < 0.2) continue;
-        if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + 46) {
+        if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + 70) {
           s.hp--;
           s.flash = 0.15;
           burst(s.x, s.y, s.F ? '#e0c2ff' : '#fff3b0', 10, 260);
@@ -5959,7 +5959,7 @@ function drawSwords4(e) {
     ctx.save();
     ctx.translate(s.x + (aim ? Math.sin(t * 40 + s.x) * 2 * (B.sw4T / SW4_AIM) : 0), s.y);
     if (s.F && 'filter' in ctx) ctx.filter = 'hue-rotate(220deg) saturate(1.4)';
-    ctx.scale(0.5 * k, 0.5 * k);
+    ctx.scale(0.8 * k, 0.8 * k);
     drawSwordTip(
       Math.cos(ang) * L * 0.55,
       Math.sin(ang) * L * 0.55,
@@ -5975,7 +5975,7 @@ function drawSwords4(e) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = `rgba(255,255,255,${s.flash * 4})`;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, 50, 0, TAU);
+      ctx.arc(s.x, s.y, 80, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
@@ -5983,7 +5983,7 @@ function drawSwords4(e) {
       for (let i = 0; i < 2; i++) {
         ctx.fillStyle = i < s.hp ? (s.F ? '#e0c2ff' : '#ffd76e') : 'rgba(0,0,0,.4)';
         ctx.beginPath();
-        ctx.arc(s.x - 7 + i * 14, s.y - 78, 5, 0, TAU);
+        ctx.arc(s.x - 9 + i * 18, s.y - 120, 7, 0, TAU);
         ctx.fill();
       }
   }
@@ -7180,10 +7180,10 @@ function jqHit(Q, r) {
   Q.miss++;
   Q.cracks.push({ a: r.a, seed: Math.random() * 1000 });
   if (Q.mode === 'final' && (Q.st === 'beams' || Q.st === 'swords')) {
-    banner('Le bouclier cède !', '-4 ♥');
+    banner('Le bouclier cède !', '-3 ♥');
     G.flash = 0.7;
     dvSfx('shatter');
-    serHurt(4);
+    serHurt(3);
     for (let i = 0; i < 20; i++)
       part('chunk', r.x, r.y, rnd(-400, 400), rnd(-500, -100), 1.1, 0, '#9fe3ff', {
         g: 1200,
@@ -7345,7 +7345,7 @@ function upJQ(dt) {
       Q.next = 1.2;
       banner(
         'Rayons du Néant !',
-        '3 runes = 1 boule de lumière. Rate une rune et tu perds 4 cœurs !'
+        '3 runes = 1 boule de lumière. Rate une rune et tu perds 3 cœurs !'
       );
     }
   } else if (Q.st === 'beams') {

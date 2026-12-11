@@ -1051,11 +1051,11 @@ function upBoss(e, dt, sf) {
         eShot(
           'fire',
           mx,
-          my + rnd(-14, 14),
-          w.x + 260 - f * 420 + rnd(-40, 40),
-          GROUND - rnd(10, 130)
+          my + rnd(-20, 20),
+          w.x + 260 - f * 420 + rnd(-200, 200),
+          GROUND - rnd(-40, 420)
         );
-        const s2 = G.eprojs[G.eprojs.length - 1];
+        /* a wide cone */ const s2 = G.eprojs[G.eprojs.length - 1];
         s2.r = 32;
         s2.vx *= 1.25;
         s2.vy *= 1.25;
