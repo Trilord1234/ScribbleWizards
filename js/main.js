@@ -32,8 +32,11 @@ function loop(now) {
   const raw = (now - last) / 1000,
     dt = Math.min(0.033, raw);
   last = now;
+  // the adventure map is its own screen: the demo fight behind the menu stops while it is open
+  const onMap = G.sub === 'menu' && scrCur === 'levels' && !menuEl.hidden;
   try {
-    if (!G.paused) {
+    if (onMap) {
+    } else if (!G.paused) {
       if (G.hitstop > 0) G.hitstop -= dt;
       else {
         AU.demo = G.sub === 'menu';

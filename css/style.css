@@ -28,13 +28,7 @@ body {
   min-height: 100vh;
 }
 header {
-  padding: 12px max(2vw, 12px) 2px;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px 18px;
-  flex-wrap: wrap;
-  text-align: center;
+  display: none;
 }
 h1 {
   font:
@@ -54,14 +48,25 @@ h3 {
     sans-serif;
   margin: 6px 0 4px;
 }
+/* the game is the whole screen: the 16:9 arena is as big as the window allows, centred */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  background: #05030f !important;
+}
 main {
-  padding: 8px max(2vw, 10px) 24px;
+  padding: 0;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
-  justify-items: center;
+  place-items: center;
 }
 .stage {
-  width: min(100%, calc((100vh - 175px) * 16 / 9));
-  min-width: min(100%, 320px);
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
 }
 .seglab {
   display: flex;
@@ -77,12 +82,7 @@ main {
 .arena {
   position: relative;
   aspect-ratio: 16/9;
-  border-radius: 18px;
   overflow: hidden;
-  border: 2px solid #57449f;
-  box-shadow:
-    0 0 0 5px #19123d,
-    0 24px 60px #0009;
   touch-action: none;
   cursor: crosshair;
   background: #0b0826;
@@ -141,34 +141,151 @@ main {
   color: var(--gold);
   margin-bottom: 8px;
 }
-.bar {
+.hudbtn {
+  position: absolute;
+  right: 1.2cqw;
+  top: 1.4cqw;
+  z-index: 4;
+  width: max(40px, 4.4cqw);
+  height: max(40px, 4.4cqw);
+  border-radius: 1.2cqw;
+  border: 2px solid var(--gold);
+  background: rgba(18, 13, 43, 0.85);
+  color: #ffe9b0;
+  font:
+    900 max(18px, 2.3cqw) / 1 Nunito,
+    sans-serif;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0.4cqw 1.4cqw #0009;
+}
+.hudbtn:hover {
+  filter: brightness(1.2);
+}
+.tools {
+  position: absolute;
+  bottom: 1.4cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.6cqw;
   align-items: center;
-  justify-content: center;
-  margin-top: 10px;
-  width: calc(100vw - 24px);
-  position: relative;
+}
+.tools:not(:has(> :not([hidden]))) {
+  display: none;
+}
+/* in a duel the top corners belong to the wizards: the menu button goes to the bottom centre, the magic budget under the title */
+body.induel .hudbtn {
+  top: auto;
+  bottom: 1.4cqw;
+  right: auto;
   left: 50%;
   transform: translateX(-50%);
 }
-.bar .btn,
-.bar .segb {
-  min-height: 42px;
-  padding: 0 12px;
-  font-size: 14px;
+body.induel .tools {
+  top: 7.2cqw;
+  bottom: auto;
 }
-.help {
-  margin: 6px auto 0;
-  color: var(--mute);
-  font-size: 14px;
-  max-width: 1100px;
+.tools .btn,
+.tools .segb {
+  min-height: max(34px, 3.4cqw);
+  padding: 0 1cqw;
+  font-size: max(11px, 1.15cqw);
+  background: rgba(42, 32, 104, 0.9);
+}
+.tools .btn[hidden] {
+  display: none;
+}
+/* the next wave: a tab on the right edge, with the monsters that are coming */
+.wavetab {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7cqw;
+  min-width: max(64px, 7cqw);
+  padding: 1.1cqw 0.9cqw 1.1cqw 1.3cqw;
+  border-radius: 1.8cqw 0 0 1.8cqw;
+  border: 2px solid var(--gold);
+  border-right: 0;
+  background: linear-gradient(180deg, rgba(74, 46, 12, 0.94), rgba(34, 20, 6, 0.94));
+  color: #ffe9b0;
+  cursor: pointer;
+  box-shadow: -0.4cqw 0.4cqw 1.6cqw #000a;
+  font:
+    900 max(11px, 1.1cqw) / 1.15 Nunito,
+    sans-serif;
   text-align: center;
-  width: calc(100vw - 24px);
-  position: relative;
-  left: 50%;
-  transform: translateX(-50%);
+}
+.wavetab:hover {
+  filter: brightness(1.15);
+}
+.wavetab[hidden] {
+  display: none;
+}
+.wavetab .wt-a {
+  font-size: max(22px, 3.2cqw);
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 0 1cqw #f6c45399;
+  animation: wtp 1.1s ease-in-out infinite;
+}
+@keyframes wtp {
+  50% {
+    transform: translateX(0.6cqw);
+  }
+}
+.wt-m {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqw;
+  align-items: stretch;
+}
+.wt-m:empty {
+  display: none;
+}
+.wt-mob {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4cqw;
+  font:
+    900 max(11px, 1.1cqw) Nunito,
+    sans-serif;
+  color: #fff;
+}
+.arena .wt-mob canvas,
+.wt-mob .wt-boss {
+  position: static !important;
+  inset: auto;
+  display: block;
+  width: max(34px, 4cqw) !important;
+  height: max(34px, 4cqw) !important;
+  flex: none;
+}
+.wt-mob .wt-boss {
+  display: grid;
+  place-items: center;
+  font-size: max(18px, 2.2cqw);
+}
+.wt-l small {
+  display: block;
+  font-weight: 700;
+  color: #e8d9b8;
+}
+body.waving .bookbtn {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wavetab .wt-a {
+    animation: none;
+  }
 }
 button {
   font-family: Nunito, sans-serif;
@@ -391,30 +508,110 @@ button {
 .mana[hidden] {
   display: none;
 }
-.gems {
-  display: flex;
-  gap: 3px;
-  flex-wrap: wrap;
-  max-width: 380px;
+/* the magic gauge: a glass vial filling with liquid magic, one notch per point */
+.mana {
+  flex-wrap: nowrap;
 }
-.gem {
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: #e2cf9f;
-  border: 2px solid #b8925a;
+.mana-l {
+  white-space: nowrap;
+  color: #5a3a8a;
 }
-.is-dark .gem {
-  background: #231636;
-  border-color: #4a2475;
+.is-dark .mana-l {
+  color: #d9b8ff;
 }
-.gem.on {
-  background: radial-gradient(circle at 35% 35%, #c8f8ff, #2a9df4);
-  border-color: #1a5a9a;
+.mana-bar {
+  position: relative;
+  flex: 1;
+  max-width: 360px;
+  min-width: 120px;
+  height: 20px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #d9c79a, #efe2bd);
+  border: 2px solid #9a7a44;
+  box-shadow:
+    inset 0 2px 4px #0003,
+    0 1px 0 #fff8;
+  overflow: hidden;
 }
-.mana.over .gem.on {
-  background: radial-gradient(circle at 35% 35%, #ffc8c0, #e0402a);
-  border-color: #8a1a1a;
+.is-dark .mana-bar {
+  background: linear-gradient(180deg, #1a0f2a, #2a1a40);
+  border-color: #6a3aa5;
+}
+.mana-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #4ac8ff, #7a6aff 60%, #c27bff);
+  box-shadow: 0 0 10px #7fdcffaa;
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+  overflow: hidden;
+}
+.mana-fill::before {
+  content: '';
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 35%;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffffffaa, #ffffff00);
+}
+.mana-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff66 45%, transparent 60%);
+  background-size: 220% 100%;
+  animation: manaShine 2.6s linear infinite;
+}
+@keyframes manaShine {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+.mana-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(100% / var(--n) - 1.5px),
+    rgba(90, 60, 30, 0.45) calc(100% / var(--n) - 1.5px) calc(100% / var(--n))
+  );
+  pointer-events: none;
+}
+.mana-n {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #2a6aa8;
+}
+.is-dark .mana-n {
+  color: #9fe3ff;
+}
+.mana.over .mana-fill {
+  background: linear-gradient(90deg, #ff8a6a, #e0402a);
+  box-shadow: 0 0 10px #ff6a4aaa;
+}
+.mana.over .mana-n {
+  color: #d02a1a;
+}
+.mana.over .mana-bar {
+  animation: manaShake 0.4s;
+}
+@keyframes manaShake {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mana-fill::after,
+  .mana.over .mana-bar {
+    animation: none;
+  }
 }
 .mana.over {
   color: #c0392b;
@@ -1770,9 +1967,10 @@ input[type='text'] {
     800 clamp(14px, 1.8cqw, 24px) Nunito,
     sans-serif;
 }
-body.inmenu .bar,
-body.inmenu .help {
-  visibility: hidden;
+body.inmenu .hudbtn,
+body.inmenu .tools,
+body.inmenu .wavetab {
+  display: none;
 }
 body.inmenu .bookbtn {
   display: none;
@@ -2213,6 +2411,111 @@ header {
   right: 1.5%;
   top: 2.5%;
   margin: 0;
+}
+/* the adventure map is a screen of its own: it fills the whole game, the title and the back button float on it */
+.menu.mapmode {
+  padding: 0;
+  background: #0b0826;
+  overflow: hidden;
+}
+.menu.mapmode #scr-levels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  gap: 0;
+  animation: none;
+}
+.menu.mapmode .mapwrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.menu.mapmode #scr-levels h2 {
+  position: absolute;
+  top: 1.4cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  margin: 0;
+  padding: 0.3cqw 1.6cqw;
+  border-radius: 2cqw;
+  background: rgba(18, 13, 43, 0.78);
+  border: 2px solid #f6c45399;
+  font-size: max(18px, 2.4cqw);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.menu.mapmode #scr-levels > .back {
+  position: absolute;
+  top: 1.4cqw;
+  right: 1.4cqw;
+  z-index: 3;
+  min-width: 0;
+  width: auto;
+  min-height: max(38px, 4cqw);
+  padding: 0 1.6cqw;
+  font-size: max(14px, 1.5cqw);
+}
+.menu.mapmode #scr-levels > .back::before {
+  content: '← ';
+}
+.menu.mapmode .mapeggs {
+  top: auto;
+  bottom: 10%;
+}
+.menu.mapmode #scr-levels .mapwrap #hardbtn {
+  top: auto;
+  left: auto;
+  transform: none;
+  right: 1.4cqw;
+  bottom: 1.4cqw;
+  width: auto;
+  height: auto;
+  min-height: max(36px, 3.8cqw);
+  padding: 0 1.6cqw;
+  border: 2px solid #f6c453;
+  border-radius: 2cqw;
+  background: linear-gradient(180deg, #3d3088, #1a1240);
+  color: #ffe9b0;
+  font:
+    900 max(13px, 1.35cqw) Nunito,
+    sans-serif;
+  box-shadow:
+    0 0.4cqw 1.2cqw #0009,
+    inset 0 1px 0 #ffffff33;
+  transition: filter 0.2s;
+}
+.menu.mapmode #scr-levels .mapwrap #hardbtn:hover {
+  filter: brightness(1.2);
+}
+.menu.mapmode #scr-levels .mapwrap #hardbtn.on {
+  background: linear-gradient(180deg, #b3263e, #4a0614);
+  border-color: #ff9a9a;
+  color: #fff;
+  text-shadow: 0 0 0.8cqw #ff4a6a;
+  animation: hardGlow 1.6s ease-in-out infinite;
+}
+@keyframes hardGlow {
+  50% {
+    box-shadow:
+      0 0 1.6cqw #ff4a6acc,
+      0 0.4cqw 1.2cqw #0009;
+  }
+}
+.menu.mapmode .mapcard {
+  bottom: calc(1.4cqw + max(36px, 3.8cqw) + 1cqw);
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu.mapmode #scr-levels .mapwrap #hardbtn.on {
+    animation: none;
+  }
 }
 .mcard svg.logo {
   width: clamp(44px, 6.5cqw, 90px);

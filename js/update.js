@@ -245,7 +245,6 @@ function update(dt) {
           { drag: 2 }
         );
       G.shake = 12;
-      txt(z.x, z.y - 40, 'BADABOUM !', '#c39bff', 36);
       sfx('boom');
     }
   }

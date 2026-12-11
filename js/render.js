@@ -1654,6 +1654,57 @@ function paintWand(c, id, col, t, hot) {
     c.quadraticCurveTo(54, 4, 48, 0);
     c.fill();
     c.globalCompositeOperation = 'source-over';
+  } else if (id === 'neant') {
+    // a shard of the Star Devourer: dark crystal shaft with violet veins, a tiny black hole spinning at the tip
+    const g = c.createLinearGradient(0, -3, 0, 3);
+    g.addColorStop(0, '#3a2060');
+    g.addColorStop(1, '#0d0618');
+    c.strokeStyle = g;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(30, 0);
+    c.stroke();
+    c.strokeStyle = `rgba(190,110,255,${0.6 + 0.3 * Math.sin(t * 5)})`;
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(3, 1);
+    c.lineTo(10, -1);
+    c.lineTo(16, 1.2);
+    c.lineTo(23, -1);
+    c.lineTo(29, 0.8);
+    c.stroke();
+    c.fillStyle = '#1a0d2e';
+    for (const x of [9, 19]) {
+      c.beginPath();
+      c.moveTo(x, -2);
+      c.lineTo(x + 2, -7);
+      c.lineTo(x + 4, -2);
+      c.fill();
+    }
+    c.save();
+    c.translate(38, 0);
+    tipGlow('#b04dff', 18);
+    c.strokeStyle = hot ? col : '#c27bff';
+    c.lineWidth = 2;
+    c.rotate(t * 3);
+    for (let k = 0; k < 3; k++) {
+      c.rotate(TAU / 3);
+      c.beginPath();
+      c.arc(0, 0, 8, 0, 1.6);
+      c.stroke();
+    }
+    c.shadowBlur = 0;
+    c.fillStyle = '#000';
+    c.beginPath();
+    c.arc(0, 0, 4.5, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#f0d8ff';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(0, 0, 4.5, 0, TAU);
+    c.stroke();
+    c.restore();
   } else {
     c.strokeStyle = '#7a4a24';
     c.lineWidth = 4;
@@ -5264,7 +5315,6 @@ const serCore = e => ({ x: e.x, y: e.y - e.h / 2 });
 // the shield blocks most of its holy attacks
 function serGuard(w) {
   if (w.shield > 0) {
-    txt(w.x, GROUND - 210, 'Bloqué !', '#9fe3ff', 26);
     sfx('shield');
     return true;
   }
@@ -5318,7 +5368,6 @@ function serSeal(e, n) {
     });
     B.eyes.push(o);
   }
-  txt(e.x, e.y - e.h - 60, 'L’œil se scelle !', B.fused ? '#e0c2ff' : '#fff3b0', 34);
   sfx('magic');
 }
 function upSEye(o, dt) {
@@ -5422,11 +5471,9 @@ function serPhase(e, ph) {
   setTimeout(() => sfx('win'), 300);
   const c = serCore(e);
   if (ph === 2) {
-    banner('Les Six Ailes', 'Ses ailes s’ouvrent… et elles ont des yeux.');
     B.rings[2] = 0;
   }
   if (ph === 3) {
-    banner('Le Jugement', 'Il s’embrase. Frappe-le quand il chante !');
     B.rings[1] = 0;
   }
   if (ph >= 2 && ph <= 3)
@@ -5468,7 +5515,7 @@ function serLand(e) {
       '#fff6dc',
       { a: 0 }
     );
-  banner('Le Séraphin', 'Ses mille yeux s’ouvrent sur toi…');
+  banner('Le Séraphin', '');
 }
 // ---------- the fight ----------
 function upSeraph(e, dt, slow) {
@@ -5522,7 +5569,7 @@ function upSeraph(e, dt, slow) {
     if (!left) {
       B.sealed = 0;
       B.patT = Math.max(B.patT || 0, 1.2);
-      banner('L’œil s’ouvre !', 'Frappe-le !');
+      banner('Frappe l’œil !', '');
       sfx('break');
       G.shake = 16;
       const c = serCore(e);
@@ -5603,7 +5650,6 @@ function upSeraph(e, dt, slow) {
       B.pat = null;
       B.patT = 2;
       e.stun = 1.2;
-      txt(e.x, e.y - e.h - 30, 'Interrompu !', '#9fe3ff', 34);
       sfx('break');
       G.shake = 16;
       burst(c.x, c.y, F ? '#e0c2ff' : '#fff3b0', 30, 400);
@@ -5611,7 +5657,7 @@ function upSeraph(e, dt, slow) {
       B.sing = 0;
       B.pat = null;
       B.patT = 3.4;
-      banner(F ? 'DÉVORATION !' : 'JUGEMENT !', 'Quatre épées t’encerclent : abats-les vite !');
+      banner('Abats les épées !', '');
       G.flash = 1;
       G.shake = 34;
       sfx('boom');
@@ -5636,8 +5682,7 @@ function upSeraph(e, dt, slow) {
     end = (t2, p) => {
       B.pat = null;
       B.patT = p;
-    },
-    say = (s, col) => txt(W / 2, 170, s, col || (F ? '#e0c2ff' : '#ffd76e'), 34);
+    };
   if (B.pat === 'feathers') {
     // fans of feathers from both wings, converging on you: shoot them down!
     const vol = ph === 1 ? 2 : 3,
@@ -5664,7 +5709,6 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'pillars') {
     if (B.k === 0) {
       B.k = 1;
-      say(F ? 'Colonnes du Néant !' : 'Colonnes de lumière !');
       sfx('magic');
       const n = 2 + Math.min(ph, 3) + (F ? 1 : 0);
       for (let i = 0; i < n; i++)
@@ -5679,7 +5723,6 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'gaze') {
     if (B.k === 0) {
       B.k = 1;
-      say('Son regard te cherche…', '#ff8a6a');
       const s = Math.random() < 0.5 ? -1 : 1;
       B.beams.push({
         t: 0,
@@ -5696,7 +5739,6 @@ function upSeraph(e, dt, slow) {
     // two beams, one from each side, crossing right on you
     if (B.k === 0) {
       B.k = 1;
-      say('La Croix de lumière !', '#ff8a6a');
       const d = 1.25 - (ph >= 3 ? 0.15 : 0);
       B.beams.push(
         { t: 0, warn: 1, dur: d, x0: 40, x1: Math.min(W - 40, w.x + 300), x: 0, v: F },
@@ -5708,10 +5750,6 @@ function upSeraph(e, dt, slow) {
     // a wing beat: a gale blows your spells away and pushes the monsters back, then a storm of feathers from both sides
     if (B.k === 0) {
       B.k = 1;
-      banner(
-        F ? 'Battement du Néant !' : 'Battement d’ailes !',
-        'Une tempête de plumes arrive des deux côtés'
-      );
       G.shake = 26;
       sfx('whoosh');
       B.flap = 1;
@@ -5756,9 +5794,6 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'wheel') {
     if (B.k === 0) {
       B.k = 1;
-      say(
-        F ? 'Les roues du Néant roulent vers toi !' : 'Une roue de feu roule vers toi ! Brise-la !'
-      );
       const s = Math.random() < 0.5 ? -1 : 1;
       serWheel(e, s);
       if (ph >= 3) {
@@ -5772,7 +5807,6 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'cherubs' || B.pat === 'adds') {
     if (B.k === 0) {
       B.k = 1;
-      say(F ? 'Il appelle ses serviteurs !' : 'Des chérubins !');
       const n = 3 + (ph >= 3 ? 1 : 0);
       for (let i = 0; i < n; i++)
         spawnEnemy(F && i % 2 ? VOIDADDS[(Math.random() * VOIDADDS.length) | 0] : 'cherub');
@@ -5782,7 +5816,6 @@ function upSeraph(e, dt, slow) {
     // stars torn from the sky, falling from the top of the screen onto you
     if (B.k === 0) {
       B.k = 1;
-      say('Les étoiles tombent !');
     }
     const n = ph >= 4 ? 8 : 6;
     if (B.k <= n && B.pt > 0.5 + B.k * 0.28) {
@@ -5794,7 +5827,7 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'trumpets') {
     if (B.k === 0) {
       B.k = 1;
-      banner('Les Sept Trompettes !', 'Lève ton bouclier (✦) !');
+      banner('Lève ton bouclier (✦) !', '');
       sfx('horn');
       for (let i = 0; i < 7; i++) B.waves.push({ t: -1.3 - i * 0.42, r: 60, v: F });
     }
@@ -5804,10 +5837,10 @@ function upSeraph(e, dt, slow) {
     B.sing = B.singMax;
     B.chk = 0;
     if (F) {
-      banner('Il ouvre sa gueule…', 'Frappe-le fort pour l’interrompre !');
+      banner('Interromps-le !', 'Frappe-le fort');
       dvSfx('roar');
     } else {
-      banner('Le Séraphin chante…', 'Frappe-le fort pour l’interrompre !');
+      banner('Interromps-le !', 'Frappe-le fort');
       sfx('magic');
     }
     B.pat = 'singing';
@@ -5869,7 +5902,6 @@ function upSwords4(e, dt) {
             s.dead = 1;
             dvSfx('shatter');
             burst(s.x, s.y, s.F ? '#c27bff' : '#ffd76e', 40, 520);
-            txt(s.x, s.y - 40, 'Brisée !', '#9fe3ff', 28);
             G.shake = Math.max(G.shake, 10);
           }
           break;
@@ -5913,18 +5945,8 @@ function upSwords4(e, dt) {
       dvSfx('parry');
       sfx('boom');
       burst(tx, ty, '#ff6a6a', 40, 520);
-      banner(
-        n === 4
-          ? 'Transpercé !'
-          : n + (n > 1 ? ' épées te transpercent !' : ' épée te transperce !'),
-        '-' + n + ' ♥'
-      );
-      if (w.shield > 0) txt(w.x, GROUND - 220, 'Elles traversent le bouclier !', '#ff8a8a', 28);
       serHurt(n);
-    } else {
-      banner('Toutes brisées !', 'Bien joué !');
-      sfx('lvl');
-    }
+    } else sfx('lvl');
     B.sw4 = null;
     B.sw4R = 0;
   }
@@ -6213,7 +6235,6 @@ function serFall(e) {
   G.letterbox = 99;
   G.banner = null;
   G.sq = { k: 'fall', t: 0, e, dv: st, ev: {} };
-  banner('Le Séraphin s’effondre…', '');
   sfx('horn');
 }
 // clears the arena: shots, spells, ground effects, minions of the boss
@@ -6427,7 +6448,7 @@ function upSQ(dt) {
       const heal = Math.min(3, G.maxHearts - G.hearts);
       G.hearts += heal;
       if (heal) txt(WZ[0].x, GROUND - 230, '+' + heal + ' ♥', '#ff6fae', 44);
-      banner('Le Séraphin Dévoré', 'Les deux boss ne font plus qu’un !');
+      banner('Le Séraphin Dévoré', '');
       burst(c.x, c.y, '#c27bff', 90, 900);
       burst(c.x, c.y, '#ffffff', 50, 700);
       for (let i = 0; i < 5; i++)
@@ -7114,7 +7135,6 @@ function serJQStart(e) {
     gcr: [],
     lie: 0,
   };
-  banner('LE JUGEMENT DERNIER', 'Il rassemble toute sa puissance…');
   sfx('horn');
   dvSfx('roar');
   G.shake = 30;
@@ -7180,7 +7200,6 @@ function jqHit(Q, r) {
   Q.miss++;
   Q.cracks.push({ a: r.a, seed: Math.random() * 1000 });
   if (Q.mode === 'final' && (Q.st === 'beams' || Q.st === 'swords')) {
-    banner('Le bouclier cède !', '-3 ♥');
     G.flash = 0.7;
     dvSfx('shatter');
     serHurt(3);
@@ -7205,18 +7224,16 @@ function jqHit(Q, r) {
   G.flash = Math.max(G.flash, 0.2);
   dvSfx('crack');
   burst(r.x, r.y, '#ff4a6a', 20, 300);
-  txt(r.x, r.y - 40, 'CRAC !', '#ff6a8a', 28);
   if (r.beam) r.beam.surge = 0.4;
   if (Q.mode === 'sword') Q.esp = Math.max(0, Q.esp - 0.18);
 }
-function jqDamage(Q, pc, lbl) {
+function jqDamage(Q, pc) {
   const e = Q.e,
     d = Math.round(e.max * pc),
     c = serCore(e);
   if (d <= 0) return;
   e.hp = Math.max(e.max * 0.04, e.hp - d);
   txt(c.x, c.y - 120, '-' + d, '#ffd76e', 56);
-  if (lbl) txt(c.x, c.y - 180, lbl, '#fff3b0', 34);
   burst(c.x, c.y, '#fff3b0', 60, 800);
   G.shake = 40;
   G.hitstop = 0.1;
@@ -7224,7 +7241,6 @@ function jqDamage(Q, pc, lbl) {
 }
 function jqFailHearts(Q, lim) {
   if (Q.miss >= lim) {
-    banner('Le bouclier se brise !', '');
     G.flash = 0.8;
     dvSfx('shatter');
     serHurt(G.hearts > 2 ? 2 : 1);
@@ -7276,7 +7292,6 @@ function jqClick(x, y) {
     Q.esp = Math.min(1, Q.esp + 0.13);
     Q.esHeat = Math.min(1, Q.esHeat + 1 / 6);
     Q.esKick = 1;
-    txt(best.x, best.y - 40, 'Repoussée ! Elle s’embrase…', '#ffb040', 26);
     sfx('break');
     return;
   }
@@ -7377,7 +7392,6 @@ function upJQ(dt) {
       go('counter');
       Q.cracks = [];
       Q.runes = [];
-      banner('Contre-attaque !', '');
       sfx('fireup');
     }
   } else if (Q.st === 'counter') {
@@ -7412,7 +7426,7 @@ function upJQ(dt) {
     if (T > 1.4 && once2(Q, 'mid')) {
       const b = Q.bq.find(x => x.i === 0);
       if (b) b.off = 0.01;
-      jqDamage(Q, 0.1, 'En plein dans l’œil !');
+      jqDamage(Q, 0.1);
       dvSfx('roar');
     }
     if (T > 1.15 && once2(Q, 'plant')) {
@@ -7499,7 +7513,7 @@ function upJQ(dt) {
       Q.part = 2;
       Q.made = 0;
       Q.next = 0.3;
-      banner('Les épées forcent sur ton bouclier !', 'Pare 12 fois : la corruption les ronge…');
+      banner('Pare 12 fois !', '');
     }
   } else if (Q.st === 'swords') {
     // Part 2: both swords press point-first at the same time, crossed; many runes; they crack and crumble little by little
@@ -7557,8 +7571,7 @@ function upJQ(dt) {
       G.shake = 50;
       dvSfx('shatter');
       sfx('boom');
-      banner('Les épées se brisent !', 'La corruption les a rongées');
-      jqDamage(Q, 0.02 + 0.006 * Q.made, 'Les épées volent en éclats !');
+      jqDamage(Q, 0.02 + 0.006 * Q.made);
     }
   } else if (Q.st === 'break') {
     if (T > 2.4) {
@@ -7574,7 +7587,6 @@ function upJQ(dt) {
   } else if (Q.st === 'pan') {
     // Part 3: the camera follows the angel: you on the left, it on the right, both charging an enormous spell
     if (T > 2 && once2(Q, 'charge')) {
-      banner('Il charge son dernier sort !', 'Charge le tien…');
       sfx('fireup');
       dvSfx('beam');
     }
@@ -7602,10 +7614,7 @@ function upJQ(dt) {
     if (Q.p >= 0.84 && Q.surges < 2 && !(Q.surgeT > 0)) {
       Q.surges++;
       Q.surgeT = 0.9;
-      banner(
-        Q.surges === 1 ? 'Il redouble de puissance !' : 'Il refuse de tomber !',
-        'Continue de taper !'
-      );
+      banner('Continue de taper !', '');
       dvSfx('roar');
       sfx('boom');
       G.flash = 0.35;
@@ -7726,7 +7735,6 @@ function upEpee(dt) {
         G.shake = 50;
         dvSfx('shatter');
         sfx('boom');
-        banner('L’Épée de Feu vole en éclats !', '');
         swordShatter(Q, Q.cx, Q.cy - 175, Math.PI / 2, 760, true);
       } else {
         go('esFail');
@@ -7734,13 +7742,12 @@ function upEpee(dt) {
         G.shake = 60;
         sfx('boom');
         dvSfx('shatter');
-        banner('L’Épée transperce ton bouclier !', '');
         serHurt(3);
       }
     }
   } else if (Q.st === 'esWin') {
     if (T > 0.6 && once2(Q, 'back')) {
-      jqDamage(Q, 0.02, 'Sa propre lumière le frappe !');
+      jqDamage(Q, 0.02);
     }
     if (T > 2) {
       G.sq = null;
@@ -8516,6 +8523,260 @@ function drawSQScene() {
     if (Q.st === 'home') return drawHome(Q);
   }
 }
+// the background of the first-person view: the ruined throne of the heavens, seen from the ground
+function drawWakeBg(hy, t, T) {
+  const X0 = -400,
+    X1 = W + 400,
+    cx = W / 2;
+  // sky: night-violet above, corrupted magenta, a burning horizon
+  const sg = ctx.createLinearGradient(0, -400, 0, hy + 40);
+  sg.addColorStop(0, '#12082a');
+  sg.addColorStop(0.45, '#4a1d5e');
+  sg.addColorStop(0.78, '#b04a6a');
+  sg.addColorStop(1, '#ffb27a');
+  ctx.fillStyle = sg;
+  ctx.fillRect(X0, -400, X1 - X0, hy + 440);
+  // stars still visible high up
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 60; i++) {
+    const x = ((i * 137.5) % (X1 - X0)) + X0,
+      y = -380 + ((i * 89) % 330);
+    ctx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(t * 1.5 + i));
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  // a broken halo of light behind the horizon
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const hg = ctx.createRadialGradient(cx, hy, 10, cx, hy, 620);
+  hg.addColorStop(0, 'rgba(255,220,160,.75)');
+  hg.addColorStop(0.35, 'rgba(255,140,110,.3)');
+  hg.addColorStop(1, 'rgba(255,100,120,0)');
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.arc(cx, hy, 620, 0, TAU);
+  ctx.fill();
+  // god rays falling through the clouds
+  for (let i = 0; i < 7; i++) {
+    const a = -Math.PI / 2 + (i - 3) * 0.2 + Math.sin(t * 0.3 + i) * 0.03,
+      L = 1100;
+    ctx.fillStyle = `rgba(255,220,180,${0.05 + 0.03 * Math.sin(t * 0.8 + i * 2)})`;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a - 0.04) * L, hy + Math.sin(a - 0.04) * L);
+    ctx.lineTo(cx, hy + 60);
+    ctx.lineTo(cx + Math.cos(a + 0.04) * L, hy + Math.sin(a + 0.04) * L);
+    ctx.fill();
+  }
+  ctx.restore();
+  // far away above the horizon: the Devoured Seraph, wings open, its eye on us
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  const sy = hy - 210,
+    br = 1 + Math.sin(t * 1.2) * 0.03;
+  ctx.fillStyle = '#2a1036';
+  for (const sd of [-1, 1])
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath();
+      ctx.moveTo(cx, sy);
+      ctx.quadraticCurveTo(
+        cx + sd * (180 + k * 70) * br,
+        sy - 170 + k * 60,
+        cx + sd * (330 + k * 40) * br,
+        sy - 60 + k * 90
+      );
+      ctx.quadraticCurveTo(cx + sd * (200 + k * 40), sy + 10 + k * 30, cx, sy + 20);
+      ctx.fill();
+    }
+  ctx.beginPath();
+  ctx.arc(cx, sy, 46, 0, TAU);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'lighter';
+  const eg = ctx.createRadialGradient(cx, sy, 2, cx, sy, 70);
+  eg.addColorStop(0, 'rgba(230,180,255,.95)');
+  eg.addColorStop(0.3, 'rgba(170,80,255,.5)');
+  eg.addColorStop(1, 'rgba(120,40,200,0)');
+  ctx.fillStyle = eg;
+  ctx.beginPath();
+  ctx.arc(cx, sy, 70, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(cx, sy, 14, 6 + 3 * Math.sin(t * 2), 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#3a0a50';
+  ctx.beginPath();
+  ctx.arc(cx + Math.sin(t * 0.7) * 3, sy, 4, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  // soft banks of clouds in three layers, pinker near the horizon
+  const bank = (y, sc, col, sp, seed) => {
+    ctx.fillStyle = col;
+    for (let i = -2; i < 14; i++) {
+      const x = ((i * 190 * sc + t * sp + seed) % (X1 - X0 + 400)) + X0 - 200;
+      for (let j = 0; j < 4; j++) {
+        ctx.beginPath();
+        ctx.arc(
+          x + j * 46 * sc,
+          y - Math.sin(i * 1.7 + j * 1.3) * 22 * sc - (j === 1 || j === 2 ? 18 * sc : 0),
+          (40 + (j % 2) * 18) * sc,
+          0,
+          TAU
+        );
+        ctx.fill();
+      }
+    }
+  };
+  bank(hy - 120, 1.4, 'rgba(120,70,130,.5)', 6, 40);
+  bank(hy - 60, 1.1, 'rgba(220,140,150,.55)', 10, 300);
+  bank(hy - 10, 0.9, 'rgba(255,214,190,.85)', 16, 120);
+  // broken golden columns on floating islands
+  for (const [x, y, h, tilt2] of [
+    [cx - 520, hy - 40, 190, -0.06],
+    [cx - 380, hy - 20, 120, 0.12],
+    [cx + 430, hy - 50, 230, 0.04],
+    [cx + 610, hy - 10, 140, -0.15],
+  ]) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt2);
+    ctx.fillStyle = '#3a2a3a';
+    ctx.beginPath();
+    ctx.moveTo(-70, 0);
+    ctx.lineTo(70, 0);
+    ctx.lineTo(30, 50);
+    ctx.lineTo(-10, 70);
+    ctx.lineTo(-40, 40);
+    ctx.fill();
+    const cg = ctx.createLinearGradient(-20, 0, 20, 0);
+    cg.addColorStop(0, '#8a6a4a');
+    cg.addColorStop(0.5, '#f2d9a6');
+    cg.addColorStop(1, '#a07a50');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.moveTo(-20, 0);
+    ctx.lineTo(-20, -h);
+    ctx.lineTo(-6, -h - 18);
+    ctx.lineTo(4, -h + 6);
+    ctx.lineTo(20, -h - 10);
+    ctx.lineTo(20, 0);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(80,50,40,.35)';
+    for (let k = -12; k <= 12; k += 8) ctx.fillRect(k, -h + 10, 2, h - 12);
+    ctx.fillStyle = '#d9b87a';
+    ctx.fillRect(-28, -10, 56, 10);
+    ctx.restore();
+  }
+  // the edge of the clouds at the horizon
+  ctx.fillStyle = '#fff1e0';
+  for (let i = -3; i < 16; i++) {
+    ctx.beginPath();
+    ctx.ellipse(i * 120 - 60, hy + 8 + (i % 2) * 5, 90, 24, 0, 0, TAU);
+    ctx.fill();
+  }
+  // the floor we lie on: cracked marble tiles running to the horizon
+  const fg = ctx.createLinearGradient(0, hy, 0, H + 300);
+  fg.addColorStop(0, '#e9dcc4');
+  fg.addColorStop(0.5, '#bba98c');
+  fg.addColorStop(1, '#5e4f46');
+  ctx.fillStyle = fg;
+  ctx.fillRect(X0, hy + 14, X1 - X0, H + 400);
+  ctx.strokeStyle = 'rgba(90,70,60,.35)';
+  ctx.lineWidth = 2;
+  for (let k = -14; k <= 14; k++) {
+    ctx.beginPath();
+    ctx.moveTo(cx + k * 18, hy + 14);
+    ctx.lineTo(cx + k * 260, H + 400);
+    ctx.stroke();
+  }
+  for (let k = 1; k < 9; k++) {
+    const y = hy + 14 + Math.pow(k / 8, 2.2) * (H + 300 - hy);
+    ctx.lineWidth = 1 + k * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(X0, y);
+    ctx.lineTo(X1, y);
+    ctx.stroke();
+  }
+  // glowing cracks in the marble
+  for (const [x0, y0, ln, a0] of [
+    [cx - 360, hy + 200, 260, 0.3],
+    [cx + 250, hy + 160, 300, 2.6],
+    [cx - 80, hy + 330, 360, 1.2],
+    [cx + 520, hy + 300, 200, 2.2],
+  ]) {
+    ctx.beginPath();
+    let x = x0,
+      y = y0,
+      a = a0;
+    ctx.moveTo(x, y);
+    for (let j = 0; j < 7; j++) {
+      a += Math.sin(j * 2.3 + x0) * 0.6;
+      x += (Math.cos(a) * ln) / 7;
+      y += (Math.sin(a) * ln) / 14;
+      ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(40,25,30,.8)';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255,${(150 + 40 * Math.sin(t * 6 + x0)) | 0},70,.85)`;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+  // rubble and a fallen column close to us
+  ctx.fillStyle = '#7a6656';
+  for (let i = 0; i < 9; i++) {
+    const x = ((i * 211 + 60) % (W + 200)) - 100,
+      y = H - 40 + (i % 3) * 30,
+      r = 26 + (i % 4) * 16;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y + r);
+    ctx.lineTo(x - r * 0.6, y - r * 0.5);
+    ctx.lineTo(x + r * 0.3, y - r * 0.8);
+    ctx.lineTo(x + r, y + r);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(cx - 560, H - 60);
+  ctx.rotate(-0.18);
+  const fc = ctx.createLinearGradient(0, -60, 0, 60);
+  fc.addColorStop(0, '#f2e2c0');
+  fc.addColorStop(1, '#8a7258');
+  ctx.fillStyle = fc;
+  ctx.fillRect(-240, -60, 480, 120);
+  ctx.fillStyle = 'rgba(90,70,50,.3)';
+  for (let y = -48; y < 60; y += 22) ctx.fillRect(-240, y, 480, 4);
+  ctx.fillStyle = '#d9c4a0';
+  ctx.beginPath();
+  ctx.ellipse(240, 0, 26, 60, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  // smoke drifting up and embers floating
+  for (let i = 0; i < 6; i++) {
+    const f = (t * 0.18 + i / 6) % 1,
+      x = (i * 310 + 90) % W,
+      y = hy + 120 - f * 360,
+      r = 70 + f * 110,
+      sm = ctx.createRadialGradient(x, y, 0, x, y, r);
+    sm.addColorStop(0, `rgba(60,35,60,${0.16 * Math.sin(f * Math.PI)})`);
+    sm.addColorStop(1, 'rgba(60,35,60,0)');
+    ctx.fillStyle = sm;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 40; i++) {
+    const f = (t * (0.15 + (i % 5) * 0.04) + i * 0.137) % 1,
+      x = ((i * 173) % (W + 200)) - 100 + Math.sin(t * 2 + i) * 20,
+      y = H + 40 - f * (H + 200);
+    ctx.fillStyle = `rgba(255,${150 + (i % 3) * 40},80,${0.7 * Math.sin(f * Math.PI)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5 + (i % 3), 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 // first-person: our eyes open on the ruins; the two swords tear out of the ground, turn their points on us and rush at us
 function drawWake(Q) {
   const T = Q.st_t,
@@ -8534,48 +8795,7 @@ function drawWake(Q) {
   ctx.translate(W / 2, hy);
   ctx.rotate(tilt);
   ctx.translate(-W / 2, -hy);
-  const sg = ctx.createLinearGradient(0, -200, 0, hy + 60);
-  sg.addColorStop(0, '#2a1a48');
-  sg.addColorStop(0.7, '#b07a6a');
-  sg.addColorStop(1, '#ffcf90');
-  ctx.fillStyle = sg;
-  ctx.fillRect(-400, -400, W + 800, hy + 460);
-  ctx.fillStyle = 'rgba(255,255,255,.3)';
-  for (let i = 0; i < 8; i++) {
-    ctx.beginPath();
-    ctx.ellipse(((i * 260) % (W + 200)) - 100, 120 + (i % 3) * 70, 220, 46, 0, 0, TAU);
-    ctx.fill();
-  }
-  // the ruined floor of clouds, close to our face, with smoke and embers
-  const gg = ctx.createLinearGradient(0, hy, 0, H + 300);
-  gg.addColorStop(0, '#e8d6b8');
-  gg.addColorStop(1, '#8a7a64');
-  ctx.fillStyle = gg;
-  ctx.fillRect(-400, hy, W + 800, H + 400);
-  ctx.fillStyle = '#fffaf0';
-  for (let i = -2; i < 14; i++) {
-    ctx.beginPath();
-    ctx.ellipse(i * 130, hy + 6 + (i % 2) * 6, 80, 22, 0, 0, TAU);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#b8a890';
-  for (let i = 0; i < 10; i++) {
-    const x = (i * 197) % W,
-      s = 30 + (i % 4) * 22;
-    ctx.beginPath();
-    ctx.moveTo(x - s, H + 40);
-    ctx.lineTo(x - s * 0.4, hy + 120 + (i % 3) * 60);
-    ctx.lineTo(x + s * 0.6, hy + 140 + (i % 2) * 40);
-    ctx.lineTo(x + s, H + 40);
-    ctx.fill();
-  }
-  for (let i = 0; i < 5; i++) {
-    const f = (t * 0.2 + i / 5) % 1;
-    ctx.fillStyle = `rgba(60,40,50,${0.1 * (1 - f)})`;
-    ctx.beginPath();
-    ctx.arc((i * 330 + 120) % W, hy - f * 260, 60 + f * 90, 0, TAU);
-    ctx.fill();
-  }
+  drawWakeBg(hy, t, T);
   ctx.restore();
   // speed lines rushing out of the vanishing point
   if (rush > 0) {
@@ -11701,7 +11921,7 @@ function drawHUD() {
         '800 22px Nunito, sans-serif'
       );
     ctx.save();
-    ctx.translate(W - 84, 84);
+    ctx.translate(W - 190, 84);
     ctx.fillStyle = 'rgba(10,6,30,.5)';
     ctx.beginPath();
     ctx.arc(0, 0, 68, 0, TAU);

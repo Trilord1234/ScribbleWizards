@@ -487,7 +487,49 @@ function mix(a, b, t) {
 }
 const symCol = (k, dk) => (dk ? (DARK[k] && DARK[k].c) || mix(SM[k].c, '#7a2cff', 0.45) : SM[k].c);
 const symName = (k, dk) => (dk && DARK[k] ? DARK[k].n : SM[k].n);
-const symDesc = (k, dk) => (dk && DARK[k] ? DARK[k].d : SM[k].d);
+// how each drawing changes the damage of the spell (per copy): spells that make more balls, aim for you or control
+// the monsters hit a little less; heavy, big or risky ones hit harder
+const DMG_MUL = {
+  heart: 0.8,
+  dots: 0.85,
+  egg: 0.85,
+  star: 0.9,
+  bolt: 0.9,
+  magnet: 0.8,
+  portal: 0.85,
+  arrow: 0.9,
+  ghost: 0.9,
+  cushion: 0.9,
+  saw: 0.85,
+  bubble: 0.9,
+  note: 0.9,
+  web: 0.9,
+  hourglass: 0.9,
+  potion: 0.9,
+  cloud: 0.95,
+  tornado: 0.95,
+  snow: 0.95,
+  triangle: 1.05,
+  zigzag: 1.15,
+  gravity: 1.15,
+  flame: 1.05,
+  bite: 1.1,
+  bomb: 1.1,
+  mountain: 1.1,
+  square: 1.05,
+};
+const dmgMul = spec => {
+  let m = 1;
+  for (const k in spec.n) m *= Math.pow(DMG_MUL[k] || 1, spec.n[k]);
+  return clamp(m, 0.4, 2.2);
+};
+const dmgTag = k => {
+  const m = DMG_MUL[k];
+  return m && m !== 1
+    ? ' (dégâts ' + (m > 1 ? '+' : '−') + Math.round(Math.abs(m - 1) * 100) + ' %)'
+    : '';
+};
+const symDesc = (k, dk) => (dk && DARK[k] ? DARK[k].d : SM[k].d) + dmgTag(k);
 
 const SYN = [
   {

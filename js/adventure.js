@@ -242,7 +242,6 @@ function immuneFx(e, D) {
   e.immT = Math.max(0, (e.immT || 0) - 1 / 60);
   if (hit && !(e.immT > 0)) {
     e.immT = 1.2;
-    txt(e.x, e.y - e.h - 30, 'Immunisé !', '#cfd6e6', 24);
   }
 }
 // Boss armour (ice for the Great Yeti, dried lava for the dragon): it takes 70 % of the damage.
@@ -257,13 +256,7 @@ function bossArmor(e, d) {
     A.reT = G.time + 12;
     G.shake = Math.max(G.shake, 14);
     sfx('break');
-    txt(
-      e.x,
-      e.y - e.h - 60,
-      A.weak === 'fire' ? 'Armure de glace brisée !' : 'Croûte de lave brisée !',
-      '#ffd76e',
-      34
-    );
+
     for (let i = 0; i < 28; i++)
       part(
         'chunk',
@@ -278,13 +271,6 @@ function bossArmor(e, d) {
       );
   } else if (!(A.tT > G.time)) {
     A.tT = G.time + 0.8;
-    txt(
-      e.x,
-      e.y - e.h - 40,
-      brk ? (A.weak === 'fire' ? 'Ça fond !' : 'Ça craque !') : 'Armure !',
-      brk ? '#ffd76e' : '#cfd6e6',
-      brk ? 26 : 20
-    );
   }
   return d * 0.3;
 }
@@ -302,13 +288,6 @@ function upBossArmor(e, B, ratio, weak) {
   }
   if (B.arm && B.arm.hp <= 0 && G.time > B.arm.reT) {
     B.arm.hp = B.arm.max;
-    txt(
-      e.x,
-      e.y - e.h - 50,
-      weak === 'fire' ? 'La glace repousse !' : 'La lave durcit !',
-      '#cfd6e6',
-      28
-    );
     sfx('shield');
   }
   if (B.arm) B.arm.hit = Math.max(0, B.arm.hit - 1 / 60);
@@ -321,7 +300,6 @@ function weakMul(e) {
   if (!on) return 1;
   if (!(e.weakT > G.time)) {
     e.weakT = G.time + 1;
-    txt(e.x, e.y - e.h - 46, 'Super efficace !', D.weak === 'fire' ? '#ffb36b' : '#9fe3ff', 26);
   }
   return 1.6;
 }
@@ -460,7 +438,6 @@ function upEProjs(dt) {
         part('ring', s.x, s.y, 0, 0, 0.35, 70, col);
         light(s.x, s.y, 160, col, 0.3);
         G.shake = Math.max(G.shake, 4);
-        txt(s.x, s.y - 30, 'BOUM ! Paré !', '#9fe3ff', 24);
         sfx('boom');
         if ((p.pierce || 0) > 0) p.pierce--;
         else end(p, s.x, s.y, 'air');
@@ -471,7 +448,6 @@ function upEProjs(dt) {
     if (Math.hypot(s.x - wx, s.y - wy) < s.r + 44) {
       s.dead = true;
       if (w.shield > 0) {
-        txt(wx + 40, wy - 90, 'BLOQUÉ !', '#9fe3ff', 26);
         sfx('shield');
         burst(s.x, s.y, '#9fe3ff', 16, 260);
       } else {
@@ -823,7 +799,7 @@ function bossIntro(e) {
   }
   G.boss = e;
   G.letterbox = 2.6;
-  banner(bossName(e), G.hard ? 'Il revient, plus terrible encore !' : 'Le boss arrive !');
+  banner(bossName(e), '');
   sfx('horn');
   G.shake = 18;
 }
@@ -898,7 +874,6 @@ function upBoss(e, dt, sf) {
             tx = w.x + 330;
           B.hvx = (tx - e.x) / T;
           B.land = tx;
-          txt(e.x, e.y - e.h - 50, 'MÉGA SAUT !', '#9dff9d', 34);
           sfx('boing');
         } else {
           e.jvy = -760;
@@ -922,7 +897,6 @@ function upBoss(e, dt, sf) {
       e.jvy = -900;
       e.jy = -1;
       B.hvx = 320;
-      txt(e.x, e.y - e.h - 40, 'Le roi se divise !', '#9dff9d', 34);
       sfx('splash');
     }
   } else if (e.kind === 'yetiKing') {
@@ -945,7 +919,6 @@ function upBoss(e, dt, sf) {
     B.ice = (B.ice || 4) - dt * slow;
     if (ratio < 0.7 && B.ice <= 0) {
       B.ice = B.ph ? 4 : 6;
-      txt(w.x + 80, GROUND - 300, 'Attention, des stalactites !', '#9fe3ff', 26);
       for (let k = 0; k < 4 + B.ph * 2; k++) {
         const x = w.x + rnd(-90, 260);
         later(0.25 + k * 0.18, () => {
@@ -976,7 +949,6 @@ function upBoss(e, dt, sf) {
       if (B.chk >= e.max * 0.05) {
         B.roll = 0;
         B.retreat = 1;
-        txt(e.x, e.y - 220, 'Arrêté !', '#9fe3ff', 34);
         sfx('break');
         G.shake = 12;
         for (let i = 0; i < 4; i++)
@@ -995,7 +967,6 @@ function upBoss(e, dt, sf) {
         G.shake = 24;
         sfx('thud');
         if (w.shield > 0) {
-          txt(w.x, GROUND - 230, 'BLOQUÉ !', '#9fe3ff', 28);
           sfx('shield');
         } else hurtWizard();
         e.x += 160;
@@ -1009,7 +980,7 @@ function upBoss(e, dt, sf) {
         B.rollT = 10;
         B.roll = 3.2;
         B.chk = 0;
-        banner('Il roule vers toi !', 'Frappe-le fort pour l’arrêter');
+        banner('Interromps-le !', 'Frappe-le fort');
         sfx('rumble');
       }
     }
@@ -1019,7 +990,6 @@ function upBoss(e, dt, sf) {
         spawnEnemy('yeti');
         G.enemies[G.enemies.length - 1].x = W + 40 + k * 70;
       }
-      txt(e.x, e.y - 220, 'Les yétis viennent aider !', '#eaf6ff', 30);
     }
     if (B.ph && Math.random() < dt * 0.5) {
       G.shake = Math.max(G.shake, 6);
@@ -1030,7 +1000,6 @@ function upBoss(e, dt, sf) {
     // the dragon fights in patterns: volley, fire breath, meteors, a swoop and walls of fire
     if (ratio < 0.5 && !B.ph) {
       B.ph = 1;
-      banner('Le dragon se met en colère !', 'Ses attaques deviennent plus rapides');
       G.shake = 20;
       sfx('horn');
     }
@@ -1094,7 +1063,6 @@ function upBoss(e, dt, sf) {
         B.pat = null;
         B.patT = 1.8;
         e.stun = 1;
-        txt(e.x - 80, e.y - 160, 'Interrompu !', '#9fe3ff', 34);
         sfx('break');
         G.shake = 14;
         burst(mx, my, '#ffb36b', 30, 360);
@@ -1113,7 +1081,7 @@ function upBoss(e, dt, sf) {
         B.inhale = 0;
         B.mega = 1.8;
         B.megaK = 0;
-        banner('MÉGA SOUFFLE !', 'Lève ton bouclier !');
+        banner('Lève ton bouclier !', '');
         G.flash = 0.35;
         G.shake = 26;
         sfx('horn');
@@ -1162,7 +1130,6 @@ function upBoss(e, dt, sf) {
       if (B.k === 0) {
         B.k = 1;
         B.charge = 1.3;
-        txt(e.x - 120, e.y - 150, 'Il prend son souffle !', '#ffb36b', 30);
         sfx('fireup');
       }
       if (B.charge > 0) {
@@ -1203,7 +1170,6 @@ function upBoss(e, dt, sf) {
       // meteorites aimed at the wizard (most of them right on him, a few just around): shoot them down!
       if (B.k === 0) {
         B.k = 1;
-        txt(W / 2, 180, 'Pluie de météorites !', '#ff8a3d', 36);
         G.shake = 14;
         sfx('horn');
         e.swing = 1;
@@ -1222,7 +1188,7 @@ function upBoss(e, dt, sf) {
     } else if (B.pat === 'inhale') {
       B.inhale = 3.2;
       B.chk = 0;
-      banner('Il aspire l’énergie !', 'Frappe-le fort pour l’interrompre');
+      banner('Interromps-le !', 'Frappe-le fort');
       sfx('rumble');
       B.pat = 'inhaling';
     } else if (B.pat === 'wall') {
@@ -1231,7 +1197,6 @@ function upBoss(e, dt, sf) {
         spawnEnemy('flameWall');
         const f = G.enemies[G.enemies.length - 1];
         f.x = W - 40;
-        txt(W - 200, GROUND - 220, 'Mur de flammes !', '#ff8a3d', 32);
         sfx('fireup');
         e.swing = 1;
       }
@@ -1279,7 +1244,7 @@ function bossDeath(e) {
       sfx('boom');
     });
   for (let i = 0; i < 14; i++) addCoin(e.x, e.y - e.h / 2, rnd(-300, 300), rnd(-600, -250));
-  banner(EK[e.kind].n + ' est vaincu !', 'Incroyable !');
+  banner(EK[e.kind].n + ' est vaincu !', '');
   sfx('win');
 }
 // Explosion look only (no damage), used by boss deaths and big impacts.
@@ -1547,7 +1512,6 @@ function supportAct(e, D, dt, sf) {
           { g: -40 }
         );
     }
-    txt(e.x, e.y - e.h - 34, 'Soin !', '#8dff7a', 24);
     sfx('potion');
   } else {
     const deb = who.filter(
@@ -1581,7 +1545,6 @@ function supportAct(e, D, dt, sf) {
           { drag: 2 }
         );
     }
-    txt(e.x, e.y - e.h - 34, 'Purification !', '#62f0dd', 24);
     sfx('shield');
   }
 }
@@ -1606,7 +1569,6 @@ function guardHit(e, D, d) {
     if (G.time < e.gBroken) return d * 1.6;
     e.gBroken = 0;
     e.guard = e.gmax;
-    txt(e.x, e.y - e.h - 40, 'Garde levée !', '#9fd8ff', 24);
   }
   const chip = Math.max(d, e.gmax * 0.035);
   e.guard -= chip;
@@ -1626,7 +1588,6 @@ function guardHit(e, D, d) {
     e.guard = 0;
     e.gBroken = G.time + 3.5;
     e.stun = Math.max(e.stun || 0, 1.8);
-    txt(e.x, e.y - e.h - 40, 'Garde brisée !', '#ffd76e', 32);
     sfx('break');
     G.shake = Math.max(G.shake, 8);
     for (let i = 0; i < 16; i++)
@@ -1638,7 +1599,6 @@ function guardHit(e, D, d) {
       });
   } else if (!(e.gTxt > G.time)) {
     e.gTxt = G.time + 0.7;
-    txt(e.x, e.y - e.h - 40, 'Paré !', '#cfd6e6', 20);
     sfx('clash');
   }
   return 0;
@@ -1923,6 +1883,13 @@ const WANDS = [
     at: 'l15',
     d: 'Le trésor du Dragon du volcan. La plus puissante !',
   },
+  {
+    id: 'neant',
+    n: 'Baguette du Néant',
+    mana: 2,
+    at: 'l16',
+    d: 'Taillée dans un éclat du Dévoreur d’Étoiles. Un petit trou noir tourne au bout.',
+  },
 ];
 const WANDM = {};
 WANDS.forEach(w => (WANDM[w.id] = w));
@@ -2024,10 +1991,7 @@ function startAdvWave() {
   G.wave = G.advWave;
   G.nextT = 0;
   sfx('horn');
-  banner(
-    'Vague ' + G.advWave + ' / ' + L.waves.length,
-    bosses.length ? 'Attention, le boss arrive !' : 'Les monstres arrivent !'
-  );
+  banner('Vague ' + G.advWave + ' / ' + L.waves.length, '');
   updUI();
 }
 function advWaveDone() {
@@ -2036,7 +2000,7 @@ function advWaveDone() {
     levelWin();
     return;
   }
-  banner('Vague ' + G.advWave + ' réussie !', 'La suivante arrive bientôt…');
+  banner('Vague ' + G.advWave + ' réussie !', '');
   sfx('win');
   G.nextT = 7;
   updUI();
@@ -2224,7 +2188,6 @@ function upVoidPart(e, dt) {
           e.laser = 0;
           e.lz = 7;
           e.stun = 1.2;
-          txt(e.x, e.y - 60, 'Aveuglé !', '#9fe3ff', 28);
           sfx('shield');
           burst(e.x, e.y, '#ffffff', 20, 300);
         } else if (e.laser <= 0) {
@@ -2233,7 +2196,6 @@ function upVoidPart(e, dt) {
           G.shake = Math.max(G.shake, 14);
           dvSfx('beam');
           if (WZ[0].shield > 0) {
-            txt(WZ[0].x, GROUND - 230, 'BLOQUÉ !', '#9fe3ff', 28);
             sfx('shield');
           } else hurtWizard();
         }
@@ -2243,7 +2205,6 @@ function upVoidPart(e, dt) {
           V.lzCd = G.time + 2 + 4.5;
           e.laser = 2;
           e.lzDmg = 0;
-          txt(e.x, e.y - 64, "L'œil te vise !", '#ff6a8a', 24);
           dvSfx('charge');
         }
       }
@@ -2260,7 +2221,6 @@ function upVoidPart(e, dt) {
         e.wind = 0;
         e.atkT = 3;
         e.stun = 1;
-        txt(e.x, GROUND - 300, 'Interrompu !', '#9fe3ff', 28);
         sfx('shield');
       } else if (e.wind <= 0) {
         e.slamT = 0.7;
@@ -2281,7 +2241,6 @@ function upVoidPart(e, dt) {
           );
         chips(WZ[0].x, GROUND, '#2a1040', 14, true);
         if (WZ[0].shield > 0) {
-          txt(WZ[0].x, GROUND - 220, 'BLOQUÉ !', '#9fe3ff', 28);
           sfx('shield');
         } else hurtWizard();
         e.atkT = V.ph >= 4 ? 4.6 : 5.4;
@@ -2291,7 +2250,6 @@ function upVoidPart(e, dt) {
       if (e.atkT <= 0) {
         e.wind = 2.2;
         e.windDmg = 0;
-        txt(e.x, GROUND - 320, 'Le tentacule se lève !', '#ff6a8a', 24);
         dvSfx('charge');
       }
     }
@@ -2309,7 +2267,6 @@ function dvRain(n) {
       s.vx *= 0.75;
       s.vy *= 0.75;
     });
-  txt(W / 2, 120, 'Pluie d’étoiles mortes !', '#d9b8ff', 30);
   dvSfx('chime');
 }
 function upDevourer(e, dt) {
@@ -2366,7 +2323,7 @@ function upDevourer(e, dt) {
     if (k > 0.72 && !V.named) {
       V.named = true;
       V.mouthT = 0.15;
-      banner("LE DÉVOREUR D'ÉTOILES", 'Celui qui a avalé le ciel');
+      banner("LE DÉVOREUR D'ÉTOILES", '');
     }
     if (V.intro <= 0) {
       V.ph = 1;
@@ -2376,7 +2333,7 @@ function upDevourer(e, dt) {
         [280, 20],
       ])
         addVoidPart(e, 'vEye', dx, dy);
-      banner('Casse ses yeux !', 'Son cœur est protégé tant que ses yeux sont ouverts');
+      banner('Casse ses yeux !', '');
     }
     return;
   }
@@ -2392,7 +2349,7 @@ function upDevourer(e, dt) {
     } else {
       V.ph = 2;
       e.shielded = false;
-      banner('Le cœur est à découvert !', 'Attention aux tentacules !');
+      banner('Frappe le cœur !', '');
       dvSfx('roar');
       for (const s of [-1, 1]) addVoidPart(e, 'vTent', s * 430, 0);
       V.inhaleT = 6;
@@ -2403,10 +2360,6 @@ function upDevourer(e, dt) {
     e.shielded = true;
     V.mouthT = 0.15;
     V.inhale = 0;
-    banner(
-      'Le Dévoreur se met en rage !',
-      'De nouveaux yeux s’ouvrent… et ils tirent des rayons !'
-    );
     dvSfx('roar');
     G.shake = 30;
     for (const p of V.parts)
@@ -2425,7 +2378,7 @@ function upDevourer(e, dt) {
   if (V.ph === 3 && !V.parts.some(p => p.kind === 'vEye')) {
     V.ph = 4;
     e.shielded = false;
-    banner('Le cœur est à nu !', 'Frappe maintenant !');
+    banner('Frappe maintenant !', '');
     dvSfx('roar');
     for (const s of [-1, 1]) addVoidPart(e, 'vTent', s * 380, 0);
     V.inhaleT = 5;
@@ -2436,7 +2389,6 @@ function upDevourer(e, dt) {
       qteStart(e, 9, 1.0);
     } else {
       V.ph = 5;
-      banner('Il se fissure !', 'Encore un effort, grand sorcier !');
       dvSfx('roar');
       G.shake = 35;
     }
@@ -2482,7 +2434,6 @@ function upDevourer(e, dt) {
         V.inhaleT = V.ph >= 5 ? 9 : 13;
         for (let i = -2; i <= 2; i++) eShot('void', h.x, h.y + 40, WZ[0].x + i * 160, GROUND - 60);
         dvSfx('spit');
-        txt(h.x, h.y + 120, 'PTOOO !', '#ff6a8a', 30);
       }
     } else {
       V.inhaleT -= dt;
@@ -2490,7 +2441,6 @@ function upDevourer(e, dt) {
         V.inhale = 3.6;
         V.mouthT = 1;
         dvSfx('inhale');
-        txt(h.x, h.y - 200, 'Il aspire tout ! Tire dans sa gueule !', '#ffd76e', 28);
       }
     }
   }
@@ -2596,7 +2546,6 @@ function qteClick(x, y) {
   Q.made++;
   part('sring', best.x, best.y, 0, 0, 0.4, 60, '#ffd76e');
   burst(best.x, best.y, '#ffd76e', 18, 320);
-  txt(best.x, best.y - 40, ['Paré !', 'Bien !', 'Super !'][Q.made % 3], '#ffd76e', 26);
   dvSfx('parry');
   return true;
 }
@@ -2693,7 +2642,6 @@ function upQTE(dt) {
         G.flash = Math.max(G.flash, 0.2);
         dvSfx('crack');
         burst(r.x, r.y, '#ff4a6a', 20, 300);
-        txt(r.x, r.y - 40, 'CRAC !', '#ff6a8a', 28);
       }
     }
     G.shake = Math.max(G.shake, 6);
@@ -2714,7 +2662,6 @@ function upQTE(dt) {
       Q.t = 0;
       if (Q.miss >= 3) {
         Q.res = 'broken';
-        banner('Le bouclier se brise !', 'Le Dévoreur t’a touché');
         G.flash = 0.8;
         G.shake = 40;
         dvSfx('shatter');
@@ -2728,12 +2675,10 @@ function upQTE(dt) {
         G.qteHurt = 2;
       } else if (Q.miss === 0) {
         Q.res = 'perfect';
-        banner('PARFAIT !', 'Contre-attaque !');
         dvSfx('reflect');
         Q.st = 'counter';
       } else {
         Q.res = 'held';
-        banner('Le bouclier tient !', 'Contre-attaque !');
         sfx('shield');
         Q.st = 'counter';
       }
@@ -3553,7 +3498,6 @@ function devourerDeath(e) {
       }
     }
   for (const s of G.eprojs) s.dead = true;
-  banner("Le Dévoreur d'Étoiles hurle !", '');
   dvSfx('death');
 }
 function upDevDeath(dt) {
@@ -3602,7 +3546,7 @@ function upDevDeath(dt) {
   }
   if (D.t > 4.4 && !D.star) {
     D.star = true;
-    banner("Le Dévoreur d'Étoiles est vaincu !", 'Les étoiles sont libres !');
+    banner("Le Dévoreur d'Étoiles est vaincu !", '');
     sfx('win');
   }
   if (D.t > 6.5) D.done = true;

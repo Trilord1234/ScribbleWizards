@@ -67,7 +67,6 @@ function spawnBigTree(x) {
     });
   chips(x, GROUND, '#5a3f22', 14, true);
   G.shake = Math.max(G.shake, 10);
-  txt(x, GROUND - 300, 'Arbre géant !', '#9de88a', 36);
   sfx('grow');
   sfx('rumble');
 }
@@ -88,7 +87,6 @@ function spawnPyramid(x) {
     );
   G.shake = 10;
   sfx('wall');
-  txt(x, GROUND - 150, 'PYRAMIDE !', '#f2d48a', 32);
 }
 function hitProp(q, d, p, x, y) {
   if (q.dead || q.kind === 'tramp') return;
@@ -122,7 +120,6 @@ function stageFx(q) {
         h: 16,
         vr: rnd(-8, 8),
       });
-      txt(cx, q.y - 20, 'Le chapeau !', '#ffe9a8', 22);
     }
     if (q.stage === 2) {
       part('chunk', cx - 30, q.y + 50, -160, -300, 2, 0, '#e6c35a', {
@@ -131,7 +128,6 @@ function stageFx(q) {
         h: 10,
         vr: rnd(-8, 8),
       });
-      txt(cx, q.y - 20, 'Un bras en moins !', '#ffe9a8', 22);
     }
     for (let i = 0; i < 10; i++)
       part('straw', cx, q.y + 40, rnd(-200, 200), rnd(-300, -50), 1.4, 10, '#e6c35a', {
@@ -202,7 +198,6 @@ function explodeCoin(c, e) {
       rnd(10, 20),
       'rgba(150,255,90,.4)'
     );
-  txt(c.x, GROUND - 80, 'Maudit !', '#b8ff3c', 28);
   sfx('evil');
 }
 const LEAF = ['#4fbf5a', '#3aa85a', '#6fd36a', '#ffb3d1', '#f29a3a'];
@@ -230,7 +225,6 @@ function addPlant(x, type, big) {
     tr = G.plants.filter(p => p.type !== 'flower');
   if (fl.length > 50) G.plants.splice(G.plants.indexOf(fl[0]), 1);
   if (tr.length > 32) G.plants.splice(G.plants.indexOf(tr[0]), 1);
-  if (big) txt(x, GROUND - 260, 'Arbre géant !', '#9de88a', 32);
   if (type !== 'flower') {
     sfx('grow');
     for (let i = 0; i < 8; i++)

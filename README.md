@@ -20,12 +20,13 @@ python3 -m http.server 8000
 
 | Action | Control |
 |---|---|
-| Open the grimoire (spell book) | **Grimoire** button, the small circle in the top corner, or <kbd>G</kbd> |
+| Open the grimoire (spell book) | **Grimoire** button, the small circle in the top corner, or <kbd>G</kbd> (not during a wave) |
 | Add a drawing | Click it on the right page of the grimoire |
 | Reorder / remove | Arrows and ✕ on the left page, or click the circle to remove the last drawing |
 | Aim and cast (arena) | Mouse or finger, click; hold to cast repeatedly, or <kbd>Space</kbd> |
 | Close the grimoire | ✕, <kbd>Esc</kbd>, or click outside the book |
-| Pause | <kbd>Esc</kbd> or the **Menu** button |
+| Pause | <kbd>Esc</kbd> or the ☰ button in the top corner |
+| Start the next wave | The ▶ tab on the right edge, which shows the monsters that are coming |
 | Move on the adventure map | Arrow keys, ZQSD / WASD or click the ground; <kbd>Enter</kbd> to play a level you stand on |
 | Map overview | <kbd>M</kbd>, mouse wheel or the button |
 | Codex call ✦ (after the secret boss) | <kbd>E</kbd> or right-click |
@@ -42,7 +43,7 @@ The game pauses while the grimoire is open.
 - **Duel**: each player builds a circle for their wizard within a shared **magic budget** (6, 10, 15, 20 or free). The wizards then fight on their own: they move, dodge, aim, and their spells can clash in mid-air. Five maps are picked at random.
 - **Multiplayer**: coming soon.
 
-Press <kbd>Esc</kbd> or the **Menu** button to pause.
+Press <kbd>Esc</kbd> or the ☰ button to pause.
 
 ## Features
 

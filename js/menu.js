@@ -8,6 +8,7 @@ function showScr(id) {
   if (id === 'options') optFrom = scrCur === 'options' ? optFrom : scrCur;
   scrCur = id;
   menuEl.hidden = false;
+  menuEl.classList.toggle('mapmode', id === 'levels');
   document.querySelectorAll('.scr').forEach(s => (s.hidden = s.id !== 'scr-' + id));
   if (id === 'solo') $('#advstars').textContent = '★ ' + totalStars() + ' / ' + MAINLV().length * 3;
   if (id === 'levels') renderLevels();
@@ -1636,8 +1637,7 @@ function mapToggle(v) {
   MAP.view = v || (MAP.view === 'near' ? 'far' : 'near');
   const mc = $('#mapcard');
   if (mc) mc.classList.toggle('far', MAP.view !== 'near');
-  $('#mapview').textContent =
-    MAP.view === 'near' ? '🗺️ Vue d’ensemble (M)' : '🔍 Vue rapprochée (M)';
+  $('#mapview').textContent = MAP.view === 'near' ? '🗺️ Vue d’ensemble' : '🔍 Vue rapprochée';
   if (!v) mapSfx('arrive');
 }
 function mapSize() {
@@ -1652,8 +1652,7 @@ function renderLevels() {
   const hb = $('#hardbtn');
   hb.hidden = !hardUnlocked();
   hb.classList.toggle('on', !!ADV.hard);
-  hb.textContent = ADV.hard ? '💀 Mode Difficile' : 'Mode Normal';
-  $('#scr-levels').classList.toggle('hardmode', !!ADV.hard && hardUnlocked());
+  hb.textContent = ADV.hard ? '💀 Mode Difficile' : '🛡️ Mode Normal'; // only shown once hard mode is unlocked $('#scr-levels').classList.toggle('hardmode', !!ADV.hard && hardUnlocked());
   ADV.eggs = ADV.eggs || {};
   mapInitFog();
   MAP.rift = lvUnlocked(15) ? (ADV.fog.includes('rift') ? 1 : 0) : 0;
@@ -2932,7 +2931,7 @@ function mapDraw() {
     c.fillText(B.s, x + w / 2, y + 17);
     c.globalAlpha = 1;
   }
-  // where am I? a ring in the overview, a mini-map in the close view
+  // where am I? a ring in the overview
   if (W0 && MAP.zk < 1.6) {
     const a = 0.5 + 0.5 * Math.sin(t * 5);
     c.strokeStyle = `rgba(255,215,110,${0.5 + 0.5 * a})`;
@@ -2947,51 +2946,6 @@ function mapDraw() {
     c.strokeText('Toi', W0.x, W0.y - 72);
     c.fillStyle = '#ffd76e';
     c.fillText('Toi', W0.x, W0.y - 72);
-  }
-  const mk = clamp((MAP.zk - 1.6) / 1, 0, 1);
-  if (mk > 0 && W0) {
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalAlpha = mk;
-    const mw = cv.width * 0.2,
-      mh = (mw * MAP.H) / MAP.W,
-      mx = cv.width * 0.015,
-      my = cv.height * 0.12,
-      ms = mw / MAP.W;
-    c.fillStyle = 'rgba(10,6,30,.7)';
-    c.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
-    c.drawImage(MAP.bg, mx, my, mw, mh);
-    for (const f of MAP.fog)
-      if (f.lift < 1) {
-        const g = MAPREG[f.wi];
-        c.fillStyle = `rgba(220,225,240,${0.85 * (1 - f.lift)})`;
-        c.beginPath();
-        c.arc(mx + g.x * ms, my + g.y * ms, g.r * ms * 0.9, 0, TAU);
-        c.fill();
-      }
-    for (const id of MAPORD) {
-      if (id === 'home' || (id === 'l16' && MAP.rift < 0.6)) continue;
-      const L = mapLv(id),
-        pp = MAPN[id];
-      if (L.world > 0 && L.world < 3 && !worldOpen(L.world)) continue;
-      c.fillStyle = curStars()[id] || 0 ? '#ffd76e' : mapOpen(id) ? '#ffffff' : '#666';
-      c.beginPath();
-      c.arc(mx + pp[0] * ms, my + pp[1] * ms, L.boss ? 4 : 3, 0, TAU);
-      c.fill();
-    }
-    c.strokeStyle = '#fff';
-    c.lineWidth = 1.5;
-    c.strokeRect(mx + (C.cx - hw) * ms, my + (C.cy - hh) * ms, hw * 2 * ms, hh * 2 * ms);
-    const pa = 0.5 + 0.5 * Math.sin(t * 6);
-    c.fillStyle = '#ff4a6a';
-    c.beginPath();
-    c.arc(mx + W0.x * ms, my + W0.y * ms, 4 + pa * 2, 0, TAU);
-    c.fill();
-    c.strokeStyle = '#fff';
-    c.stroke();
-    c.strokeStyle = '#f6c453';
-    c.lineWidth = 2;
-    c.strokeRect(mx - 4, my - 4, mw + 8, mh + 8);
-    c.globalAlpha = 1;
   }
   if (MAP.suck) mapSuck(c, cv, dt);
   if (MAP.ascend) mapAscendFx(c, cv, dt);
