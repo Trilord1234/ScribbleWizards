@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Updates**: the title screen tells you when a new version is out (« ✨ Nouvelle version … disponible ! ») and explains how to install it; Options shows the game's version and a « 🔄 Vérifier les mises à jour » button.
 - **Updater scripts** in the game folder: `Mettre-a-jour.bat` (Windows, double-click) and `mettre-a-jour.sh` (Mac / Linux) download the latest release from GitHub and replace the game files. Progress, spells and settings are kept, since the browser stores them, not the game files.
 - **Save backup**: Options → 💾 Exporter saves your whole progress to a file, and 📂 Importer brings it back (handy on a phone or a new computer).
+- **« Économie » quality for small machines**: Options → Qualité now goes Auto, Haute, Normale, Rapide and Économie. Économie draws at a lower resolution with few particles and no glow, at 30 images per second, which roughly halves the work for slow computers and old phones. Auto can also drop down to it on its own when the game is too slow, and climb back up when there is room.
 
 ### Changed
 - **Softer damage maluses, and every drawing now counts a little**: no drawing is neutral any more, and the changes stay small (from −12 % to +12 %):

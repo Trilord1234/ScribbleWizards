@@ -63,7 +63,7 @@ Press <kbd>Esc</kbd> or the ☰ button to pause.
 - Options: volumes (effects, music, spells), mute, real or synthesized instruments, background, screen shake, damage numbers, quality
 - Breakable props that crack progressively, status effects that stack on targets (fire, ice…)
 - A soundtrack played by real recorded instruments: one theme per world, epic boss themes that grow with each phase, and mixed sound effects with reverb
-- Automatic quality setting (resolution, particles, glow) to keep the game smooth
+- Automatic quality setting (resolution, particles, glow) to keep the game smooth, and an « Économie » mode for small machines (low resolution, few effects, 30 images per second)
 - Spells, settings, discoveries and adventure stars saved locally in the browser
 
 ## Project structure

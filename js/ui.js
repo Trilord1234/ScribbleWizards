@@ -2410,10 +2410,12 @@ window.addEventListener('keydown', e => {
 const qb = $('#qual');
 function qLabel() {
   qb.textContent = 'Qualité : ' + (qMode === 'auto' ? 'Auto (' + Q().n + ')' : Q().n);
+  qb.title =
+    'Auto choisit tout seul. Haute = le plus joli. Rapide et Économie = pour les petites machines (Économie : image plus floue, peu d’effets, 30 images par seconde).';
 }
 qb.addEventListener('click', () => {
-  const order = ['auto', 'haute', 'normale', 'rapide'];
-  qMode = order[(order.indexOf(qMode) + 1) % 4];
+  const order = ['auto', 'haute', 'normale', 'rapide', 'eco'];
+  qMode = order[(order.indexOf(qMode) + 1) % order.length];
   if (qMode !== 'auto') qLvl = qMode;
   store.set('sw_q', qMode);
   CC.clear();
