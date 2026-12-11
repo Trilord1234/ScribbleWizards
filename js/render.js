@@ -5270,9 +5270,22 @@ function serGuard(w) {
   }
   return false;
 }
+// one attack that costs several hearts counts as one hit for the stars
+function hurtMany(n) {
+  if (n <= 1) {
+    hurtWizard();
+    return;
+  }
+  G.hits = (G.hits || 0) + 1;
+  G.hitHold = 1;
+  try {
+    for (let i = 0; i < n; i++) hurtWizard(true);
+  } finally {
+    G.hitHold = 0;
+  }
+}
 function serHurt(n) {
-  if (n <= 1) hurtWizard();
-  else for (let i = 0; i < n; i++) hurtWizard(true);
+  hurtMany(n);
 }
 // no damage while it changes phase, while it is sealed by its guardian eyes, or during a cinematic
 function serShield(e) {

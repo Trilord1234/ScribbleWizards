@@ -1977,7 +1977,8 @@ function startLevel(i) {
   G.level = L;
   G.hard = !L.secret && !!(ADV.hard && hardUnlocked());
   /* the secret level has a single version: it needs both normal and hard stars */ G.advWave = 0;
-  G.hearts = G.maxHearts = L.center ? 10 : 5;
+  G.hearts = G.maxHearts = 5;
+  G.hits = 0;
   G.score = 0;
   G.broken = 0;
   G.boss = null;
@@ -2041,11 +2042,20 @@ function advWaveDone() {
   updUI();
 }
 function levelWin() {
+  // stars come from the hits you took (healing does not erase them): 0 or 1 hit = 3 stars, 2 or 3 = 2, more = 1
   const L = G.level,
-    lost = G.maxHearts - G.hearts,
-    stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
+    hits = G.hits || 0,
+    stars = hits <= 1 ? 3 : hits <= 3 ? 2 : 1;
   const S = G.hard ? ADV.hstars : ADV.stars,
     old = S[L.id] || 0;
+  // a level finished without being hit even once earns a badge
+  G.noHit = hits === 0;
+  G.newBadge = false;
+  if (G.noHit) {
+    const NB = G.hard ? (ADV.hnohit = ADV.hnohit || {}) : (ADV.nohit = ADV.nohit || {});
+    G.newBadge = !NB[L.id];
+    NB[L.id] = 1;
+  }
   G.newSyms = old ? [] : (UNLOCKS[L.id] || []).slice();
   G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;
   S[L.id] = Math.max(old, stars);
@@ -2817,7 +2827,7 @@ function upQTE(dt) {
       if (G.qteHurt) {
         const n = Math.min(G.qteHurt, G.hearts > 2 ? 2 : 1);
         G.qteHurt = 0;
-        for (let i = 0; i < n; i++) hurtWizard(true);
+        hurtMany(n);
       }
       for (const s of G.eprojs) s.dead = true;
     }
