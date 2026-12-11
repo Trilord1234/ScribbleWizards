@@ -1652,8 +1652,7 @@ function renderLevels() {
   const hb = $('#hardbtn');
   hb.hidden = !hardUnlocked();
   hb.classList.toggle('on', !!ADV.hard);
-  hb.textContent = ADV.hard ? '💀 Mode Difficile' : 'Mode Normal';
-  $('#scr-levels').classList.toggle('hardmode', !!ADV.hard && hardUnlocked());
+  hb.textContent = ADV.hard ? '💀 Mode Difficile' : '🛡️ Mode Normal'; // only shown once hard mode is unlocked $('#scr-levels').classList.toggle('hardmode', !!ADV.hard && hardUnlocked());
   ADV.eggs = ADV.eggs || {};
   mapInitFog();
   MAP.rift = lvUnlocked(15) ? (ADV.fog.includes('rift') ? 1 : 0) : 0;

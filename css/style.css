@@ -2392,13 +2392,50 @@ header {
 }
 .menu.mapmode #scr-levels .mapwrap #hardbtn {
   top: auto;
-  bottom: calc(9% + 1cqw);
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
+  left: auto;
+  transform: none;
+  right: 1.4cqw;
+  bottom: 1.4cqw;
   width: auto;
   height: auto;
-  padding: 0 1.4cqw;
+  min-height: max(36px, 3.8cqw);
+  padding: 0 1.6cqw;
+  border: 2px solid #f6c453;
+  border-radius: 2cqw;
+  background: linear-gradient(180deg, #3d3088, #1a1240);
+  color: #ffe9b0;
+  font:
+    900 max(13px, 1.35cqw) Nunito,
+    sans-serif;
+  box-shadow:
+    0 0.4cqw 1.2cqw #0009,
+    inset 0 1px 0 #ffffff33;
+  transition: filter 0.2s;
+}
+.menu.mapmode #scr-levels .mapwrap #hardbtn:hover {
+  filter: brightness(1.2);
+}
+.menu.mapmode #scr-levels .mapwrap #hardbtn.on {
+  background: linear-gradient(180deg, #b3263e, #4a0614);
+  border-color: #ff9a9a;
+  color: #fff;
+  text-shadow: 0 0 0.8cqw #ff4a6a;
+  animation: hardGlow 1.6s ease-in-out infinite;
+}
+@keyframes hardGlow {
+  50% {
+    box-shadow:
+      0 0 1.6cqw #ff4a6acc,
+      0 0.4cqw 1.2cqw #0009;
+  }
+}
+.menu.mapmode .mapcard {
+  bottom: calc(1.4cqw + max(36px, 3.8cqw) + 1cqw);
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu.mapmode #scr-levels .mapwrap #hardbtn.on {
+    animation: none;
+  }
 }
 .mcard svg.logo {
   width: clamp(44px, 6.5cqw, 90px);
