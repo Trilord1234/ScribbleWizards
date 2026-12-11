@@ -96,29 +96,30 @@ main {
 }
 .bookbtn {
   position: absolute;
-  right: clamp(8px, 1.4vw, 16px);
-  bottom: clamp(8px, 1.4vw, 16px);
+  right: 1.2cqw;
+  bottom: 1.4cqw;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 6px 16px 6px 8px;
-  border-radius: 14px;
+  gap: 0.6cqw;
+  min-height: max(40px, 4.4cqw);
+  padding: 0.4cqw 1.3cqw 0.4cqw 0.6cqw;
+  border-radius: 1.2cqw;
   border: 2px solid var(--gold);
   background: linear-gradient(180deg, #6a3416, #3a1a0a);
   color: #ffe7a8;
   font:
-    900 16px Nunito,
+    900 max(14px, 1.5cqw) Nunito,
     sans-serif;
   cursor: pointer;
-  box-shadow: 0 6px 20px #0009;
+  box-shadow: 0 0.4cqw 1.4cqw #0009;
+  z-index: 4;
 }
 .bookbtn:hover {
   filter: brightness(1.15);
 }
 .bookbtn svg {
-  width: 36px;
-  height: 36px;
+  width: max(28px, 3cqw);
+  height: max(28px, 3cqw);
   flex: none;
 }
 .overlay {
@@ -1306,7 +1307,7 @@ input[type='text'] {
 .scr h2 {
   margin: 0;
   font:
-    900 clamp(22px, 4cqw, 56px) / 1.05 'Cinzel Decorative',
+    900 max(22px, 4cqw) / 1.05 'Cinzel Decorative',
     serif;
   color: var(--gold);
   text-shadow:
@@ -1337,7 +1338,7 @@ input[type='text'] {
   position: relative;
   margin: 0;
   font:
-    900 clamp(30px, 7cqw, 104px) / 0.92 'Cinzel Decorative',
+    900 max(30px, 7cqw) / 0.92 'Cinzel Decorative',
     serif;
   color: #ffe39a;
   background: linear-gradient(100deg, #f6c453 20%, #fff6d0 40%, #f6c453 60%) 0/200% 100%;
@@ -1356,7 +1357,7 @@ input[type='text'] {
   margin: -0.5cqw 0 0.6cqw;
   color: #e8dcff;
   font:
-    800 clamp(13px, 1.6cqw, 22px) Nunito,
+    800 max(13px, 1.6cqw) Nunito,
     sans-serif;
   text-shadow: 0 2px 6px #000;
 }
@@ -1375,14 +1376,14 @@ input[type='text'] {
 .mbtn {
   position: relative;
   overflow: hidden;
-  min-height: clamp(40px, 4.6cqw, 64px);
+  min-height: max(40px, 4.6cqw);
   padding: 0 2cqw;
   border-radius: 1.4cqw;
   border: 2px solid #f6c453;
   background: linear-gradient(180deg, #6a3416, #3a1a0a);
   color: #ffe7a8;
   font:
-    900 clamp(15px, 1.9cqw, 26px) Nunito,
+    900 max(15px, 1.9cqw) Nunito,
     sans-serif;
   cursor: pointer;
   box-shadow:
@@ -1404,8 +1405,8 @@ input[type='text'] {
   transform: translateY(2px);
 }
 .mbtn.big {
-  min-height: clamp(48px, 5.8cqw, 80px);
-  font-size: clamp(18px, 2.6cqw, 36px);
+  min-height: max(48px, 5.8cqw);
+  font-size: max(18px, 2.6cqw);
   background: linear-gradient(180deg, #ffd76e, #e8a92a);
   color: #2a1400;
   border-color: #fff1b8;
@@ -1463,7 +1464,7 @@ input[type='text'] {
   background: #f6c453;
   color: #2a1400;
   font:
-    900 clamp(11px, 1.2cqw, 16px) Nunito,
+    900 max(11px, 1.2cqw) Nunito,
     sans-serif;
   box-shadow: 0 2px 6px #0008;
 }
@@ -1477,7 +1478,7 @@ input[type='text'] {
 .credit {
   margin: 0.4cqw 0 0;
   color: #bcb0e4;
-  font-size: clamp(11px, 1.2cqw, 15px);
+  font-size: max(11px, 1.2cqw);
 }
 .cards {
   display: grid;
@@ -1513,21 +1514,21 @@ input[type='text'] {
     0 0 3cqw #f6c45344;
 }
 .mcard svg {
-  width: clamp(30px, 5cqw, 72px);
+  width: max(30px, 5cqw);
   height: auto;
   color: #f6c453;
   filter: drop-shadow(0 0 1cqw #f6c45366);
 }
 .mcard b {
   font:
-    900 clamp(16px, 2.3cqw, 32px) 'Cinzel Decorative',
+    900 max(16px, 2.3cqw) 'Cinzel Decorative',
     serif;
   color: #ffe39a;
 }
 .mcard small {
   color: #cfc4f2;
   font:
-    700 clamp(11px, 1.3cqw, 17px) / 1.3 Nunito,
+    700 max(11px, 1.3cqw) / 1.3 Nunito,
     sans-serif;
 }
 .mcard.adv {
@@ -1537,7 +1538,7 @@ input[type='text'] {
 .stars {
   color: #ffd76e;
   font:
-    900 clamp(12px, 1.5cqw, 20px) Nunito,
+    900 max(12px, 1.5cqw) Nunito,
     sans-serif;
 }
 .world.bonus {
@@ -1575,7 +1576,7 @@ input[type='text'] {
 .world h3 {
   margin: 0 0 0.8cqw;
   font:
-    900 clamp(13px, 1.7cqw, 24px) 'Cinzel Decorative',
+    900 max(13px, 1.7cqw) 'Cinzel Decorative',
     serif;
   color: var(--wc);
 }
@@ -1597,7 +1598,7 @@ input[type='text'] {
   background: #1d1650;
   color: var(--ink);
   font:
-    800 clamp(11px, 1.3cqw, 17px) Nunito,
+    800 max(11px, 1.3cqw) Nunito,
     sans-serif;
   text-align: left;
   cursor: pointer;
@@ -1617,7 +1618,7 @@ input[type='text'] {
   flex: none;
   display: grid;
   place-items: center;
-  width: clamp(26px, 2.8cqw, 40px);
+  width: max(26px, 2.8cqw);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--wc);
@@ -1634,7 +1635,7 @@ input[type='text'] {
 }
 .node .rw {
   flex: none;
-  font-size: clamp(12px, 1.3cqw, 17px);
+  font-size: max(12px, 1.3cqw);
 }
 .node .st {
   flex: none;
@@ -1660,7 +1661,7 @@ input[type='text'] {
   justify-content: space-between;
   gap: 1.4cqw;
   font:
-    800 clamp(13px, 1.5cqw, 20px) Nunito,
+    800 max(13px, 1.5cqw) Nunito,
     sans-serif;
 }
 .opt.col {
@@ -1685,13 +1686,13 @@ input[type='text'] {
   background: #120d2b;
   color: var(--ink);
   font:
-    800 clamp(10px, 1.05cqw, 14px) Nunito,
+    800 max(10px, 1.05cqw) Nunito,
     sans-serif;
   cursor: pointer;
 }
 .bgb i {
   display: block;
-  height: clamp(18px, 2.6cqw, 38px);
+  height: max(18px, 2.6cqw);
   border-radius: 0.5cqw;
   margin-bottom: 0.3cqw;
 }
@@ -1700,14 +1701,14 @@ input[type='text'] {
   box-shadow: 0 0 1.2cqw #f6c45366;
 }
 .tog {
-  min-width: clamp(60px, 7cqw, 96px);
-  min-height: clamp(32px, 3.4cqw, 46px);
+  min-width: max(60px, 7cqw);
+  min-height: max(32px, 3.4cqw);
   border-radius: 99px;
   border: 2px solid #57449f;
   background: #120d2b;
   color: #bcb0e4;
   font:
-    900 clamp(12px, 1.3cqw, 17px) Nunito,
+    900 max(12px, 1.3cqw) Nunito,
     sans-serif;
   cursor: pointer;
 }
@@ -1723,7 +1724,7 @@ input[type='text'] {
 .bigstars {
   display: flex;
   gap: 1.4cqw;
-  font-size: clamp(40px, 7cqw, 100px);
+  font-size: max(40px, 7cqw);
   line-height: 1;
 }
 .bigstars span {
@@ -1755,7 +1756,7 @@ input[type='text'] {
   margin: 0;
   color: #ffe7a8;
   font:
-    900 clamp(13px, 1.6cqw, 22px) Nunito,
+    900 max(13px, 1.6cqw) Nunito,
     sans-serif;
   text-shadow: 0 2px 6px #000;
 }
@@ -1770,7 +1771,7 @@ input[type='text'] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: clamp(120px, 14cqw, 200px);
+  width: max(120px, 14cqw);
   padding: 0;
   border: 0;
   background: none;
@@ -1797,7 +1798,7 @@ input[type='text'] {
   background: radial-gradient(circle at 35% 35%, #d08aff, #6a1aa8 60%, #2a0a48);
 }
 .spicon {
-  font-size: clamp(34px, 4.5cqw, 60px);
+  font-size: max(34px, 4.5cqw);
   line-height: 1;
   filter: drop-shadow(0 0 10px #b04dff);
 }
@@ -1837,7 +1838,7 @@ input[type='text'] {
   text-align: center;
   color: #ffd76e;
   font:
-    900 clamp(12px, 1.4cqw, 18px) Nunito,
+    900 max(12px, 1.4cqw) Nunito,
     sans-serif;
   margin-bottom: 0.4cqw;
 }
@@ -1864,7 +1865,7 @@ input[type='text'] {
   position: relative;
   z-index: 2;
   width: 100%;
-  height: clamp(12px, 1.5cqw, 20px);
+  height: max(12px, 1.5cqw);
   border-radius: 99px;
   background: linear-gradient(#c9944a, #7a4a20 60%, #3a2010);
   box-shadow: 0 3px 5px #0009;
@@ -1874,7 +1875,7 @@ input[type='text'] {
   content: '';
   position: absolute;
   top: 50%;
-  width: clamp(10px, 1.2cqw, 16px);
+  width: max(10px, 1.2cqw);
   aspect-ratio: 1;
   border-radius: 50%;
   background: #f6c453;
@@ -1915,19 +1916,19 @@ input[type='text'] {
 }
 .scroll .paper canvas {
   position: static !important;
-  width: clamp(40px, 5cqw, 72px) !important;
+  width: max(40px, 5cqw) !important;
   height: auto !important;
   filter: drop-shadow(0 0 6px #f6c453);
 }
 .scroll .paper b {
   font:
-    900 clamp(14px, 1.7cqw, 22px) 'Cinzel Decorative',
+    900 max(14px, 1.7cqw) 'Cinzel Decorative',
     serif;
   color: #8a3a12;
 }
 .scroll .paper small {
   font:
-    700 clamp(11px, 1.15cqw, 15px) / 1.3 Nunito,
+    700 max(11px, 1.15cqw) / 1.3 Nunito,
     sans-serif;
 }
 .scroll .seal {
@@ -1937,13 +1938,13 @@ input[type='text'] {
   left: 50%;
   display: grid;
   place-items: center;
-  width: clamp(30px, 3.6cqw, 48px);
+  width: max(30px, 3.6cqw);
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: radial-gradient(circle at 35% 35%, #ff6a6a, #b01a2a 60%, #7a0a18);
   color: #ffd0d0;
-  font: 900 clamp(14px, 1.6cqw, 22px) serif;
+  font: 900 max(14px, 1.6cqw) serif;
   box-shadow:
     0 3px 6px #0008,
     inset 0 0 0 3px #8a1020;
@@ -1964,7 +1965,7 @@ input[type='text'] {
   margin: 0;
   color: #e8dcff;
   font:
-    800 clamp(14px, 1.8cqw, 24px) Nunito,
+    800 max(14px, 1.8cqw) Nunito,
     sans-serif;
 }
 body.inmenu .hudbtn,
@@ -2294,26 +2295,26 @@ header {
 }
 .mapcard b {
   font:
-    900 clamp(13px, 1.7cqw, 22px) 'Cinzel Decorative',
+    900 max(13px, 1.7cqw) 'Cinzel Decorative',
     serif;
   color: #ffe9b0;
 }
 .mapcard .mc-w {
   font:
-    900 clamp(10px, 1.1cqw, 14px) Nunito,
+    900 max(10px, 1.1cqw) Nunito,
     sans-serif;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 .mapcard .mc-s {
   color: #ffd76e;
-  font-size: clamp(13px, 1.5cqw, 20px);
+  font-size: max(13px, 1.5cqw);
   line-height: 1;
   letter-spacing: 0.2em;
 }
 .mapcard small {
   font:
-    700 clamp(10px, 1.1cqw, 14px) Nunito,
+    700 max(10px, 1.1cqw) Nunito,
     sans-serif;
   color: #cfc4ff;
 }
@@ -2330,7 +2331,7 @@ header {
   border-radius: 1cqw;
   padding: 0.3cqw 0.8cqw;
   font:
-    800 clamp(10px, 1.1cqw, 14px) Nunito,
+    800 max(10px, 1.1cqw) Nunito,
     sans-serif;
   color: #ffe9b0;
 }
@@ -2346,7 +2347,7 @@ header {
   border-radius: 2cqw;
   padding: 0.3cqw 1.2cqw;
   font:
-    700 clamp(9px, 1cqw, 13px) Nunito,
+    700 max(9px, 1cqw) Nunito,
     sans-serif;
   color: #e8ddff;
   white-space: nowrap;
@@ -2370,7 +2371,7 @@ header {
   background: linear-gradient(#7fe8ff, #3a9ad8);
   color: #06223a;
   font:
-    900 clamp(10px, 1.1cqw, 14px) Nunito,
+    900 max(10px, 1.1cqw) Nunito,
     sans-serif;
   box-shadow: 0 0 0.8em #7fe8ff88;
   border: 1.5px solid #e6fbff;
@@ -2394,7 +2395,7 @@ header {
   bottom: 3%;
   margin: 0;
   font:
-    800 clamp(11px, 1.2cqw, 15px) Nunito,
+    800 max(11px, 1.2cqw) Nunito,
     sans-serif;
   padding: 0.5cqw 1cqw;
   border-radius: 1cqw;
@@ -2518,8 +2519,8 @@ header {
   }
 }
 .mcard svg.logo {
-  width: clamp(44px, 6.5cqw, 90px);
-  height: clamp(44px, 6.5cqw, 90px);
+  width: max(44px, 6.5cqw);
+  height: max(44px, 6.5cqw);
   flex-shrink: 0;
   filter: drop-shadow(0 0.4cqw 0.8cqw #0008) drop-shadow(0 0 1.2cqw #f6c45355);
   transition: transform 0.25s;

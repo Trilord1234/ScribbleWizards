@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [4.3.0]
 
+### Fixed
+- The ▶ wave tab, the ☰ menu button and the training and duel buttons did nothing when clicked with a mouse (the screen caught the click to cast a spell).
+- The menu buttons, the map buttons and the Grimoire button now grow and shrink with the game screen instead of stopping at a fixed size (too small on big screens, too big on phones).
+
 ### Added
 - **The Wand of the Void**, the Star Devourer's reward: a shard of the Devourer with a tiny black hole spinning at its tip. It adds 2 magic, so all the wands together give 22.
 - **A magic gauge in the grimoire** instead of the row of dots: a glass vial on one line that fills with shimmering blue-violet magic, one notch per point, with « 10 / 22 » beside it. It turns red and shakes when the spell costs too much.
