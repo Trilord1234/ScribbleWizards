@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.2.0]
+
+Boss fights that feel like boss fights.
+
+### Added
+- **Boss themes of their own**: the **Great Yeti** gets an avalanche in B minor (stomping horns and trombones, timpani and taiko, an icy glockenspiel ostinato, a cold choir) and the **Dragon** a fire theme in D phrygian (trumpet fanfare, a riff of trombones and tuba, war drums). The battle theme stays for King Slime. Both themes add trumpets, violins, hi-hats and metal hits below half health.
+
+### Changed
+- **The Star Devourer's music** was rewritten as a real battle against a monster: low brass, driving strings with tritones, war drums, timpani and a choir from the void, with its music-box lullaby still floating above at first. The horns carry its theme from phase 1, then violins and snare, trumpets and dense drums, a distorted bass, a dissonant choir and trembling strings; at the last phase a lead joins, the tempo reaches 150 and the whole song climbs a semitone. Its heartbeat still makes the boss's veins pulse.
+
 ## [4.1.0]
 
 A complete overhaul of the sound: real instruments, a new soundtrack and new sound effects.

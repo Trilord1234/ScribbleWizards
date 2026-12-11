@@ -1585,7 +1585,7 @@ function curSong() {
   if (L.secret)
     return b && b.kind === 'seraph' ? (b.boss && b.boss.fused ? 'fused' : 'seraph') : 'heaven';
   if (L.center) return (b && b.kind === 'devourer') || G.qte || G.dvDeath ? 'devourer' : 'void';
-  if (b) return 'boss';
+  if (b) return { yetiKing: 'yeti', dragon: 'dragon' }[b.kind] || 'boss';
   return L.theme;
 }
 // songs that are not written yet fall back to a near one
@@ -1596,6 +1596,8 @@ const SONG_FB = {
   seraph: 'heaven',
   devourer: 'void',
   boss: null,
+  yeti: 'boss',
+  dragon: 'boss',
   map: 'title',
 };
 function auPick(n) {
@@ -1983,13 +1985,12 @@ SONG.heaven = auSong({
   ],
 });
 /* ---------- music (bosses) ---------- */
-// Boss fights of the three worlds: an orchestral battle theme in C minor (moved to each boss's key)
+// King Slime: an orchestral battle theme in C minor
 SONG.boss = auSong({
   bpm: 146,
   rev: 0.35,
   cut: 1,
   ch: 'Cm Ab Bb G Cm Ab Fm G Ab Bb Gm Cm Ab Bb G7 G',
-  tr: () => ({ slimeKing: 0, yetiKing: -1, dragon: 2 })[G.boss && G.boss.kind] || 0,
   lv: () => (G.boss && G.boss.hp < G.boss.max * 0.5 ? 2 : 1),
   t: [
     {
@@ -2034,29 +2035,138 @@ SONG.boss = auSong({
   ],
 });
 
-// The Devourer of Stars: a crooked music-box lullaby over a heartbeat, which turns into a monster.
-// It speeds up and grows a new layer with each phase (0 → 5).
+// The Great Yeti: an avalanche in B minor. Stomping horns, timpani and taiko, an icy glockenspiel ostinato and a cold choir
+const bossLv = () => (G.boss && G.boss.hp < G.boss.max * 0.5 ? 2 : 1);
+SONG.yeti = auSong({
+  bpm: 140,
+  rev: 0.45,
+  cut: 1,
+  lv: bossLv,
+  ch: 'Bm G A F# Bm G Em F# G A Bm Bm Em F#sus4 F# F#',
+  t: [
+    {
+      k: 'mel',
+      i: [
+        ['horn', 0, 1],
+        ['trombone', -12, 0.55],
+      ],
+      mel: `B3/4 D4/4 F#4/8  G4/6 F#4/2 D4/8  E4/4 A4/4 C#5/6 B4/2  A#4/12 F#4/4
+      B4/6 C#5/2 D5/8  B4/4 G4/4 D5/8  E5/4 D5/4 B4/4 G4/4  F#4/8 A#4/4 C#5/4
+      D5/6 B4/2 G4/8  C#5/6 E5/2 A4/8  F#5/8 D5/4 B4/4  C#5/4 D5/4 E5/4 F#5/4
+      G5/6 F#5/2 E5/8  B4/8 C#5/8  A#4/4 C#5/4 F#5/8  F#4/16`,
+      v: 0.62,
+    },
+    {
+      k: 'mel',
+      i: 'trumpet',
+      mel: `D5/6 B4/2 G4/8  C#5/6 E5/2 A4/8  F#5/8 D5/4 B4/4  C#5/4 D5/4 E5/4 F#5/4
+      G5/6 F#5/2 E5/8  B4/8 C#5/8  A#4/4 C#5/4 F#5/8  F#4/16`,
+      v: 0.48,
+      b: [8, 16],
+      lv: 2,
+    },
+    { k: 'ost', i: 'xylo', p: [0, 7, 12, 19, 12, 7, 12, 7], lo: 71, v: 0.2 },
+    {
+      k: 'ost',
+      i: 'cello',
+      p: [0, 0, 12, 0, 0, 0, 12, 0, 0, 0, 12, 0, 7, 0, 12, 0],
+      lo: 35,
+      v: 0.4,
+    },
+    { k: 'bass', i: 'bass', p: 'R-------R---R---', lo: 31, v: 0.45 },
+    { k: 'choir', lo: 59, n: 3, v: 0.15, vow: 'o' },
+    { k: 'pad', i: 'violin', lo: 66, n: 3, v: 0.1, att: 0.3, lv: 2 },
+    { k: 'drum', d: 'timp', p: 'x.......x...x...', v: 0.6 },
+    { k: 'drum', d: 'taiko', p: 'x..x....x.x.....', v: 0.6 },
+    { k: 'drum', d: 'kick', p: 'x.......x.......', v: 0.45 },
+    { k: 'drum', d: 'snare', p: '....x.......x...', v: 0.38, lv: 2 },
+    { k: 'drum', d: 'hat', p: 'oooooooooooooooo', v: 0.28, lv: 2 },
+    { k: 'drum', d: 'crash', p: auPX(64, [0]), v: 0.45 },
+    { k: 'drum', d: 'snare', p: auPX(256, [244, 246, 248, 250, 252, 253, 254, 255], 'o'), v: 0.45 },
+  ],
+});
+// The Dragon of the volcano: fire and brass in D phrygian. Trumpet fanfare, a riff of trombones and tuba, war drums
+SONG.dragon = auSong({
+  bpm: 158,
+  rev: 0.38,
+  cut: 1,
+  lv: bossLv,
+  ch: 'Dm Eb Dm C Bb Eb A A Gm Eb Dm Bb Gm A Bb A',
+  t: [
+    {
+      k: 'mel',
+      i: [
+        ['trumpet', 0, 1],
+        ['horn', -12, 0.8],
+      ],
+      mel: `D5/4 A4/4 D5/4 F5/4  G5/8 Eb5/4 Bb4/4  A4/6 D5/2 F5/8  E5/4 G5/4 C5/8
+      F5/6 D5/2 Bb4/8  Eb5/4 G5/4 Bb5/8  A5/8 G5/4 E5/4  C#5/12 -/4
+      G4/4 Bb4/4 D5/4 G5/4  Bb5/8 G5/4 Eb5/4  F5/4 A5/4 D6/8  D6/4 C6/4 Bb5/4 F5/4
+      G5/6 A5/2 Bb5/8  A5/4 E5/4 C#5/4 E5/4  F5/8 D5/4 Bb4/4  A4/16`,
+      v: 0.58,
+    },
+    {
+      k: 'mel',
+      i: 'violin',
+      mel: `G4/4 Bb4/4 D5/4 G5/4  Bb5/8 G5/4 Eb5/4  F5/4 A5/4 D6/8  D6/4 C6/4 Bb5/4 F5/4
+      G5/6 A5/2 Bb5/8  A5/4 E5/4 C#5/4 E5/4  F5/8 D5/4 Bb4/4  A4/16`,
+      o: 12,
+      v: 0.26,
+      b: [8, 16],
+      lv: 2,
+    },
+    { k: 'stab', i: 'trombone', p: 'x..x..x.x..x.x..', lo: 38, n: 3, v: 0.44 },
+    { k: 'bass', i: 'tuba', p: 'R..R..R.R..R.R..', lo: 26, v: 0.44 },
+    {
+      k: 'ost',
+      i: 'cello',
+      p: [0, 0, 12, 0, 1, 0, 12, 0, 0, 0, 12, 0, 3, 0, 1, 0],
+      lo: 38,
+      v: 0.38,
+    },
+    { k: 'choir', lo: 57, n: 3, v: 0.14 },
+    { k: 'drum', d: 'kick', p: 'x.....x.x.....x.', v: 0.6 },
+    { k: 'drum', d: 'taiko', p: 'x..x..x...x..x..', v: 0.55 },
+    { k: 'drum', d: 'snare', p: '....x.......x...', v: 0.42 },
+    { k: 'drum', d: 'hat', p: 'oooooooooooooooo', v: 0.3, lv: 2 },
+    { k: 'drum', d: 'metal', p: '..x.......x.....', v: 0.25, lv: 2 },
+    { k: 'drum', d: 'crash', p: auPX(64, [0]), v: 0.5 },
+    { k: 'drum', d: 'timp', p: auPX(256, [240, 244, 248, 250, 252, 253, 254, 255], 'o'), v: 0.6 },
+  ],
+});
+// The Star Devourer: a war of the abyss. Low brass, driving strings, war drums and a choir from the void,
+// with the Devourer's music-box lullaby floating above. Every phase adds a layer and speeds it up.
 const dvPh = () => (G.boss && G.boss.dv ? G.boss.dv.ph || 0 : G.qte || G.dvDeath ? 5 : 0);
 const DV_BOX = `A5/2 G#5/2 F5/2 E5/2 D5/4 C#5/2 D5/2  F5/2 E5/2 D5/2 C#5/2 A4/8  A5/2 G#5/2 F5/2 E5/2 D5/2 F5/2 G#5/4  A5/12 -/4`;
+const DV_MEL = `D4/6 F4/2 A4/8  Bb4/8 A4/4 G4/4  F4/4 E4/4 D4/8  D4/8 F4/4 Bb4/4  G4/6 Bb4/2 D5/8  Eb5/8 D5/4 Bb4/4  C#5/8 E5/4 A4/4  A4/16`;
 SONG.devourer = auSong({
-  bpm: () => [68, 76, 84, 96, 108, 124][dvPh()] || 76,
-  rev: 0.55,
+  bpm: () => [112, 118, 124, 132, 140, 150][dvPh()] || 118,
+  rev: 0.5,
   cut: 1,
   lv: dvPh,
-  ch: 'Dx Dx C#x C#x Bx Bx A#x Ax',
+  tr: () => (dvPh() >= 5 ? 1 : 0),
+  ch: 'Dm Eb Dm Bb Gm Eb A A',
   t: [
-    { k: 'bass', i: 'bass', p: 'R---------------', lo: 26, v: 0.5 },
-    { k: 'pad', i: 'organ', lo: 38, n: 2, v: 0.16, att: 1 },
-    { k: 'mel', i: 'xylo', mel: DV_BOX + ' ' + DV_BOX, v: 0.26, det: 0.992, mx: 3 },
-    { k: 'mel', i: 'piano', mel: DV_BOX + ' ' + DV_BOX, o: -12, v: 0.22, lv: 1, mx: 3 },
+    { k: 'bass', i: 'bass', p: 'R-------R---R---', lo: 26, v: 0.5 },
+    { k: 'stab', i: 'trombone', p: 'x.....x...x.....', lo: 38, n: 3, v: 0.42 },
+    { k: 'bass', i: 'tuba', p: 'R.....R...R.....', lo: 26, v: 0.45 },
+    {
+      k: 'ost',
+      i: 'cello',
+      p: [0, 12, 0, 1, 0, 12, 0, 6, 0, 12, 0, 1, 0, 12, 7, 6],
+      lo: 38,
+      v: 0.38,
+    },
+    { k: 'choir', lo: 57, n: 3, v: 0.15, vow: 'o', mx: 3 },
+    { k: 'choir', lo: 57, n: 3, add: [1], v: 0.17, vow: 'o', lv: 4 },
+    { k: 'pad', i: 'organ', lo: 38, n: 2, v: 0.15, att: 0.5 },
+    { k: 'mel', i: 'xylo', mel: DV_BOX + ' ' + DV_BOX, v: 0.24, det: 0.992, mx: 2 },
     {
       k: 'fn',
-      f: (I, bar, s, t, d) => {
-        // heartbeat (also makes the boss's veins pulse)
-        const ph = I.lv,
-          hit = s === 0 || (ph >= 2 && s === 8) || (ph >= 4 && (s === 4 || s === 12));
-        if (!hit) return;
-        auDrum('heart', t, 0.75, { out: I.dry });
+      f: (I, bar, s, t) => {
+        // heartbeat (the boss's veins pulse with it)
+        if (s !== 0 && !(I.lv >= 3 && s === 8)) return;
+        auDrum('heart', t, 0.8, { out: I.dry });
         setTimeout(
           () => {
             if (G.boss && G.boss.dv) G.boss.dv.heartbeat = 1;
@@ -2065,47 +2175,31 @@ SONG.devourer = auSong({
         );
       },
     },
-    { k: 'choir', lo: 57, n: 3, v: 0.12, vow: 'o', lv: 1, every: 32 },
-    {
-      k: 'ost',
-      i: 'cello',
-      p: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
-      lo: 50,
-      v: 0.14,
-      lv: 2,
-      l: 1,
-      att: 0.01,
-    },
-    { k: 'drum', d: 'taiko', p: 'x.........x.....', v: 0.5, lv: 2 },
-    { k: 'stab', i: 'trombone', p: 'x..x..x.....x...', lo: 38, n: 3, v: 0.38, lv: 3 },
-    { k: 'bass', i: 'tuba', p: 'R..R..R.....R...', lo: 26, v: 0.42, lv: 3 },
-    { k: 'drum', d: 'metal', p: '....x.......x..o', v: 0.4, lv: 3 },
-    { k: 'drum', d: 'hat', p: '.o.o.o.o.o.o.o.o', v: 0.35, lv: 3 },
+    { k: 'drum', d: 'taiko', p: 'x..x....x.x.....', v: 0.6 },
+    { k: 'drum', d: 'timp', p: 'x.......x.......', v: 0.5 },
     {
       k: 'mel',
       i: [
-        ['horn', -12, 1],
-        ['trombone', -24, 0.8],
+        ['horn', 0, 1],
+        ['trombone', -12, 0.6],
       ],
-      mel: `D5/8 F5/8  E5/8 Bb4/8  A4/12 G#4/4  A4/16  D5/8 F5/8  G#5/8 F5/8  E5/12 C#5/4  D5/16`,
-      v: 0.55,
-      lv: 4,
+      mel: DV_MEL,
+      v: 0.6,
+      lv: 1,
     },
-    { k: 'ost', i: 'violin', p: [0, 1, 0, 1], lo: 74, v: 0.12, lv: 4, att: 0.01 },
-    { k: 'drum', d: 'kick', p: 'x..x..x.x..x..x.', v: 0.55, lv: 4 },
-    { k: 'drum', d: 'snare', p: '....x.......x.xx', v: 0.4, lv: 5 },
-    { k: 'drum', d: 'crash', p: auPX(32, [0]), v: 0.45, lv: 5 },
-    { k: 'bass', i: 'dist', p: 'R.RR.R.RR.R.R.RO', lo: 26, v: 0.35, lv: 5 },
-    {
-      k: 'mel',
-      i: [
-        ['trumpet', 0, 1],
-        ['violin', 0, 0.5],
-      ],
-      mel: `D5/2 F5/2 G#5/2 B5/2 D6/8  C#6/2 B5/2 G#5/2 F5/2 D5/8`,
-      v: 0.38,
-      lv: 5,
-    },
+    { k: 'mel', i: 'violin', mel: DV_MEL, o: 12, v: 0.28, lv: 2 },
+    { k: 'drum', d: 'snare', p: '....x.......x...', v: 0.42, lv: 2 },
+    { k: 'drum', d: 'hat', p: '.o.o.o.o.o.o.o.o', v: 0.3, lv: 2 },
+    { k: 'mel', i: 'trumpet', mel: DV_MEL, o: 12, v: 0.45, lv: 3 },
+    { k: 'drum', d: 'kick', p: 'x..x..x.x..x..x.', v: 0.55, lv: 3 },
+    { k: 'drum', d: 'crash', p: auPX(64, [0]), v: 0.48, lv: 3 },
+    { k: 'ost', i: 'violin', p: [0, 1, 0, 1], lo: 74, v: 0.11, lv: 4, att: 0.01 },
+    { k: 'bass', i: 'dist', p: 'R.RR.R.RR.R.R.RO', lo: 26, v: 0.34, lv: 4 },
+    { k: 'drum', d: 'metal', p: '..x...x...x...x.', v: 0.3, lv: 4 },
+    { k: 'mel', i: 'lead', mel: DV_MEL, o: 12, v: 0.32, lv: 5 },
+    { k: 'drum', d: 'kick', p: 'x.x.x.x.x.x.x.x.', v: 0.35, lv: 5 },
+    { k: 'drum', d: 'crash', p: auPX(16, [0]), v: 0.4, lv: 5 },
+    { k: 'drum', d: 'swell', p: auPX(128, [112]), dd: 16, v: 0.6 },
   ],
 });
 
