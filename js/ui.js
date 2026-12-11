@@ -497,8 +497,7 @@ const CX_PT = {
   fateg: () => CX.FATEG,
   imp: () => CX.IMP,
   filt: () => CX.FILT,
-  sym: () =>
-    SYMS.filter(s => s.k !== 'saw' && unlocked(s.k)).map(s => [s.k, symName(s.k, CW().dark)]),
+  sym: () => SYMS.filter(s => cxOk(s.k) && unlocked(s.k)).map(s => [s.k, symName(s.k, CW().dark)]),
 };
 function cxClauseTxt(c) {
   if (!c) return '';
@@ -571,9 +570,7 @@ function cxRenderCirc() {
     cxEl(
       'p',
       'small',
-      'Magie gratuite ✨ : pas de limite de magie, jusqu’à ' +
-        CX.CAP.draws +
-        ' dessins. En échange, le Codex recharge un peu plus lentement. Touche un dessin posé pour le retirer.'
+      'Magie gratuite ✨ : 2 dessins à effet, un seul de chaque. Toutes tes balles gardent ces deux effets, même quand elles se divisent ou se transforment. Les dessins qui ajoutent des balles (Cœur, Petits ronds, Œuf) n’y vont pas : le nombre de balles se règle dans « Le tir ». Le Codex recharge un peu plus lentement. Touche un dessin posé pour le retirer.'
     )
   );
   const chips = cxEl('div', 'cxchips');
@@ -594,12 +591,12 @@ function cxRenderCirc() {
   if (!C.l.length) chips.append(cxEl('span', 'small', 'Cercle vide : une simple balle magique.'));
   L.append(chips);
   const pal = cxEl('div', 'cxpal');
-  SYMS.filter(q => q.k !== 'saw' && unlocked(q.k)).forEach(q => {
+  SYMS.filter(q => cxOk(q.k) && unlocked(q.k)).forEach(q => {
     const b = cxB(
       'cxsym',
       null,
       () => {
-        if (C.l.length >= CX.CAP.draws) return;
+        if (C.l.length >= CX.CAP.draws || C.l.includes(q.k)) return;
         C.l.push(q.k);
         sfx('pop');
         cxSave(true);
@@ -607,7 +604,7 @@ function cxRenderCirc() {
       symName(q.k, w.dark)
     );
     b.append(icon(q.k, 32, w.dark));
-    b.disabled = C.l.length >= CX.CAP.draws;
+    b.disabled = C.l.length >= CX.CAP.draws || C.l.includes(q.k);
     b.setAttribute('aria-label', 'Ajouter ' + symName(q.k, w.dark));
     pal.append(b);
   });
@@ -1288,9 +1285,7 @@ const CX_GUIDE = () => [
   ],
   [
     '⭕ Le cercle et le tir',
-    '<p>Pose jusqu’à <b>' +
-      CX.CAP.draws +
-      ' dessins</b> dans le cercle du Codex. La magie y est <b>gratuite</b> : pas de jauge de magie. En échange, le Codex recharge un peu plus lentement, et ta baguette chauffe toujours (attention à l’explosion !).</p><ul><li><b>Nombre de balles</b> : de 1 à 7 balles en éventail. <b>Écart</b> : la largeur de l’éventail (ou tout autour).</li><li><b>Rafale</b> : plusieurs tirs d’affilée, avec le temps choisi entre deux tirs.</li><li><b>Direction</b> : vers ta visée, en cloche, vers le ciel, derrière toi, ou en pluie qui tombe du ciel sur ta visée.</li><li><b>Taille</b> et <b>vitesse</b> des balles.</li></ul><p>Plus il y a de balles, moins chacune fait mal. Le petit dessin au-dessus des réglages montre ton tir.</p>',
+    '<p>Pose <b>2 dessins à effet</b> dans le cercle du Codex, <b>un seul de chaque</b>. <b>Toutes tes balles gardent ces deux effets</b>, même quand elles se divisent ou se transforment. Les dessins qui ajoutent des balles (Cœur, Petits ronds, Œuf) n’y vont pas : c’est le réglage du tir qui choisit le nombre de balles. La magie y est <b>gratuite</b> : pas de jauge de magie. En échange, le Codex recharge un peu plus lentement, et ta baguette chauffe toujours (attention à l’explosion !).</p><ul><li><b>Nombre de balles</b> : de 1 à 7 balles en éventail. <b>Écart</b> : la largeur de l’éventail (ou tout autour).</li><li><b>Rafale</b> : plusieurs tirs d’affilée, avec le temps choisi entre deux tirs.</li><li><b>Direction</b> : vers ta visée, en cloche, vers le ciel, derrière toi, ou en pluie qui tombe du ciel sur ta visée.</li><li><b>Taille</b> et <b>vitesse</b> des balles.</li></ul><p>Plus il y a de balles, moins chacune fait mal. Le petit dessin au-dessus des réglages montre ton tir.</p>',
   ],
   [
     '🚪 Le chemin de portes',
@@ -1485,7 +1480,7 @@ const CX_EX = [
   {
     n: 'Métamorphe',
     ic: '🦎',
-    d: 'La balle change de forme en plein vol : flamme, flocon, puis éclair.',
+    d: 'La balle de feu se transforme en plein vol : elle devient flocon, puis éclair, sans jamais perdre sa flamme.',
     l: ['flame'],
     sh: {},
     g: () =>
@@ -1525,8 +1520,8 @@ const CX_EX = [
   {
     n: 'Pile ou face',
     ic: '🎲',
-    d: 'Une chance sur deux : la balle devient flamme… ou flocon !',
-    l: ['egg'],
+    d: 'Une chance sur deux : l’étoile devient flamme… ou flocon !',
+    l: ['star'],
     sh: {},
     g: () =>
       cxMk(
@@ -1759,10 +1754,7 @@ const CX_TUT = [
     v: 'circ',
     s: '#cxdraws',
     t: 'Les dessins du Codex',
-    d:
-      'Pose des dessins comme dans ton grimoire. Ici la magie est gratuite : jusqu’à ' +
-      CX.CAP.draws +
-      ' dessins !',
+    d: 'Choisis 2 dessins à effet, un seul de chaque. La magie est gratuite, et toutes tes balles garderont ces deux effets !',
   },
   {
     v: 'circ',

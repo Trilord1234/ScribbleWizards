@@ -53,7 +53,7 @@ Press <kbd>Esc</kbd> or the ☰ button to pause.
 - **Combined drawings**: every drawing keeps its effect; the outermost one gives the ball its look, the others orbit around it
 - **Dark mage** (unlocked by finishing hard mode): a summoner with 25 % less direct damage, whose spells call skeletons, bats, spiders and ghosts; 18 drawings get a dark variant
 - 31 secret **synergies**, revealed in the synergy book when discovered
-- **The Forbidden Codex**: a second magic circle with free magic, shot settings (balls, spread, bursts, direction, size, speed) and paths of 25 gates that each ball follows and that transform it in flight, with a guided tour, a guide and 11 ready-made spells
+- **The Forbidden Codex**: a second magic circle with free magic and 2 effect drawings that every ball keeps, shot settings (balls, spread, bursts, direction, size, speed) and paths of 25 gates that each ball follows and that transform it in flight, with a guided tour, a guide and 11 ready-made spells
 - Over 20 kinds of monsters (some with immunities, weaknesses, armour, shields, guards or bows, healers and cleansers, and versions that change with the biome), champions 3 bosses with several attack patterns and a colossal 5-phase eldritch final boss
 - 6 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
 - Options: volumes (effects, music, spells), mute, real or synthesized instruments, background, screen shake, damage numbers, quality

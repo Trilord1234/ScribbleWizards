@@ -263,21 +263,21 @@ CX.GATE = {
     ic: '🪄',
     k: 'do',
     p: [['k', '', 'sym', 'flame']],
-    d: 'La balle oublie tous ses dessins et devient ce dessin.',
+    d: 'La balle se transforme : elle prend ce dessin en plus des deux du cercle (il remplace sa transformation d’avant).',
   },
   draw: {
     n: 'Ajouter un dessin',
     ic: '✏️',
     k: 'do',
     p: [['k', '', 'sym', 'flame']],
-    d: 'La balle gagne ce dessin en plus des siens.',
+    d: 'La balle gagne ce dessin en plus des siens (un seul de chaque).',
   },
   erase: {
     n: 'Gommer un dessin',
     ic: '🧽',
     k: 'do',
     p: [['k', '', 'sym', 'flame']],
-    d: 'La balle perd ce dessin.',
+    d: 'La balle perd ce dessin, sauf s’il vient du cercle : ceux-là, elle les garde toujours.',
   },
   aim: {
     n: 'Viser',
@@ -413,7 +413,10 @@ CX.SHOT = {
     S_(1.6, 'fusée'),
   ],
 };
-CX.CAP = { alive: 40, cast: 48, gen: 4, jumps: 4, bursts: 4, gates: 40, draws: 8 };
+CX.CAP = { alive: 40, cast: 48, gen: 4, jumps: 4, bursts: 4, gates: 40, draws: 2 };
+// the Codex circle holds 2 effect drawings, one of each; the drawings that make more balls are left out (the shot settings do that)
+CX.NO = ['heart', 'dots', 'egg', 'saw'];
+const cxOk = k => !!SM[k] && !CX.NO.includes(k);
 
 /* ----- données ----- */
 const cxShot = () => ({ n: 1, spr: 40, b: 1, gap: 0.15, dir: 'aim', size: 1, spd: 1 });
@@ -423,10 +426,7 @@ function cxCleanC(d) {
   // validates a codex coming from storage or an example; anything odd is dropped rather than crashing the game
   const out = cxNewC();
   if (!d || typeof d !== 'object') return out;
-  if (Array.isArray(d.l))
-    out.l = cleanL(d.l)
-      .filter(k => k !== 'saw')
-      .slice(0, CX.CAP.draws);
+  if (Array.isArray(d.l)) out.l = [...new Set(cleanL(d.l).filter(cxOk))].slice(0, CX.CAP.draws);
   const sh = d.sh && typeof d.sh === 'object' ? d.sh : {};
   const pick = (k, v) => {
     const L = CX.SHOT[k].map(o => (Array.isArray(o) ? o[0] : o));
@@ -737,6 +737,7 @@ function cxAttach(p, w, cast, gen, at, from) {
     specKey: from ? from.specKey : '',
     ign: new Set(),
     rune: Math.random() * TAU,
+    keep: from ? from.keep : cast.keep || [],
   };
   cast.balls.push(p);
   return p.vm;
@@ -765,6 +766,7 @@ function fireCodex(w, ang) {
     marks: new Map(),
     nodes,
     first: st ? st.o[0] : null,
+    keep: C.l.slice(),
   };
   cast.aim =
     w === WZ[0] && G.mode === 'arena'
@@ -1127,8 +1129,8 @@ function cxRunGates(p, reflex) {
         continue;
       }
       case 'become':
-        if (SYMS.some(s => s.k === a.k) && a.k !== 'saw') {
-          vm.base = [a.k];
+        if (cxOk(a.k)) {
+          vm.base = vm.keep.concat(vm.keep.includes(a.k) ? [] : [a.k]);
           vm.perm = {};
           vm.specKey = null;
           part('sring', p.x, p.y, 0, 0, 0.35, p.r * 2.4, symCol(a.k, vm.w.dark));
@@ -1138,6 +1140,11 @@ function cxRunGates(p, reflex) {
         continue;
       case 'draw':
       case 'erase':
+        if (!cxOk(a.k) || (nd.t === 'erase' && vm.keep.includes(a.k))) {
+          cxGo(vm, nd, 0);
+          continue;
+        }
+      // falls through
       case 'aim':
       case 'speed':
       case 'weight':
@@ -1449,7 +1456,7 @@ function cxFrame(p, dt) {
   return false;
 }
 function cxInk(vm) {
-  // spec swap: base drawings + permanent grafts + live (TANT QUE) grafts
+  // spec swap: the circle's drawings (always kept) + the drawings added or removed by the gates
   const ink = vm.ctl ? vm.ctl.ink : {};
   let key = '';
   for (const k in vm.perm) if (vm.perm[k]) key += k + vm.perm[k];
@@ -1459,7 +1466,8 @@ function cxInk(vm) {
   const cnt = {};
   for (const k of vm.base) cnt[k] = (cnt[k] || 0) + 1;
   for (const src of [vm.perm, ink])
-    for (const k in src) cnt[k] = clamp((cnt[k] || 0) + src[k], 0, 3);
+    for (const k in src) cnt[k] = clamp((cnt[k] || 0) + src[k], 0, 1); // one of each drawing
+  for (const k of vm.keep || []) cnt[k] = 1; // the drawings of the Codex circle are always kept
   const ls = [];
   for (const k of vm.base)
     if (cnt[k] > 0) {
