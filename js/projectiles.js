@@ -2116,26 +2116,7 @@ function extraEnd(p, x, y, why) {
     lv = n => LV(k, n),
     own = p.owner,
     dk = k.dark;
-  // past 40 bombs on screen, a new bomb joins a bomb already lying close by: one explosion that hits as hard as both
-  let nb = 0,
-    mate = null;
-  if (c('bomb')) {
-    for (const z of G.zones)
-      if (z.t === 'bomb') {
-        nb++;
-        if (
-          !mate &&
-          !z.mini &&
-          z.own === own &&
-          z.lv === c('bomb') &&
-          z.l > 0.3 &&
-          Math.abs(z.x - x) < 160
-        )
-          mate = z;
-      }
-  }
-  if (c('bomb') && nb >= 40 && mate) mate.n = (mate.n || 1) + 1;
-  else if (c('bomb'))
+  if (c('bomb'))
     G.zones.push({
       t: 'bomb',
       x: clamp(x, 20, W - 20),
@@ -2368,7 +2349,7 @@ function upMinion(m, dt) {
 function explodeBomb(z) {
   const big = z.lv >= 3,
     R = z.mini ? 70 : big ? 230 : 130,
-    d = (z.mini ? 15 : big ? 80 : 45) * (z.n || 1),
+    d = z.mini ? 15 : big ? 80 : 45,
     y = z.y - 15;
   if (z.love) {
     aoe(z.x, y, R, d * 0.6, 0, z.own);
