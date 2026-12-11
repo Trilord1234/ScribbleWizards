@@ -32,7 +32,7 @@ python3 -m http.server 8000
 | Codex call ✦ (after the secret boss) | <kbd>E</kbd>, right-click or the ✦ button |
 | Choose your circle (normal or Codex) | « Je joue avec » in the grimoire, or in the 📕 Codex |
 
-The game pauses while the grimoire is open.
+The game pauses while the grimoire is open. A short tutorial opens the first time you play (Options → « Revoir le tuto » to see it again).
 
 ### Updating
 

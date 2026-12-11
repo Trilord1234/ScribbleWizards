@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [4.5.0]
 
+### Added
+- **A tutorial at the first launch**: seven short pages explain the grimoire, aiming and casting, the heat of the wand, the waves, hearts, enemy shots and the ✦ shield, the adventure and the options. Options → 🎓 Revoir le tuto shows it again.
+
 ### Changed
 - **The Seraph and the Star Devourer no longer shoot straight at you**: their feathers, the guardian eyes' shots, the Devourer's eye shots and its spit fly out to the side of the screen first, then come back at you like a boomerang.
 - **The Seraph's shield attacks** (pillars of light, gaze, crossed beams, trumpets) never come twice in a row, and there is always at least a full shield reload between two of them.
