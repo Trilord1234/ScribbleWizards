@@ -11451,7 +11451,7 @@ function drawZone(z) {
     ctx.rotate(G.time * 8);
     ctx.fillStyle = z.col;
     ctx.shadowColor = z.col;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = glowOn() ? 12 : 0;
     starPath(ctx, z.r, z.r * 0.45, 5);
     ctx.fill();
     ctx.shadowBlur = 0;

@@ -969,7 +969,8 @@ function cxAct(vm, a, ctx, cont) {
       later(0, () => {
         if (k === 'bolt') {
           const e = cxPick(vm, 900, 'all', 'near');
-          if (e) {
+          if (e && boltReady(e)) {
+            boltMark(e);
             G.zones.push({ t: 'pfx', x: e.x, y: e.y - e.h / 2, r: 50, l: 0.4, ml: 0.4 });
             dmgEnemy(e, 45 * (vm.w.dark ? 0.75 : 1), e.x);
             e.stun = Math.max(e.stun || 0, 0.4);

@@ -24,6 +24,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Less damage: Heart and Magnet −12 %, Little dots, Egg, Portal and Saw teeth −10 %, Star, Bolt, Arrow, Ghost, Music note and Hourglass −6 %, Cushion, Bubble, Web and Potion −5 %, Cloud, Tornado and Snowflake −4 %, Shield −3 %.
   - More damage: Tree and Wall +3 %, Gold coin and Fish +4 %, Triangle, Flame and Square +5 %, Biting moon, Bomb and Mountain +8 %, Zigzag and Two lines (gravity) +12 %.
 - The rule language of the old Codex (QUAND / DÈS QUE / TANT QUE, seals, steps, vials, bells and the 9 powers) is replaced by the gates; old Codex programs are not kept. Spells saved in « Mes sorts » only keep the normal circle.
+- **Lightning is limited**: a monster can be struck by lightning once every 2 seconds, and a boss 3 times, however many balls are flying. There are never more bolts than monsters and each bolt still does the same damage. This applies to chain lightning, the storm of 3 bolts, storm clouds, the Codex's bolt and the rock synergy.
+- **Faster with lots of drawings**: with many balls, hundreds of bolts were drawn at once and the game slowed to a crawl. Lightning, shooting stars (at most 60 on screen, extra ones add their damage to a star already flying, with no glow when the screen is crowded) and bombs (past 40, a new bomb joins one lying close by and both explode together) are now light to draw. In a crowded test fight the screen is drawn about 90 times faster.
 
 ## [4.3.1]
 
