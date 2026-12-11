@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - **The game fills the screen**: no more frame, title bar, buttons or help text around it; the arena is as big as the window allows (great on phones). The ☰ menu button is inside the screen, in the top corner (at the bottom in a duel), the training and duel controls sit at the bottom of the screen, and the « Ouvrir le grimoire » button is gone (the Grimoire button in the screen does the same).
+- **The adventure map is a screen of its own**: it fills the whole game instead of sitting in a frame over the menu's demo fight (which now pauses while the map is open). The title floats at the top, « ← Retour » sits in the top corner, the mini-map in the corner is gone and the overview button no longer shows its key (M still works).
 - **The next wave is a ▶ tab on the right edge** that shows the monsters coming (small drawings with their number, a crown for a boss) and the countdown between waves. Click it to start the wave.
 - **No grimoire during a wave**: its button disappears while the monsters are coming, and it cannot be opened until the wave is over.
 - The small spell circle in the top corner moved a little to the left, next to the menu button.

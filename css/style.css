@@ -2332,6 +2332,71 @@ header {
   top: 2.5%;
   margin: 0;
 }
+/* the adventure map is a screen of its own: it fills the whole game, the title and the back button float on it */
+.menu.mapmode {
+  padding: 0;
+  background: #0b0826;
+  overflow: hidden;
+}
+.menu.mapmode #scr-levels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  gap: 0;
+  animation: none;
+}
+.menu.mapmode .mapwrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.menu.mapmode #scr-levels h2 {
+  position: absolute;
+  top: 1.4cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  margin: 0;
+  padding: 0.3cqw 1.6cqw;
+  border-radius: 2cqw;
+  background: rgba(18, 13, 43, 0.78);
+  border: 2px solid #f6c45399;
+  font-size: max(18px, 2.4cqw);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.menu.mapmode #scr-levels > .back {
+  position: absolute;
+  top: 1.4cqw;
+  right: 1.4cqw;
+  z-index: 3;
+  min-width: 0;
+  width: auto;
+  min-height: max(38px, 4cqw);
+  padding: 0 1.6cqw;
+  font-size: max(14px, 1.5cqw);
+}
+.menu.mapmode #scr-levels > .back::before {
+  content: '← ';
+}
+.menu.mapmode .mapeggs {
+  top: auto;
+  bottom: 10%;
+}
+.menu.mapmode .mapwrap #hardbtn {
+  top: auto;
+  bottom: calc(9% + 1cqw);
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
 .mcard svg.logo {
   width: clamp(44px, 6.5cqw, 90px);
   height: clamp(44px, 6.5cqw, 90px);
