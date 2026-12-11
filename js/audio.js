@@ -1578,9 +1578,11 @@ function curSong() {
   const L = G.level,
     b = G.boss;
   if (G.sq) {
-    if (G.sq.k === 'fin') return 'ending';
+    // the Last Judgement keeps its music until after the view from space; silence for the halo; the ending theme at home
+    if (G.sq.k === 'fin')
+      return G.sq.st === 'home' ? 'ending' : G.sq.st === 'halo' ? 'silence' : 'judgement';
     if (G.sq.k === 'fall') return 'fall';
-    if (G.sq.k === 'jq') return G.sq.mode === 'sword' ? 'seraph' : 'fused';
+    if (G.sq.k === 'jq') return G.sq.mode === 'sword' ? 'seraph' : 'judgement';
   }
   if (L.secret)
     return b && b.kind === 'seraph' ? (b.boss && b.boss.fused ? 'fused' : 'seraph') : 'heaven';
@@ -1590,6 +1592,7 @@ function curSong() {
 }
 // songs that are not written yet fall back to a near one
 const SONG_FB = {
+  judgement: 'fused',
   fall: 'void',
   ending: 'title',
   fused: 'seraph',
@@ -2363,6 +2366,99 @@ SONG.fused = auSong({
   ],
 });
 
+// THE LAST JUDGEMENT: the last stand. D minor, the whole orchestra and the choir against the angel;
+// it grows with every part of the QTE, climbs for the clash, and stays at its peak while your beam wins
+const JQ_LV = {
+  counter: 0,
+  black: 0,
+  intro: 1,
+  beams: 1,
+  wake: 2,
+  getup: 2,
+  swords: 2,
+  break: 2,
+  pan: 3,
+  clash: 3,
+  win: 4,
+  lose: 3,
+};
+function jgLv() {
+  const Q = G.sq;
+  if (!Q) return 1;
+  if (Q.k === 'fin') return 4;
+  return JQ_LV[Q.st] != null ? JQ_LV[Q.st] : 1;
+}
+const JG_MEL = `A4/4 D5/4 E5/4 F5/4  F5/6 D5/2 Bb4/8  C5/4 F5/4 A5/6 G5/2  G5/8 E5/4 C5/4
+  F5/4 A5/4 D6/6 C6/2  Bb5/6 A5/2 F5/4 D5/4  G5/4 Bb5/4 D6/4 C6/4  C#6/8 -/4 A5/4
+  D6/4 F6/4 D6/6 Bb5/2  C6/6 G5/2 E5/8  E5/4 A5/4 C6/8  D6/12 C6/2 A5/2
+  Bb5/6 A5/2 G5/4 D5/4  E5/4 A5/4 C#6/8  D6/8 F6/4 E6/4  E6/8 C#6/4 A5/4`;
+SONG.judgement = auSong({
+  bpm: () => (jgLv() === 3 ? 160 : jgLv() >= 4 ? 150 : 154),
+  rev: 0.5,
+  cut: 1,
+  lv: jgLv,
+  tr: () => (jgLv() === 3 ? 1 : jgLv() >= 4 ? 2 : 0),
+  ch: 'Dm Bb F C Dm Bb Gm A Bb C Am Dm Gm A Dm A',
+  t: [
+    { k: 'choir', lo: 57, n: 4, v: 0.18 },
+    { k: 'pad', i: 'organ', lo: 50, n: 4, v: 0.18 },
+    { k: 'bass', i: 'organ', p: 'R---------------', lo: 26, v: 0.18 },
+    { k: 'drum', d: 'timp', p: auPX(16, [0, 8, 12, 14], 'o'), v: 0.45, mx: 0 },
+    { k: 'drum', d: 'swell', p: auPX(64, [48]), dd: 16, v: 0.5, mx: 0 },
+    { k: 'bass', i: 'bass', p: 'R-R-R-R-R-R-R-R-', lo: 26, v: 0.46, lv: 1 },
+    {
+      k: 'ost',
+      i: 'cello',
+      p: [0, 12, 7, 12, 0, 12, 7, 12, 0, 12, 7, 12, 0, 12, 8, 12],
+      lo: 38,
+      v: 0.4,
+      lv: 1,
+    },
+    {
+      k: 'mel',
+      i: [
+        ['horn', -12, 1],
+        ['trombone', -24, 0.5],
+      ],
+      mel: JG_MEL,
+      v: 0.6,
+      lv: 1,
+    },
+    { k: 'drum', d: 'taiko', p: 'x..x..x.x..x..x.', v: 0.6, lv: 1 },
+    { k: 'drum', d: 'timp', p: 'x.......x.......', v: 0.5, lv: 1 },
+    { k: 'mel', i: 'trumpet', mel: JG_MEL, o: -12, v: 0.5, lv: 2 },
+    { k: 'mel', i: 'violin', mel: JG_MEL, v: 0.3, lv: 2 },
+    {
+      k: 'ost',
+      i: 'violin',
+      p: [12, 19, 24, 19, 15, 19, 24, 27],
+      lo: 64,
+      v: 0.12,
+      lv: 2,
+      att: 0.01,
+    },
+    { k: 'stab', i: 'trombone', p: 'x..x..x...x..x..', lo: 45, n: 3, v: 0.4, lv: 2 },
+    { k: 'bass', i: 'tuba', p: 'R..R..R...R..R..', lo: 26, v: 0.4, lv: 2 },
+    { k: 'drum', d: 'snare', p: '....x.......x...', v: 0.45, lv: 2 },
+    { k: 'drum', d: 'hat', p: 'oooooooooooooooo', v: 0.32, lv: 2 },
+    { k: 'drum', d: 'crash', p: auPX(64, [0]), v: 0.5, lv: 2, mx: 2 },
+    { k: 'drum', d: 'kick', p: 'x.x.x.x.x.x.x.x.', v: 0.5, lv: 3 },
+    { k: 'drum', d: 'crash', p: auPX(16, [0]), v: 0.42, lv: 3 },
+    { k: 'mel', i: 'lead', mel: JG_MEL, v: 0.3, lv: 3 },
+    { k: 'drum', d: 'snare', p: auPX(16, [12, 13, 14, 15], 'o'), v: 0.4, lv: 3 },
+    {
+      k: 'fn',
+      f: (I, bar, s, t, d, ch) => {
+        if (s || bar % 2 || I.lv < 1) return;
+        const r = auIn(ch.r, 62);
+        auSyn('bell', r, t, 2, 0.8, { out: I.wet });
+        auSyn('bell', r - 12, t, 2.4, 0.6, { out: I.wet });
+      },
+    },
+  ],
+});
+// silence between the beam and the halo, before the ending theme
+SONG.silence = auSong({ bpm: 60, ch: 'C', t: [] });
 // The end: the main theme again, slow and full, with choir, harp and strings
 SONG.ending = auSong({
   bpm: 72,

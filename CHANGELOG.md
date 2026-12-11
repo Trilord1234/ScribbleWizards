@@ -9,6 +9,7 @@ Boss fights that feel like boss fights.
 
 ### Added
 - **Boss themes of their own**: the **Great Yeti** gets an avalanche in B minor (stomping horns and trombones, timpani and taiko, an icy glockenspiel ostinato, a cold choir) and the **Dragon** a fire theme in D phrygian (trumpet fanfare, a riff of trombones and tuba, war drums). The battle theme stays for King Slime. Both themes add trumpets, violins, hi-hats and metal hits below half health.
+- **The Last Judgement has its own music**, a last stand in D minor: choir, organ and church bells, then the whole orchestra in the hymn's style. It grows with every part of the QTE, climbs for the spell clash, stays at its peak while your beam burns the angel and crosses the sky, falls silent for the halo, and the ending theme starts when the wizard comes home.
 - **The « Intouchable » badge**: finish a level without being hit once and a 🛡️ Intouchable badge appears on its card on the map (separately in normal and hard mode).
 
 ### Changed
