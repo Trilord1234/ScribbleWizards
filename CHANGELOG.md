@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The Seraph's shield attacks** (pillars of light, gaze, crossed beams, trumpets) never come twice in a row, and there is always at least a full shield reload between two of them.
 - **The Devourer's eyes fire three small lasers** instead of one beam: shoot them down, or block them with your shield.
 - **The Seraph's swords**: when it sings (or devours), the four swords appear at once, with 6.6 seconds before they strike (a countdown shows the time left). Break them all to cancel the attack; the angel cannot be hurt until then. Every sword left standing still costs a heart, through any shield.
+- **Breaking enemy shots depends on your ball**: every enemy shot has a toughness and every ball a power, from its damage (with the drawings' bonuses and maluses) and its size. Little balls need to work together (two Little dots pellets for a feather, three or four for a void orb), while a big ball breaks several shots on its own and flies on. Single big shots are now as useful as spells that cover the screen. The Seraph's swords work the same way.
 
 ## [4.4.0]
 

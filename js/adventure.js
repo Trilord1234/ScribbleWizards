@@ -378,6 +378,23 @@ function eShot(kind, x, y, tx, ty, T) {
 }
 // v4.5: the shots of the bosses above you (the Seraph, the Star Devourer) no longer dive straight at you:
 // they fly out to the side of the screen, then come back at you like a boomerang
+// how tough an enemy shot is (1 = an ordinary ball breaks it): small shots are fragile, big ones need several balls
+function eTough(s) {
+  if (s.hp > 1) return s.hp; // the dragon's mega breath
+  const T = {
+    laser: 0.5,
+    arrow: 0.6,
+    feather: 0.7,
+    slime: 0.9,
+    ice: 0.9,
+    snow: 1.1,
+    star: 1.1,
+    fire: 1,
+    void: 1.5,
+    meteor: 2,
+  };
+  return (T[s.kind] || clamp(s.r / 22, 0.6, 2)) * (s.star ? 1.2 : 1);
+}
 function eShotBoom(kind, x, y, tx, ty, side) {
   eShot(kind, x, y, tx, ty);
   const s = G.eprojs[G.eprojs.length - 1];
@@ -464,13 +481,19 @@ function upEProjs(dt) {
       if (p.dead || p.owner !== w) continue;
       if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 6) {
         // shooting an enemy projectile blows it up, and your spell explodes there too (piercing spells fly on)
-        if (s.hp > 1) {
-          s.hp--;
-          burst(s.x, s.y, '#ffb36b', 8, 200);
-          if ((p.pierce || 0) > 0) p.pierce--;
-          else end(p, s.x, s.y, 'air');
+        // v4.5: each shot has a toughness, each ball a power (its damage and size): little balls need several hits, a big ball breaks several shots
+        if (p.eHit && p.eHit.has(s)) continue;
+        if (s.tl == null) s.tl = eTough(s);
+        const r = clashHit(p, s.tl);
+        s.tl -= r.done;
+        if (s.tl > 0.01) {
+          s.flash = 0.12;
+          burst(s.x, s.y, '#ffffff', 6, 160);
+          sfx('clash');
+          if (r.gone) end(p, s.x, s.y, 'air');
+          else (p.eHit = p.eHit || new Set()).add(s);
           break;
-        } // the dragon's mega breath: tougher fireballs
+        }
         s.dead = true;
         const col =
           s.kind === 'fire'
@@ -486,8 +509,11 @@ function upEProjs(dt) {
         light(s.x, s.y, 160, col, 0.3);
         G.shake = Math.max(G.shake, 4);
         sfx('boom');
-        if ((p.pierce || 0) > 0) p.pierce--;
-        else end(p, s.x, s.y, 'air');
+        if (r.gone) {
+          end(p, s.x, s.y, 'air');
+          break;
+        }
+        (p.eHit = p.eHit || new Set()).add(s); // power left: the ball flies on and can break the next one
         break;
       }
     }
