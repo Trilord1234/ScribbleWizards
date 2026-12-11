@@ -1902,6 +1902,15 @@ function mapCard() {
   const s = document.createElement('div');
   s.className = 'mc-s';
   s.textContent = '★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st);
+  // the « Intouchable » badge: this level was finished without being hit once (in this mode)
+  const NB = (ADV.hard && hardUnlocked() && !L.secret ? ADV.hnohit : ADV.nohit) || {};
+  if (NB[L.id]) {
+    const bd = document.createElement('span');
+    bd.className = 'mc-nh';
+    bd.textContent = '🛡️ Intouchable';
+    bd.title = 'Fini sans être touché une seule fois';
+    s.append(' ', bd);
+  }
   const r = document.createElement('small');
   r.textContent = rw ? 'Récompense : ' + rw : st ? 'Déjà gagné ! Rejoue pour faire mieux.' : '';
   const b = document.createElement('button');
@@ -5040,11 +5049,14 @@ function showResult(win, stars, better) {
   sb.hidden = !win;
   const next = LEVELS[L.i + 1] && !LEVELS[L.i + 1].secret && !L.secret ? LEVELS[L.i + 1] : null;
   $('#res-sub').textContent = win
-    ? (stars === 3
-        ? 'Parfait, sans perdre un seul cœur !'
-        : stars === 2
-          ? 'Bravo ! Perds moins de cœurs pour avoir 3 étoiles.'
-          : 'Gagné ! Essaie de garder plus de cœurs.') +
+    ? (G.noHit
+        ? 'Parfait, sans être touché une seule fois ! Badge « Intouchable » gagné' +
+          (G.newBadge ? ' !' : ' (déjà obtenu).')
+        : stars === 3
+          ? 'Bravo, touché une seule fois ! Finis-le sans être touché pour le badge « Intouchable ».'
+          : stars === 2
+            ? 'Bravo ! Fais-toi toucher une fois au plus pour avoir 3 étoiles.'
+            : 'Gagné ! Évite les coups pour avoir plus d’étoiles.') +
       (better ? ' Nouveau record !' : '') +
       (L.secret
         ? ' Le Séraphin s’incline devant toi. Les Cieux te saluent !'

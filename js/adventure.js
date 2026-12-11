@@ -439,6 +439,13 @@ function upEProjs(dt) {
       if (p.dead || p.owner !== w) continue;
       if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 6) {
         // shooting an enemy projectile blows it up, and your spell explodes there too (piercing spells fly on)
+        if (s.hp > 1) {
+          s.hp--;
+          burst(s.x, s.y, '#ffb36b', 8, 200);
+          if ((p.pierce || 0) > 0) p.pierce--;
+          else end(p, s.x, s.y, 'air');
+          break;
+        } // the dragon's mega breath: tougher fireballs
         s.dead = true;
         const col =
           s.kind === 'fire'
@@ -1036,17 +1043,24 @@ function upBoss(e, dt, sf) {
       e.swing = 1;
       G.shake = Math.max(G.shake, 10);
       B.megaK = (B.megaK || 0) + dt * slow;
-      while (B.megaK > 0.045) {
-        B.megaK -= 0.045;
-        const f = 1 - B.mega / 1.5,
+      while (B.megaK > 0.016) {
+        B.megaK -= 0.016;
+        const f = 1 - B.mega / 1.8,
           mx = e.x - 80,
           my = e.y - e.h / 2 + 18;
-        eShot('fire', mx, my, w.x + 260 - f * 420 + rnd(-30, 30), GROUND - rnd(10, 120));
-        const s2 = G.eprojs[G.eprojs.length - 1];
+        eShot(
+          'fire',
+          mx,
+          my + rnd(-20, 20),
+          w.x + 260 - f * 420 + rnd(-200, 200),
+          GROUND - rnd(-40, 420)
+        );
+        /* a wide cone */ const s2 = G.eprojs[G.eprojs.length - 1];
         s2.r = 32;
         s2.vx *= 1.25;
         s2.vy *= 1.25;
-      }
+        s2.hp = 3;
+      } // a flood of fire: each fireball takes 3 hits, only the shield stops it
       if (Math.random() < 0.3) sfx('fireup');
       if (B.mega <= 0) {
         B.mega = 0;
@@ -1097,7 +1111,7 @@ function upBoss(e, dt, sf) {
           );
       } else if (B.inhale <= 0) {
         B.inhale = 0;
-        B.mega = 1.5;
+        B.mega = 1.8;
         B.megaK = 0;
         banner('MÉGA SOUFFLE !', 'Lève ton bouclier !');
         G.flash = 0.35;
@@ -1963,7 +1977,8 @@ function startLevel(i) {
   G.level = L;
   G.hard = !L.secret && !!(ADV.hard && hardUnlocked());
   /* the secret level has a single version: it needs both normal and hard stars */ G.advWave = 0;
-  G.hearts = G.maxHearts = L.center ? 10 : 5;
+  G.hearts = G.maxHearts = 5;
+  G.hits = 0;
   G.score = 0;
   G.broken = 0;
   G.boss = null;
@@ -2027,11 +2042,20 @@ function advWaveDone() {
   updUI();
 }
 function levelWin() {
+  // stars come from the hits you took (healing does not erase them): 0 or 1 hit = 3 stars, 2 or 3 = 2, more = 1
   const L = G.level,
-    lost = G.maxHearts - G.hearts,
-    stars = lost === 0 ? 3 : lost <= 2 ? 2 : 1;
+    hits = G.hits || 0,
+    stars = hits <= 1 ? 3 : hits <= 3 ? 2 : 1;
   const S = G.hard ? ADV.hstars : ADV.stars,
     old = S[L.id] || 0;
+  // a level finished without being hit even once earns a badge
+  G.noHit = hits === 0;
+  G.newBadge = false;
+  if (G.noHit) {
+    const NB = G.hard ? (ADV.hnohit = ADV.hnohit || {}) : (ADV.nohit = ADV.nohit || {});
+    G.newBadge = !NB[L.id];
+    NB[L.id] = 1;
+  }
   G.newSyms = old ? [] : (UNLOCKS[L.id] || []).slice();
   G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;
   S[L.id] = Math.max(old, stars);
@@ -2803,7 +2827,7 @@ function upQTE(dt) {
       if (G.qteHurt) {
         const n = Math.min(G.qteHurt, G.hearts > 2 ? 2 : 1);
         G.qteHurt = 0;
-        for (let i = 0; i < n; i++) hurtWizard(true);
+        hurtMany(n);
       }
       for (const s of G.eprojs) s.dead = true;
     }
