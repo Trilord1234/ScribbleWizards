@@ -7,6 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **The « Sang-froid » badge**: finish a level without your wand exploding even once and a ❄️ Sang-froid badge appears on its card on the map, next to 🛡️ Intouchable (separately in normal and hard mode). The result screen tells you when you earn it.
+- **The Forbidden Codex is now a second magic circle**, all on its own. In the grimoire (or in the Codex), choose « Je joue avec : ⭕ Cercle normal / 📕 Cercle du Codex »: you play with one or the other, never both, so their effects can no longer mix. The ✦ button (E or right-click) is the Codex's special call.
+- **A tome of its own**: the 📕 Codex tab opens a dark book that flies in, glows and opens its cover, with four pages: ⭕ Cercle, 🚪 Portes, 📖 Guide and ✨ Exemples.
+- **The Codex circle**: up to 8 drawings and its magic is free (no magic gauge); in exchange it reloads a little more slowly, and the wand still heats up.
+- **Shot settings** with a small picture of the shot: number of balls (1 to 7) and their spread (up to all around), bursts of 1 to 5 shots and the time between them, start direction (towards the aim, lobbed, up to the sky, behind you, or as a rain falling on the aim), ball size and speed. The more balls you shoot, the less each one hurts.
+- **Gate paths**: every ball leaves from 🚀 Départ and follows wires from gate to gate, and transforms on the way. 25 gates:
+  - Wait: Attendre, Toucher un monstre (then pass through, bounce or stick), Toucher le sol (bounce, stick or slide), Bouton ✦, Monstre proche, Sommet, Poursuivre, Tourner autour.
+  - Choose a path (✔ / ✖ exits): Si… (a question about the ball or the monsters), Hasard, Compteur (for loops).
+  - Transform: Devenir (the ball becomes another drawing), Ajouter un dessin, Gommer un dessin, Viser, Vitesse, Gravité, Taille, Règle de contact, Téléporter, Se diviser (every copy goes on along the path), Éclat, Dire; and Fin.
+  - A waiting ball shows its gate's icon above it.
+- **The gate editor**, made for phones: touch a gate on the path, then a gate in the list and it is added right after, already wired; or touch the round exit of a gate, then the gate it goes to (wires can go back for loops). Drag gates to move them, zoom, ↶ undo, set each gate in its panel (cut a wire, duplicate, delete), and the wires flow in the direction the ball goes.
+- **Tutorials**: a guided tour with bubbles the first time the Codex opens (and again from the Guide), 8 Guide pages with examples, and 11 ready-made spells to load in one click (Fusée chercheuse, Feu d'artifice, Boomerang, Bombe télécommandée, Ricochets, Flocons gardiens, Métamorphe, Pluie d'étoiles, Mitraillette, Pile ou face, Pieuvre collante).
+
+### Changed
+- The rule language of the old Codex (QUAND / DÈS QUE / TANT QUE, seals, steps, vials, bells and the 9 powers) is replaced by the gates; old Codex programs are not kept. Spells saved in « Mes sorts » only keep the normal circle.
 
 ## [4.3.1]
 

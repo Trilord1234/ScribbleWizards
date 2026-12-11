@@ -29,7 +29,8 @@ python3 -m http.server 8000
 | Start the next wave | The ▶ tab on the right edge, which shows the monsters that are coming |
 | Move on the adventure map | Arrow keys, ZQSD / WASD or click the ground; <kbd>Enter</kbd> to play a level you stand on |
 | Map overview | <kbd>M</kbd>, mouse wheel or the button |
-| Codex call ✦ (after the secret boss) | <kbd>E</kbd> or right-click |
+| Codex call ✦ (after the secret boss) | <kbd>E</kbd>, right-click or the ✦ button |
+| Choose your circle (normal or Codex) | « Je joue avec » in the grimoire, or in the 📕 Codex |
 
 The game pauses while the grimoire is open.
 
@@ -52,7 +53,7 @@ Press <kbd>Esc</kbd> or the ☰ button to pause.
 - **Combined drawings**: every drawing keeps its effect; the outermost one gives the ball its look, the others orbit around it
 - **Dark mage** (unlocked by finishing hard mode): a summoner with 25 % less direct damage, whose spells call skeletons, bats, spiders and ghosts; 18 drawings get a dark variant
 - 31 secret **synergies**, revealed in the synergy book when discovered
-- **The Forbidden Codex**: an expert grimoire where you program your balls with rules (QUAND / DÈS QUE / TANT QUE, ET / OU / NON, steps, vials, children, bells and 9 ready-made powers)
+- **The Forbidden Codex**: a second magic circle with free magic, shot settings (balls, spread, bursts, direction, size, speed) and paths of 25 gates that each ball follows and that transform it in flight, with a guided tour, a guide and 11 ready-made spells
 - Over 20 kinds of monsters (some with immunities, weaknesses, armour, shields, guards or bows, healers and cleansers, and versions that change with the biome), champions 3 bosses with several attack patterns and a colossal 5-phase eldritch final boss
 - 6 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
 - Options: volumes (effects, music, spells), mute, real or synthesized instruments, background, screen shake, damage numbers, quality
@@ -70,7 +71,7 @@ js/data.js          Drawings, dark variants, synergies, stack levels, costs, sav
 js/utils.js         Math, colour and canvas helpers
 js/magic-circle.js  Symbol drawings and cached magic circle rendering
 js/spells.js        Circle → spell description, fish species
-js/codex.js         Forbidden Codex: rule engine, ball physics hooks, runes, ready-made powers
+js/codex.js         Forbidden Codex: second circle, shots, gate paths, ball physics hooks, runes
 js/state.js         Wizards, game state, quality presets
 js/audio.js         Sound engine, the music of every world and boss, sound effects
 js/effects.js       Particles, floating texts, banners

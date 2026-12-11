@@ -339,7 +339,8 @@ function shoot(spec, x, y, a, o) {
 }
 function fire(w, ang) {
   if (w.broke > 0 || G.qte) return;
-  const cx0 = G.projs.length;
+  if (cxOn(w)) return fireCodex(w, ang); // the Codex circle shoots on its own
+
   const spec = compW(w),
     { sx, sy, a: a0 } = aimInfo(w),
     a = ang != null ? ang : a0,
@@ -462,7 +463,6 @@ function fire(w, ang) {
   }
   sfx(spec.dark ? 'dcast' : 'cast');
   burst(tx, ty, spellCol(spec), 14, 220);
-  cxOnFire(w, cx0);
 }
 
 function trail(p, dt) {

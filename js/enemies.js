@@ -173,7 +173,7 @@ function starBtnOn() {
     G.sub !== 'menu' &&
     !G.over &&
     !G.sq &&
-    (celestial() || (w.layers && w.layers.includes('shield')) || codexUnlocked())
+    (celestial() || circL(w).includes('shield') || cxOn(w))
   );
 }
 function drawStarBtn() {
