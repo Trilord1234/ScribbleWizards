@@ -41,7 +41,7 @@ const toWorld = e => {
   return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
 };
 arena.addEventListener('pointerdown', e => {
-  if (e.target.closest('.overlay,.bookbtn,#menu')) return;
+  if (e.target.closest('.overlay,.bookbtn,#menu,.hudbtn,.tools,.wavetab')) return;
   const wp = toWorld(e);
   if (G.qte) {
     e.preventDefault();
