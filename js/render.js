@@ -5342,7 +5342,13 @@ function serShield(e) {
   const B = e.boss;
   if (!B) return false;
   const why =
-    B.lock || B.trans > 0 ? 'Invulnérable !' : B.sealed ? 'Scellé ! Crève les yeux gardiens !' : '';
+    B.lock || B.trans > 0
+      ? 'Invulnérable !'
+      : B.sw4
+        ? 'Invulnérable ! Détruis les épées !'
+        : B.sealed
+          ? 'Scellé ! Crève les yeux gardiens !'
+          : '';
   if (!why) return false;
   if (!(e.shT > G.time)) {
     e.shT = G.time + 1.2;
@@ -5389,7 +5395,7 @@ function upSEye(o, dt) {
   if (o.atkT <= 0) {
     o.atkT = rnd(4, 6);
     o.swing = 1;
-    eShot(o.void ? 'void' : 'feather', o.x, o.y - o.h / 2, WZ[0].x + rnd(-80, 80), GROUND - 70);
+    eShotBoom(o.void ? 'void' : 'feather', o.x, o.y - o.h / 2, WZ[0].x + rnd(-80, 80), GROUND - 70);
   }
 }
 // a burning wheel that breaks off and rolls along the ground
@@ -5454,9 +5460,43 @@ const SER_PATS = [
     'wheel',
   ],
 ];
+// v4.5: the attacks only your shield can stop (pillars, beams, trumpets) never come twice in a row,
+// and there is always at least a full shield reload between two of them
+const SER_UB = new Set(['pillars', 'gaze', 'cross', 'trumpets']);
+function serShCd() {
+  const w = WZ[0],
+    ls = circL(w),
+    has = ls.includes('shield'),
+    sp = has ? (cxOn(w) ? compile(w.cxc.l, 0, w.dark) : compW(w)) : null;
+  const L = has ? LV(sp, 'shield') : 1,
+    n = has ? sp.n.shield || 0 : 0;
+  return (L >= 2 || n >= 2 ? 5 : 3) + 2;
+}
+function serPick(B, L) {
+  const blocked = B.lastUB || G.time - (B.ubEnd == null ? -99 : B.ubEnd) < serShCd();
+  // a shield attack that had to wait comes first, as soon as it is allowed again
+  B.pend = (B.pend || []).filter(p => L.includes(p));
+  if (!blocked && B.pend.length) {
+    B.lastUB = true;
+    return B.pend.shift();
+  }
+  for (let k = 0; k < L.length; k++) {
+    const p = L[(B.pi = (B.pi || 0) + 1) % L.length];
+    if (SER_UB.has(p) && blocked) {
+      if (!B.pend.includes(p)) B.pend.push(p);
+      continue;
+    }
+    B.lastUB = SER_UB.has(p);
+    return p;
+  }
+  B.lastUB = false;
+  return 'feathers';
+}
 const SER_PH = ['', 'Les Roues de Feu', 'Les Six Ailes', 'Le Jugement', 'Le Séraphin Dévoré'];
 function serPhase(e, ph) {
   const B = e.boss;
+  if (SER_UB.has(B.pat)) B.ubEnd = G.time;
+  B.pend = [];
   B.ph = ph;
   B.trans = 2.4;
   B.pat = null;
@@ -5627,52 +5667,11 @@ function upSeraph(e, dt, slow) {
   }
   B.waves = B.waves.filter(v => v.r < 1500);
   upSwords4(e, dt * slow);
-  // the song (phase 3) and the devouring (fused): hit it hard enough or face the Judgement
-  if (B.sing > 0) {
-    B.sing -= dt * slow;
-    G.shake = Math.max(G.shake, 2 + 6 * (1 - B.sing / B.singMax));
-    if (Math.random() < 0.6) {
-      const a = rnd(0, TAU),
-        r = rnd(250, 520);
-      part(
-        'spark',
-        c.x + Math.cos(a) * r,
-        c.y + Math.sin(a) * r,
-        -Math.cos(a) * r * 2,
-        -Math.sin(a) * r * 2,
-        0.4,
-        4,
-        F ? '#c27bff' : '#fff3b0'
-      );
-    }
-    if (B.chk >= e.max * 0.04) {
-      B.sing = 0;
-      B.pat = null;
-      B.patT = 2;
-      e.stun = 1.2;
-      sfx('break');
-      G.shake = 16;
-      burst(c.x, c.y, F ? '#e0c2ff' : '#fff3b0', 30, 400);
-    } else if (B.sing <= 0) {
-      B.sing = 0;
-      B.pat = null;
-      B.patT = 3.4;
-      banner('Abats les épées !', '');
-      G.flash = 1;
-      G.shake = 34;
-      sfx('boom');
-      if (F) dvSfx('roar');
-      else sfx('horn');
-      serSwords4(e, F);
-    }
-    return;
-  }
   if (e.stun > 0) return;
   // patterns
   B.patT = (B.patT || 0) - dt * slow * sp;
   if (!B.pat && B.patT <= 0) {
-    const L = SER_PATS[ph];
-    B.pat = L[(B.pi = (B.pi || 0) + 1) % L.length];
+    B.pat = serPick(B, SER_PATS[ph]);
     B.pt = 0;
     B.k = 0;
   }
@@ -5680,6 +5679,7 @@ function upSeraph(e, dt, slow) {
   B.pt += dt * slow;
   const wing = s => [c.x + s * rnd(300, 520), c.y + rnd(-200, 60)],
     end = (t2, p) => {
+      if (SER_UB.has(B.pat)) B.ubEnd = G.time;
       B.pat = null;
       B.patT = p;
     };
@@ -5695,12 +5695,13 @@ function upSeraph(e, dt, slow) {
         const [sx, sy] = wing(s);
         for (let i = 0; i < n; i++) {
           const f = i / (n - 1) - 0.5;
-          eShot(
+          eShotBoom(
             F && i % 2 ? 'void' : 'feather',
             sx + rnd(-40, 40),
             sy + rnd(-40, 40),
             w.x + f * 360,
-            GROUND - 60 + Math.abs(f) * 70
+            GROUND - 60 + Math.abs(f) * 70,
+            s
           );
         }
       }
@@ -5833,23 +5834,37 @@ function upSeraph(e, dt, slow) {
     }
     if (!B.waves.length && B.pt > 2) end(0, 1.6);
   } else if (B.pat === 'sing' || B.pat === 'devour') {
-    B.singMax = F ? 3.2 : 3.4;
-    B.sing = B.singMax;
-    B.chk = 0;
-    if (F) {
-      banner('Interromps-le !', 'Frappe-le fort');
-      dvSfx('roar');
-    } else {
-      banner('Interromps-le !', 'Frappe-le fort');
-      sfx('magic');
-    }
-    B.pat = 'singing';
-  } else if (B.pat === 'singing') {
-    if (!(B.sing > 0)) B.pat = null;
+    // v4.5: the four swords appear at once; break them all within 6.6 s to cancel the attack (the angel cannot be hurt meanwhile)
+    banner('Détruis les épées !', 'Avant qu’elles ne s’abattent');
+    G.flash = 0.6;
+    G.shake = 26;
+    if (F) dvSfx('roar');
+    else sfx('horn');
+    serSwords4(e, F);
+    B.pat = 'swords';
+  } else if (B.pat === 'swords') {
+    if (!B.sw4) end(0, B.sw4Won ? 2 : 3);
   }
 }
 // ---------- the Judgement (failed interruption): four swords appear around the wizard and strike all at once ----------
-// Each one takes 2 hits to break while they take aim. The ones left pierce any shield: 1 heart each.
+// Each one is as tough as 2 normal balls (a big ball breaks one alone, little balls need several). The ones left pierce any shield: 1 heart each.
+// v4.5: how much a ball can break (swords, enemy shots): its damage (with the drawings' multipliers) and its size
+function ballPow(p) {
+  return clamp((p.dmg / 20) * Math.sqrt(Math.max(1, p.r / 11)), 0.15, 8);
+}
+// a ball hits something breakable: it spends its power on it; with power left it flies on and can break more
+function clashHit(p, need) {
+  const pw = p.clash != null ? p.clash : ballPow(p),
+    used = Math.min(pw, need);
+  p.clash = pw - used;
+  if (p.clash < 0.15) {
+    if ((p.pierce || 0) > 0) {
+      p.pierce--;
+      p.clash = ballPow(p);
+    } else return { done: used, gone: true };
+  }
+  return { done: used, gone: false };
+}
 function serSwords4(e, F) {
   const B = e.boss,
     w = WZ[0],
@@ -5868,6 +5883,10 @@ function serSwords4(e, F) {
     F,
   }));
   B.sw4T = 0;
+  B.sw4Aim = 6.6;
+  B.sw4Won = 0;
+  B.singMax = 6.6;
+  B.sing = 6.6;
   G.shake = Math.max(G.shake, 20);
   for (const s of B.sw4) {
     part('ring', s.x, s.y, 0, 0, 0.5, 120, F ? '#c27bff' : '#ffd76e');
@@ -5875,30 +5894,32 @@ function serSwords4(e, F) {
   }
   dvSfx('charge');
 }
-const SW4_AIM = 2.6,
-  SW4_RUSH = 0.26;
+const SW4_RUSH = 0.26;
 function upSwords4(e, dt) {
   const B = e.boss;
   if (!B.sw4) return;
   const w = WZ[0],
     tx = w.x,
-    ty = GROUND - 90;
+    ty = GROUND - 90,
+    AIM = B.sw4Aim || 6.6;
   B.sw4T += dt;
+  B.sing = Math.max(0, AIM - B.sw4T);
   for (const s of B.sw4) {
     s.t += dt;
     if (s.dead) continue;
-    if (B.sw4T < SW4_AIM) {
+    if (B.sw4T < AIM) {
       // your spells can break them while they take aim
       for (const p of G.projs) {
         if (p.dead || p.owner !== w || s.t < 0.2) continue;
-        if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + 70) {
-          s.hp--;
+        if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + 70 && !(p.swHit && p.swHit.has(s))) {
+          const r = clashHit(p, s.hp);
+          s.hp -= r.done;
           s.flash = 0.15;
           burst(s.x, s.y, s.F ? '#e0c2ff' : '#fff3b0', 10, 260);
           sfx('clash');
-          if ((p.pierce || 0) > 0) p.pierce--;
-          else end(p, s.x, s.y, 'air');
-          if (s.hp <= 0) {
+          if (r.gone) end(p, s.x, s.y, 'air');
+          else (p.swHit = p.swHit || new Set()).add(s);
+          if (s.hp <= 0.01) {
             s.dead = 1;
             dvSfx('shatter');
             burst(s.x, s.y, s.F ? '#c27bff' : '#ffd76e', 40, 520);
@@ -5913,7 +5934,7 @@ function upSwords4(e, dt) {
         s.x0 = s.x;
         s.y0 = s.y;
       }
-      const k = Math.min(1, (B.sw4T - SW4_AIM) / SW4_RUSH);
+      const k = Math.min(1, (B.sw4T - AIM) / SW4_RUSH);
       s.x = s.x0 + (tx - s.x0) * k * k;
       s.y = s.y0 + (ty - s.y0) * k * k;
       if (Math.random() < 0.8)
@@ -5931,12 +5952,27 @@ function upSwords4(e, dt) {
     }
     if (s.flash > 0) s.flash -= dt;
   }
-  if (B.sw4T >= SW4_AIM && !B.sw4R) {
+  // every sword broken before the strike: the attack is cancelled and the angel reels
+  if (B.sw4T < AIM && B.sw4.every(s => s.dead)) {
+    const c = serCore(e);
+    B.sw4 = null;
+    B.sw4R = 0;
+    B.sing = 0;
+    B.sw4Won = 1;
+    e.stun = 1.4;
+    sfx('break');
+    sfx('lvl');
+    G.shake = 18;
+    burst(c.x, c.y, B.fused ? '#e0c2ff' : '#fff3b0', 40, 460);
+    banner('Attaque annulée !', '');
+    return;
+  }
+  if (B.sw4T >= AIM && !B.sw4R) {
     B.sw4R = 1;
     sfx('whoosh');
     dvSfx('beam');
   }
-  if (B.sw4T >= SW4_AIM + SW4_RUSH) {
+  if (B.sw4T >= AIM + SW4_RUSH) {
     const n = B.sw4.filter(s => !s.dead).length;
     if (n) {
       G.flash = 0.6;
@@ -5949,6 +5985,7 @@ function upSwords4(e, dt) {
     } else sfx('lvl');
     B.sw4 = null;
     B.sw4R = 0;
+    B.sing = 0;
   }
 }
 function drawSwords4(e) {
@@ -5958,7 +5995,8 @@ function drawSwords4(e) {
     tx = w.x,
     ty = GROUND - 90,
     t = G.time,
-    aim = B.sw4T < SW4_AIM;
+    AIM = B.sw4Aim || 6.6,
+    aim = B.sw4T < AIM;
   for (const s of B.sw4) {
     if (s.dead || s.t < 0) continue;
     const ang = Math.atan2(ty - s.y, tx - s.x),
@@ -5966,7 +6004,7 @@ function drawSwords4(e) {
       L = 360;
     if (aim) {
       // a warning line towards you, redder as the strike comes
-      const u = B.sw4T / SW4_AIM;
+      const u = B.sw4T / AIM;
       ctx.save();
       ctx.strokeStyle = `rgba(255,${(120 - 90 * u) | 0},${(120 - 90 * u) | 0},${0.25 + 0.5 * u})`;
       ctx.lineWidth = 2 + 3 * u;
@@ -5979,7 +6017,7 @@ function drawSwords4(e) {
       ctx.restore();
     }
     ctx.save();
-    ctx.translate(s.x + (aim ? Math.sin(t * 40 + s.x) * 2 * (B.sw4T / SW4_AIM) : 0), s.y);
+    ctx.translate(s.x + (aim ? Math.sin(t * 40 + s.x) * 2 * (B.sw4T / AIM) : 0), s.y);
     if (s.F && 'filter' in ctx) ctx.filter = 'hue-rotate(220deg) saturate(1.4)';
     ctx.scale(0.8 * k, 0.8 * k);
     drawSwordTip(
@@ -6001,13 +6039,27 @@ function drawSwords4(e) {
       ctx.fill();
       ctx.restore();
     }
-    if (aim)
-      for (let i = 0; i < 2; i++) {
-        ctx.fillStyle = i < s.hp ? (s.F ? '#e0c2ff' : '#ffd76e') : 'rgba(0,0,0,.4)';
-        ctx.beginPath();
-        ctx.arc(s.x - 9 + i * 18, s.y - 120, 7, 0, TAU);
-        ctx.fill();
-      }
+    if (aim) {
+      ctx.fillStyle = 'rgba(0,0,0,.5)';
+      ctx.fillRect(s.x - 34, s.y - 126, 68, 10);
+      ctx.fillStyle = s.F ? '#e0c2ff' : '#ffd76e';
+      ctx.fillRect(s.x - 33, s.y - 125, 66 * clamp(s.hp / 2, 0, 1), 8);
+    }
+  }
+  if (aim) {
+    // the time left before they strike
+    const left = Math.max(0, AIM - B.sw4T),
+      u = 1 - left / AIM;
+    ctx.save();
+    ctx.font = '900 44px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(20,0,10,.8)';
+    ctx.fillStyle = `rgb(255,${(230 - 170 * u) | 0},${(180 - 150 * u) | 0})`;
+    const txt2 = left.toFixed(1).replace('.', ',') + ' s';
+    ctx.strokeText(txt2, W / 2, 150);
+    ctx.fillText(txt2, W / 2, 150);
+    ctx.restore();
   }
 }
 // ---------- the Seraph's attacks drawn in front of the wizard: pillars, beams, trumpets ----------
