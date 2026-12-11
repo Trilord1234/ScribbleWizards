@@ -508,30 +508,110 @@ button {
 .mana[hidden] {
   display: none;
 }
-.gems {
-  display: flex;
-  gap: 3px;
-  flex-wrap: wrap;
-  max-width: 380px;
+/* the magic gauge: a glass vial filling with liquid magic, one notch per point */
+.mana {
+  flex-wrap: nowrap;
 }
-.gem {
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: #e2cf9f;
-  border: 2px solid #b8925a;
+.mana-l {
+  white-space: nowrap;
+  color: #5a3a8a;
 }
-.is-dark .gem {
-  background: #231636;
-  border-color: #4a2475;
+.is-dark .mana-l {
+  color: #d9b8ff;
 }
-.gem.on {
-  background: radial-gradient(circle at 35% 35%, #c8f8ff, #2a9df4);
-  border-color: #1a5a9a;
+.mana-bar {
+  position: relative;
+  flex: 1;
+  max-width: 360px;
+  min-width: 120px;
+  height: 20px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #d9c79a, #efe2bd);
+  border: 2px solid #9a7a44;
+  box-shadow:
+    inset 0 2px 4px #0003,
+    0 1px 0 #fff8;
+  overflow: hidden;
 }
-.mana.over .gem.on {
-  background: radial-gradient(circle at 35% 35%, #ffc8c0, #e0402a);
-  border-color: #8a1a1a;
+.is-dark .mana-bar {
+  background: linear-gradient(180deg, #1a0f2a, #2a1a40);
+  border-color: #6a3aa5;
+}
+.mana-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #4ac8ff, #7a6aff 60%, #c27bff);
+  box-shadow: 0 0 10px #7fdcffaa;
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+  overflow: hidden;
+}
+.mana-fill::before {
+  content: '';
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 35%;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffffffaa, #ffffff00);
+}
+.mana-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff66 45%, transparent 60%);
+  background-size: 220% 100%;
+  animation: manaShine 2.6s linear infinite;
+}
+@keyframes manaShine {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+.mana-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(100% / var(--n) - 1.5px),
+    rgba(90, 60, 30, 0.45) calc(100% / var(--n) - 1.5px) calc(100% / var(--n))
+  );
+  pointer-events: none;
+}
+.mana-n {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #2a6aa8;
+}
+.is-dark .mana-n {
+  color: #9fe3ff;
+}
+.mana.over .mana-fill {
+  background: linear-gradient(90deg, #ff8a6a, #e0402a);
+  box-shadow: 0 0 10px #ff6a4aaa;
+}
+.mana.over .mana-n {
+  color: #d02a1a;
+}
+.mana.over .mana-bar {
+  animation: manaShake 0.4s;
+}
+@keyframes manaShake {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mana-fill::after,
+  .mana.over .mana-bar {
+    animation: none;
+  }
 }
 .mana.over {
   color: #c0392b;

@@ -176,15 +176,20 @@ function renderMana() {
   m.classList.toggle('over', c > B);
   m.textContent = '';
   const lab = document.createElement('span');
-  lab.textContent = 'Magie : ' + c + ' / ' + B + (c > B ? ' (trop cher !)' : '');
-  const g = document.createElement('div');
-  g.className = 'gems';
-  for (let i = 0; i < Math.max(B, c); i++) {
-    const d = document.createElement('span');
-    d.className = 'gem' + (i < c ? ' on' : '');
-    g.append(d);
-  }
-  m.append(lab, g);
+  lab.className = 'mana-l';
+  lab.textContent = '✦ Magie';
+  const bar = document.createElement('div');
+  bar.className = 'mana-bar';
+  bar.style.setProperty('--n', Math.max(1, B));
+  const f = document.createElement('div');
+  f.className = 'mana-fill';
+  f.style.width = Math.min(100, (c / Math.max(1, B)) * 100) + '%';
+  bar.append(f);
+  const num = document.createElement('span');
+  num.className = 'mana-n';
+  num.textContent = c + ' / ' + B + (c > B ? ' trop cher !' : '');
+  m.title = 'Magie utilisée par ton cercle : ' + c + ' sur ' + B;
+  m.append(lab, bar, num);
 }
 function renderLayers() {
   const w = CW(),
