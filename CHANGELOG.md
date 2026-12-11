@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [4.3.0]
 
 ### Added
+- **The Wand of the Void**, the Star Devourer's reward: a shard of the Devourer with a tiny black hole spinning at its tip. It adds 2 magic, so all the wands together give 22.
 - **Your drawings change the damage of your spell**. Spells that make more balls, aim for you, pass through things or control the monsters hit a little less; heavy, big or risky ones hit harder (per drawing, from −20 % to +15 %):
   - Less damage: Heart −20 %, Magnet −20 %, Little dots −15 %, Egg −15 %, Portal −15 %, Saw teeth −15 %, Star, Bolt, Arrow, Ghost, Cushion, Bubble, Music note, Web, Hourglass and Potion −10 %, Cloud, Tornado and Snowflake −5 %.
   - More damage: Zigzag +15 %, Two lines (gravity) +15 %, Biting moon +10 %, Bomb +10 %, Mountain +10 %, Triangle, Flame and Square +5 %.

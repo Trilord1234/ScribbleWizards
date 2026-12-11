@@ -1654,6 +1654,57 @@ function paintWand(c, id, col, t, hot) {
     c.quadraticCurveTo(54, 4, 48, 0);
     c.fill();
     c.globalCompositeOperation = 'source-over';
+  } else if (id === 'neant') {
+    // a shard of the Star Devourer: dark crystal shaft with violet veins, a tiny black hole spinning at the tip
+    const g = c.createLinearGradient(0, -3, 0, 3);
+    g.addColorStop(0, '#3a2060');
+    g.addColorStop(1, '#0d0618');
+    c.strokeStyle = g;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(30, 0);
+    c.stroke();
+    c.strokeStyle = `rgba(190,110,255,${0.6 + 0.3 * Math.sin(t * 5)})`;
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(3, 1);
+    c.lineTo(10, -1);
+    c.lineTo(16, 1.2);
+    c.lineTo(23, -1);
+    c.lineTo(29, 0.8);
+    c.stroke();
+    c.fillStyle = '#1a0d2e';
+    for (const x of [9, 19]) {
+      c.beginPath();
+      c.moveTo(x, -2);
+      c.lineTo(x + 2, -7);
+      c.lineTo(x + 4, -2);
+      c.fill();
+    }
+    c.save();
+    c.translate(38, 0);
+    tipGlow('#b04dff', 18);
+    c.strokeStyle = hot ? col : '#c27bff';
+    c.lineWidth = 2;
+    c.rotate(t * 3);
+    for (let k = 0; k < 3; k++) {
+      c.rotate(TAU / 3);
+      c.beginPath();
+      c.arc(0, 0, 8, 0, 1.6);
+      c.stroke();
+    }
+    c.shadowBlur = 0;
+    c.fillStyle = '#000';
+    c.beginPath();
+    c.arc(0, 0, 4.5, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#f0d8ff';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(0, 0, 4.5, 0, TAU);
+    c.stroke();
+    c.restore();
   } else {
     c.strokeStyle = '#7a4a24';
     c.lineWidth = 4;

@@ -1883,6 +1883,13 @@ const WANDS = [
     at: 'l15',
     d: 'Le trésor du Dragon du volcan. La plus puissante !',
   },
+  {
+    id: 'neant',
+    n: 'Baguette du Néant',
+    mana: 2,
+    at: 'l16',
+    d: 'Taillée dans un éclat du Dévoreur d’Étoiles. Un petit trou noir tourne au bout.',
+  },
 ];
 const WANDM = {};
 WANDS.forEach(w => (WANDM[w.id] = w));
