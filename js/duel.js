@@ -138,7 +138,6 @@ function aiMove(w, e, dt) {
       if (w.side < 0 && Math.cos(w.aim) > 0) w.aim = Math.PI - w.aim;
       fire(w, w.aim);
       w.cd = rnd(1, 1.4);
-      txt(w.x, GROUND - 230, 'Contre-sort !', '#9fe3ff', 22);
     } else if (py > e.y - 110 && p.g < 300 && !e.jy) {
       e.jvy = -780;
       sfx('whoosh');
@@ -199,7 +198,6 @@ function clash(p, q) {
   burst(x, y, spellCol(p.spec), 10, 320);
   burst(x, y, spellCol(q.spec), 10, 320);
   part('sring', x, y, 0, 0, 0.35, 55, '#ffffff');
-  if (Math.random() < 0.5 || (p.dead && q.dead)) txt(x, y - 30, 'CLASH !', '#ffffff', 26);
   sfx('clash');
   G.shake = Math.max(G.shake, 3);
 }
@@ -215,7 +213,6 @@ function upDuel(dt) {
     }
     if (D.t <= 0) {
       D.state = 'fight';
-      txt(W / 2, H / 2 - 60, 'Combattez !', '#f6c453', 70);
       sfx('win');
     }
     return;

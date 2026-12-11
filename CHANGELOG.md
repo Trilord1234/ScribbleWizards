@@ -3,6 +3,25 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.3.0]
+
+### Added
+- **The Wand of the Void**, the Star Devourer's reward: a shard of the Devourer with a tiny black hole spinning at its tip. It adds 2 magic, so all the wands together give 22.
+- **A magic gauge in the grimoire** instead of the row of dots: a glass vial on one line that fills with shimmering blue-violet magic, one notch per point, with « 10 / 22 » beside it. It turns red and shakes when the spell costs too much.
+- **Your drawings change the damage of your spell**. Spells that make more balls, aim for you, pass through things or control the monsters hit a little less; heavy, big or risky ones hit harder (per drawing, from −20 % to +15 %):
+  - Less damage: Heart −20 %, Magnet −20 %, Little dots −15 %, Egg −15 %, Portal −15 %, Saw teeth −15 %, Star, Bolt, Arrow, Ghost, Cushion, Bubble, Music note, Web, Hourglass and Potion −10 %, Cloud, Tornado and Snowflake −5 %.
+  - More damage: Zigzag +15 %, Two lines (gravity) +15 %, Biting moon +10 %, Bomb +10 %, Mountain +10 %, Triangle, Flame and Square +5 %.
+  - The grimoire shows it on each drawing and the total under the spell reading ("⚔ Spell damage").
+
+### Changed
+- **The game fills the screen**: no more frame, title bar, buttons or help text around it; the arena is as big as the window allows (great on phones). The ☰ menu button is inside the screen, in the top corner (at the bottom in a duel), the training and duel controls sit at the bottom of the screen, and the « Ouvrir le grimoire » button is gone (the Grimoire button in the screen does the same).
+- **The adventure map is a screen of its own**: it fills the whole game instead of sitting in a frame over the menu's demo fight (which now pauses while the map is open). The title floats at the top, « ← Retour » sits in the top corner, the mini-map in the corner is gone and the overview button no longer shows its key (M still works). Once hard mode is unlocked, its switch is a rounded button in the bottom-right corner: 🛡️ Mode Normal in purple, 💀 Mode Difficile in glowing red.
+- **The next wave is a ▶ tab on the right edge** that shows the monsters coming (small drawings with their number, a crown for a boss) and the countdown between waves. Click it to start the wave.
+- **No grimoire during a wave**: its button disappears while the monsters are coming, and it cannot be opened until the wave is over.
+- The small spell circle in the top corner moved a little to the left, next to the menu button.
+- **The first-person view of the Last Judgement** (when the wizard wakes up and the two swords rush at him) has a new backdrop: the ruined throne of the heavens under a violet and burning sky, rays of light, the Devoured Seraph's silhouette and its eye far above the horizon, broken golden columns on floating islands, banks of pink clouds, and a cracked marble floor running to the horizon with glowing cracks, rubble, a fallen column, smoke and embers.
+- **Far fewer texts during the fights**: the floating texts that narrated what the monsters do or named your combos, the attack banners and the subtitles of the announcements are gone. Only damage and healing numbers, QTE counters, the instructions you need (interrupt, raise your shield, break the eyes…) and the level, wave and boss names remain.
+
 ## [4.2.0]
 
 Boss fights that feel like boss fights.
