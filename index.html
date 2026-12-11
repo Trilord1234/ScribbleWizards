@@ -50,6 +50,24 @@
               /></svg
             ><span>Grimoire</span>
           </button>
+          <!-- in-game controls, inside the screen -->
+          <button class="hudbtn" id="menubtn" type="button" aria-label="Menu">☰</button>
+          <div class="tools" id="tools">
+            <div class="seg" id="budget" hidden>
+              <span class="seglab">Magie</span
+              ><button class="segb" data-b="6" type="button">6</button
+              ><button class="segb" data-b="10" type="button">10</button
+              ><button class="segb" data-b="15" type="button">15</button
+              ><button class="segb" data-b="20" type="button">20</button
+              ><button class="segb" data-b="0" type="button">Libre</button>
+            </div>
+            <button class="btn" id="rebuild" type="button">Reconstruire l'arène</button
+            ><button class="btn" id="dummy" type="button">Sortir le mannequin</button>
+          </div>
+          <button class="wavetab" id="wave" type="button">
+            <span class="wt-l" id="wavelab"></span><span class="wt-m" id="wavemobs"></span
+            ><span class="wt-a" aria-hidden="true">▶</span>
+          </button>
           <div class="menu" id="menu">
             <div class="scr" id="scr-title">
               <div class="logo">
@@ -398,21 +416,6 @@
             </div>
           </div>
         </div>
-        <div class="bar">
-          <button class="btn" id="menubtn" type="button">☰ Menu</button>
-          <button class="btn primary" id="wave" type="button">Lancer la vague 1</button>
-          <div class="seg" id="budget" hidden>
-            <span class="seglab">Magie</span><button class="segb" data-b="6" type="button">6</button
-            ><button class="segb" data-b="10" type="button">10</button
-            ><button class="segb" data-b="15" type="button">15</button
-            ><button class="segb" data-b="20" type="button">20</button
-            ><button class="segb" data-b="0" type="button">Libre</button>
-          </div>
-          <button class="btn" id="rebuild" type="button">Reconstruire l'arène</button>
-          <button class="btn" id="dummy" type="button">Sortir le mannequin</button>
-          <button class="btn leather" id="bookbtn2" type="button">Ouvrir le grimoire</button>
-        </div>
-        <p class="help" id="help"></p>
       </div>
     </main>
 

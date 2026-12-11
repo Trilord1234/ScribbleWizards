@@ -28,13 +28,7 @@ body {
   min-height: 100vh;
 }
 header {
-  padding: 12px max(2vw, 12px) 2px;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px 18px;
-  flex-wrap: wrap;
-  text-align: center;
+  display: none;
 }
 h1 {
   font:
@@ -54,14 +48,25 @@ h3 {
     sans-serif;
   margin: 6px 0 4px;
 }
+/* the game is the whole screen: the 16:9 arena is as big as the window allows, centred */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  background: #05030f !important;
+}
 main {
-  padding: 8px max(2vw, 10px) 24px;
+  padding: 0;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
-  justify-items: center;
+  place-items: center;
 }
 .stage {
-  width: min(100%, calc((100vh - 175px) * 16 / 9));
-  min-width: min(100%, 320px);
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
 }
 .seglab {
   display: flex;
@@ -77,12 +82,7 @@ main {
 .arena {
   position: relative;
   aspect-ratio: 16/9;
-  border-radius: 18px;
   overflow: hidden;
-  border: 2px solid #57449f;
-  box-shadow:
-    0 0 0 5px #19123d,
-    0 24px 60px #0009;
   touch-action: none;
   cursor: crosshair;
   background: #0b0826;
@@ -141,34 +141,151 @@ main {
   color: var(--gold);
   margin-bottom: 8px;
 }
-.bar {
+.hudbtn {
+  position: absolute;
+  right: 1.2cqw;
+  top: 1.4cqw;
+  z-index: 4;
+  width: max(40px, 4.4cqw);
+  height: max(40px, 4.4cqw);
+  border-radius: 1.2cqw;
+  border: 2px solid var(--gold);
+  background: rgba(18, 13, 43, 0.85);
+  color: #ffe9b0;
+  font:
+    900 max(18px, 2.3cqw) / 1 Nunito,
+    sans-serif;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0.4cqw 1.4cqw #0009;
+}
+.hudbtn:hover {
+  filter: brightness(1.2);
+}
+.tools {
+  position: absolute;
+  bottom: 1.4cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.6cqw;
   align-items: center;
-  justify-content: center;
-  margin-top: 10px;
-  width: calc(100vw - 24px);
-  position: relative;
+}
+.tools:not(:has(> :not([hidden]))) {
+  display: none;
+}
+/* in a duel the top corners belong to the wizards: the menu button goes to the bottom centre, the magic budget under the title */
+body.induel .hudbtn {
+  top: auto;
+  bottom: 1.4cqw;
+  right: auto;
   left: 50%;
   transform: translateX(-50%);
 }
-.bar .btn,
-.bar .segb {
-  min-height: 42px;
-  padding: 0 12px;
-  font-size: 14px;
+body.induel .tools {
+  top: 7.2cqw;
+  bottom: auto;
 }
-.help {
-  margin: 6px auto 0;
-  color: var(--mute);
-  font-size: 14px;
-  max-width: 1100px;
+.tools .btn,
+.tools .segb {
+  min-height: max(34px, 3.4cqw);
+  padding: 0 1cqw;
+  font-size: max(11px, 1.15cqw);
+  background: rgba(42, 32, 104, 0.9);
+}
+.tools .btn[hidden] {
+  display: none;
+}
+/* the next wave: a tab on the right edge, with the monsters that are coming */
+.wavetab {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7cqw;
+  min-width: max(64px, 7cqw);
+  padding: 1.1cqw 0.9cqw 1.1cqw 1.3cqw;
+  border-radius: 1.8cqw 0 0 1.8cqw;
+  border: 2px solid var(--gold);
+  border-right: 0;
+  background: linear-gradient(180deg, rgba(74, 46, 12, 0.94), rgba(34, 20, 6, 0.94));
+  color: #ffe9b0;
+  cursor: pointer;
+  box-shadow: -0.4cqw 0.4cqw 1.6cqw #000a;
+  font:
+    900 max(11px, 1.1cqw) / 1.15 Nunito,
+    sans-serif;
   text-align: center;
-  width: calc(100vw - 24px);
-  position: relative;
-  left: 50%;
-  transform: translateX(-50%);
+}
+.wavetab:hover {
+  filter: brightness(1.15);
+}
+.wavetab[hidden] {
+  display: none;
+}
+.wavetab .wt-a {
+  font-size: max(22px, 3.2cqw);
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 0 1cqw #f6c45399;
+  animation: wtp 1.1s ease-in-out infinite;
+}
+@keyframes wtp {
+  50% {
+    transform: translateX(0.6cqw);
+  }
+}
+.wt-m {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqw;
+  align-items: stretch;
+}
+.wt-m:empty {
+  display: none;
+}
+.wt-mob {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4cqw;
+  font:
+    900 max(11px, 1.1cqw) Nunito,
+    sans-serif;
+  color: #fff;
+}
+.arena .wt-mob canvas,
+.wt-mob .wt-boss {
+  position: static !important;
+  inset: auto;
+  display: block;
+  width: max(34px, 4cqw) !important;
+  height: max(34px, 4cqw) !important;
+  flex: none;
+}
+.wt-mob .wt-boss {
+  display: grid;
+  place-items: center;
+  font-size: max(18px, 2.2cqw);
+}
+.wt-l small {
+  display: block;
+  font-weight: 700;
+  color: #e8d9b8;
+}
+body.waving .bookbtn {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wavetab .wt-a {
+    animation: none;
+  }
 }
 button {
   font-family: Nunito, sans-serif;
@@ -1770,9 +1887,10 @@ input[type='text'] {
     800 clamp(14px, 1.8cqw, 24px) Nunito,
     sans-serif;
 }
-body.inmenu .bar,
-body.inmenu .help {
-  visibility: hidden;
+body.inmenu .hudbtn,
+body.inmenu .tools,
+body.inmenu .wavetab {
+  display: none;
 }
 body.inmenu .bookbtn {
   display: none;

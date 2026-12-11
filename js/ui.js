@@ -1123,6 +1123,70 @@ function renderWizard() {
   $('#covername').textContent = w.name;
   renderCodex();
 }
+// the monsters of the next wave, drawn small in the wave tab
+const MOB_THUMB = {};
+function mobThumb(kind) {
+  if (MOB_THUMB[kind]) return MOB_THUMB[kind];
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  MOB_THUMB[kind] = c;
+  const keep = G.enemies.length,
+    so = OPT.sfx,
+    bossBefore = G.boss,
+    bn = G.banner;
+  OPT.sfx = 0;
+  let e = null;
+  try {
+    spawnEnemy(kind);
+    e = G.enemies[G.enemies.length - 1];
+  } catch (_) {
+  } finally {
+    OPT.sfx = so;
+    G.enemies.length = keep;
+    G.boss = bossBefore;
+    G.banner = bn;
+  }
+  if (!e) return c;
+  const old = ctx,
+    ox = e.x,
+    k = Math.min(1.2, 80 / Math.max(e.w || 60, e.h || 60));
+  try {
+    ctx = c.getContext('2d');
+    const D = EK[e.kind] || {};
+    e.y = D.fly ? GROUND - (e.h || 60) * 0.6 : GROUND;
+    ctx.setTransform(k, 0, 0, k, 48 - ox * k, 92 - GROUND * k);
+    drawEnemy(e);
+  } catch (_) {
+  } finally {
+    ctx = old;
+  }
+  return c;
+}
+function waveMobs(el, wave) {
+  el.textContent = '';
+  if (!wave) return;
+  const cnt = new Map();
+  for (const [k, n] of wave) {
+    const kk = k.replace('!', '');
+    cnt.set(kk, (cnt.get(kk) || 0) + n);
+  }
+  for (const [k, n] of cnt) {
+    const row = document.createElement('span');
+    row.className = 'wt-mob';
+    const D = EK[biomeKind(k)] || EK[k];
+    if (D && D.boss) {
+      const i = document.createElement('span');
+      i.className = 'wt-boss';
+      i.textContent = '👑';
+      row.append(i);
+    } else row.append(mobThumb(k));
+    const t = document.createElement('span');
+    t.textContent = D && D.boss ? 'Boss' : '×' + n;
+    row.append(t);
+    row.title = D ? D.n : k;
+    el.append(row);
+  }
+}
 function updUI() {
   const duel = G.mode === 'duel',
     b = $('#wave'),
@@ -1139,29 +1203,28 @@ function updUI() {
   $('#dummy').textContent = G.enemies.some(e => EK[e.kind].dummy)
     ? 'Ranger le mannequin'
     : 'Sortir le mannequin';
+  const lab = $('#wavelab'),
+    mobs = $('#wavemobs');
+  document.body.classList.toggle('waving', adv && G.waveActive && !G.over);
+  document.body.classList.toggle('induel', duel);
   if (duel) {
     const s = G.duel.state;
-    b.disabled = s === 'count' || s === 'fight';
-    b.textContent = s === 'end' ? 'Revanche !' : s === 'idle' ? 'Lancer le duel' : 'Duel en cours…';
-    $('#help').textContent =
-      "Duel : touchez le petit cercle d'un sorcier (ou « Ouvrir le grimoire ») pour dessiner son cercle, choisissez la magie disponible, puis lancez le duel. Touche G = grimoire, Échap = pause.";
+    b.hidden = s === 'count' || s === 'fight';
+    lab.textContent = s === 'end' ? 'Revanche !' : 'Lancer le duel';
+    mobs.textContent = '';
   } else if (adv) {
     const n = G.level ? G.level.waves.length : 0;
-    b.disabled = G.waveActive || G.over;
-    b.textContent = G.over
-      ? 'Niveau terminé'
-      : G.waveActive
-        ? 'Vague ' + G.advWave + ' / ' + n + ' en cours…'
-        : G.advWave === 0
-          ? 'Lancer la vague 1 / ' + n
-          : 'Vague suivante (' + Math.max(1, Math.ceil(G.nextT)) + ' s)';
-    $('#help').textContent =
-      'Vise et clique pour lancer ton sort (reste appuyé pour une rafale). Change ton cercle entre les vagues avec le grimoire (touche G). Échap = pause. ✦ (bouton étoile en bas à gauche, touche E ou clic droit) = bouclier, si ton cercle en a un (dans les Cieux, un bouclier céleste doré est toujours là).' +
-      (codexUnlocked() ? ' ✦ lance aussi l’Appel du Codex.' : '');
-  } else
-    $('#help').textContent =
-      'Entraînement : casse les objets et teste tes sorts sur le mannequin, il affiche tes dégâts par seconde. Touche G = grimoire, Échap = pause.' +
-      (codexUnlocked() ? ' Codex : touche E ou clic droit = ✦ Appel.' : '');
+    b.hidden = G.waveActive || G.over || !G.level || G.advWave >= n;
+    if (!b.hidden) {
+      lab.textContent = 'Vague ' + (G.advWave + 1) + ' / ' + n;
+      if (G.advWave > 0 && G.nextT > 0) {
+        const sm = document.createElement('small');
+        sm.textContent = 'dans ' + Math.max(1, Math.ceil(G.nextT)) + ' s';
+        lab.append(sm);
+      }
+      waveMobs(mobs, G.level.waves[G.advWave]);
+    }
+  }
   renderTabs();
   requestAnimationFrame(fitTwice);
 }
@@ -1241,6 +1304,7 @@ let bookOpen = false,
 const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
 let openAnim = null;
 function openBook(i) {
+  if (G.sub === 'adv' && G.waveActive && !G.over) return; // no grimoire during a wave
   if (i != null && (i === 0 || G.mode === 'duel')) ed = i;
   if (bookOpen) {
     renderWizard();
@@ -1262,7 +1326,7 @@ function openBook(i) {
     const src =
         (document.activeElement &&
           document.activeElement.closest &&
-          document.activeElement.closest('.bookbtn,#bookbtn2')) ||
+          document.activeElement.closest('.bookbtn')) ||
         $('#bookbtn'),
       br = src.getBoundingClientRect(),
       tr = tome.getBoundingClientRect(),
@@ -1334,7 +1398,6 @@ function closeBook() {
   if (lastFocus && lastFocus.focus) lastFocus.focus();
 }
 $('#bookbtn').addEventListener('click', () => openBook());
-$('#bookbtn2').addEventListener('click', () => openBook());
 $('#closeb').addEventListener('click', closeBook);
 $('#closego').addEventListener('click', closeBook);
 bookov.addEventListener('pointerdown', e => {
@@ -1414,18 +1477,7 @@ document.addEventListener('fullscreenchange', () => {
   fsb.textContent = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran';
   fitStage();
 });
-function fitStage() {
-  const st = $('.stage');
-  if (innerWidth < 700) {
-    st.style.width = '';
-    return;
-  }
-  const hd = document.querySelector('header'),
-    bar = $('.bar'),
-    help = $('#help');
-  const avail = innerHeight - hd.offsetHeight - bar.offsetHeight - help.offsetHeight - 54;
-  st.style.width = Math.max(480, Math.min(innerWidth - 24, (avail * 16) / 9)) + 'px';
-}
+function fitStage() {} // the arena is sized by CSS (it fills the screen)
 function fitTwice() {
   fitStage();
   requestAnimationFrame(fitStage);

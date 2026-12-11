@@ -59,7 +59,7 @@ arena.addEventListener('pointerdown', e => {
     return;
   }
   G.aim = wp;
-  if (G.mode === 'arena' && Math.hypot(wp.x - (W - 84), wp.y - 84) < 72) {
+  if (G.mode === 'arena' && Math.hypot(wp.x - (W - 190), wp.y - 84) < 72) {
     openBook(0);
     return;
   }

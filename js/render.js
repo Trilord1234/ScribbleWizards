@@ -11870,7 +11870,7 @@ function drawHUD() {
         '800 22px Nunito, sans-serif'
       );
     ctx.save();
-    ctx.translate(W - 84, 84);
+    ctx.translate(W - 190, 84);
     ctx.fillStyle = 'rgba(10,6,30,.5)';
     ctx.beginPath();
     ctx.arc(0, 0, 68, 0, TAU);
