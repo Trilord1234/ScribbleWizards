@@ -5566,6 +5566,7 @@ function upSeraph(e, dt, slow) {
     }
   }
   B.waves = B.waves.filter(v => v.r < 1500);
+  upSwords4(e, dt * slow);
   // the song (phase 3) and the devouring (fused): hit it hard enough or face the Judgement
   if (B.sing > 0) {
     B.sing -= dt * slow;
@@ -5596,17 +5597,14 @@ function upSeraph(e, dt, slow) {
     } else if (B.sing <= 0) {
       B.sing = 0;
       B.pat = null;
-      B.patT = 2.2;
-      banner(F ? 'DÉVORATION !' : 'JUGEMENT !', '');
+      B.patT = 3.4;
+      banner(F ? 'DÉVORATION !' : 'JUGEMENT !', 'Quatre épées t’encerclent : abats-les vite !');
       G.flash = 1;
       G.shake = 34;
       sfx('boom');
       if (F) dvSfx('roar');
       else sfx('horn');
-      if (w.shield > 0) {
-        txt(w.x, GROUND - 220, 'Ton bouclier tient !', '#9fe3ff', 30);
-        sfx('shield');
-      } else serHurt(2);
+      serSwords4(e, F);
     }
     return;
   }
@@ -5804,11 +5802,185 @@ function upSeraph(e, dt, slow) {
     if (!(B.sing > 0)) B.pat = null;
   }
 }
+// ---------- the Judgement (failed interruption): four swords appear around the wizard and strike all at once ----------
+// Each one takes 2 hits to break while they take aim. The ones left pierce any shield: 1 heart each.
+function serSwords4(e, F) {
+  const B = e.boss,
+    w = WZ[0],
+    cy = GROUND - 90;
+  B.sw4 = [
+    [-380, -300],
+    [380, -300],
+    [-540, -60],
+    [540, -60],
+  ].map(([dx, dy], i) => ({
+    x: clamp(w.x + dx, 70, W - 70),
+    y: cy + dy,
+    hp: 2,
+    t: -i * 0.12,
+    dead: 0,
+    F,
+  }));
+  B.sw4T = 0;
+  G.shake = Math.max(G.shake, 20);
+  for (const s of B.sw4) {
+    part('ring', s.x, s.y, 0, 0, 0.5, 120, F ? '#c27bff' : '#ffd76e');
+    burst(s.x, s.y, F ? '#e0c2ff' : '#fff3b0', 18, 300);
+  }
+  dvSfx('charge');
+}
+const SW4_AIM = 2.6,
+  SW4_RUSH = 0.26;
+function upSwords4(e, dt) {
+  const B = e.boss;
+  if (!B.sw4) return;
+  const w = WZ[0],
+    tx = w.x,
+    ty = GROUND - 90;
+  B.sw4T += dt;
+  for (const s of B.sw4) {
+    s.t += dt;
+    if (s.dead) continue;
+    if (B.sw4T < SW4_AIM) {
+      // your spells can break them while they take aim
+      for (const p of G.projs) {
+        if (p.dead || p.owner !== w || s.t < 0.2) continue;
+        if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + 46) {
+          s.hp--;
+          s.flash = 0.15;
+          burst(s.x, s.y, s.F ? '#e0c2ff' : '#fff3b0', 10, 260);
+          sfx('clash');
+          if ((p.pierce || 0) > 0) p.pierce--;
+          else end(p, s.x, s.y, 'air');
+          if (s.hp <= 0) {
+            s.dead = 1;
+            dvSfx('shatter');
+            burst(s.x, s.y, s.F ? '#c27bff' : '#ffd76e', 40, 520);
+            txt(s.x, s.y - 40, 'Brisée !', '#9fe3ff', 28);
+            G.shake = Math.max(G.shake, 10);
+          }
+          break;
+        }
+      }
+    } else {
+      // all together, straight at you
+      if (!s.x0) {
+        s.x0 = s.x;
+        s.y0 = s.y;
+      }
+      const k = Math.min(1, (B.sw4T - SW4_AIM) / SW4_RUSH);
+      s.x = s.x0 + (tx - s.x0) * k * k;
+      s.y = s.y0 + (ty - s.y0) * k * k;
+      if (Math.random() < 0.8)
+        part(
+          'streak',
+          s.x,
+          s.y,
+          (s.x0 - tx) * 0.6,
+          (s.y0 - ty) * 0.6,
+          0.25,
+          3,
+          s.F ? '#e0c2ff' : '#fff3b0',
+          { a: Math.atan2(ty - s.y0, tx - s.x0) }
+        );
+    }
+    if (s.flash > 0) s.flash -= dt;
+  }
+  if (B.sw4T >= SW4_AIM && !B.sw4R) {
+    B.sw4R = 1;
+    sfx('whoosh');
+    dvSfx('beam');
+  }
+  if (B.sw4T >= SW4_AIM + SW4_RUSH) {
+    const n = B.sw4.filter(s => !s.dead).length;
+    if (n) {
+      G.flash = 0.6;
+      G.shake = 30;
+      G.hitstop = 0.12;
+      dvSfx('parry');
+      sfx('boom');
+      burst(tx, ty, '#ff6a6a', 40, 520);
+      banner(
+        n === 4
+          ? 'Transpercé !'
+          : n + (n > 1 ? ' épées te transpercent !' : ' épée te transperce !'),
+        '-' + n + ' ♥'
+      );
+      if (w.shield > 0) txt(w.x, GROUND - 220, 'Elles traversent le bouclier !', '#ff8a8a', 28);
+      serHurt(n);
+    } else {
+      banner('Toutes brisées !', 'Bien joué !');
+      sfx('lvl');
+    }
+    B.sw4 = null;
+    B.sw4R = 0;
+  }
+}
+function drawSwords4(e) {
+  const B = e.boss;
+  if (!B || !B.sw4) return;
+  const w = WZ[0],
+    tx = w.x,
+    ty = GROUND - 90,
+    t = G.time,
+    aim = B.sw4T < SW4_AIM;
+  for (const s of B.sw4) {
+    if (s.dead || s.t < 0) continue;
+    const ang = Math.atan2(ty - s.y, tx - s.x),
+      k = Math.min(1, s.t / 0.35),
+      L = 360;
+    if (aim) {
+      // a warning line towards you, redder as the strike comes
+      const u = B.sw4T / SW4_AIM;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255,${(120 - 90 * u) | 0},${(120 - 90 * u) | 0},${0.25 + 0.5 * u})`;
+      ctx.lineWidth = 2 + 3 * u;
+      ctx.setLineDash([12, 10]);
+      ctx.lineDashOffset = -t * 120;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(s.x + (aim ? Math.sin(t * 40 + s.x) * 2 * (B.sw4T / SW4_AIM) : 0), s.y);
+    if (s.F && 'filter' in ctx) ctx.filter = 'hue-rotate(220deg) saturate(1.4)';
+    ctx.scale(0.5 * k, 0.5 * k);
+    drawSwordTip(
+      Math.cos(ang) * L * 0.55,
+      Math.sin(ang) * L * 0.55,
+      ang,
+      L,
+      (2 - s.hp) / 2,
+      t,
+      0.5 + 0.5 * Math.sin(t * 8)
+    );
+    ctx.restore();
+    if (s.flash > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(255,255,255,${s.flash * 4})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 50, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (aim)
+      for (let i = 0; i < 2; i++) {
+        ctx.fillStyle = i < s.hp ? (s.F ? '#e0c2ff' : '#ffd76e') : 'rgba(0,0,0,.4)';
+        ctx.beginPath();
+        ctx.arc(s.x - 7 + i * 14, s.y - 78, 5, 0, TAU);
+        ctx.fill();
+      }
+  }
+}
 // ---------- the Seraph's attacks drawn in front of the wizard: pillars, beams, trumpets ----------
 function seraphFx(e) {
   const B = e.boss || {},
     c = serCore(e),
     w = WZ[0];
+  drawSwords4(e);
   ctx.save();
   for (const p of B.pills || []) {
     const cA = p.v ? '200,120,255' : '255,220,120',
@@ -6012,6 +6184,7 @@ function serFall(e) {
   B.pills = [];
   B.beams = [];
   B.waves = [];
+  B.sw4 = null;
   B.sealed = 0;
   e.hp = 1;
   serClear(e);
@@ -6900,6 +7073,7 @@ function serJQStart(e) {
   B.pills = [];
   B.beams = [];
   B.waves = [];
+  B.sw4 = null;
   B.sealed = 0;
   serClear(e);
   const w = WZ[0];
@@ -6942,6 +7116,7 @@ function serSwordStart(e) {
   B.pills = [];
   B.beams = [];
   B.waves = [];
+  B.sw4 = null;
   serClear(e);
   const w = WZ[0];
   G.letterbox = 99;
