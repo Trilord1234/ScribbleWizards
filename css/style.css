@@ -2390,12 +2390,15 @@ header {
   top: auto;
   bottom: 10%;
 }
-.menu.mapmode .mapwrap #hardbtn {
+.menu.mapmode #scr-levels .mapwrap #hardbtn {
   top: auto;
   bottom: calc(9% + 1cqw);
   right: auto;
   left: 50%;
   transform: translateX(-50%);
+  width: auto;
+  height: auto;
+  padding: 0 1.4cqw;
 }
 .mcard svg.logo {
   width: clamp(44px, 6.5cqw, 90px);
