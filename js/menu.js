@@ -1910,6 +1910,15 @@ function mapCard() {
     bd.title = 'Fini sans être touché une seule fois';
     s.append(' ', bd);
   }
+  // the « Sang-froid » badge: finished without the wand exploding
+  const CB = (ADV.hard && hardUnlocked() && !L.secret ? ADV.hcool : ADV.cool) || {};
+  if (CB[L.id]) {
+    const bd = document.createElement('span');
+    bd.className = 'mc-nh cool';
+    bd.textContent = '❄️ Sang-froid';
+    bd.title = 'Fini sans que la baguette explose une seule fois';
+    s.append(' ', bd);
+  }
   const r = document.createElement('small');
   r.textContent = rw ? 'Récompense : ' + rw : st ? 'Déjà gagné ! Rejoue pour faire mieux.' : '';
   const b = document.createElement('button');
@@ -5011,6 +5020,11 @@ function showResult(win, stars, better) {
           : stars === 2
             ? 'Bravo ! Fais-toi toucher une fois au plus pour avoir 3 étoiles.'
             : 'Gagné ! Évite les coups pour avoir plus d’étoiles.') +
+      (G.cool
+        ? G.newCool
+          ? ' Badge « Sang-froid » gagné : ta baguette n’a jamais explosé !'
+          : ' Sang-froid : ta baguette n’a jamais explosé.'
+        : '') +
       (better ? ' Nouveau record !' : '') +
       (L.secret
         ? ' Le Séraphin s’incline devant toi. Les Cieux te saluent !'

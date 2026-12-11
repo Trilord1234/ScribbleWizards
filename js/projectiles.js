@@ -9,9 +9,7 @@ function projSpeed(spec, o = {}) {
 // The wand heats up when you cast too fast. At 100 % it explodes: the wizard throws it away and takes a new one.
 function overheat(w) {
   if (w.broke > 0) return;
-  const { sx, sy, a } = aimInfo(w),
-    tx = sx + Math.cos(a) * 62,
-    ty = sy + Math.sin(a) * 62;
+  if (w === WZ[0]) G.booms = (G.booms || 0) + 1; // the « Sang-froid » badge is lostconst {sx,sy,a}=aimInfo(w),tx=sx+Math.cos(a)*62,ty=sy+Math.sin(a)*62;
   w.broke = 2;
   w.surp = 1;
   w.heat = 100;

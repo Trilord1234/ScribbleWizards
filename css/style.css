@@ -2378,6 +2378,19 @@ header {
   letter-spacing: 0;
   vertical-align: middle;
 }
+.mapcard .mc-s {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3em;
+}
+.mapcard .mc-nh.cool {
+  background: linear-gradient(#e8f6ff, #8fd0ff);
+  color: #0a2a4a;
+  border-color: #fff;
+  box-shadow: 0 0 0.8em #bfe8ff99;
+}
 .mapcard .mc-th {
   position: static !important;
   width: 100%;

@@ -1,5 +1,5 @@
 /* Scribble Wizards — codex.js
-   Forbidden Codex: the rule language (QUAND / DÈS QUE / TANT QUE, ET / OU / NON) that drives each ball, its physics hooks, drawing and ready-made powers. */
+   Forbidden Codex: the second circle, its shots and the gate paths that every ball follows (waits, choices, transformations), physics hooks and drawing. */
 /* ---------- codex ---------- */
 // Le Codex Interdit : un langage de règles (QUAND / DÈS QUE / TANT QUE, ET / OU / NON) qui pilote chaque boule d'un cercle.
 // Données : w.codex = { on, sc: [Sceau ★, Sceau A, Sceau B] }
