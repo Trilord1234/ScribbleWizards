@@ -5621,7 +5621,9 @@ function upSeraph(e, dt, slow) {
     sp = ph >= 4 ? 1.4 : ph === 3 ? 1.3 : ph === 2 ? 1.15 : 1;
   // pillars of light: a warning on the ground, then the column strikes
   for (const p of B.pills) {
+    const t0 = p.t;
     p.t += dt * slow;
+    if (t0 < 0 && p.t >= 0) sfx('tick');
     if (!p.hit && p.t >= p.warn) {
       p.hit = 1;
       G.shake = Math.max(G.shake, 7);
@@ -5716,11 +5718,11 @@ function upSeraph(e, dt, slow) {
         B.pills.push({
           x: clamp(w.x + (i === 0 ? 0 : rnd(-380, 380)), 60, W - 60),
           t: -i * 0.32,
-          warn: 1.1,
+          warn: 1.5,
           v: F,
         });
     }
-    if (B.pt > 2.2 + ph * 0.35) end(0, 1.3);
+    if (B.pt > 1 && B.pills.every(p => p.hit)) end(0, 1.3); // over when the last pillar has struck
   } else if (B.pat === 'gaze') {
     if (B.k === 0) {
       B.k = 1;
@@ -6073,16 +6075,62 @@ function seraphFx(e) {
     const cA = p.v ? '200,120,255' : '255,220,120',
       cB = p.v ? '235,200,255' : '255,255,235';
     if (p.t < p.warn) {
-      const k = Math.max(0, p.t / p.warn);
-      ctx.strokeStyle = `rgba(${cA},${0.4 + 0.5 * k})`;
+      // v4.5: a warning you cannot miss, even on the bright clouds: a red column where it will strike, a "!" at the top,
+      // a red target on the ground, and a light falling down the column that lands when the pillar strikes
+      const k = clamp(p.t / p.warn, 0, 1),
+        pul = 0.5 + 0.5 * Math.sin(G.time * (10 + 14 * k)),
+        x = p.x;
+      ctx.save();
+      ctx.fillStyle = `rgba(255,30,40,${0.07 + 0.16 * k})`;
+      ctx.fillRect(x - 52, 0, 104, GROUND);
       ctx.lineWidth = 3;
-      ctx.setLineDash([10, 8]);
-      ctx.beginPath();
-      ctx.ellipse(p.x, GROUND - 4, 48, 12, 0, 0, TAU);
-      ctx.stroke();
+      ctx.setLineDash([14, 10]);
+      ctx.lineDashOffset = -G.time * 90;
+      for (const dx of [-52, 52]) {
+        ctx.strokeStyle = 'rgba(60,0,10,.55)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(x + dx, 0);
+        ctx.lineTo(x + dx, GROUND);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255,50,60,${0.55 + 0.4 * pul})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
-      ctx.fillStyle = `rgba(${cA},${0.12 + 0.25 * k})`;
-      ctx.fillRect(p.x - 4 - 40 * k, 0, 8 + 80 * k, GROUND);
+      ctx.fillStyle = `rgba(255,40,40,${0.25 + 0.35 * k * pul})`;
+      ctx.strokeStyle = '#3a0008';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.ellipse(x, GROUND - 2, 56, 14, 0, 0, TAU);
+      ctx.stroke();
+      ctx.fill();
+      ctx.strokeStyle = '#ff3a3a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const by = k * (GROUND - 10);
+      ctx.fillStyle = `rgba(${cB},.95)`;
+      ctx.shadowColor = '#ff3a3a';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(x, by, 9 + 5 * k, 0, TAU);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ff2a3a';
+      ctx.strokeStyle = '#3a0008';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 22, 78);
+      ctx.lineTo(x + 22, 78);
+      ctx.lineTo(x, 116);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = '900 24px Nunito, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', x, 102);
+      ctx.restore();
     } else {
       const f = (p.t - p.warn) / 0.45;
       ctx.save();

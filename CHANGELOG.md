@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - **The Seraph and the Star Devourer no longer shoot straight at you**: their feathers, the guardian eyes' shots, the Devourer's eye shots and its spit fly out to the side of the screen first, then come back at you like a boomerang.
+- **The Seraph's pillars of light are easy to see coming**: each one is announced by a red column with a « ! » at the top, a red target on the ground and a light falling down the column that lands when the pillar strikes. They strike a little later (1.5 s instead of 1.1 s), with a tick for each new column.
 - **The Seraph's shield attacks** (pillars of light, gaze, crossed beams, trumpets) never come twice in a row, and there is always at least a full shield reload between two of them.
 - **The Devourer's eyes fire three small lasers** instead of one beam: shoot them down, or block them with your shield.
 - **The Seraph's swords**: when it sings (or devours), the four swords appear at once, with 6.6 seconds before they strike (a countdown shows the time left). Break them all to cancel the attack; the angel cannot be hurt until then. Every sword left standing still costs a heart, through any shield.
