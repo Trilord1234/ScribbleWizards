@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - **The first-person view of the Last Judgement** (when the wizard wakes up and the two swords rush at him) has a new backdrop: the ruined throne of the heavens under a violet and burning sky, rays of light, the Devoured Seraph's silhouette and its eye far above the horizon, broken golden columns on floating islands, banks of pink clouds, and a cracked marble floor running to the horizon with glowing cracks, rubble, a fallen column, smoke and embers.
+- **Far fewer texts during the fights**: the floating texts that narrated what the monsters do or named your combos, the attack banners and the subtitles of the announcements are gone. Only damage and healing numbers, QTE counters, the instructions you need (interrupt, raise your shield, break the eyes…) and the level, wave and boss names remain.
 
 ## [4.2.0]
 

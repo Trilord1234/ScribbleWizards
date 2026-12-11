@@ -76,13 +76,6 @@ function upWands(dt) {
       w.broke -= dt;
       if (was > 0.6 && w.broke <= 0.6) {
         sfx('lvl');
-        txt(
-          clamp(w.x + 120 * w.side, 200, W - 200),
-          GROUND - 250,
-          'Nouvelle baguette !',
-          '#9fe3ff',
-          24
-        );
       }
       if (w.broke <= 0) {
         w.broke = 0;
@@ -359,13 +352,6 @@ function fire(w, ang) {
     if (w === WZ[0]) G.synFlash = 1;
     if (!(w.synTxtT > G.time)) {
       w.synTxtT = G.time + 1.6;
-      txt(
-        w.x + 70 * w.side,
-        GROUND - 240,
-        synHl.map(id => SYNM[id].n).join(' + ') + ' !',
-        '#ffd76e',
-        26
-      );
     }
   }
   if (G.lights) light(tx, ty, 90, spec.dark ? '#b04dff' : spellCol(spec), 0.25);
@@ -430,8 +416,6 @@ function fire(w, ang) {
     const ps = shoot(spec, tx, ty, a, o),
       p = ps[0];
     G.projs.push(...ps);
-    if (spec.n.fish)
-      txt(tx + 40 * w.side, ty - 30, p.fish.n + ' !', spec.dark ? '#ff8a8a' : '#9fe3ff', 22);
     if (LV(spec, 'triangle') >= 3)
       for (const d of [-0.22, 0.22]) G.projs.push(...shoot(spec, tx, ty, a + d, o));
     if (spec.n.fish && LV(spec, 'fish') === 2)
@@ -468,13 +452,6 @@ function fire(w, ang) {
     w.shieldDark = spec.dark;
     w.shieldBounce = spec.syn.has('bouncyshield');
     w.shieldIce = spec.syn.has('igloo');
-    txt(
-      w.x,
-      GROUND - 220,
-      spec.dark ? "Bouclier d'épines !" : w.shieldIce ? 'Igloo !' : 'Bouclier !',
-      '#9fe3ff',
-      26
-    );
     sfx('shield');
   }
   w.cd = w.haste > 0 ? 0.15 : 0.3;
@@ -705,7 +682,6 @@ function upProj(p, dt) {
     p.vy += ((dy / d) * sp - p.vy) * Math.min(1, 4 * dt);
     if (d < 60) {
       p.dead = true;
-      txt(ow.x, GROUND - 200, 'Rattrapée !', '#e9edf3', 22);
       sfx('click');
       return;
     }
@@ -884,7 +860,6 @@ function collide(p, b) {
       p.life = p.t + 2.4;
       p.pierce += 99;
       sfx('rumble');
-      txt(x, GROUND - 60, 'Ça roule !', '#d9cfa0', 24);
       return true;
     }
     if (p.bounces > 0 && !(S.has('tramp') && !p.frag)) {
@@ -905,7 +880,6 @@ function collide(p, b) {
         p.by = Math.min(p.by, q.y - r - 1);
         if (Math.abs(p.vx) < 120) p.vx = Math.sign(p.vx || (p.owner && p.owner.side) || 1) * 220;
         sfx('boing');
-        txt(x, y - 30, 'BOING', '#ff9ad0', 24);
       }
       continue;
     }
@@ -949,7 +923,6 @@ function collide(p, b) {
         p.hit.set(q, 1);
         if (S.has('ghosteater')) {
           hitProp(q, 40, p, x, y);
-          txt(x, y - 20, 'CROC !', '#ffd84d');
           sfx('croc');
         } else if (!ghost) hitProp(q, p.dmg, p, x, y);
       }
@@ -996,7 +969,6 @@ function collide(p, b) {
     if (e.shielded && EK[e.kind].core && !(e.dv && e.dv.mouth > 0.6 && e.dv.inhale > 0)) {
       if (!(e.shT > G.time)) {
         e.shT = G.time + 1.2;
-        txt(e.x, e.y - 150, 'Protégé ! Casse ses yeux !', '#c9a6ff', 26);
       }
       continue;
     }
@@ -1004,7 +976,6 @@ function collide(p, b) {
       p.hit.set(e, 1);
       if (!(e.ethT > G.time)) {
         e.ethT = G.time + 2;
-        txt(e.x, e.y - e.h - 24, 'Ça traverse !', '#bfe8ff', 22);
       }
       continue;
     }
@@ -1075,7 +1046,6 @@ function chew(p, dt) {
     dmgEnemy(t, d, t.x);
     if (k.dark) steal(p, d * 0.3, p.x, p.y);
   } else hitProp(t, d * 1.5, null, p.x, p.y);
-  txt(p.x + rnd(-12, 12), p.y - p.r - 16, 'croc', k.dark ? '#e8e2d0' : '#ffd84d', 18);
   sfx('croc');
   for (let i = 0; i < 4; i++)
     part(
@@ -1113,7 +1083,6 @@ function releaseLatch(p) {
       p.bx = p.x;
       p.by = p.y;
       p.a0 = a;
-      txt(p.x, p.y - 30, 'Miam, au suivant !', '#ffd84d', 20);
       return;
     }
   }
@@ -1135,7 +1104,6 @@ function bounceFx(p, x, y) {
   const S = p.spec.syn;
   p.sq = 1;
   sfx('boing');
-  if (Math.random() < 0.5) txt(x, y - 30, 'BOING', '#ffa7c4', 22);
   burst(x, y, '#ffa7c4', 6, 160);
   if (S.has('jackpot')) {
     for (let i = 0; i < 3; i++)
@@ -1198,7 +1166,6 @@ function hitEnemy(e, p, x, y) {
     mage = e.kind === 'mage';
   if (mage && e.wz.shield > 0) {
     const w = e.wz;
-    txt(e.x, e.y - e.h - 30, 'BLOQUÉ !', '#9fe3ff', 28);
     sfx('shield');
     burst(x, y, '#9fe3ff', 14, 260);
     const atk = p.owner && p.owner.ent;
@@ -1215,13 +1182,6 @@ function hitEnemy(e, p, x, y) {
     e.swing = 1;
     sfx('shield');
     burst(e.x - e.w / 2, e.y - e.h / 2, '#dfe4ee', 14, 260);
-    txt(
-      e.x,
-      e.y - e.h - 24,
-      e.block ? 'BLOQUÉ !' : 'Bouclier cassé !',
-      '#dfe4ee',
-      e.block ? 24 : 30
-    );
     if (!e.block) chips(e.x - 20, e.y - 40, '#9aa0b0', 14, true);
     return;
   }
@@ -1236,7 +1196,6 @@ function hitEnemy(e, p, x, y) {
   if (ED && ED.armor && !(k.n.square || k.n.arrow || k.n.bolt || k.n.mountain || k.n.bite)) {
     d *= 0.35;
     if (Math.random() < 0.5) {
-      txt(e.x, e.y - e.h - 24, 'TING !', '#dfe4ee', 22);
       burst(x, y, '#ffffff', 6, 200);
     }
   }
@@ -1305,12 +1264,10 @@ function hitEnemy(e, p, x, y) {
       sfx('note');
       if (dk) {
         e.pois = Math.max(e.pois || 0, mage ? 1.2 : 2);
-        txt(e.x, e.y - e.h - 20, 'Danse macabre !', '#c34dff', 22);
       }
       if (S.has('serenade') && !mage) {
         e.moonwalk = 3;
         e.stun = 0;
-        txt(e.x, e.y - e.h - 30, 'Moonwalk !', '#ff9de2', 26);
       }
       if (lv('note') === 2 || S.has('rock'))
         for (const o of G.enemies)
@@ -1324,20 +1281,17 @@ function hitEnemy(e, p, x, y) {
       if (lv('note') >= 3 && !p.concert) {
         p.concert = true;
         for (const o of G.enemies) if (isFoe(o, p.owner)) dance(o, o.kind === 'mage' ? 1.2 : 2.5);
-        txt(W / 2, H / 2 - 120, 'CONCERT !', '#ff9de2', 48);
         sfx('fanfare');
       }
       if (S.has('rock')) {
         sfx('zap');
         dmgEnemy(e, 10, e.x);
-        txt(e.x, e.y - e.h - 44, "Rock'n'roll !", '#fff59a', 26);
       }
     }
   }
   if (lv('web') >= 3 && !e.dead && !e.ko && !heavy(e)) {
     e.cocoon = mage ? 1.5 : 4;
     e.stun = Math.max(e.stun || 0, e.cocoon);
-    txt(e.x, e.y - e.h - 20, 'Cocon !', '#ffffff', 26);
     sfx('web');
   }
   if (lv('heart') === 2 && !e.dead) {
@@ -1348,11 +1302,9 @@ function hitEnemy(e, p, x, y) {
   if (lv('heart') >= 3 && !e.dead && !e.ko && !(e.hug > 0)) {
     e.hug = mage ? 1 : 2;
     e.stun = Math.max(e.stun || 0, e.hug);
-    txt(e.x, e.y - e.h - 20, 'Câlin !', '#ff6fae', 26);
   }
   if (lv('bite') >= 3 && !e.dead && !e.ko) {
     if (!mage && !heavy(e)) {
-      txt(e.x, e.y - e.h - 20, 'GLOUPS !', '#ffd84d', 36);
       sfx('gulp');
       dmgEnemy(e, e.hp + 1, e.x, true);
     } else dmgEnemy(e, 40, e.x);
@@ -1363,7 +1315,6 @@ function hitEnemy(e, p, x, y) {
     else if (!heavy(e)) {
       e.poss = 3.5;
       e.burn = 0;
-      txt(e.x, e.y - e.h - 20, 'Possédé !', '#9dff9d', 26);
       sfx('evil');
     }
   }
@@ -1378,7 +1329,6 @@ function hitEnemy(e, p, x, y) {
   if (lv('cushion') >= 3 && !e.dead && !e.ko) {
     e.stun = Math.max(e.stun || 0, mage ? 1.5 : 3);
     e.sleep = e.stun;
-    txt(e.x, e.y - e.h - 20, 'Zzz…', '#c8d8ff', 28);
     sfx('snore');
   }
   if (lv('bubble') >= 3 && !p.aqua) {
@@ -1388,7 +1338,6 @@ function hitEnemy(e, p, x, y) {
         o.bubble = Math.max(o.bubble || 0, o.kind === 'mage' ? 2.5 : 3);
         o.air = false;
       }
-    txt(x, y - 50, 'Aquarium !', '#a6f6ff', 30);
     sfx('pop');
   }
   if (lv('hourglass') >= 3 && !p.stopped) {
@@ -1401,7 +1350,6 @@ function hitEnemy(e, p, x, y) {
       part('drop', x, y, rnd(-200, 200), rnd(-350, -80), 1, rnd(3, 6), dk ? '#ff6b6b' : '#7fd6ff', {
         g: 1000,
       });
-    txt(x, y - 50, dk ? 'CHOMP' : 'SPLOTCH', dk ? '#ff8a8a' : '#7fd6ff', 22);
   }
   burst(x, y, spellCol(k), 8, 240);
   sfx('hit');
@@ -1410,13 +1358,11 @@ function timeStop(own) {
   G.timeStop = 2.5;
   for (const o of G.enemies)
     if (isFoe(o, own)) o.stun = Math.max(o.stun || 0, o.kind === 'mage' ? 1.6 : 2.5);
-  txt(W / 2, H / 2 - 120, "Le temps s'arrête !", '#ffe2a8', 44);
   sfx('timestop');
 }
 function haste(w, n = 1) {
   if (!w) return;
   w.haste = Math.min(20, Math.max(w.haste, 0) + 5 * n);
-  txt(w.x, GROUND - 210, 'Plus vite ! ' + Math.ceil(w.haste) + ' s', '#ff8a8a', 26);
   sfx('evil');
 }
 function addBurn(e, n, dk, blue, quiet) {
@@ -1472,13 +1418,11 @@ function dmgEnemy(e, d, x, silent) {
     d *= 1.5;
     if (!(e.mawT > G.time)) {
       e.mawT = G.time + 0.6;
-      txt(e.x, e.y - e.h / 2 + 130, 'En plein dans la gueule !', '#ffd76e', 24);
     }
   }
   if (e.shielded && !maw) {
     if (!(e.shT > G.time)) {
       e.shT = G.time + 0.8;
-      txt(e.x, e.y - 150, 'Protégé ! Casse ses yeux !', '#c9a6ff', 26);
     }
     return;
   }
@@ -1490,7 +1434,6 @@ function dmgEnemy(e, d, x, silent) {
   if (e.laser > 0) e.lzDmg = (e.lzDmg || 0) + d;
   if (e.freeze > 0 && e.brittle) {
     d *= 1.3;
-    if (!silent && Math.random() < 0.5) txt(e.x, e.y - e.h - 40, 'CRAC !', '#9dffd6', 22);
   }
   e.hp -= d;
   if (e.dv && d > 0) dvHitFx(e, d);
@@ -1519,7 +1462,6 @@ function dmgEnemy(e, d, x, silent) {
     if (st > e.stage) {
       e.stage = st;
       chips(e.x + (st === 1 ? -50 : st === 2 ? 50 : 0), e.y - 110, '#8a8f9c', 14, true);
-      txt(e.x, e.y - e.h - 30, 'CRAC !', '#cfd6e6', 36);
       G.shake = 10;
       sfx('break');
     }
@@ -1589,13 +1531,11 @@ function kill(e) {
     part('star', e.x, e.y - e.h, rnd(-160, 160), rnd(-260, -80), 0.9, 9, '#fff07a', { g: 600 });
   if (e.kind === 'golem') chips(e.x, e.y - 70, '#8a8f9c', 30, true);
   if (e.kind === 'goblin' && Math.random() < 0.35) addCoin(e.x, e.y - 40, rnd(-80, 80), -300);
-  txt(e.x, e.y - e.h - 10, 'POUF !', '#fff', 30);
   sfx('pop');
 }
 function charm(e) {
   if (e.kind === 'mage') {
     e.loveT = 2.5;
-    txt(e.x, e.y - e.h - 10, '♥ Amoureux ♥', '#ff6fae', 28);
     for (let i = 0; i < 8; i++)
       part('heart', e.x, e.y - e.h / 2, rnd(-120, 120), rnd(-200, -60), 1, 12, '#ff6fae');
     sfx('pop');
@@ -1757,7 +1697,6 @@ function end0(p, x, y, why) {
         dk ? (i % 3 ? '#3a2a4a' : '#9dff6a') : i % 3 ? '#fff4dc' : '#ffcf3a',
         { g: 1300, w: rnd(5, 10), h: rnd(4, 8), vr: rnd(-10, 10) }
       );
-    txt(x, y - 30, 'CRAC !', dk ? '#d9d2ff' : '#fff1cf', 26);
     sfx('break');
   }
   if (S.has('blackhole'))
@@ -1796,14 +1735,12 @@ function end0(p, x, y, why) {
       });
     }
     sfx('sring');
-    txt(x, y - 40, 'Étoiles filantes !', col, 26);
   }
   if (c('gravity') && !p.frag) {
     const R = 90 + 40 * c('gravity');
     part('ring', x, GROUND, 0, 0, 0.5, R, dk ? '#7a3cff' : '#a68bff');
     aoe(x, GROUND - 20, R, 22, 500, own);
     G.shake = Math.max(G.shake, 10 + 4 * c('gravity'));
-    txt(x, GROUND - 60, 'BOUM !', '#cdb8ff', 40);
     sfx('boom');
     chips(x, GROUND, '#5a7b3a', 12);
     if (dk && !S.has('blackhole'))
@@ -1827,7 +1764,6 @@ function end0(p, x, y, why) {
         e.stun = 2.5;
         dmgEnemy(e, 10, e.x);
       }
-    txt(x, y - 40, 'PSCHHH !', '#e8f4ff', 32);
     sfx('boom');
   }
   if (S.has('rocket')) {
@@ -1845,7 +1781,6 @@ function end0(p, x, y, why) {
         { drag: 2 }
       );
     G.shake = Math.max(G.shake, 12);
-    txt(x, y - 40, 'BADABOUM !', '#ffb36b', 34);
     sfx('boom');
   }
   if (c('wall') && !p.frag) {
@@ -1936,7 +1871,6 @@ function applyStackLevels(p, x, y, why) {
           dm: 0.6,
         })
       );
-    txt(x, y - 40, 'CRAC', '#e0e4ea', 26);
     sfx('break');
   }
   if (lv('square') >= 3 && big) {
@@ -1952,7 +1886,6 @@ function applyStackLevels(p, x, y, why) {
       hitSet: new Set(),
       pt: 0,
     });
-    txt(x, GROUND - 150, 'BULLDOZER !', '#e0e4ea', 34);
     sfx('rumble');
   }
   if (lv('triangle') >= 2 && big) G.zones.push({ t: 'tri', x, y: GROUND, r: 95, l: 5, ml: 5, own });
@@ -2001,7 +1934,6 @@ function applyStackLevels(p, x, y, why) {
         vr: rnd(-8, 8),
       });
     G.shake = Math.max(G.shake, 24);
-    txt(x, GROUND - 120, 'SÉISME !', '#d9cfa0', 44);
     sfx('rumble');
   }
   if (lv('flame') >= 2)
@@ -2017,7 +1949,6 @@ function applyStackLevels(p, x, y, why) {
       own,
       dk: k.dark,
     });
-    txt(x, GROUND - 200, 'MUR DE FEU !', '#ffb36b', 36);
     sfx('fireup');
     sfx('whoosh');
   }
@@ -2027,7 +1958,6 @@ function applyStackLevels(p, x, y, why) {
     for (const e of G.enemies)
       if (isFoe(e, own) && Math.abs(e.x - x) < 270)
         e.freeze = Math.max(e.freeze || 0, e.kind === 'mage' ? 1.2 : 1.8);
-    txt(x, GROUND - 280, 'BLIZZARD !', '#dff8ff', 40);
     sfx('freeze');
     sfx('whoosh');
   }
@@ -2045,7 +1975,6 @@ function applyStackLevels(p, x, y, why) {
         '#7fd6ff',
         { g: 1100 }
       );
-    txt(x, GROUND - 150, 'VAGUE !', '#7fd6ff', 40);
     sfx('splash');
   }
   if (lv('coin') >= 2 && big) {
@@ -2055,7 +1984,6 @@ function applyStackLevels(p, x, y, why) {
   if (lv('star') >= 3) {
     G.flash = 0.7;
     for (const e of G.enemies) if (isFoe(e, own)) dmgEnemy(e, 15, e.x);
-    txt(W / 2, H / 2 - 120, 'SUPERNOVA !', '#ffffff', 50);
     sfx('boom');
   }
   if (lv('bolt') >= 3) {
@@ -2063,7 +1991,6 @@ function applyStackLevels(p, x, y, why) {
       .filter(e => isFoe(e, own))
       .sort(() => Math.random() - 0.5)
       .slice(0, 5);
-    txt(x, y - 60, 'ORAGE !', '#fff59a', 44);
     G.storm = 1.6;
     tg.forEach((e, i) =>
       later(0.2 + i * 0.24, () => {
@@ -2198,7 +2125,6 @@ function extraEnd(p, x, y, why) {
       gt: 0,
     });
     sfx('rain');
-    if (L >= 3) txt(x, 200, 'GRÊLE !', '#dff8ff', 40);
   }
   if (c('tornado') && !p.frag) {
     const L = lv('tornado') || 1,
@@ -2224,17 +2150,6 @@ function extraEnd(p, x, y, why) {
       mk(90);
     } else mk(0);
     sfx('wind');
-    txt(
-      x,
-      GROUND - 170,
-      S.has('sharknado')
-        ? 'Tornade à requins !'
-        : S.has('firenado')
-          ? 'Tornade de feu !'
-          : 'Tornade !',
-      '#bfeee6',
-      30
-    );
   }
   if (c('web')) {
     const L = lv('web') || 1;
@@ -2276,8 +2191,7 @@ function extraEnd(p, x, y, why) {
       );
     if (L >= 3) {
       G.flash = Math.max(G.flash, 0.3);
-      txt(W / 2, H / 2 - 120, 'TOUT RÉTRÉCIT !', '#9dff9d', 44);
-    } else if (hit) txt(x, Math.min(y, GROUND) - 50, 'Rétréci !', '#9dff9d', 26);
+    }
     sfx('potion');
     if (!dk) healOwner(own, 8 * c('potion'), c('potion') >= 2 ? 1 : 0.34);
   }
@@ -2425,7 +2339,6 @@ function explodeBomb(z) {
         charm(e);
     for (let i = 0; i < (z.mini ? 8 : 30); i++)
       part('heart', z.x, y, rnd(-300, 300), rnd(-400, -50), 1.2, 12, '#ff6fae', { g: 400 });
-    txt(z.x, y - 70, 'BOUM… ♥', '#ff6fae', z.mini ? 22 : 38);
   } else {
     aoe(z.x, y, R, d, big ? 600 : 420, z.own);
     for (let i = 0; i < (z.mini ? 10 : 30); i++)
@@ -2452,13 +2365,6 @@ function explodeBomb(z) {
         'rgba(90,80,90,.5)'
       );
     chips(z.x, GROUND, '#5a4a3a', z.mini ? 6 : 14, true);
-    txt(
-      z.x,
-      y - 70,
-      big ? 'MÉGA KABOUM !' : z.mini ? 'boum' : 'KABOUM !',
-      '#ff8a3d',
-      z.mini ? 22 : big ? 50 : 40
-    );
   }
   part('sring', z.x, y, 0, 0, 0.45, R, '#ffd36b');
   G.shake = Math.max(G.shake, z.mini ? 4 : big ? 22 : 14);
@@ -2751,7 +2657,6 @@ function addChest(x) {
     dead: false,
     chest: true,
   });
-  txt(x, GROUND - 200, 'Un coffre !', '#ffc93c', 34);
   sfx('chest');
 }
 function thorns(x, own, n = 1) {
@@ -2766,6 +2671,5 @@ function thorns(x, own, n = 1) {
     seed: (Math.random() * 1e9) | 0,
   });
   chips(x, GROUND, '#3a5a1a', 10);
-  txt(x, GROUND - 60, 'Ronces !', '#9ddf5a', 26);
   sfx('croc');
 }

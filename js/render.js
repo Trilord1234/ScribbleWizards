@@ -5264,7 +5264,6 @@ const serCore = e => ({ x: e.x, y: e.y - e.h / 2 });
 // the shield blocks most of its holy attacks
 function serGuard(w) {
   if (w.shield > 0) {
-    txt(w.x, GROUND - 210, 'Bloqué !', '#9fe3ff', 26);
     sfx('shield');
     return true;
   }
@@ -5318,7 +5317,6 @@ function serSeal(e, n) {
     });
     B.eyes.push(o);
   }
-  txt(e.x, e.y - e.h - 60, 'L’œil se scelle !', B.fused ? '#e0c2ff' : '#fff3b0', 34);
   sfx('magic');
 }
 function upSEye(o, dt) {
@@ -5422,11 +5420,9 @@ function serPhase(e, ph) {
   setTimeout(() => sfx('win'), 300);
   const c = serCore(e);
   if (ph === 2) {
-    banner('Les Six Ailes', 'Ses ailes s’ouvrent… et elles ont des yeux.');
     B.rings[2] = 0;
   }
   if (ph === 3) {
-    banner('Le Jugement', 'Il s’embrase. Frappe-le quand il chante !');
     B.rings[1] = 0;
   }
   if (ph >= 2 && ph <= 3)
@@ -5468,7 +5464,7 @@ function serLand(e) {
       '#fff6dc',
       { a: 0 }
     );
-  banner('Le Séraphin', 'Ses mille yeux s’ouvrent sur toi…');
+  banner('Le Séraphin', '');
 }
 // ---------- the fight ----------
 function upSeraph(e, dt, slow) {
@@ -5522,7 +5518,7 @@ function upSeraph(e, dt, slow) {
     if (!left) {
       B.sealed = 0;
       B.patT = Math.max(B.patT || 0, 1.2);
-      banner('L’œil s’ouvre !', 'Frappe-le !');
+      banner('Frappe l’œil !', '');
       sfx('break');
       G.shake = 16;
       const c = serCore(e);
@@ -5603,7 +5599,6 @@ function upSeraph(e, dt, slow) {
       B.pat = null;
       B.patT = 2;
       e.stun = 1.2;
-      txt(e.x, e.y - e.h - 30, 'Interrompu !', '#9fe3ff', 34);
       sfx('break');
       G.shake = 16;
       burst(c.x, c.y, F ? '#e0c2ff' : '#fff3b0', 30, 400);
@@ -5611,7 +5606,7 @@ function upSeraph(e, dt, slow) {
       B.sing = 0;
       B.pat = null;
       B.patT = 3.4;
-      banner(F ? 'DÉVORATION !' : 'JUGEMENT !', 'Quatre épées t’encerclent : abats-les vite !');
+      banner('Abats les épées !', '');
       G.flash = 1;
       G.shake = 34;
       sfx('boom');
@@ -5636,8 +5631,7 @@ function upSeraph(e, dt, slow) {
     end = (t2, p) => {
       B.pat = null;
       B.patT = p;
-    },
-    say = (s, col) => txt(W / 2, 170, s, col || (F ? '#e0c2ff' : '#ffd76e'), 34);
+    };
   if (B.pat === 'feathers') {
     // fans of feathers from both wings, converging on you: shoot them down!
     const vol = ph === 1 ? 2 : 3,
@@ -5664,7 +5658,6 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'pillars') {
     if (B.k === 0) {
       B.k = 1;
-      say(F ? 'Colonnes du Néant !' : 'Colonnes de lumière !');
       sfx('magic');
       const n = 2 + Math.min(ph, 3) + (F ? 1 : 0);
       for (let i = 0; i < n; i++)
@@ -5679,7 +5672,6 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'gaze') {
     if (B.k === 0) {
       B.k = 1;
-      say('Son regard te cherche…', '#ff8a6a');
       const s = Math.random() < 0.5 ? -1 : 1;
       B.beams.push({
         t: 0,
@@ -5696,7 +5688,6 @@ function upSeraph(e, dt, slow) {
     // two beams, one from each side, crossing right on you
     if (B.k === 0) {
       B.k = 1;
-      say('La Croix de lumière !', '#ff8a6a');
       const d = 1.25 - (ph >= 3 ? 0.15 : 0);
       B.beams.push(
         { t: 0, warn: 1, dur: d, x0: 40, x1: Math.min(W - 40, w.x + 300), x: 0, v: F },
@@ -5708,10 +5699,6 @@ function upSeraph(e, dt, slow) {
     // a wing beat: a gale blows your spells away and pushes the monsters back, then a storm of feathers from both sides
     if (B.k === 0) {
       B.k = 1;
-      banner(
-        F ? 'Battement du Néant !' : 'Battement d’ailes !',
-        'Une tempête de plumes arrive des deux côtés'
-      );
       G.shake = 26;
       sfx('whoosh');
       B.flap = 1;
@@ -5756,9 +5743,6 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'wheel') {
     if (B.k === 0) {
       B.k = 1;
-      say(
-        F ? 'Les roues du Néant roulent vers toi !' : 'Une roue de feu roule vers toi ! Brise-la !'
-      );
       const s = Math.random() < 0.5 ? -1 : 1;
       serWheel(e, s);
       if (ph >= 3) {
@@ -5772,7 +5756,6 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'cherubs' || B.pat === 'adds') {
     if (B.k === 0) {
       B.k = 1;
-      say(F ? 'Il appelle ses serviteurs !' : 'Des chérubins !');
       const n = 3 + (ph >= 3 ? 1 : 0);
       for (let i = 0; i < n; i++)
         spawnEnemy(F && i % 2 ? VOIDADDS[(Math.random() * VOIDADDS.length) | 0] : 'cherub');
@@ -5782,7 +5765,6 @@ function upSeraph(e, dt, slow) {
     // stars torn from the sky, falling from the top of the screen onto you
     if (B.k === 0) {
       B.k = 1;
-      say('Les étoiles tombent !');
     }
     const n = ph >= 4 ? 8 : 6;
     if (B.k <= n && B.pt > 0.5 + B.k * 0.28) {
@@ -5794,7 +5776,7 @@ function upSeraph(e, dt, slow) {
   } else if (B.pat === 'trumpets') {
     if (B.k === 0) {
       B.k = 1;
-      banner('Les Sept Trompettes !', 'Lève ton bouclier (✦) !');
+      banner('Lève ton bouclier (✦) !', '');
       sfx('horn');
       for (let i = 0; i < 7; i++) B.waves.push({ t: -1.3 - i * 0.42, r: 60, v: F });
     }
@@ -5804,10 +5786,10 @@ function upSeraph(e, dt, slow) {
     B.sing = B.singMax;
     B.chk = 0;
     if (F) {
-      banner('Il ouvre sa gueule…', 'Frappe-le fort pour l’interrompre !');
+      banner('Interromps-le !', 'Frappe-le fort');
       dvSfx('roar');
     } else {
-      banner('Le Séraphin chante…', 'Frappe-le fort pour l’interrompre !');
+      banner('Interromps-le !', 'Frappe-le fort');
       sfx('magic');
     }
     B.pat = 'singing';
@@ -5869,7 +5851,6 @@ function upSwords4(e, dt) {
             s.dead = 1;
             dvSfx('shatter');
             burst(s.x, s.y, s.F ? '#c27bff' : '#ffd76e', 40, 520);
-            txt(s.x, s.y - 40, 'Brisée !', '#9fe3ff', 28);
             G.shake = Math.max(G.shake, 10);
           }
           break;
@@ -5913,18 +5894,8 @@ function upSwords4(e, dt) {
       dvSfx('parry');
       sfx('boom');
       burst(tx, ty, '#ff6a6a', 40, 520);
-      banner(
-        n === 4
-          ? 'Transpercé !'
-          : n + (n > 1 ? ' épées te transpercent !' : ' épée te transperce !'),
-        '-' + n + ' ♥'
-      );
-      if (w.shield > 0) txt(w.x, GROUND - 220, 'Elles traversent le bouclier !', '#ff8a8a', 28);
       serHurt(n);
-    } else {
-      banner('Toutes brisées !', 'Bien joué !');
-      sfx('lvl');
-    }
+    } else sfx('lvl');
     B.sw4 = null;
     B.sw4R = 0;
   }
@@ -6213,7 +6184,6 @@ function serFall(e) {
   G.letterbox = 99;
   G.banner = null;
   G.sq = { k: 'fall', t: 0, e, dv: st, ev: {} };
-  banner('Le Séraphin s’effondre…', '');
   sfx('horn');
 }
 // clears the arena: shots, spells, ground effects, minions of the boss
@@ -6427,7 +6397,7 @@ function upSQ(dt) {
       const heal = Math.min(3, G.maxHearts - G.hearts);
       G.hearts += heal;
       if (heal) txt(WZ[0].x, GROUND - 230, '+' + heal + ' ♥', '#ff6fae', 44);
-      banner('Le Séraphin Dévoré', 'Les deux boss ne font plus qu’un !');
+      banner('Le Séraphin Dévoré', '');
       burst(c.x, c.y, '#c27bff', 90, 900);
       burst(c.x, c.y, '#ffffff', 50, 700);
       for (let i = 0; i < 5; i++)
@@ -7114,7 +7084,6 @@ function serJQStart(e) {
     gcr: [],
     lie: 0,
   };
-  banner('LE JUGEMENT DERNIER', 'Il rassemble toute sa puissance…');
   sfx('horn');
   dvSfx('roar');
   G.shake = 30;
@@ -7180,7 +7149,6 @@ function jqHit(Q, r) {
   Q.miss++;
   Q.cracks.push({ a: r.a, seed: Math.random() * 1000 });
   if (Q.mode === 'final' && (Q.st === 'beams' || Q.st === 'swords')) {
-    banner('Le bouclier cède !', '-3 ♥');
     G.flash = 0.7;
     dvSfx('shatter');
     serHurt(3);
@@ -7205,18 +7173,16 @@ function jqHit(Q, r) {
   G.flash = Math.max(G.flash, 0.2);
   dvSfx('crack');
   burst(r.x, r.y, '#ff4a6a', 20, 300);
-  txt(r.x, r.y - 40, 'CRAC !', '#ff6a8a', 28);
   if (r.beam) r.beam.surge = 0.4;
   if (Q.mode === 'sword') Q.esp = Math.max(0, Q.esp - 0.18);
 }
-function jqDamage(Q, pc, lbl) {
+function jqDamage(Q, pc) {
   const e = Q.e,
     d = Math.round(e.max * pc),
     c = serCore(e);
   if (d <= 0) return;
   e.hp = Math.max(e.max * 0.04, e.hp - d);
   txt(c.x, c.y - 120, '-' + d, '#ffd76e', 56);
-  if (lbl) txt(c.x, c.y - 180, lbl, '#fff3b0', 34);
   burst(c.x, c.y, '#fff3b0', 60, 800);
   G.shake = 40;
   G.hitstop = 0.1;
@@ -7224,7 +7190,6 @@ function jqDamage(Q, pc, lbl) {
 }
 function jqFailHearts(Q, lim) {
   if (Q.miss >= lim) {
-    banner('Le bouclier se brise !', '');
     G.flash = 0.8;
     dvSfx('shatter');
     serHurt(G.hearts > 2 ? 2 : 1);
@@ -7276,7 +7241,6 @@ function jqClick(x, y) {
     Q.esp = Math.min(1, Q.esp + 0.13);
     Q.esHeat = Math.min(1, Q.esHeat + 1 / 6);
     Q.esKick = 1;
-    txt(best.x, best.y - 40, 'Repoussée ! Elle s’embrase…', '#ffb040', 26);
     sfx('break');
     return;
   }
@@ -7377,7 +7341,6 @@ function upJQ(dt) {
       go('counter');
       Q.cracks = [];
       Q.runes = [];
-      banner('Contre-attaque !', '');
       sfx('fireup');
     }
   } else if (Q.st === 'counter') {
@@ -7412,7 +7375,7 @@ function upJQ(dt) {
     if (T > 1.4 && once2(Q, 'mid')) {
       const b = Q.bq.find(x => x.i === 0);
       if (b) b.off = 0.01;
-      jqDamage(Q, 0.1, 'En plein dans l’œil !');
+      jqDamage(Q, 0.1);
       dvSfx('roar');
     }
     if (T > 1.15 && once2(Q, 'plant')) {
@@ -7499,7 +7462,7 @@ function upJQ(dt) {
       Q.part = 2;
       Q.made = 0;
       Q.next = 0.3;
-      banner('Les épées forcent sur ton bouclier !', 'Pare 12 fois : la corruption les ronge…');
+      banner('Pare 12 fois !', '');
     }
   } else if (Q.st === 'swords') {
     // Part 2: both swords press point-first at the same time, crossed; many runes; they crack and crumble little by little
@@ -7557,8 +7520,7 @@ function upJQ(dt) {
       G.shake = 50;
       dvSfx('shatter');
       sfx('boom');
-      banner('Les épées se brisent !', 'La corruption les a rongées');
-      jqDamage(Q, 0.02 + 0.006 * Q.made, 'Les épées volent en éclats !');
+      jqDamage(Q, 0.02 + 0.006 * Q.made);
     }
   } else if (Q.st === 'break') {
     if (T > 2.4) {
@@ -7574,7 +7536,6 @@ function upJQ(dt) {
   } else if (Q.st === 'pan') {
     // Part 3: the camera follows the angel: you on the left, it on the right, both charging an enormous spell
     if (T > 2 && once2(Q, 'charge')) {
-      banner('Il charge son dernier sort !', 'Charge le tien…');
       sfx('fireup');
       dvSfx('beam');
     }
@@ -7602,10 +7563,7 @@ function upJQ(dt) {
     if (Q.p >= 0.84 && Q.surges < 2 && !(Q.surgeT > 0)) {
       Q.surges++;
       Q.surgeT = 0.9;
-      banner(
-        Q.surges === 1 ? 'Il redouble de puissance !' : 'Il refuse de tomber !',
-        'Continue de taper !'
-      );
+      banner('Continue de taper !', '');
       dvSfx('roar');
       sfx('boom');
       G.flash = 0.35;
@@ -7726,7 +7684,6 @@ function upEpee(dt) {
         G.shake = 50;
         dvSfx('shatter');
         sfx('boom');
-        banner('L’Épée de Feu vole en éclats !', '');
         swordShatter(Q, Q.cx, Q.cy - 175, Math.PI / 2, 760, true);
       } else {
         go('esFail');
@@ -7734,13 +7691,12 @@ function upEpee(dt) {
         G.shake = 60;
         sfx('boom');
         dvSfx('shatter');
-        banner('L’Épée transperce ton bouclier !', '');
         serHurt(3);
       }
     }
   } else if (Q.st === 'esWin') {
     if (T > 0.6 && once2(Q, 'back')) {
-      jqDamage(Q, 0.02, 'Sa propre lumière le frappe !');
+      jqDamage(Q, 0.02);
     }
     if (T > 2) {
       G.sq = null;

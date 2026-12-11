@@ -1041,14 +1041,6 @@ $('#darkbtn').addEventListener('click', () => {
   w.dark = !w.dark;
   saveW(w);
   sfx(w.dark ? 'evil' : 'win');
-  if (G.mode === 'arena' || w.ent)
-    txt(
-      w.x,
-      GROUND - 220,
-      w.dark ? 'Mage noir !' : 'Mage blanc !',
-      w.dark ? '#d9a6ff' : '#fff',
-      32
-    );
   renderWizard();
 });
 document.querySelectorAll('.tab').forEach(t =>
@@ -1438,7 +1430,7 @@ $('#rebuild').addEventListener('click', () => {
   G.props = buildArena();
   G.pickups = [];
   G.zones = [];
-  banner('Arène reconstruite', 'Tout est neuf, prêt à être cassé !');
+  banner('Arène reconstruite', '');
 });
 
 renderWizard();

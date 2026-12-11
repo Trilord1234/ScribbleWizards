@@ -69,7 +69,6 @@ function spawnEnemy(kind) {
     e.elite = ['burn', 'freeze', 'stun'][(Math.random() * 3) | 0];
     e.hp *= 2.2;
     e.max *= 2.2;
-    txt(W - 120, GROUND - 160, 'Champion !', '#ffd76e', 30);
   }
   if (D.dummy) {
     e.homeX = e.x = 1050;
@@ -283,7 +282,6 @@ function hurtWizard(force) {
   WZ[0].hurt = 1.2;
   G.shake = 16;
   sfx('hurt');
-  txt(WZ[0].x + 20, GROUND - 180, 'Aïe !', '#ff8a8a', 36);
   if (G.hearts <= 0 && !G.over) {
     G.over = true;
     G.waveActive = false;
@@ -373,7 +371,6 @@ function ccLock(e) {
   }
   if (blocked && !(e.immT > 0)) {
     e.immT = 1;
-    txt(e.x, e.y - e.h - 30, 'Immunisé !', '#cfd6e6', 22);
   }
 }
 function ccDR(e, dt) {
@@ -421,7 +418,6 @@ function ccDR(e, dt) {
     if (e.ccAcc > 1.3) {
       e.ccAcc = 0;
       e.ccImm = 5;
-      txt(e.x, e.y - e.h - 30, 'Résiste !', '#ffe7a8', 24);
       burst(e.x, e.y - e.h / 2, '#ffe7a8', 12, 200);
     }
   } else e.ccAcc = Math.max(0, (e.ccAcc || 0) - dt * 0.5);
@@ -497,7 +493,6 @@ function zoneFx(e, dt, isMage) {
       sf *= 0.06;
       if (!e.webTxt) {
         e.webTxt = 1;
-        txt(e.x, e.y - e.h - 20, 'Collé !', '#ffffff', 22);
       }
     }
     if (z.t === 'cloud' && Math.abs(e.x - z.x) < z.r) {
@@ -579,7 +574,6 @@ function upMage(e, dt) {
       e.y = GROUND;
       e.air = false;
       dmgEnemy(e, 20, e.x);
-      txt(e.x, e.y - e.h - 20, 'PLOF', '#fff', 26);
     }
   } else {
     if (e.jvy || e.jy < 0) {
@@ -656,7 +650,6 @@ function upEnemy(e, dt) {
     if (e.elite === 'freeze') e.brittle = false;
     if (!(e.immT > 0)) {
       e.immT = 1.2;
-      txt(e.x, e.y - e.h - 30, 'Immunisé !', '#cfd6e6', 24);
     }
   }
   e.immT = Math.max(0, (e.immT || 0) - dt);
@@ -769,7 +762,6 @@ function upEnemy(e, dt) {
     if (e.bubble <= 0) {
       burst(e.x, e.y - e.h / 2, '#a6f6ff', 16, 220);
       sfx('pop');
-      txt(e.x, e.y - e.h - 20, 'PLOP', '#a6f6ff', 26);
       if (!D.fly) {
         e.air = true;
         e.vy = 0;
@@ -790,7 +782,6 @@ function upEnemy(e, dt) {
       if (e.dropDmg) {
         e.dropDmg = false;
         dmgEnemy(e, 20, e.x);
-        txt(e.x, e.y - e.h - 20, 'PLOF', '#fff', 26);
       }
       for (let i = 0; i < 5; i++)
         part(
@@ -893,7 +884,6 @@ function upEnemy(e, dt) {
     if (e.poss <= 0) {
       e.stun = 0.6;
       dmgEnemy(e, e.max * 0.35, e.x);
-      txt(e.x, e.y - e.h - 20, 'Libéré !', '#9dff9d', 22);
       return;
     }
     let t = null,
@@ -947,7 +937,6 @@ function upEnemy(e, dt) {
       for (const o of G.enemies)
         if (!o.dead && !o.poss && o.kind !== 'mage' && Math.abs(o.x - coin.x) < 260) o.happy = 3;
       burst(coin.x, GROUND - 30, '#ffc93c', 40, 380, 'star', 8);
-      txt(coin.x, GROUND - 120, 'Un trésor !!', '#ffc93c', 36);
       sfx('chest');
     } else if (coin.cursed) {
       explodeCoin(coin, e);
@@ -955,7 +944,6 @@ function upEnemy(e, dt) {
     } else {
       coin.dead = true;
       e.happy = 1.4;
-      txt(e.x, e.y - e.h - 14, 'Ooh, une pièce !', '#ffc93c', 22);
       sfx('coin');
     }
     if (e.dead) return;
@@ -982,7 +970,6 @@ function upEnemy(e, dt) {
         e.air = true;
         e.vy = -700;
         e.vx = (tx - e.x) / 0.875;
-        txt(e.x, e.y - e.h - 10, 'BOING !', '#ff9ad0', 28);
         sfx('boing');
         q.flash = 0.2;
         break;
@@ -993,7 +980,6 @@ function upEnemy(e, dt) {
         e.grabCd = 4;
         q.handT = 0.9;
         q.handX = e.x;
-        txt(e.x, e.y - e.h - 14, 'Une main !', '#9dff9d', 24);
         sfx('evil');
         dmgEnemy(e, 8, e.x);
         break;
@@ -1016,8 +1002,6 @@ function upEnemy(e, dt) {
         e.vy = -(w.shieldBounce ? 900 : 450);
         e.vx = sd * (w.shieldBounce ? 950 : 380);
       }
-      if (Math.random() < 0.5)
-        txt(e.x, e.y - e.h - 20, w.shieldBounce ? 'BOING !' : 'BLOQUÉ !', '#9fe3ff', 24);
       sfx(w.shieldBounce ? 'boing' : 'shield');
       if (w.shieldLv >= 3) dmgEnemy(e, 30, e.x);
       else if (w.shieldDark) dmgEnemy(e, 12, e.x);

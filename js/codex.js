@@ -738,7 +738,7 @@ function cxAct(vm, a, ctx, cont) {
         proxy.vm = null;
         end(proxy, x, y, 'cx');
       });
-      txt(x, y - 30, 'Éclat !', '#d9b8ff', 20);
+
       return;
     }
     case 'grow': {
@@ -1076,19 +1076,6 @@ function raiseShield(w) {
   w.shieldDark = spec.dark;
   w.shieldBounce = spec.syn.has('bouncyshield');
   w.shieldIce = spec.syn.has('igloo');
-  txt(
-    w.x,
-    GROUND - 220,
-    gold
-      ? 'Bouclier céleste !'
-      : spec.dark
-        ? "Bouclier d'épines !"
-        : w.shieldIce
-          ? 'Igloo !'
-          : 'Bouclier !',
-    gold ? '#ffd76e' : '#9fe3ff',
-    26
-  );
   sfx('shield');
   burst(w.x, GROUND - 90, '#9fe3ff', 16, 260);
   return true;
