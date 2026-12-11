@@ -2077,6 +2077,107 @@ header {
   background: #b04dff !important;
   color: #fff !important;
 }
+/* ---- le tuto du premier lancement (v4.5) ---- */
+.tuov {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 5, 20, 0.78);
+  padding: 12px;
+}
+.tuov[hidden] {
+  display: none;
+}
+.tucard {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 22px 24px 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #2c2070, #17113d);
+  border: 2px solid #f6c453;
+  box-shadow:
+    0 20px 70px #000c,
+    0 0 40px #6b4cff55;
+  text-align: center;
+  animation: tuin 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+@keyframes tuin {
+  from {
+    transform: scale(0.85) translateY(20px);
+    opacity: 0;
+  }
+}
+.tuic {
+  font-size: clamp(46px, 9vw, 74px);
+  line-height: 1.1;
+  filter: drop-shadow(0 0 14px #f6c45388);
+  animation: tubob 2s ease-in-out infinite alternate;
+}
+@keyframes tubob {
+  to {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+.tucard h2 {
+  margin: 6px 0 8px;
+  font:
+    900 clamp(20px, 3vw, 28px) 'Cinzel Decorative',
+    serif;
+  color: #f6c453;
+}
+.tutext {
+  font:
+    700 clamp(14px, 2vw, 17px) / 1.5 Nunito,
+    sans-serif;
+  color: #efe8ff;
+  text-align: left;
+}
+.tutext p {
+  margin: 6px 0;
+}
+.tutext b {
+  color: #ffd76e;
+}
+.tutext kbd {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid #8a7ad0;
+  background: #120d2b;
+  font: 800 13px Nunito;
+}
+.tudots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 10px;
+}
+.tudots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3d3080;
+}
+.tudots i.on {
+  background: #f6c453;
+  box-shadow: 0 0 8px #f6c453;
+}
+.tubtns {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tucard,
+  .tuic {
+    animation: none;
+  }
+}
 /* ---- le Codex Interdit (v4.4) : un tome à part ---- */
 .circsel {
   display: flex;

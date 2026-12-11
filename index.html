@@ -404,6 +404,10 @@
                 </div>
                 <p class="optmsg" id="o-msg" role="status"></p>
                 <div class="opt">
+                  <span>Tutoriel</span
+                  ><button class="btn" id="o-tuto" type="button">🎓 Revoir le tuto</button>
+                </div>
+                <div class="opt">
                   <span>Aventure</span
                   ><button class="btn danger" id="o-reset" type="button">
                     Effacer la progression
@@ -594,6 +598,19 @@
       </div>
     </div>
 
+    <div class="tuov" id="tuov" hidden>
+      <div class="tucard" role="dialog" aria-modal="true" aria-labelledby="tutitle">
+        <div class="tuic" id="tuic" aria-hidden="true"></div>
+        <h2 id="tutitle"></h2>
+        <div class="tutext" id="tutext"></div>
+        <div class="tudots" id="tudots"></div>
+        <div class="tubtns">
+          <button class="btn" id="tuskip" type="button">Passer</button
+          ><button class="btn" id="tuprev" type="button">◂</button
+          ><button class="btn primary" id="tunext" type="button">Suivant ▸</button>
+        </div>
+      </div>
+    </div>
     <div class="cxov" id="cxov" hidden>
       <div class="cxtome" id="cxtome" role="dialog" aria-modal="true" aria-label="Codex Interdit">
         <div class="cxcov" aria-hidden="true">

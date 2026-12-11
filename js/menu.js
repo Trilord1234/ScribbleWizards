@@ -5133,10 +5133,110 @@ function showResult(win, stars, better) {
   if (win) [0, 1, 2].forEach(i => i < stars && setTimeout(() => sfx('lvl'), 300 + i * 250));
   if (relics.length) setTimeout(() => relicPlay(relics, () => resDone('r')), 1300);
 }
+/* ----- le tuto du premier lancement (v4.5) ----- */
+const TUTO = [
+  [
+    '🧙',
+    'Bienvenue, sorcier !',
+    '<p>Dans <b>Scribble Wizards</b>, tu inventes tes sorts en <b>dessinant dans un cercle magique</b>, puis tu les lances sur des monstres.</p><p>Voici les bases en quelques pages. Tu pourras revoir ce tuto dans les <b>Options</b>.</p>',
+  ],
+  [
+    '📖',
+    'Le grimoire',
+    '<p>Ouvre le <b>Grimoire</b> (le livre en bas à droite, ou <kbd>G</kbd>). Touche un dessin pour le poser dans ton cercle : chaque dessin ajoute un effet à ta balle (feu, glace, rebonds…).</p><p>Certains dessins posés l’un après l’autre font une <b>synergie secrète</b>. Ta <b>baguette</b> limite la magie : tu ne peux pas tout mettre !</p>',
+  ],
+  [
+    '🎯',
+    'Viser et tirer',
+    '<p>Vise avec la <b>souris</b> ou ton <b>doigt</b>, et clique ou touche l’écran pour lancer ton sort. Garde appuyé (ou <kbd>Espace</kbd>) pour tirer en continu.</p><p>Attention : ta baguette <b>chauffe</b>. Si la jauge est pleine, elle explose et tu ne peux plus tirer pendant un moment.</p>',
+  ],
+  [
+    '▶️',
+    'Les vagues',
+    '<p>La petite languette <b>▶</b> sur le bord droit montre les monstres qui arrivent. Touche-la pour lancer la vague.</p><p>Pendant une vague, le grimoire est fermé : prépare ton sort avant !</p>',
+  ],
+  [
+    '❤️',
+    'Te protéger',
+    '<p>Tu as <b>5 cœurs</b>. Les monstres te tirent dessus : <b>tire sur leurs projectiles</b> pour les détruire. Une grosse balle en casse plusieurs, les petites balles doivent s’y mettre à plusieurs.</p><p>Avec le dessin <b>Bouclier</b>, appuie sur <b>✦</b> (bouton étoile, <kbd>E</kbd> ou clic droit) pour lever un bouclier.</p>',
+  ],
+  [
+    '🗺️',
+    'L’aventure',
+    '<p>Promène-toi sur la carte, gagne des <b>étoiles</b> et débloque de nouveaux <b>dessins</b> et de nouvelles <b>baguettes</b>. Finis un niveau sans te faire toucher pour le badge 🛡️ <b>Intouchable</b>, et sans faire exploser ta baguette pour ❄️ <b>Sang-froid</b>.</p>',
+  ],
+  [
+    '✨',
+    'C’est parti !',
+    '<p><kbd>Échap</kbd> ou <b>☰</b> met le jeu en pause. Dans les <b>Options</b> : les sons, la qualité (<b>Économie</b> si ta machine rame) et la sauvegarde de ta partie.</p><p>Bonne magie !</p>',
+  ],
+];
+let tuI = 0;
+function tuShow(i) {
+  tuI = clamp(i, 0, TUTO.length - 1);
+  const [ic, t, h] = TUTO[tuI],
+    last = tuI === TUTO.length - 1;
+  $('#tuic').textContent = ic;
+  $('#tutitle').textContent = t;
+  $('#tutext').innerHTML = h;
+  $('#tudots').innerHTML = TUTO.map(
+    (_, k) => '<i' + (k === tuI ? ' class="on"' : '') + '></i>'
+  ).join('');
+  $('#tuprev').hidden = !tuI;
+  $('#tuskip').hidden = last;
+  $('#tunext').textContent = last ? 'Jouer !' : 'Suivant ▸';
+  const c = document.querySelector('.tucard');
+  c.style.animation = 'none';
+  void c.offsetWidth;
+  c.style.animation = '';
+  setTimeout(() => $('#tunext').focus(), 30);
+}
+function tuOpen() {
+  $('#tuov').hidden = false;
+  tuShow(0);
+}
+function tuClose() {
+  $('#tuov').hidden = true;
+  store.set('sw_tuto', 1);
+  const f = document.querySelector('#scr-' + (scrCur || 'title') + ' button');
+  if (f) f.focus();
+}
+$('#tunext').addEventListener('click', () => {
+  sfx('page');
+  if (tuI >= TUTO.length - 1) tuClose();
+  else tuShow(tuI + 1);
+});
+$('#tuprev').addEventListener('click', () => {
+  sfx('page');
+  tuShow(tuI - 1);
+});
+$('#tuskip').addEventListener('click', () => {
+  sfx('click');
+  tuClose();
+});
+$('#o-tuto').addEventListener('click', () => {
+  sfx('click');
+  tuOpen();
+});
+addEventListener(
+  'keydown',
+  e => {
+    if ($('#tuov').hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      tuClose();
+    } else if (e.key === 'ArrowRight') tuShow(tuI + 1);
+    else if (e.key === 'ArrowLeft') tuShow(tuI - 1);
+  },
+  true
+);
+// the very first time the game opens
+if (!store.get('sw_tuto', 0)) setTimeout(tuOpen, 600);
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
-const GAME_VERSION = '4.4.0',
+const GAME_VERSION = '4.5.0',
   GAME_REPO = 'Trilord1234/ScribbleWizards';
 const verNum = v =>
   String(v || '')
