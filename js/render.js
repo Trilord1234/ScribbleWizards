@@ -7476,6 +7476,7 @@ function upJQ(dt) {
           t: 0,
         });
         dvSfx('beam');
+        if (i) sfx('portal');
         G.shake = 30;
       }
     for (const b of Q.bq) b.src = jqSrcs(c)[b.i];
@@ -7575,6 +7576,7 @@ function upJQ(dt) {
     }
     if (T > 4.3) {
       go('black');
+      Q.bq = [];
       Q.scene = 1;
       G.banner = null;
       G.plat = { all: 1, t0: G.time };
@@ -7870,6 +7872,64 @@ function upEpee(dt) {
 
 /* ----- drawing the judgement ----- */
 // a Devourer-style beam crashing on the dome and pouring all around it
+function jqPortal(x, y, ang, o, t, seed) {
+  if (o <= 0.01) return;
+  // a swirling ring of void and gold, facing the way the beam goes
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.scale(0.42, 1);
+  const R = 92 * o;
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 1.5);
+  g.addColorStop(0, 'rgba(255,200,255,.9)');
+  g.addColorStop(0.45, 'rgba(176,77,255,.55)');
+  g.addColorStop(1, 'rgba(60,0,120,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, R * 1.5, 0, TAU);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = 'rgba(20,0,40,.85)';
+  ctx.beginPath();
+  ctx.arc(0, 0, R * 0.78, 0, TAU);
+  ctx.fill();
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {
+    ctx.strokeStyle = k === 1 ? '#ffd76e' : k ? '#ff7ad9' : '#c27bff';
+    ctx.lineWidth = 7 - k * 2;
+    ctx.beginPath();
+    const a = t * (3 + k) * (k % 2 ? -1 : 1) + seed;
+    ctx.arc(0, 0, R * (0.82 + k * 0.1), a, a + 4.2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,230,255,.7)';
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 6; k++) {
+    const a = t * 2 + (k / 6) * TAU + seed;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * R * 0.2, Math.sin(a) * R * 0.2);
+    ctx.quadraticCurveTo(
+      Math.cos(a + 0.8) * R * 0.5,
+      Math.sin(a + 0.8) * R * 0.5,
+      Math.cos(a + 1.5) * R * 0.75,
+      Math.sin(a + 1.5) * R * 0.75
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (Math.random() < 0.5 * o)
+    part(
+      'spark',
+      x + rnd(-30, 30),
+      y + rnd(-80, 80),
+      rnd(-60, 60),
+      rnd(-60, 60),
+      0.4,
+      3,
+      Math.random() < 0.5 ? '#c27bff' : '#ffd76e'
+    );
+}
 function drawDomeBeam(Q, B, t) {
   const RD = 175 * Q.dome,
     [sx, sy] = B.src,
@@ -7879,8 +7939,19 @@ function drawDomeBeam(Q, B, t) {
   const grow = Math.min(1, B.t / 0.3),
     fade = B.off ? Math.max(0, 1 - B.off / 0.4) : 1,
     surge = B.surge > 0,
-    W0 = (surge ? 200 : 120) * grow * fade + Math.sin(t * 50 + B.i) * 6;
-  if (W0 <= 2) return;
+    W0 = ((surge ? 200 : 120) + Math.sin(t * 50 + B.i) * 6) * grow * fade;
+  // v4.5: the side beams pour out of magic portals, which close with them
+  if (B.i)
+    jqPortal(
+      sx,
+      sy,
+      Math.atan2(iy - sy, ix - sx),
+      Math.min(1, B.t / 0.25) * (B.off ? Math.max(0, 1 - B.off / 0.6) : 1),
+      t,
+      B.i
+    );
+  // once parried, a beam is really gone (before, a thin flickering line could stay on screen)
+  if (fade <= 0 || W0 <= 2) return;
   const ang = Math.atan2(iy - sy, ix - sx),
     Lfull = Math.hypot(ix - sx, iy - sy),
     sp = B.split || 0,

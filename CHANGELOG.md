@@ -9,12 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A tutorial at the first launch**: seven short pages explain the grimoire, aiming and casting, the heat of the wand, the waves, hearts, enemy shots and the ✦ shield, the adventure and the options. Options → 🎓 Revoir le tuto shows it again.
 
 ### Changed
+- **The Last Judgement's side beams pour out of magic portals** (rings of void and gold that open with the beam and close with it).
 - **The Seraph and the Star Devourer no longer shoot straight at you**: their feathers, the guardian eyes' shots, the Devourer's eye shots and its spit fly out to the side of the screen first, then come back at you like a boomerang.
 - **The Seraph's pillars of light are easy to see coming**: each one is announced by a red column with a « ! » at the top, a red target on the ground and a light falling down the column that lands when the pillar strikes. They strike a little later (1.5 s instead of 1.1 s), with a tick for each new column.
 - **The Seraph's shield attacks** (pillars of light, gaze, crossed beams, trumpets) never come twice in a row, and there is always at least a full shield reload between two of them.
 - **The Devourer's eyes fire three small lasers** instead of one beam: shoot them down, or block them with your shield.
 - **The Seraph's swords**: when it sings (or devours), the four swords appear at once, with 6.6 seconds before they strike (a countdown shows the time left). Break them all to cancel the attack; the angel cannot be hurt until then. Every sword left standing still costs a heart, through any shield.
 - **Breaking enemy shots depends on your ball**: every enemy shot has a toughness and every ball a power, from its damage (with the drawings' bonuses and maluses) and its size. Little balls need to work together (two Little dots pellets for a feather, three or four for a void orb), while a big ball breaks several shots on its own and flies on. Single big shots are now as useful as spells that cover the screen. The Seraph's swords work the same way.
+
+### Fixed
+- **The Last Judgement's beams** really disappear once you have parried them: a thin flickering line could stay on screen.
 
 ## [4.4.0]
 
