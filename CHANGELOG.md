@@ -19,6 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The gate editor**, made for phones: touch a gate on the path, then a gate in the list and it is added right after, already wired; or touch the round exit of a gate, then the gate it goes to (wires can go back for loops). Drag gates to move them, zoom, ↶ undo, set each gate in its panel (cut a wire, duplicate, delete), and the wires flow in the direction the ball goes.
 - **Tutorials**: a guided tour with bubbles the first time the Codex opens (and again from the Guide), 8 Guide pages with examples, and 11 ready-made spells to load in one click (Fusée chercheuse, Feu d'artifice, Boomerang, Bombe télécommandée, Ricochets, Flocons gardiens, Métamorphe, Pluie d'étoiles, Mitraillette, Pile ou face, Pieuvre collante).
 - **Shooting stars merge**: two stars that touch become one bigger star that hits as hard as both, so the screen no longer fills with hundreds of stars.
+- **Updates**: the title screen tells you when a new version is out (« ✨ Nouvelle version … disponible ! ») and explains how to install it; Options shows the game's version and a « 🔄 Vérifier les mises à jour » button.
+- **Updater scripts** in the game folder: `Mettre-a-jour.bat` (Windows, double-click) and `mettre-a-jour.sh` (Mac / Linux) download the latest release from GitHub and replace the game files. Progress, spells and settings are kept, since the browser stores them, not the game files.
+- **Save backup**: Options → 💾 Exporter saves your whole progress to a file, and 📂 Importer brings it back (handy on a phone or a new computer).
 
 ### Changed
 - **Softer damage maluses, and every drawing now counts a little**: no drawing is neutral any more, and the changes stay small (from −12 % to +12 %):

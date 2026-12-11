@@ -34,6 +34,10 @@ python3 -m http.server 8000
 
 The game pauses while the grimoire is open.
 
+### Updating
+
+The title screen shows « ✨ Nouvelle version … disponible ! » when a new release is out. To install it, close the game and run `Mettre-a-jour.bat` (Windows, double-click) or `sh mettre-a-jour.sh` (Mac / Linux) in the game folder: it downloads the latest release from GitHub and replaces the game files. Your progress, spells and settings are kept by the browser, so they stay as long as the game stays in the same folder. Options → 💾 Exporter / 📂 Importer saves and restores everything in a file.
+
 ### Modes
 
 - **Adventure**: an island map where your wizard walks freely, with a close view and an overview; 15 levels in 3 worlds hidden under fog until you reach them, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock more after most levels; some levels give a new wand instead, and every wand you own adds magic for your circle. You have 5 hearts; get hit at most once to earn 3 stars, never to earn the « Intouchable » badge, and keep your wand from exploding to earn the « Sang-froid » badge. Progress is saved.
