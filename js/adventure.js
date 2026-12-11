@@ -349,7 +349,9 @@ function eShot(kind, x, y, tx, ty, T) {
               ? 380
               : kind === 'star'
                 ? 560
-                : 430;
+                : kind === 'laser'
+                  ? 520
+                  : 430;
     G.eprojs.push({
       kind,
       x,
@@ -366,17 +368,79 @@ function eShot(kind, x, y, tx, ty, T) {
               ? 15
               : kind === 'star'
                 ? 22
-                : 24,
+                : kind === 'laser'
+                  ? 11
+                  : 24,
       rot: 0,
       sky: y < 80,
     });
   }
+}
+// v4.5: the shots of the bosses above you (the Seraph, the Star Devourer) no longer dive straight at you:
+// they fly out to the side of the screen, then come back at you like a boomerang
+// how tough an enemy shot is (1 = an ordinary ball breaks it): small shots are fragile, big ones need several balls
+function eTough(s) {
+  if (s.hp > 1) return s.hp; // the dragon's mega breath
+  const T = {
+    laser: 0.5,
+    arrow: 0.6,
+    feather: 0.7,
+    slime: 0.9,
+    ice: 0.9,
+    snow: 1.1,
+    star: 1.1,
+    fire: 1,
+    void: 1.5,
+    meteor: 2,
+  };
+  return (T[s.kind] || clamp(s.r / 22, 0.6, 2)) * (s.star ? 1.2 : 1);
+}
+function eShotBoom(kind, x, y, tx, ty, side) {
+  eShot(kind, x, y, tx, ty);
+  const s = G.eprojs[G.eprojs.length - 1];
+  side = side || (x < W / 2 ? -1 : x > W / 2 ? 1 : Math.random() < 0.5 ? -1 : 1);
+  const sp = Math.hypot(s.vx, s.vy) * 1.15,
+    ex = side < 0 ? rnd(70, 150) : W - rnd(70, 150),
+    ey = clamp(y + rnd(40, 200), 140, GROUND - 260);
+  const d = Math.hypot(ex - x, ey - y) || 1;
+  // it leaves a little upwards and outwards, so the way out is a curve
+  s.vx = ((ex - x) / d) * sp * 0.8 + side * sp * 0.25;
+  s.vy = ((ey - y) / d) * sp * 0.8 - sp * 0.35;
+  Object.assign(s, { boom: 1, bt: 0, bsp: sp, bex: ex, bey: ey, boff: tx - WZ[0].x, bty: ty });
+}
+function upBoom(s, dt) {
+  s.bt += dt;
+  let gx, gy, k;
+  if (s.boom === 1) {
+    gx = s.bex;
+    gy = s.bey;
+    k = 3.2;
+    if (Math.hypot(gx - s.x, gy - s.y) < 90 || s.bt > 1.7) {
+      s.boom = 2;
+      s.bt = 0;
+    }
+  } else if (s.boom === 2) {
+    // the turn back: it steers towards you for a moment, then flies straight so you can dodge or shoot it
+    gx = clamp(WZ[0].x + (s.boff || 0), 30, W - 30);
+    gy = s.bty;
+    k = 6;
+    if (s.bt > 0.55) {
+      s.boom = 3;
+      return;
+    }
+  } else return;
+  const d = Math.hypot(gx - s.x, gy - s.y) || 1,
+    sp = s.boom === 2 ? s.bsp * 1.1 : s.bsp,
+    f = Math.min(1, k * dt);
+  s.vx += (((gx - s.x) / d) * sp - s.vx) * f;
+  s.vy += (((gy - s.y) / d) * sp - s.vy) * f;
 }
 function upEProjs(dt) {
   const w = WZ[0],
     wx = w.x,
     wy = GROUND - 80;
   for (const s of G.eprojs) {
+    if (s.boom) upBoom(s, dt);
     s.vy += s.g * dt;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
@@ -417,13 +481,19 @@ function upEProjs(dt) {
       if (p.dead || p.owner !== w) continue;
       if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 6) {
         // shooting an enemy projectile blows it up, and your spell explodes there too (piercing spells fly on)
-        if (s.hp > 1) {
-          s.hp--;
-          burst(s.x, s.y, '#ffb36b', 8, 200);
-          if ((p.pierce || 0) > 0) p.pierce--;
-          else end(p, s.x, s.y, 'air');
+        // v4.5: each shot has a toughness, each ball a power (its damage and size): little balls need several hits, a big ball breaks several shots
+        if (p.eHit && p.eHit.has(s)) continue;
+        if (s.tl == null) s.tl = eTough(s);
+        const r = clashHit(p, s.tl);
+        s.tl -= r.done;
+        if (s.tl > 0.01) {
+          s.flash = 0.12;
+          burst(s.x, s.y, '#ffffff', 6, 160);
+          sfx('clash');
+          if (r.gone) end(p, s.x, s.y, 'air');
+          else (p.eHit = p.eHit || new Set()).add(s);
           break;
-        } // the dragon's mega breath: tougher fireballs
+        }
         s.dead = true;
         const col =
           s.kind === 'fire'
@@ -439,8 +509,11 @@ function upEProjs(dt) {
         light(s.x, s.y, 160, col, 0.3);
         G.shake = Math.max(G.shake, 4);
         sfx('boom');
-        if ((p.pierce || 0) > 0) p.pierce--;
-        else end(p, s.x, s.y, 'air');
+        if (r.gone) {
+          end(p, s.x, s.y, 'air');
+          break;
+        }
+        (p.eHit = p.eHit || new Set()).add(s); // power left: the ball flies on and can break the next one
         break;
       }
     }
@@ -456,7 +529,7 @@ function upEProjs(dt) {
       }
       continue;
     }
-    if (s.y > GROUND - 6 || s.x < -60 || s.x > W + 60) {
+    if (s.y > GROUND - 6 || ((s.x < -60 || s.x > W + 60) && s.boom !== 1)) {
       s.dead = true;
       if (s.y > GROUND - 6) {
         if (s.kind === 'meteor') {
@@ -749,6 +822,29 @@ function drawEProjs() {
       ctx.fill();
       ctx.strokeStyle = '#6fb8e8';
       ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (s.kind === 'laser') {
+      // a short red bolt of light
+      ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,40,90,.45)';
+      ctx.lineWidth = 16;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-34, 0);
+      ctx.lineTo(14, 0);
+      ctx.stroke();
+      ctx.strokeStyle = '#ff6a9a';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(-30, 0);
+      ctx.lineTo(12, 0);
+      ctx.stroke();
+      ctx.strokeStyle = '#fff0f4';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-24, 0);
+      ctx.lineTo(10, 0);
       ctx.stroke();
     } else if (s.kind === 'slime') {
       const g = ctx.createRadialGradient(-5, -5, 2, 0, 0, s.r);
@@ -2186,7 +2282,7 @@ function upVoidPart(e, dt) {
     if (e.atkT <= 0 && !(e.laser > 0)) {
       e.atkT = (V.ph >= 3 ? 5 : 5.6) + rnd(0, 1.4);
       e.swing = 1;
-      eShot('void', e.x, e.y, WZ[0].x, GROUND - 80);
+      eShotBoom('void', e.x, e.y, WZ[0].x, GROUND - 80);
       sfx('evil');
     }
     // eye laser (phase 3+): a long red aim line, then a beam. Hit the eye hard enough to blind it.
@@ -2200,19 +2296,21 @@ function upVoidPart(e, dt) {
           sfx('shield');
           burst(e.x, e.y, '#ffffff', 20, 300);
         } else if (e.laser <= 0) {
+          // v4.5: three small lasers instead of one beam; shoot them down, or block them with your shield
           e.lz = rnd(7, 10);
-          e.beam = 0.35;
-          G.shake = Math.max(G.shake, 14);
+          G.shake = Math.max(G.shake, 8);
           dvSfx('beam');
-          if (WZ[0].shield > 0) {
-            sfx('shield');
-          } else hurtWizard();
+          burst(e.x, e.y, '#ff4a7a', 14, 260);
+          for (let i = -1; i <= 1; i++)
+            later((i + 1) * 0.12, () => {
+              if (!e.dead) eShot('laser', e.x, e.y, WZ[0].x + i * 120, GROUND - 80);
+            });
         }
       } else if (!(e.stun > 0)) {
         e.lz -= dt;
         if (e.lz <= 0 && !(V.lzCd > G.time) && !c.dv.parts.some(o => o !== e && o.laser > 0)) {
           V.lzCd = G.time + 2 + 4.5;
-          e.laser = 2;
+          e.laser = 1.4;
           e.lzDmg = 0;
           dvSfx('charge');
         }
@@ -2441,7 +2539,15 @@ function upDevourer(e, dt) {
       if (V.inhale <= 0) {
         V.mouthT = 0.15;
         V.inhaleT = V.ph >= 5 ? 9 : 13;
-        for (let i = -2; i <= 2; i++) eShot('void', h.x, h.y + 40, WZ[0].x + i * 160, GROUND - 60);
+        for (let i = -2; i <= 2; i++)
+          eShotBoom(
+            'void',
+            h.x,
+            h.y + 40,
+            WZ[0].x + i * 160,
+            GROUND - 60,
+            i < 0 ? -1 : i > 0 ? 1 : 0
+          );
         dvSfx('spit');
       }
     } else {
@@ -4505,7 +4611,7 @@ function drawVoidPart(e) {
       a = 0.35 + 0.4 * Math.sin(t * 20);
     ctx.save();
     ctx.strokeStyle = `rgba(255,40,80,${a})`;
-    ctx.lineWidth = 3 + (1 - e.laser / 2) * 6;
+    ctx.lineWidth = 2 + (1 - e.laser / 1.4) * 4;
     ctx.setLineDash([16, 10]);
     ctx.lineDashOffset = -t * 120;
     ctx.beginPath();
