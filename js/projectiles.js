@@ -213,7 +213,8 @@ function makeProj(spec, x, y, a, o = {}) {
       (c('fish') ? 6 * (c('fish') - 1) : 0) +
       (c('coin') ? 4 * (c('coin') - 1) : 0)) *
     Math.pow(1.35, c('mountain')) *
-    (o.dm || 1);
+    (o.dm || 1) *
+    dmgMul(spec);
   if (dk) dmg *= 0.75;
   let pierce =
     8 * (spec.saw | 0) + (S.has('ram') ? 4 : 0) + (c('ghost') > 1 ? 3 * (c('ghost') - 1) : 0);

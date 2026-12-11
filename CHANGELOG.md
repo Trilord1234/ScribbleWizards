@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [4.3.0]
 
+### Added
+- **Your drawings change the damage of your spell**. Spells that make more balls, aim for you, pass through things or control the monsters hit a little less; heavy, big or risky ones hit harder (per drawing, from −20 % to +15 %):
+  - Less damage: Heart −20 %, Magnet −20 %, Little dots −15 %, Egg −15 %, Portal −15 %, Saw teeth −15 %, Star, Bolt, Arrow, Ghost, Cushion, Bubble, Music note, Web, Hourglass and Potion −10 %, Cloud, Tornado and Snowflake −5 %.
+  - More damage: Zigzag +15 %, Two lines (gravity) +15 %, Biting moon +10 %, Bomb +10 %, Mountain +10 %, Triangle, Flame and Square +5 %.
+  - The grimoire shows it on each drawing and the total under the spell reading ("⚔ Spell damage").
+
 ### Changed
 - **The first-person view of the Last Judgement** (when the wizard wakes up and the two swords rush at him) has a new backdrop: the ruined throne of the heavens under a violet and burning sky, rays of light, the Devoured Seraph's silhouette and its eye far above the horizon, broken golden columns on floating islands, banks of pink clouds, and a cracked marble floor running to the horizon with glowing cracks, rubble, a fallen column, smoke and embers.
 - **Far fewer texts during the fights**: the floating texts that narrated what the monsters do or named your combos, the attack banners and the subtitles of the announcements are gone. Only damage and healing numbers, QTE counters, the instructions you need (interrupt, raise your shield, break the eyes…) and the level, wave and boss names remain.

@@ -354,6 +354,15 @@ function renderReading() {
     ol.append(li);
   });
   el.append(ol);
+  {
+    const m = dmgMul(spec),
+      d = document.createElement('div');
+    d.className = 'stk';
+    d.textContent =
+      '⚔ Dégâts du sort : ' +
+      (m === 1 ? 'normaux' : (m > 1 ? '+' : '−') + Math.round(Math.abs(m - 1) * 100) + ' %');
+    el.append(d);
+  }
   const multi = Object.entries(spec.n).filter(([k, v]) => v > 1);
   if (multi.length) {
     const d = document.createElement('div');
