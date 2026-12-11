@@ -17,7 +17,8 @@ function mkWiz(i) {
       saw: h.saw,
       dark: d.dark,
       wand: h.wand,
-      codex: h.codex,
+      cxc: h.cxc,
+      circ: h.circ,
     };
   }
   return {
@@ -30,7 +31,8 @@ function mkWiz(i) {
     saw: clamp(Number(d.saw) || 0, 0, 3),
     dark: !!d.dark,
     wand: d.wand || 'bois',
-    codex: cxClean(d.codex),
+    cxc: cxCleanC(d.cxc),
+    circ: d.circ === 'codex' ? 'codex' : 'normal',
     hurt: 0,
     recoil: 0,
     cd: 0,
@@ -46,7 +48,7 @@ const saveW = w => {
   if (!w.i && hardProf()) {
     const d = store.get('sw_w0', null) || {};
     store.set('sw_w0', Object.assign(d, { robe: w.robe, name: w.name, dark: w.dark }));
-    store.set('sw_w0h', { layers: w.layers, saw: w.saw, wand: w.wand, codex: w.codex || null });
+    store.set('sw_w0h', { layers: w.layers, saw: w.saw, wand: w.wand, cxc: w.cxc, circ: w.circ });
     return;
   }
   store.set('sw_w' + w.i, {
@@ -56,7 +58,8 @@ const saveW = w => {
     saw: w.saw,
     dark: w.dark,
     wand: w.wand,
-    codex: w.codex || null,
+    cxc: w.cxc,
+    circ: w.circ,
   });
 };
 function reloadW0() {
@@ -125,10 +128,12 @@ const QUAL = {
   haute: { dpr: 2, parts: 1700, glow: true, txt: 60, n: 'Haute' },
   normale: { dpr: 1.25, parts: 1000, glow: true, txt: 45, n: 'Normale' },
   rapide: { dpr: 0.8, parts: 450, glow: false, txt: 30, n: 'Rapide' },
+  // for small machines: low resolution, few particles, no glow, 30 images per second
+  eco: { dpr: 0.6, parts: 200, glow: false, txt: 20, n: 'Économie', fps: 30, lite: true },
 };
-const QORDER = ['haute', 'normale', 'rapide'];
+const QORDER = ['haute', 'normale', 'rapide', 'eco'];
 let qMode = store.get('sw_q', 'auto');
 if (qMode !== 'auto' && !QUAL[qMode]) qMode = 'auto';
 let qLvl = qMode === 'auto' ? 'normale' : qMode;
 const Q = () => QUAL[qLvl];
-const FPS = { acc: 0, n: 0, good: 0, fps: 60 };
+const FPS = { acc: 0, n: 0, good: 0, fps: 60, busy: 0, bn: 0 };

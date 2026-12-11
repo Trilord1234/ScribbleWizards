@@ -11451,7 +11451,7 @@ function drawZone(z) {
     ctx.rotate(G.time * 8);
     ctx.fillStyle = z.col;
     ctx.shadowColor = z.col;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = glowOn() ? 12 : 0;
     starPath(ctx, z.r, z.r * 0.45, 5);
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -11928,16 +11928,16 @@ function drawHUD() {
     ctx.fill();
     drawCircle(
       ctx,
-      58 / (1 + 0.12 * Math.max(0, WZ[0].saw)),
-      WZ[0].layers,
-      WZ[0].saw,
+      58 / (1 + 0.12 * Math.max(0, circS(WZ[0]))),
+      circL(WZ[0]),
+      circS(WZ[0]),
       G.time,
       1,
       false,
       WZ[0].dark,
       G.synFlash || 0
     );
-    if (cxActive(WZ[0])) drawCodexRing(ctx, 58, G.time, cxRules(WZ[0].codex));
+    if (cxOn(WZ[0])) drawCodexRing(ctx, 58, G.time, cxGates(WZ[0]) + 4);
     ctx.restore();
     if (adv && G.nextT > 0 && !G.waveActive && !G.over)
       outlined(
@@ -12116,14 +12116,14 @@ function render() {
     drawCircle(
       ctx,
       72,
-      w.layers,
-      w.saw,
+      circL(w),
+      circS(w),
       G.time,
       G.cast.some(c => c.w === w) ? 0.9 : 0.4,
       false,
       w.dark
     );
-    if (cxActive(w)) drawCodexRing(ctx, 72, G.time, cxRules(w.codex), 0.8);
+    if (cxOn(w)) drawCodexRing(ctx, 72, G.time, cxGates(w) + 4, 0.8);
     ctx.restore();
   }
   ctx.fillStyle = 'rgba(0,0,0,.22)';

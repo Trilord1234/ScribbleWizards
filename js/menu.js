@@ -1910,6 +1910,15 @@ function mapCard() {
     bd.title = 'Fini sans être touché une seule fois';
     s.append(' ', bd);
   }
+  // the « Sang-froid » badge: finished without the wand exploding
+  const CB = (ADV.hard && hardUnlocked() && !L.secret ? ADV.hcool : ADV.cool) || {};
+  if (CB[L.id]) {
+    const bd = document.createElement('span');
+    bd.className = 'mc-nh cool';
+    bd.textContent = '❄️ Sang-froid';
+    bd.title = 'Fini sans que la baguette explose une seule fois';
+    s.append(' ', bd);
+  }
   const r = document.createElement('small');
   r.textContent = rw ? 'Récompense : ' + rw : st ? 'Déjà gagné ! Rejoue pour faire mieux.' : '';
   const b = document.createElement('button');
@@ -5011,6 +5020,11 @@ function showResult(win, stars, better) {
           : stars === 2
             ? 'Bravo ! Fais-toi toucher une fois au plus pour avoir 3 étoiles.'
             : 'Gagné ! Évite les coups pour avoir plus d’étoiles.') +
+      (G.cool
+        ? G.newCool
+          ? ' Badge « Sang-froid » gagné : ta baguette n’a jamais explosé !'
+          : ' Sang-froid : ta baguette n’a jamais explosé.'
+        : '') +
       (better ? ' Nouveau record !' : '') +
       (L.secret
         ? ' Le Séraphin s’incline devant toi. Les Cieux te saluent !'
@@ -5118,6 +5132,145 @@ function showResult(win, stars, better) {
   showScr('result');
   if (win) [0, 1, 2].forEach(i => i < stars && setTimeout(() => sfx('lvl'), 300 + i * 250));
   if (relics.length) setTimeout(() => relicPlay(relics, () => resDone('r')), 1300);
+}
+/* ----- mises à jour et sauvegarde ----- */
+// The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
+// so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
+const GAME_VERSION = '4.4.0',
+  GAME_REPO = 'Trilord1234/ScribbleWizards';
+const verNum = v =>
+  String(v || '')
+    .replace(/^v/i, '')
+    .split('.')
+    .map(n => parseInt(n, 10) || 0);
+const verNewer = (a, b) => {
+  const x = verNum(a),
+    y = verNum(b);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+};
+let updInfo = null;
+function updShow(info) {
+  updInfo = info && verNewer(info.tag, GAME_VERSION) ? info : null;
+  const b = $('#updban');
+  b.hidden = !updInfo;
+  if (!updInfo) return;
+  const v = updInfo.tag.replace(/^v/i, '');
+  $('#updbantxt').textContent = 'Nouvelle version ' + v + ' disponible !';
+  $('#upd-head').textContent = 'La version ' + v + ' est sortie (tu as la ' + GAME_VERSION + ').';
+  $('#upd-dl').href =
+    'https://github.com/' +
+    GAME_REPO +
+    '/archive/refs/tags/' +
+    encodeURIComponent(updInfo.tag) +
+    '.zip';
+  $('#upd-dl').textContent = '⬇ Télécharger la ' + v;
+  $('#upd-page').href = updInfo.url || 'https://github.com/' + GAME_REPO + '/releases/latest';
+}
+async function updCheck(manual) {
+  const msg = t => {
+    if (manual) $('#o-msg').textContent = t;
+  };
+  msg('Recherche…');
+  try {
+    const r = await fetch('https://api.github.com/repos/' + GAME_REPO + '/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+    });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(),
+      info = { tag: String(j.tag_name || ''), url: String(j.html_url || ''), t: Date.now() };
+    if (!info.tag) throw new Error('no tag');
+    store.set('sw_upd', info);
+    updShow(info);
+    msg(
+      updInfo
+        ? 'Une nouvelle version est disponible : ' + info.tag.replace(/^v/i, '') + ' !'
+        : 'Tu as déjà la dernière version 👍'
+    );
+    if (manual && updInfo) showScr('update');
+  } catch (e) {
+    msg('Impossible de vérifier (pas d’internet ?). Réessaie plus tard.');
+  }
+}
+function saveExport() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('sw_')) data[k] = localStorage.getItem(k);
+  }
+  const blob = new Blob(
+    [
+      JSON.stringify(
+        { game: 'Scribble Wizards', version: GAME_VERSION, date: new Date().toISOString(), data },
+        null,
+        1
+      ),
+    ],
+    { type: 'application/json' }
+  );
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'scribble-wizards-sauvegarde.json';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  $('#o-msg').textContent =
+    'Sauvegarde exportée : garde bien le fichier « scribble-wizards-sauvegarde.json ».';
+}
+function saveImport(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const j = JSON.parse(rd.result),
+        d = j && j.data;
+      if (!d || typeof d !== 'object' || j.game !== 'Scribble Wizards') throw new Error('bad file');
+      const keys = Object.keys(d).filter(k => k.startsWith('sw_') && typeof d[k] === 'string');
+      if (!keys.length) throw new Error('empty');
+      for (const k of keys) JSON.parse(d[k]); // every value must be valid before anything is replaced
+      for (const k of keys) localStorage.setItem(k, d[k]);
+      $('#o-msg').textContent = 'Sauvegarde importée ! Le jeu redémarre…';
+      setTimeout(() => location.reload(), 900);
+    } catch (e) {
+      $('#o-msg').textContent = 'Ce fichier n’est pas une sauvegarde de Scribble Wizards.';
+    }
+  };
+  rd.readAsText(file);
+}
+$('#o-ver').textContent = GAME_VERSION;
+$('#o-upd').addEventListener('click', () => {
+  sfx('click');
+  updCheck(true);
+});
+$('#o-export').addEventListener('click', () => {
+  sfx('click');
+  saveExport();
+});
+$('#upd-export').addEventListener('click', () => {
+  sfx('click');
+  saveExport();
+  $('#upd-export').textContent = '✔ Sauvegarde exportée';
+});
+$('#o-import').addEventListener('click', () => {
+  sfx('click');
+  $('#o-file').click();
+});
+$('#o-file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) saveImport(f);
+  e.target.value = '';
+});
+$('#updban').addEventListener('click', () => {
+  sfx('click');
+  showScr('update');
+});
+// shows what was found last time right away, then looks again at most every 6 hours
+{
+  const last = store.get('sw_upd', null);
+  updShow(last);
+  if (navigator.onLine !== false && (!last || Date.now() - (last.t || 0) > 6 * 3600e3))
+    setTimeout(() => updCheck(false), 2500);
 }
 function renderOptions() {
   $('#o-sfx').value = OPT.sfx;

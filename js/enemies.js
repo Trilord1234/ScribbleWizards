@@ -173,7 +173,7 @@ function starBtnOn() {
     G.sub !== 'menu' &&
     !G.over &&
     !G.sq &&
-    (celestial() || (w.layers && w.layers.includes('shield')) || codexUnlocked())
+    (celestial() || circL(w).includes('shield') || cxOn(w))
   );
 }
 function drawStarBtn() {
@@ -313,8 +313,8 @@ function capZones() {
   // too many bombs waiting on the ground: the oldest ones go off sooner
   for (let i = G.zones.length - 1; i >= 0; i--) {
     const z = G.zones[i];
-    if (z.t === 'bomb' && ++bomb > 60 && z.l > 0.3) z.l = 0.3;
-  }
+    if (z.t === 'bomb' && ++bomb > 80 && z.l > 0) z.l = 0;
+  } // past 80 bombs, the oldest ones explode right away
   for (let i = G.zones.length - 1; i >= 0; i--) {
     const z = G.zones[i],
       cap = ZCAP[z.t];

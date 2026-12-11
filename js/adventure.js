@@ -1946,6 +1946,7 @@ function startLevel(i) {
   /* the secret level has a single version: it needs both normal and hard stars */ G.advWave = 0;
   G.hearts = G.maxHearts = 5;
   G.hits = 0;
+  G.booms = 0;
   G.score = 0;
   G.broken = 0;
   G.boss = null;
@@ -2019,6 +2020,14 @@ function levelWin() {
     const NB = G.hard ? (ADV.hnohit = ADV.hnohit || {}) : (ADV.nohit = ADV.nohit || {});
     G.newBadge = !NB[L.id];
     NB[L.id] = 1;
+  }
+  // and a level finished without the wand exploding once earns the « Sang-froid » badge
+  G.cool = !G.booms;
+  G.newCool = false;
+  if (G.cool) {
+    const CB = G.hard ? (ADV.hcool = ADV.hcool || {}) : (ADV.cool = ADV.cool || {});
+    G.newCool = !CB[L.id];
+    CB[L.id] = 1;
   }
   G.newSyms = old ? [] : (UNLOCKS[L.id] || []).slice();
   G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;

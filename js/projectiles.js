@@ -9,9 +9,7 @@ function projSpeed(spec, o = {}) {
 // The wand heats up when you cast too fast. At 100 % it explodes: the wizard throws it away and takes a new one.
 function overheat(w) {
   if (w.broke > 0) return;
-  const { sx, sy, a } = aimInfo(w),
-    tx = sx + Math.cos(a) * 62,
-    ty = sy + Math.sin(a) * 62;
+  if (w === WZ[0]) G.booms = (G.booms || 0) + 1; // the « Sang-froid » badge is lostconst {sx,sy,a}=aimInfo(w),tx=sx+Math.cos(a)*62,ty=sy+Math.sin(a)*62;
   w.broke = 2;
   w.surp = 1;
   w.heat = 100;
@@ -341,7 +339,8 @@ function shoot(spec, x, y, a, o) {
 }
 function fire(w, ang) {
   if (w.broke > 0 || G.qte) return;
-  const cx0 = G.projs.length;
+  if (cxOn(w)) return fireCodex(w, ang); // the Codex circle shoots on its own
+
   const spec = compW(w),
     { sx, sy, a: a0 } = aimInfo(w),
     a = ang != null ? ang : a0,
@@ -464,7 +463,6 @@ function fire(w, ang) {
   }
   sfx(spec.dark ? 'dcast' : 'cast');
   burst(tx, ty, spellCol(spec), 14, 220);
-  cxOnFire(w, cx0);
 }
 
 function trail(p, dt) {
@@ -1274,7 +1272,8 @@ function hitEnemy(e, p, x, y) {
         for (const o of G.enemies)
           if (o !== e && isFoe(o, p.owner) && Math.hypot(o.x - e.x, o.y - e.y) < 190) {
             dance(o, o.kind === 'mage' ? 1 : 2);
-            if (S.has('rock')) {
+            if (S.has('rock') && boltReady(o)) {
+              boltMark(o);
               G.bolts.push({ pts: jag(e.x, e.y - e.h / 2, o.x, o.y - o.h / 2), l: 0.3 });
               dmgEnemy(o, 12, o.x);
             }
@@ -1556,33 +1555,45 @@ function charm(e) {
     part('heart', e.x, e.y - e.h / 2, rnd(-120, 120), rnd(-200, -60), 1, 12, '#ff6fae');
   sfx('pop');
 }
+// v4.4: a monster can be struck by lightning once every 2 s (a boss 3 times), however many balls are flying:
+// there are never more bolts than monsters, and the damage of each bolt stays the same
+function boltReady(e) {
+  const D = EK[e.kind] || {},
+    n = D.boss || D.part ? 3 : 1,
+    a = e.boltT || (e.boltT = []);
+  while (a.length && a[0] <= G.time - 2) a.shift();
+  return a.length < n;
+}
+function boltMark(e) {
+  (e.boltT || (e.boltT = [])).push(G.time);
+}
 function chain(e0, n, own, dk, bd0 = 14) {
-  let cur = e0;
+  let cur = e0,
+    hit = 0;
   const done = new Set([e0]);
-  sfx('zap');
   for (let i = 0; i < 2 + n; i++) {
     let best = null,
       bd = 280 * 280;
     for (const e of G.enemies) {
-      if (done.has(e) || !isFoe(e, own)) continue;
+      if (done.has(e) || !isFoe(e, own) || !boltReady(e)) continue;
       const d = (e.x - cur.x) ** 2 + (e.y - cur.y) ** 2;
       if (d < bd) {
         bd = d;
         best = e;
       }
     }
+    if (!best) break;
     const x1 = cur.x,
       y1 = cur.y - cur.h / 2;
-    if (!best) {
-      G.bolts.push({ pts: jag(x1, y1, x1 + rnd(-60, 60), GROUND), l: 0.25, dk });
-      break;
-    }
     G.bolts.push({ pts: jag(x1, y1, best.x, best.y - best.h / 2), l: 0.3, dk });
     done.add(best);
+    boltMark(best);
     dmgEnemy(best, bd0, best.x);
     best.stun = Math.max(best.stun || 0, 0.6);
     cur = best;
+    hit++;
   }
+  if (hit) sfx('zap');
 }
 function jag(x1, y1, x2, y2) {
   const pts = [[x1, y1]],
@@ -1707,8 +1718,20 @@ function end0(p, x, y, why) {
       n = L >= 2 ? 8 : 5,
       foes = nearestFoes(x, y, n, own),
       col = dk ? '#c39bff' : S.has('starlove') ? '#ff9ad0' : '#fff07a';
+    // at most 60 shooting stars on screen: past that, a new star's damage goes to a star already flying (same damage, far less to draw)
+    let ns = 0;
+    for (const z of G.zones) if (z.t === 'seek') ns++;
     for (let i = 0; i < n; i++) {
-      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.45;
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.45,
+        sd = (9 + 3 * c('star')) * (dk ? 0.75 : 1);
+      if (ns >= 60) {
+        const o = G.zones.find(z => z.t === 'seek' && z.own === own && z.l > 0.8);
+        if (o) {
+          o.dmg += sd;
+          continue;
+        }
+      }
+      ns++;
       G.zones.push({
         t: 'seek',
         x,
@@ -1989,20 +2012,19 @@ function applyStackLevels(p, x, y, why) {
   }
   if (lv('bolt') >= 3) {
     const tg = G.enemies
-      .filter(e => isFoe(e, own))
+      .filter(e => isFoe(e, own) && boltReady(e))
       .sort(() => Math.random() - 0.5)
       .slice(0, 5);
-    G.storm = 1.6;
-    tg.forEach((e, i) =>
+    if (tg.length) G.storm = 1.6;
+    tg.forEach((e, i) => {
+      boltMark(e);
       later(0.2 + i * 0.24, () => {
         if (e.dead || e.ko) return;
         skyBolt(e.x + rnd(-8, 8), e.y - e.h / 2, k.dark);
         dmgEnemy(e, 32, e.x);
         e.stun = Math.max(e.stun || 0, 1);
-      })
-    );
-    if (!tg.length) later(0.2, () => skyBolt(x, GROUND, k.dark));
-    else later(0.2 + tg.length * 0.24, () => skyBolt(x + rnd(-150, 150), GROUND, k.dark));
+      });
+    });
   }
   if (lv('magnet') >= 2)
     G.zones.push({
@@ -2386,8 +2408,41 @@ function explodeBomb(z) {
         tick: 0,
       });
 }
+// v4.4: two shooting stars that touch merge into a bigger one that hits as hard as both (far fewer stars to draw)
+function mergeStars() {
+  const st = [];
+  for (const z of G.zones) if (z.t === 'seek' && z.l > 0 && z.wait <= 0) st.push(z);
+  if (st.length < 2) return;
+  for (let i = 0; i < st.length; i++) {
+    const a = st[i];
+    if (a.l <= 0) continue;
+    for (let j = i + 1; j < st.length; j++) {
+      const b = st[j];
+      if (b.l <= 0 || b.own !== a.own || b.dk !== a.dk) continue;
+      const rr = a.r + b.r;
+      if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 > rr * rr * 0.64) continue;
+      const big = a.r >= b.r ? a : b,
+        sm = big === a ? b : a,
+        m1 = big.r * big.r,
+        m2 = sm.r * sm.r;
+      big.x = (big.x * m1 + sm.x * m2) / (m1 + m2);
+      big.y = (big.y * m1 + sm.y * m2) / (m1 + m2);
+      big.vx = (big.vx * m1 + sm.vx * m2) / (m1 + m2);
+      big.vy = (big.vy * m1 + sm.vy * m2) / (m1 + m2);
+      big.r = Math.min(42, Math.sqrt(m1 + m2));
+      big.dmg += sm.dmg;
+      big.l = Math.max(big.l, sm.l);
+      big.love = big.love || sm.love;
+      sm.l = 0;
+      sm.gone = 1;
+      part('sring', big.x, big.y, 0, 0, 0.25, big.r * 1.8, big.col);
+      if (a.l <= 0) break;
+    }
+  }
+}
 function upZone(z, dt) {
   if (z.t === 'seek') {
+    if (z.gone) return;
     z.wait -= dt;
     let e = z.tgt;
     if (e && (e.dead || e.ko || !isFoe(e, z.own))) {
@@ -2403,7 +2458,7 @@ function upZone(z, dt) {
         tv = Math.min(1, 6 * dt);
       z.vx += ((dx / d) * sp - z.vx) * tv;
       z.vy += ((dy / d) * sp - z.vy) * tv;
-      if (d < e.rad + 14) {
+      if (d < e.rad + z.r + 2) {
         dmgEnemy(e, z.dmg, e.x);
         e.stun = Math.max(e.stun || 0, e.kind === 'mage' ? 0.3 : 0.7);
         if (z.dk) e.pois = Math.max(e.pois || 0, 2);
@@ -2463,9 +2518,12 @@ function upZone(z, dt) {
       z.st -= dt;
       if (z.st <= 0) {
         z.st = 1;
-        const cs = G.enemies.filter(e => isFoe(e, z.own) && Math.abs(e.x - z.x) < z.r);
+        const cs = G.enemies.filter(
+          e => isFoe(e, z.own) && Math.abs(e.x - z.x) < z.r && boltReady(e)
+        );
         if (cs.length) {
           const e = cs[(Math.random() * cs.length) | 0];
+          boltMark(e);
           G.bolts.push({ pts: jag(e.x + rnd(-20, 20), z.y + 30, e.x, e.y - e.h / 2), l: 0.3 });
           dmgEnemy(e, 20, e.x);
           e.stun = Math.max(e.stun || 0, 0.5);
