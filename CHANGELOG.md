@@ -12,6 +12,7 @@ Boss fights that feel like boss fights.
 
 ### Changed
 - **The Star Devourer's music** was rewritten as a real battle against a monster: low brass, driving strings with tritones, war drums, timpani and a choir from the void, with its music-box lullaby still floating above at first. The horns carry its theme from phase 1, then violins and snare, trumpets and dense drums, a distorted bass, a dissonant choir and trembling strings; at the last phase a lead joins, the tempo reaches 150 and the whole song climbs a semitone. Its heartbeat still makes the boss's veins pulse.
+- **The Dragon's mega breath** (when you fail to interrupt it) is now a real flood of fire: about 110 fireballs in under two seconds instead of 33, and each one takes 3 hits to destroy. Shooting into it no longer saves you: raise your shield.
 
 ## [4.1.0]
 

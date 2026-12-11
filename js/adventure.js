@@ -439,6 +439,13 @@ function upEProjs(dt) {
       if (p.dead || p.owner !== w) continue;
       if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r + 6) {
         // shooting an enemy projectile blows it up, and your spell explodes there too (piercing spells fly on)
+        if (s.hp > 1) {
+          s.hp--;
+          burst(s.x, s.y, '#ffb36b', 8, 200);
+          if ((p.pierce || 0) > 0) p.pierce--;
+          else end(p, s.x, s.y, 'air');
+          break;
+        } // the dragon's mega breath: tougher fireballs
         s.dead = true;
         const col =
           s.kind === 'fire'
@@ -1036,17 +1043,24 @@ function upBoss(e, dt, sf) {
       e.swing = 1;
       G.shake = Math.max(G.shake, 10);
       B.megaK = (B.megaK || 0) + dt * slow;
-      while (B.megaK > 0.045) {
-        B.megaK -= 0.045;
-        const f = 1 - B.mega / 1.5,
+      while (B.megaK > 0.016) {
+        B.megaK -= 0.016;
+        const f = 1 - B.mega / 1.8,
           mx = e.x - 80,
           my = e.y - e.h / 2 + 18;
-        eShot('fire', mx, my, w.x + 260 - f * 420 + rnd(-30, 30), GROUND - rnd(10, 120));
+        eShot(
+          'fire',
+          mx,
+          my + rnd(-14, 14),
+          w.x + 260 - f * 420 + rnd(-40, 40),
+          GROUND - rnd(10, 130)
+        );
         const s2 = G.eprojs[G.eprojs.length - 1];
         s2.r = 32;
         s2.vx *= 1.25;
         s2.vy *= 1.25;
-      }
+        s2.hp = 3;
+      } // a flood of fire: each fireball takes 3 hits, only the shield stops it
       if (Math.random() < 0.3) sfx('fireup');
       if (B.mega <= 0) {
         B.mega = 0;
@@ -1097,7 +1111,7 @@ function upBoss(e, dt, sf) {
           );
       } else if (B.inhale <= 0) {
         B.inhale = 0;
-        B.mega = 1.5;
+        B.mega = 1.8;
         B.megaK = 0;
         banner('MÉGA SOUFFLE !', 'Lève ton bouclier !');
         G.flash = 0.35;
