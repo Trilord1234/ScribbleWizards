@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.3.0]
+
+### Changed
+- **The first-person view of the Last Judgement** (when the wizard wakes up and the two swords rush at him) has a new backdrop: the ruined throne of the heavens under a violet and burning sky, rays of light, the Devoured Seraph's silhouette and its eye far above the horizon, broken golden columns on floating islands, banks of pink clouds, and a cracked marble floor running to the horizon with glowing cracks, rubble, a fallen column, smoke and embers.
+
 ## [4.2.0]
 
 Boss fights that feel like boss fights.
