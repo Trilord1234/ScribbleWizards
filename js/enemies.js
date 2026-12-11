@@ -279,6 +279,7 @@ function hurtWizard(force) {
   if (!force && G.invT > G.time) return;
   G.invT = G.time + 1.3;
   G.hearts--;
+  if (!G.hitHold) G.hits = (G.hits || 0) + 1;
   WZ[0].hurt = 1.2;
   G.shake = 16;
   sfx('hurt');

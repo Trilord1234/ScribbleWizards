@@ -3,6 +3,24 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.2.0]
+
+Boss fights that feel like boss fights.
+
+### Added
+- **Boss themes of their own**: the **Great Yeti** gets an avalanche in B minor (stomping horns and trombones, timpani and taiko, an icy glockenspiel ostinato, a cold choir) and the **Dragon** a fire theme in D phrygian (trumpet fanfare, a riff of trombones and tuba, war drums). The battle theme stays for King Slime. Both themes add trumpets, violins, hi-hats and metal hits below half health.
+- **The Last Judgement has its own music**, a last stand in D minor: choir, organ and church bells, then the whole orchestra in the hymn's style. It grows with every part of the QTE, climbs for the spell clash, stays at its peak while your beam burns the angel and crosses the sky, falls silent for the halo, and the ending theme starts when the wizard comes home.
+- **The « Intouchable » badge**: finish a level without being hit once and a 🛡️ Intouchable badge appears on its card on the map (separately in normal and hard mode).
+- Credits at the end of the game, while the wizard naps; he now sleeps with his eyes shut and a nose bubble, without his heat gauge and shield.
+
+### Changed
+- **The Star Devourer's music** was rewritten as a real battle against a monster: low brass, driving strings with tritones, war drums, timpani and a choir from the void, with its music-box lullaby still floating above at first. The horns carry its theme from phase 1, then violins and snare, trumpets and dense drums, a distorted bass, a dissonant choir and trembling strings; at the last phase a lead joins, the tempo reaches 150 and the whole song climbs a semitone. Its heartbeat still makes the boss's veins pulse.
+- **The Dragon's mega breath** (when you fail to interrupt it) is now a real flood of fire: about 110 fireballs in under two seconds instead of 33, spread in a wide cone, and each one takes 3 hits to destroy. Shooting into it no longer saves you: raise your shield.
+- **The Seraph's Judgement and the Devouring** (when you fail to interrupt its song or its open maw) are now really dangerous: **four swords** appear around you (golden, or violet for the Devoured Seraph), big as greatswords, take aim for 2.6 seconds with red warning lines, then all rush at you at once. Each takes 2 hits to break while they aim; every sword left pierces any shield and costs 1 heart.
+- **5 hearts everywhere**: the Void and the Heavens no longer give 10.
+- In the Last Judgement, a missed rune now costs **3 hearts** instead of 4.
+- **Stars come from the hits you take**, not from the hearts left (healing no longer erases a hit, and an attack that costs several hearts counts as one hit): 0 or 1 hit = 3 stars, 2 or 3 hits = 2 stars, more = 1 star. Stars already earned are kept.
+
 ## [4.1.0]
 
 A complete overhaul of the sound: real instruments, a new soundtrack and new sound effects.

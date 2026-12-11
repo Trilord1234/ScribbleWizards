@@ -2163,6 +2163,22 @@ header {
     sans-serif;
   color: #ffe9b0;
 }
+.mapcard .mc-nh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.15em 0.6em;
+  border-radius: 99px;
+  background: linear-gradient(#7fe8ff, #3a9ad8);
+  color: #06223a;
+  font:
+    900 clamp(10px, 1.1cqw, 14px) Nunito,
+    sans-serif;
+  box-shadow: 0 0 0.8em #7fe8ff88;
+  border: 1.5px solid #e6fbff;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
 .mapcard .mc-th {
   position: static !important;
   width: 100%;
