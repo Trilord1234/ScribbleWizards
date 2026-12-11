@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - A waiting ball shows its gate's icon above it.
 - **The gate editor**, made for phones: touch a gate on the path, then a gate in the list and it is added right after, already wired; or touch the round exit of a gate, then the gate it goes to (wires can go back for loops). Drag gates to move them, zoom, ↶ undo, set each gate in its panel (cut a wire, duplicate, delete), and the wires flow in the direction the ball goes.
 - **Tutorials**: a guided tour with bubbles the first time the Codex opens (and again from the Guide), 8 Guide pages with examples, and 11 ready-made spells to load in one click (Fusée chercheuse, Feu d'artifice, Boomerang, Bombe télécommandée, Ricochets, Flocons gardiens, Métamorphe, Pluie d'étoiles, Mitraillette, Pile ou face, Pieuvre collante).
+- **Shooting stars merge**: two stars that touch become one bigger star that hits as hard as both, so the screen no longer fills with hundreds of stars.
 
 ### Changed
 - **Softer damage maluses, and every drawing now counts a little**: no drawing is neutral any more, and the changes stay small (from −12 % to +12 %):

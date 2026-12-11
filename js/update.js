@@ -178,6 +178,7 @@ function update(dt) {
       }
     }
   }
+  mergeStars();
   for (const z of G.zones) {
     z.l -= dt;
     upZone(z, dt);

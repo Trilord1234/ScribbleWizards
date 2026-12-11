@@ -2427,8 +2427,41 @@ function explodeBomb(z) {
         tick: 0,
       });
 }
+// v4.4: two shooting stars that touch merge into a bigger one that hits as hard as both (far fewer stars to draw)
+function mergeStars() {
+  const st = [];
+  for (const z of G.zones) if (z.t === 'seek' && z.l > 0 && z.wait <= 0) st.push(z);
+  if (st.length < 2) return;
+  for (let i = 0; i < st.length; i++) {
+    const a = st[i];
+    if (a.l <= 0) continue;
+    for (let j = i + 1; j < st.length; j++) {
+      const b = st[j];
+      if (b.l <= 0 || b.own !== a.own || b.dk !== a.dk) continue;
+      const rr = a.r + b.r;
+      if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 > rr * rr * 0.64) continue;
+      const big = a.r >= b.r ? a : b,
+        sm = big === a ? b : a,
+        m1 = big.r * big.r,
+        m2 = sm.r * sm.r;
+      big.x = (big.x * m1 + sm.x * m2) / (m1 + m2);
+      big.y = (big.y * m1 + sm.y * m2) / (m1 + m2);
+      big.vx = (big.vx * m1 + sm.vx * m2) / (m1 + m2);
+      big.vy = (big.vy * m1 + sm.vy * m2) / (m1 + m2);
+      big.r = Math.min(42, Math.sqrt(m1 + m2));
+      big.dmg += sm.dmg;
+      big.l = Math.max(big.l, sm.l);
+      big.love = big.love || sm.love;
+      sm.l = 0;
+      sm.gone = 1;
+      part('sring', big.x, big.y, 0, 0, 0.25, big.r * 1.8, big.col);
+      if (a.l <= 0) break;
+    }
+  }
+}
 function upZone(z, dt) {
   if (z.t === 'seek') {
+    if (z.gone) return;
     z.wait -= dt;
     let e = z.tgt;
     if (e && (e.dead || e.ko || !isFoe(e, z.own))) {
@@ -2444,7 +2477,7 @@ function upZone(z, dt) {
         tv = Math.min(1, 6 * dt);
       z.vx += ((dx / d) * sp - z.vx) * tv;
       z.vy += ((dy / d) * sp - z.vy) * tv;
-      if (d < e.rad + 14) {
+      if (d < e.rad + z.r + 2) {
         dmgEnemy(e, z.dmg, e.x);
         e.stun = Math.max(e.stun || 0, e.kind === 'mage' ? 0.3 : 0.7);
         if (z.dk) e.pois = Math.max(e.pois || 0, 2);
