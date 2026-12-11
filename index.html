@@ -114,6 +114,9 @@
                 </button>
                 <button class="mbtn" data-go="options" type="button">Options</button>
               </div>
+              <button class="updban" id="updban" type="button" hidden>
+                ✨ <span id="updbantxt"></span>
+              </button>
               <p class="credit">Les dessins ont été inventés par mes petits cousins.</p>
             </div>
             <div class="scr" id="scr-solo" hidden>
@@ -386,6 +389,21 @@
                   <span>Écran</span><button class="btn" id="fs" type="button">Plein écran</button>
                 </div>
                 <div class="opt">
+                  <span>Sauvegarde</span
+                  ><span class="optbtns"
+                    ><button class="btn" id="o-export" type="button">💾 Exporter</button
+                    ><button class="btn" id="o-import" type="button">📂 Importer</button
+                    ><input type="file" id="o-file" accept=".json,application/json" hidden
+                  /></span>
+                </div>
+                <div class="opt">
+                  <span>Version <b id="o-ver"></b></span
+                  ><button class="btn" id="o-upd" type="button">
+                    🔄 Vérifier les mises à jour
+                  </button>
+                </div>
+                <p class="optmsg" id="o-msg" role="status"></p>
+                <div class="opt">
                   <span>Aventure</span
                   ><button class="btn danger" id="o-reset" type="button">
                     Effacer la progression
@@ -393,6 +411,39 @@
                 </div>
               </div>
               <button class="mbtn back" id="optback" type="button">Retour</button>
+            </div>
+            <div class="scr" id="scr-update" hidden>
+              <h2>Mise à jour</h2>
+              <div class="opts updbox">
+                <p id="upd-head"></p>
+                <p class="updnote">
+                  Ta progression, tes sorts et tes réglages sont rangés par ton navigateur, pas dans
+                  les fichiers du jeu : ils restent quand tu remplaces les fichiers au même endroit.
+                </p>
+                <h3>💻 Sur ordinateur</h3>
+                <p>
+                  Ferme le jeu, puis dans le dossier du jeu lance <b>Mettre-a-jour.bat</b> (Windows)
+                  ou <b>mettre-a-jour.sh</b> (Mac / Linux). Il télécharge la dernière version et
+                  remplace les fichiers tout seul. Rouvre ensuite <b>index.html</b>.
+                </p>
+                <h3>📱 Sur téléphone, ou à la main</h3>
+                <ol>
+                  <li>Exporte ta sauvegarde (par sécurité).</li>
+                  <li>Télécharge la nouvelle version.</li>
+                  <li>Dézippe-la et remplace les fichiers du jeu <b>au même endroit</b>.</li>
+                  <li>Si ta progression a disparu : Options → 📂 Importer.</li>
+                </ol>
+                <div class="updbtns">
+                  <button class="btn" id="upd-export" type="button">
+                    💾 Exporter ma sauvegarde</button
+                  ><a class="btn primary" id="upd-dl" href="#" target="_blank" rel="noopener"
+                    >⬇ Télécharger</a
+                  ><a class="btn" id="upd-page" href="#" target="_blank" rel="noopener"
+                    >Voir les nouveautés</a
+                  >
+                </div>
+              </div>
+              <button class="mbtn back" data-go="title" type="button">Plus tard</button>
             </div>
             <div class="scr" id="scr-pause" hidden>
               <h2>Pause</h2>
@@ -463,6 +514,14 @@
           <div class="robes" id="robes" aria-label="Couleur de la robe"></div>
           <div class="wandsel" id="wandsel" aria-label="Baguette"></div>
           <div class="mana" id="mana" hidden></div>
+          <div class="circsel" id="circsel" hidden>
+            <b>Je joue avec :</b>
+            <div class="seg">
+              <button class="segb" data-c="normal" type="button">⭕ Cercle normal</button
+              ><button class="segb" data-c="codex" type="button">📕 Cercle du Codex</button>
+            </div>
+            <small id="circnote"></small>
+          </div>
           <div class="circlebox" id="circlebox" title="Clique pour retirer le dernier dessin">
             <canvas id="cv"></canvas>
           </div>
@@ -479,7 +538,14 @@
             ><button class="ptab" data-p="syn" type="button">
               Synergies <span id="syncount"></span></button
             ><button class="ptab" data-p="grim" type="button">Mes sorts</button
-            ><button class="ptab cxptab" data-p="codex" type="button" id="codextab" hidden>
+            ><button
+              class="ptab cxptab"
+              data-p="codex"
+              type="button"
+              id="codextab"
+              hidden
+              title="Ouvrir le Codex Interdit"
+            >
               📕 Codex
             </button>
           </div>
@@ -521,17 +587,6 @@
             </div>
             <div class="chips" id="grim"></div>
           </div>
-          <div class="pview" id="p-codex" hidden>
-            <h3 class="cxtitle">📕 Le Codex Interdit</h3>
-            <div class="cxbar">
-              <label class="cxon"
-                ><input type="checkbox" id="cxon" /> Codex actif sur ce cercle</label
-              ><select class="cxs" id="cxtpl" aria-label="Charger un pouvoir"></select>
-            </div>
-            <p class="small" id="cxtip"></p>
-            <div class="cxsc" id="cxsc"></div>
-            <div id="cxbody"></div>
-          </div>
           <button class="btn primary go" id="closego" type="button">
             Fermer le livre et jouer
           </button>
@@ -539,6 +594,36 @@
       </div>
     </div>
 
+    <div class="cxov" id="cxov" hidden>
+      <div class="cxtome" id="cxtome" role="dialog" aria-modal="true" aria-label="Codex Interdit">
+        <div class="cxcov" aria-hidden="true">
+          <div class="cxcf">
+            <span class="cxeye">👁</span><b>Codex Interdit</b><small>le second cercle</small>
+          </div>
+          <div class="cxcb"></div>
+        </div>
+        <div class="cxbody">
+          <header class="cxhd">
+            <h2>📕 Codex Interdit</h2>
+            <nav class="cxtabs" id="cxtabs">
+              <button type="button" data-v="circ">⭕ Cercle</button
+              ><button type="button" data-v="gates">🚪 Portes</button
+              ><button type="button" data-v="guide">📖 Guide</button
+              ><button type="button" data-v="ex">✨ Exemples</button>
+            </nav>
+            <button class="cxclose" id="cxclose" type="button" aria-label="Fermer le Codex">
+              ✕
+            </button>
+          </header>
+          <div class="cxview" id="cxv-circ"></div>
+          <div class="cxview" id="cxv-gates" hidden></div>
+          <div class="cxview" id="cxv-guide" hidden></div>
+          <div class="cxview" id="cxv-ex" hidden></div>
+        </div>
+        <div class="cxring" id="cxring" hidden></div>
+        <div class="cxtut" id="cxtut" hidden role="status"></div>
+      </div>
+    </div>
     <script src="js/data.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/magic-circle.js"></script>

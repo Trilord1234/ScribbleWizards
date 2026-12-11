@@ -3,11 +3,42 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [4.3.0]
+## [4.4.0]
+
+### Added
+- **The « Sang-froid » badge**: finish a level without your wand exploding even once and a ❄️ Sang-froid badge appears on its card on the map, next to 🛡️ Intouchable (separately in normal and hard mode). The result screen tells you when you earn it.
+- **The Forbidden Codex is now a second magic circle**, all on its own. In the grimoire (or in the Codex), choose « Je joue avec : ⭕ Cercle normal / 📕 Cercle du Codex »: you play with one or the other, never both, so their effects can no longer mix. The ✦ button (E or right-click) is the Codex's special call.
+- **A tome of its own**: the 📕 Codex tab opens a dark book that flies in, glows and opens its cover, with four pages: ⭕ Cercle, 🚪 Portes, 📖 Guide and ✨ Exemples.
+- **The Codex circle**: 2 effect drawings, one of each, and its magic is free (no magic gauge); in exchange it reloads a little more slowly, and the wand still heats up. Every ball keeps these two effects, even when it splits or transforms. The drawings that make more balls (Heart, Little dots, Egg) cannot go in it: the shot settings choose the number of balls.
+- **Shot settings** with a small picture of the shot: number of balls (1 to 7) and their spread (up to all around), bursts of 1 to 5 shots and the time between them, start direction (towards the aim, lobbed, up to the sky, behind you, or as a rain falling on the aim), ball size and speed. The more balls you shoot, the less each one hurts.
+- **Gate paths**: every ball leaves from 🚀 Départ and follows wires from gate to gate, and transforms on the way. 25 gates:
+  - Wait: Attendre, Toucher un monstre (then pass through, bounce or stick), Toucher le sol (bounce, stick or slide), Bouton ✦, Monstre proche, Sommet, Poursuivre, Tourner autour.
+  - Choose a path (✔ / ✖ exits): Si… (a question about the ball or the monsters), Hasard, Compteur (for loops).
+  - Transform: Devenir (the ball takes another drawing on top of the circle's two), Ajouter un dessin, Gommer un dessin, Viser, Vitesse, Gravité, Taille, Règle de contact, Téléporter, Se diviser (every copy goes on along the path), Éclat, Dire; and Fin.
+  - A waiting ball shows its gate's icon above it.
+- **The gate editor**, made for phones: touch a gate on the path, then a gate in the list and it is added right after, already wired; or touch the round exit of a gate, then the gate it goes to (wires can go back for loops). Drag gates to move them, zoom, ↶ undo, set each gate in its panel (cut a wire, duplicate, delete), and the wires flow in the direction the ball goes.
+- **Tutorials**: a guided tour with bubbles the first time the Codex opens (and again from the Guide), 8 Guide pages with examples, and 11 ready-made spells to load in one click (Fusée chercheuse, Feu d'artifice, Boomerang, Bombe télécommandée, Ricochets, Flocons gardiens, Métamorphe, Pluie d'étoiles, Mitraillette, Pile ou face, Pieuvre collante).
+- **Shooting stars merge**: two stars that touch become one bigger star that hits as hard as both, so the screen no longer fills with hundreds of stars.
+- **Updates**: the title screen tells you when a new version is out (« ✨ Nouvelle version … disponible ! ») and explains how to install it; Options shows the game's version and a « 🔄 Vérifier les mises à jour » button.
+- **Updater scripts** in the game folder: `Mettre-a-jour.bat` (Windows, double-click) and `mettre-a-jour.sh` (Mac / Linux) download the latest release from GitHub and replace the game files. Progress, spells and settings are kept, since the browser stores them, not the game files.
+- **Save backup**: Options → 💾 Exporter saves your whole progress to a file, and 📂 Importer brings it back (handy on a phone or a new computer).
+- **« Économie » quality for small machines**: Options → Qualité now goes Auto, Haute, Normale, Rapide and Économie. Économie draws at a lower resolution with few particles and no glow, at 30 images per second, which roughly halves the work for slow computers and old phones. Auto can also drop down to it on its own when the game is too slow, and climb back up when there is room.
+
+### Changed
+- **Softer damage maluses, and every drawing now counts a little**: no drawing is neutral any more, and the changes stay small (from −12 % to +12 %):
+  - Less damage: Heart and Magnet −12 %, Little dots, Egg, Portal and Saw teeth −10 %, Star, Bolt, Arrow, Ghost, Music note and Hourglass −6 %, Cushion, Bubble, Web and Potion −5 %, Cloud, Tornado and Snowflake −4 %, Shield −3 %.
+  - More damage: Tree and Wall +3 %, Gold coin and Fish +4 %, Triangle, Flame and Square +5 %, Biting moon, Bomb and Mountain +8 %, Zigzag and Two lines (gravity) +12 %.
+- The rule language of the old Codex (QUAND / DÈS QUE / TANT QUE, seals, steps, vials, bells and the 9 powers) is replaced by the gates; old Codex programs are not kept. Spells saved in « Mes sorts » only keep the normal circle.
+- **Lightning is limited**: a monster can be struck by lightning once every 2 seconds, and a boss 3 times, however many balls are flying. There are never more bolts than monsters and each bolt still does the same damage. This applies to chain lightning, the storm of 3 bolts, storm clouds, the Codex's bolt and the rock synergy.
+- **Faster with lots of drawings**: with many balls, hundreds of bolts were drawn at once and the game slowed to a crawl. Lightning, shooting stars (at most 60 on screen, extra ones add their damage to a star already flying, with no glow when the screen is crowded) and bombs (at most 80 on screen: past that, the oldest ones explode right away) are now light to draw. In a crowded test fight the screen is drawn about 90 times faster.
+
+## [4.3.1]
 
 ### Fixed
 - The ▶ wave tab, the ☰ menu button and the training and duel buttons did nothing when clicked with a mouse (the screen caught the click to cast a spell).
 - The menu buttons, the map buttons and the Grimoire button now grow and shrink with the game screen instead of stopping at a fixed size (too small on big screens, too big on phones).
+
+## [4.3.0]
 
 ### Added
 - **The Wand of the Void**, the Star Devourer's reward: a shard of the Devourer with a tiny black hole spinning at its tip. It adds 2 magic, so all the wands together give 22.

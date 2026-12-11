@@ -1,58 +1,36 @@
 /* Scribble Wizards — codex.js
-   Forbidden Codex: the rule language (QUAND / DÈS QUE / TANT QUE, ET / OU / NON) that drives each ball, its physics hooks, drawing and ready-made powers. */
+   Forbidden Codex: the second circle, its shots and the gate paths that every ball follows (waits, choices, transformations), physics hooks and drawing. */
 /* ---------- codex ---------- */
-// Le Codex Interdit : un langage de règles (QUAND / DÈS QUE / TANT QUE, ET / OU / NON) qui pilote chaque boule d'un cercle.
-// Données : w.codex = { on, sc: [Sceau ★, Sceau A, Sceau B] }
-// Sceau = { n, l: [dessins] (A et B seulement), watch: [Règle], steps: [[Règle]] }
-// Règle = { h: 'when' | 'once' | 'while', ev, n, c: [Clause], t: [Action], e: [Action], cd, one }
-// Clause = { s, j: 'et' | 'ou', not, r, f, cmp, v }   Action = { a, ... paramètres }
+// Le Codex Interdit (v4.4) : un second cercle magique, rien qu'à lui. On joue soit avec le cercle normal, soit avec le cercle du Codex,
+// jamais les deux à la fois : les effets ne se mélangent plus.
+// Données : w.cxc = { l: [dessins], sh: { n, spr, b, gap, dir, size, spd }, g: [Porte] }   w.circ = 'normal' | 'codex'
+// Porte = { id, t, x, y, a: { paramètres }, o: [sortie, sortie « non »] } : la balle part du Départ et suit les fils de porte en porte.
 const CX = {
-  EV: [
-    ['start', 'au départ'],
-    ['every', 'toutes les … s'],
-    ['enemy', 'je touche un monstre'],
-    ['ground', 'je touche le sol'],
-    ['prop', 'je touche un obstacle'],
-    ['spell', 'je frôle un sort ennemi'],
-    ['kill', "j'élimine un monstre"],
-    ['bell', "j'entends la cloche"],
-    ['call', 'tu appuies sur ✦ (E / clic droit)'],
-    ['bye', 'je disparais'],
-  ],
   NUM: {
     age: 'mon âge (s)',
-    stepT: "temps d'étape (s)",
     speed: 'ma vitesse',
     height: 'ma hauteur',
     x: 'ma position x',
     near: 'nombre de monstres à',
     dist: 'distance du monstre le plus proche',
     dmage: 'distance à mon mage',
-    luiHp: 'PV % de lui',
-    luiDist: 'distance à lui',
-    fa: 'fiole A',
-    fb: 'fiole B',
-    fc: 'fiole C',
-    fg: 'fiole commune ✧',
+    luiHp: 'PV % du monstre touché',
     bounces: 'rebonds restants',
     num: 'mon numéro',
     gen: 'ma génération',
-    alive: 'boules vivantes du sort',
+    alive: 'balles vivantes du sort',
     dice: 'dé (0 à 100)',
     hp: 'mes cœurs / PV du mage',
   },
   BOOL: {
     see: 'je vois un monstre à',
-    lui: 'lui existe',
-    armor: 'lui est blindé',
-    fly: 'lui vole',
-    boss: 'lui est un boss',
-    marked: 'lui est marqué',
-    hitme: "je l'ai déjà touché",
+    lui: 'j’ai touché un monstre',
+    armor: 'il est blindé',
+    fly: 'il vole',
+    boss: 'c’est un boss',
     up: 'je monte',
-    stuck: 'je suis collé',
+    stuck: 'je suis collée',
     spell: 'un sort ennemi est à',
-    always: 'toujours',
   },
   RANGED: { near: 1, see: 1, spell: 1 },
   FILT: [
@@ -62,7 +40,6 @@ const CX = {
     ['armor', 'blindé'],
     ['boss', 'boss'],
     ['fresh', 'pas encore touché'],
-    ['free', 'pas marqué'],
   ],
   CHOICE: [
     ['near', 'le plus proche'],
@@ -71,12 +48,12 @@ const CX = {
   ],
   CMP: ['<', '≤', '=', '≥', '>', '≠'],
   TG: [
-    ['lui', 'lui'],
     ['near', 'le monstre le plus proche'],
     ['fresh', 'le plus proche pas encore touché'],
     ['weak', 'le monstre le plus faible'],
     ['strong', 'le monstre le plus fort'],
     ['rand', 'un monstre au hasard'],
+    ['lui', 'le monstre touché'],
     ['aim', 'ma visée'],
     ['mage', 'mon mage'],
     ['sky', 'le ciel'],
@@ -85,11 +62,16 @@ const CX = {
     ['spell', 'le sort ennemi le plus proche'],
   ],
   FATE: [
+    ['normal', 'comme d’habitude'],
     ['pierce', 'transpercer'],
-    ['pass', 'passer à travers'],
     ['bounce', 'rebondir'],
-    ['stick', 'coller'],
-    ['stop', "s'arrêter ici"],
+    ['stick', 'se coller'],
+  ],
+  FATEG: [
+    ['normal', 'comme d’habitude'],
+    ['bounce', 'rebondir'],
+    ['stick', 'se coller'],
+    ['pass', 'glisser'],
   ],
   IMP: [
     ['bomb', 'Bombe'],
@@ -105,187 +87,387 @@ const CX = {
     ['gravity', 'Deux traits'],
     ['bolt', 'Éclair'],
   ],
-  FIO: [
-    ['fa', 'A'],
-    ['fb', 'B'],
-    ['fc', 'C'],
-    ['fg', 'commune ✧'],
-  ],
 };
-// Actions : n = nom, w = seulement sous TANT QUE, i = instantané (interdit sous TANT QUE), p = paramètres [clé, étiquette, type, défaut]
+// actions used by the gates (cont = only while a gate holds the ball)
 CX.ACT = {
+  aim: {},
+  speed: {},
+  push: {},
+  weight: {},
+  jump: { i: 1 },
+  draw: {},
+  erase: {},
+  burst: { i: 1 },
+  grow: {},
+  end: { i: 1 },
+  say: { i: 1 },
+};
+const S_ = (v, l) => [v, l];
+// Portes. k : go = départ, wait = la balle attend sur la porte, test = deux sorties (oui / non), do = transformation, end = fin
+// p = paramètres [clé, étiquette, type ou liste, défaut]
+CX.GATE = {
+  start: {
+    n: 'Départ',
+    ic: '🚀',
+    k: 'go',
+    d: 'La balle sort du cercle ici. Relie-le à la première porte du chemin.',
+  },
+  wait: {
+    n: 'Attendre',
+    ic: '⏳',
+    k: 'wait',
+    p: [
+      [
+        'v',
+        'pendant',
+        [
+          S_(0.1, '0,1 s'),
+          S_(0.2, '0,2 s'),
+          S_(0.3, '0,3 s'),
+          S_(0.5, '0,5 s'),
+          S_(0.8, '0,8 s'),
+          S_(1, '1 s'),
+          S_(2, '2 s'),
+          S_(3, '3 s'),
+        ],
+        0.5,
+      ],
+    ],
+    d: 'La balle continue son vol pendant ce temps, puis passe à la porte suivante.',
+  },
+  hit: {
+    n: 'Toucher un monstre',
+    ic: '👊',
+    k: 'wait',
+    p: [['k', 'et la balle va', 'fate', 'pierce']],
+    d: 'La balle attend de toucher un monstre. Au contact, elle passe à la porte suivante (et peut transpercer, rebondir ou se coller).',
+  },
+  ground: {
+    n: 'Toucher le sol',
+    ic: '🟫',
+    k: 'wait',
+    p: [['k', 'et la balle va', 'fateg', 'bounce']],
+    d: 'La balle attend de toucher le sol, puis passe à la porte suivante.',
+  },
+  call: {
+    n: 'Bouton ✦',
+    ic: '✦',
+    k: 'wait',
+    d: 'La balle attend que tu appuies sur ✦ (touche E ou clic droit) pendant le combat.',
+  },
+  near: {
+    n: 'Monstre proche',
+    ic: '👀',
+    k: 'wait',
+    p: [
+      [
+        'r',
+        'à moins de',
+        [
+          S_(80, '80 px'),
+          S_(150, '150 px'),
+          S_(250, '250 px'),
+          S_(400, '400 px'),
+          S_(600, '600 px'),
+        ],
+        250,
+      ],
+      ['f', '', 'filt', 'all'],
+    ],
+    d: 'La balle attend qu’un monstre passe près d’elle. Ce monstre devient « le monstre touché » pour les portes suivantes.',
+  },
+  top: {
+    n: 'Sommet',
+    ic: '⛰️',
+    k: 'wait',
+    d: 'La balle attend d’être tout en haut de sa course (quand elle commence à redescendre).',
+  },
+  home: {
+    n: 'Poursuivre',
+    ic: '🧲',
+    k: 'wait',
+    p: [
+      ['t', '', 'tg', 'near'],
+      ['k', 'virage', [S_(2, 'mou'), S_(6, 'normal'), S_(12, 'vif'), S_(25, 'fou')], 6],
+      [
+        'v',
+        'pendant',
+        [S_(0.5, '0,5 s'), S_(1, '1 s'), S_(2, '2 s'), S_(3, '3 s'), S_(5, '5 s')],
+        2,
+      ],
+    ],
+    d: 'La balle tourne vers la cible pendant ce temps, comme une tête chercheuse.',
+  },
+  orbit: {
+    n: 'Tourner autour',
+    ic: '🌀',
+    k: 'wait',
+    p: [
+      ['t', 'de', 'tg', 'mage'],
+      ['v', 'rayon', [S_(60, 'petit'), S_(100, 'moyen'), S_(150, 'grand'), S_(220, 'énorme')], 100],
+      [
+        'k',
+        'vitesse',
+        [S_(0.3, 'lente'), S_(0.6, 'normale'), S_(1, 'rapide'), S_(1.5, 'folle')],
+        0.6,
+      ],
+      ['d', 'pendant', [S_(1, '1 s'), S_(2, '2 s'), S_(3, '3 s'), S_(5, '5 s'), S_(8, '8 s')], 3],
+    ],
+    d: 'La balle fait des ronds autour de la cible pendant ce temps.',
+  },
+  if: {
+    n: 'Si…',
+    ic: '❓',
+    k: 'test',
+    p: [['c', '', 'clause', null]],
+    d: 'Pose une question. Si la réponse est oui, la balle prend la sortie verte ✔. Sinon, la rouge ✖.',
+  },
+  dice: {
+    n: 'Hasard',
+    ic: '🎲',
+    k: 'test',
+    p: [
+      [
+        'v',
+        'chance de ✔',
+        [S_(10, '10 %'), S_(25, '25 %'), S_(50, '50 %'), S_(75, '75 %'), S_(90, '90 %')],
+        50,
+      ],
+    ],
+    d: 'Pile ou face ! Selon la chance choisie, la balle prend la sortie ✔ ou ✖.',
+  },
+  count: {
+    n: 'Compteur',
+    ic: '🔁',
+    k: 'test',
+    p: [
+      [
+        'v',
+        '✔ les',
+        [
+          S_(1, '1 fois'),
+          S_(2, '2 fois'),
+          S_(3, '3 fois'),
+          S_(4, '4 fois'),
+          S_(5, '5 fois'),
+          S_(8, '8 fois'),
+          S_(10, '10 fois'),
+        ],
+        3,
+      ],
+    ],
+    d: 'Les premières fois que la balle passe ici : sortie ✔. Ensuite : sortie ✖. Relie ✔ vers une porte d’avant pour faire une boucle !',
+  },
+  become: {
+    n: 'Devenir',
+    ic: '🪄',
+    k: 'do',
+    p: [['k', '', 'sym', 'flame']],
+    d: 'La balle se transforme : elle prend ce dessin en plus des deux du cercle (il remplace sa transformation d’avant).',
+  },
+  draw: {
+    n: 'Ajouter un dessin',
+    ic: '✏️',
+    k: 'do',
+    p: [['k', '', 'sym', 'flame']],
+    d: 'La balle gagne ce dessin en plus des siens (un seul de chaque).',
+  },
+  erase: {
+    n: 'Gommer un dessin',
+    ic: '🧽',
+    k: 'do',
+    p: [['k', '', 'sym', 'flame']],
+    d: 'La balle perd ce dessin, sauf s’il vient du cercle : ceux-là, elle les garde toujours.',
+  },
   aim: {
     n: 'Viser',
-    p: [
-      ['t', 'vers', 'tg', 'near'],
-      ['k', 'agilité', [1, 3, 6, 10, 20], 6],
-    ],
+    ic: '🎯',
+    k: 'do',
+    p: [['t', 'vers', 'tg', 'near']],
+    d: 'La balle se tourne d’un coup vers la cible.',
   },
-  speed: { n: 'Allure', p: [['v', 'vitesse', [0, 150, 300, 500, 700, 1000, 1400], 700]] },
-  push: {
-    n: 'Pousser',
+  speed: {
+    n: 'Vitesse',
+    ic: '💨',
+    k: 'do',
     p: [
-      ['t', 'vers', 'tg', 'sky'],
-      ['v', 'force', [300, 600, 1000, 2000], 600],
+      [
+        'v',
+        '',
+        [
+          S_(0, 'arrêt'),
+          S_(200, 'lente'),
+          S_(500, 'moyenne'),
+          S_(800, 'rapide'),
+          S_(1200, 'éclair'),
+        ],
+        800,
+      ],
     ],
+    d: 'Change la vitesse de la balle.',
   },
-  weight: { n: 'Poids', p: [['v', 'gravité', [-600, 0, 300, 900, 2000], 0]] },
-  orbit: {
-    n: 'Ronde',
-    w: 1,
+  weight: {
+    n: 'Gravité',
+    ic: '🪶',
+    k: 'do',
     p: [
-      ['t', 'autour de', 'tg', 'mage'],
-      ['v', 'rayon', [50, 80, 120, 180, 260], 120],
-      ['k', 'tours/s', [0.3, 0.6, 1, 1.5, 2.5], 0.6],
+      [
+        'v',
+        '',
+        [S_(-500, 'tombe vers le haut'), S_(0, 'flotte'), S_(400, 'normale'), S_(1200, 'lourde')],
+        0,
+      ],
     ],
+    d: 'Change la façon dont la balle tombe.',
   },
-  goto: {
-    n: 'Aller à',
-    w: 1,
+  grow: {
+    n: 'Taille',
+    ic: '🎈',
+    k: 'do',
     p: [
-      ['t', '', 'tg', 'aim'],
-      ['v', 'vitesse', [300, 600, 900, 1400], 900],
+      [
+        'v',
+        '×',
+        [S_(0.5, '× 0,5'), S_(0.75, '× 0,75'), S_(1.5, '× 1,5'), S_(2, '× 2'), S_(2.5, '× 2,5')],
+        1.5,
+      ],
     ],
+    d: 'La balle rétrécit ou grossit.',
   },
-  jump: { n: 'Saut', i: 1, p: [['t', 'vers', 'tg', 'near']] },
-  draw: { n: 'Dessiner', p: [['k', '', 'sym', 'flame']] },
-  erase: { n: 'Gommer', p: [['k', '', 'sym', 'flame']] },
-  burst: { n: 'Éclat', i: 1, p: [['k', '', 'imp', 'bomb']] },
-  grow: { n: 'Enfler', p: [['v', 'taille ×', [0.5, 0.75, 1.5, 2, 2.5], 1.5]] },
-  fate: { n: 'Au contact', p: [['k', '', 'fate', 'pierce']] },
+  fate: {
+    n: 'Règle de contact',
+    ic: '🛡',
+    k: 'do',
+    p: [['k', 'au contact, la balle va', 'fate', 'pierce']],
+    d: 'Pour toute la suite du chemin : ce que fait la balle quand elle touche un monstre.',
+  },
+  jump: {
+    n: 'Téléporter',
+    ic: '✨',
+    k: 'do',
+    p: [['t', 'vers', 'tg', 'near']],
+    d: 'La balle disparaît et réapparaît près de la cible.',
+  },
+  split: {
+    n: 'Se diviser',
+    ic: '🔱',
+    k: 'do',
+    p: [
+      ['v', 'en', [S_(2, '2'), S_(3, '3'), S_(4, '4'), S_(5, '5'), S_(6, '6'), S_(8, '8')], 3],
+      [
+        'd',
+        'écart',
+        [S_(20, '20°'), S_(45, '45°'), S_(90, '90°'), S_(180, '180°'), S_(360, 'tout autour')],
+        45,
+      ],
+    ],
+    d: 'La balle se divise. Toutes les copies continuent le chemin à partir de la porte suivante.',
+  },
+  burst: {
+    n: 'Éclat',
+    ic: '💥',
+    k: 'do',
+    p: [['k', '', 'imp', 'bomb']],
+    d: 'La balle lâche un sort sur place, sans disparaître.',
+  },
+  say: {
+    n: 'Dire',
+    ic: '💬',
+    k: 'do',
+    p: [['x', '', 'text', 'Coucou !']],
+    d: 'La balle dit quelque chose dans une bulle.',
+  },
   end: {
     n: 'Fin',
-    i: 1,
-    p: [
-      [
-        'k',
-        '',
-        [
-          ['boum', 'boum (avec effets)'],
-          ['pouf', 'pouf (sans effet)'],
-        ],
-        'boum',
-      ],
-    ],
+    ic: '🏁',
+    k: 'end',
+    p: [['k', '', [S_('boum', 'boum (avec ses effets)'), S_('pouf', 'pouf (sans effet)')], 'boum']],
+    d: 'La balle termine son chemin et disparaît.',
   },
-  hatch: {
-    n: 'Éclore',
-    i: 1,
-    p: [
-      ['v', 'nombre', [1, 2, 3, 4, 6, 8], 3],
-      ['s', 'sceau', 'sc', 1],
-      ['d', 'écart °', [0, 30, 60, 120, 200, 360], 60],
-    ],
-  },
-  echo: { n: 'Écho (clone)', i: 1, p: [['d', 'écart °', [-40, -20, 20, 40, 180], 20]] },
-  bell: { n: 'Sonner la cloche', i: 1, p: [['v', 'n°', [1, 2, 3], 1]] },
-  step: {
-    n: "Aller à l'étape",
-    i: 1,
-    p: [
-      [
-        'k',
-        '',
-        [
-          ['next', 'suivante'],
-          ['prev', 'précédente'],
-          ['0', 'I'],
-          ['1', 'II'],
-          ['2', 'III'],
-          ['3', 'IV'],
-          ['restart', 'recommencer'],
-        ],
-        'next',
-      ],
-    ],
-  },
-  pour: {
-    n: 'Verser',
-    p: [
-      ['f', 'fiole', 'fio', 'fa'],
-      [
-        'o',
-        '',
-        [
-          ['+', '+'],
-          ['-', '−'],
-          ['=', '='],
-        ],
-        '+',
-      ],
-      ['v', '', [0, 1, 2, 3, 5, 10], 1],
-    ],
-  },
-  mark: { n: 'Marquer lui', i: 1, p: [] },
-  forget: {
-    n: 'Oublier',
-    i: 1,
-    p: [
-      [
-        'k',
-        '',
-        [
-          ['lui', 'lui'],
-          ['all', 'tous'],
-        ],
-        'all',
-      ],
-    ],
-  },
-  say: { n: 'Dire', i: 1, p: [['x', '', 'text', 'Coucou !']] },
 };
-CX.CAP = {
-  alive: 24,
-  cast: 40,
-  gen: 4,
-  hatch: 4,
-  jumps: 4,
-  bursts: 3,
-  rules: 12,
-  steps: 4,
-  clauses: 4,
-  acts: 4,
+CX.SHOT = {
+  n: [1, 2, 3, 4, 5, 7],
+  spr: [
+    S_(10, '10°'),
+    S_(20, '20°'),
+    S_(40, '40°'),
+    S_(70, '70°'),
+    S_(120, '120°'),
+    S_(360, 'tout autour'),
+  ],
+  b: [1, 2, 3, 4, 5],
+  gap: [S_(0.08, 'très vite'), S_(0.15, 'vite'), S_(0.3, 'moyen'), S_(0.5, 'lent')],
+  dir: [
+    S_('aim', '🎯 Ma visée'),
+    S_('lob', '⤴ En cloche'),
+    S_('up', '⬆ Le ciel'),
+    S_('back', '↩ Derrière'),
+    S_('rain', '🌧 Pluie'),
+  ],
+  size: [S_(0.5, 'mini'), S_(0.75, 'petite'), S_(1, 'normale'), S_(1.5, 'grosse'), S_(2, 'géante')],
+  spd: [
+    S_(0.5, 'lente'),
+    S_(0.75, 'tranquille'),
+    S_(1, 'normale'),
+    S_(1.3, 'rapide'),
+    S_(1.6, 'fusée'),
+  ],
 };
-const ROMAN = ['I', 'II', 'III', 'IV'];
+CX.CAP = { alive: 40, cast: 48, gen: 4, jumps: 4, bursts: 4, gates: 40, draws: 2 };
+// the Codex circle holds 2 effect drawings, one of each; the drawings that make more balls are left out (the shot settings do that)
+CX.NO = ['heart', 'dots', 'egg', 'saw'];
+const cxOk = k => !!SM[k] && !CX.NO.includes(k);
 
 /* ----- données ----- */
-const cxRule = o =>
-  Object.assign({ h: 'when', ev: 'start', n: 1, c: [], t: [], e: [], cd: 0, one: 0 }, o);
-const cxSceau = (n, l) => ({ n, l: l || [], watch: [], steps: [[]] });
-const cxNew = () => ({
-  on: true,
-  sc: [cxSceau('★'), cxSceau('A', ['flame']), cxSceau('B', ['snow'])],
-});
-function cxClean(d) {
-  // validates a codex coming from storage or a saved spell; anything odd is dropped rather than crashing the game
-  if (!d || typeof d !== 'object' || !Array.isArray(d.sc)) return null;
-  const okR = r => r && typeof r === 'object' && ['when', 'once', 'while'].includes(r.h);
-  const out = cxNew();
-  out.on = d.on !== false;
-  d.sc.slice(0, 3).forEach((s, i) => {
-    if (!s) return;
-    const o = out.sc[i];
-    if (i && Array.isArray(s.l))
-      o.l = cleanL(s.l)
-        .filter(k => k !== 'saw')
-        .slice(0, 4);
-    o.watch = (Array.isArray(s.watch) ? s.watch : [])
-      .filter(okR)
-      .slice(0, CX.CAP.rules)
-      .map(cxRule);
-    o.steps = (Array.isArray(s.steps) ? s.steps : [[]])
-      .slice(0, CX.CAP.steps)
-      .map(st => (Array.isArray(st) ? st : []).filter(okR).slice(0, CX.CAP.rules).map(cxRule));
-    if (!o.steps.length) o.steps = [[]];
-  });
+const cxShot = () => ({ n: 1, spr: 40, b: 1, gap: 0.15, dir: 'aim', size: 1, spd: 1 });
+const cxGateNew = (id, t, x, y, a) => ({ id, t, x, y, a: a || {}, o: [null, null] });
+const cxNewC = () => ({ l: ['arrow'], sh: cxShot(), g: [cxGateNew(1, 'start', 40, 200)] });
+function cxCleanC(d) {
+  // validates a codex coming from storage or an example; anything odd is dropped rather than crashing the game
+  const out = cxNewC();
+  if (!d || typeof d !== 'object') return out;
+  if (Array.isArray(d.l)) out.l = [...new Set(cleanL(d.l).filter(cxOk))].slice(0, CX.CAP.draws);
+  const sh = d.sh && typeof d.sh === 'object' ? d.sh : {};
+  const pick = (k, v) => {
+    const L = CX.SHOT[k].map(o => (Array.isArray(o) ? o[0] : o));
+    return L.includes(v) ? v : out.sh[k];
+  };
+  for (const k in CX.SHOT) out.sh[k] = pick(k, sh[k]);
+  if (Array.isArray(d.g)) {
+    const ids = new Set(),
+      g = [];
+    for (const n of d.g.slice(0, CX.CAP.gates)) {
+      if (!n || !CX.GATE[n.t] || ids.has(n.id) || typeof n.id !== 'number') continue;
+      ids.add(n.id);
+      g.push({
+        id: n.id,
+        t: n.t,
+        x: clamp(Number(n.x) || 0, 0, 1700),
+        y: clamp(Number(n.y) || 0, 0, 1000),
+        a: n.a && typeof n.a === 'object' ? JSON.parse(JSON.stringify(n.a)) : {},
+        o: Array.isArray(n.o) ? [n.o[0], n.o[1]] : [null, null],
+      });
+    }
+    for (const n of g) n.o = n.o.map(v => (ids.has(v) && v !== n.id ? v : null));
+    if (!g.some(n => n.t === 'start'))
+      g.unshift(cxGateNew(Math.max(0, ...ids) + 1, 'start', 40, 200));
+    else {
+      let seen = false;
+      for (let i = g.length - 1; i >= 0; i--)
+        if (g[i].t === 'start') {
+          if (seen) g.splice(i, 1);
+          seen = true;
+        }
+    }
+    out.g = g;
+  }
   return out;
 }
-const cxRules = cx =>
-  cx
-    ? cx.sc.reduce((a, s) => a + s.watch.length + s.steps.reduce((b, st) => b + st.length, 0), 0)
-    : 0;
-const cxActive = w =>
-  !!(w && w.codex && w.codex.on && codexUnlocked() && cxRules(w.codex) > 0 && G.sub !== 'menu');
+const cxGates = w => (w && w.cxc ? w.cxc.g.length - 1 : 0);
+// the Codex circle is played instead of the normal one (never in the menu demo)
+const cxOn = w => !!(w && w.circ === 'codex' && w.cxc && codexUnlocked() && G.sub !== 'menu');
+const circL = w => (cxOn(w) ? w.cxc.l : w.layers),
+  circS = w => (cxOn(w) ? 0 : w.saw);
 
 /* ----- capteurs ----- */
 const eC = e => ({ x: e.x, y: e.y - e.h / 2 });
@@ -512,41 +694,39 @@ function cxCond(vm, cs, ctx) {
   return any;
 }
 
-/* ----- lancer, boules ----- */
+/* ----- lancer, balles ----- */
 let cxCastSerial = 0;
-function cxAttach(p, w, si, cast, gen, idx, from) {
-  const sc = w.codex.sc[si];
+function cxAttach(p, w, cast, gen, at, from) {
   p.vm = {
     p,
     w,
-    si,
-    sc,
     cast,
     gen,
-    idx,
+    idx: cast.total,
     serial: cast.total++,
-    step: from ? from.step : 0,
+    at,
+    atT: p.t,
+    nodes: cast.nodes,
+    cnt: from ? Object.assign({}, from.cnt) : {},
+    lui: from ? from.lui : null,
+    step: 0,
     t0: p.t,
-    fio: from ? Object.assign({}, from.fio) : { fa: 0, fb: 0, fc: 0 },
-    q: [{ ev: 'start' }],
+    fio: { fa: 0, fb: 0, fc: 0 },
+    q: [],
     tick: 0,
-    prev: {},
-    cdT: {},
-    oneD: {},
-    every: {},
     ctl: null,
     head: [Math.cos(p.a0 || 0), Math.sin(p.a0 || 0)],
     g0: p.g,
-    gFixed: null,
-    r0: p.r,
-    size: 1,
-    base: p.spec.layers.slice(),
+    gFixed: from ? from.gFixed : null,
+    r0: from ? from.r0 : p.r,
+    size: from ? from.size : 1,
+    base: from ? from.base.slice() : p.spec.layers.slice(),
     saw: p.spec.saw | 0,
-    perm: {},
-    fate: null,
+    perm: from ? Object.assign({}, from.perm) : {},
+    fate: from ? from.fate : null,
+    gPass: from ? from.gPass : false,
     stuck: null,
     post: [],
-    hatches: 0,
     jumps: 0,
     jumpT: 0,
     bursts: 0,
@@ -554,76 +734,143 @@ function cxAttach(p, w, si, cast, gen, idx, from) {
     sayT: 0,
     bye: false,
     endReq: null,
-    stepReq: null,
-    specKey: '',
+    specKey: from ? from.specKey : '',
     ign: new Set(),
     rune: Math.random() * TAU,
+    keep: from ? from.keep : cast.keep || [],
   };
   cast.balls.push(p);
   return p.vm;
-}
-function cxOnFire(w, start) {
-  // attach the codex to the balls of this cast (pellets included: little balls running full programs is the fun part)
-  if (!cxActive(w)) return;
-  const cast = { id: ++cxCastSerial, w, total: 0, balls: [], fio: 0, marks: new Map(), aim: null };
-  const ai = aimInfo(w);
-  cast.aim =
-    w === WZ[0] && G.mode === 'arena'
-      ? { x: G.aim.x, y: G.aim.y }
-      : { x: ai.sx + Math.cos(ai.a) * 500, y: ai.sy + Math.sin(ai.a) * 500 };
-  let n = 0;
-  const room = Math.max(0, 40 - cxAlive(w));
-  for (let i = start; i < G.projs.length && n < Math.min(16, room); i++) {
-    const p = G.projs[i];
-    if (p.owner === w && !p.vm && !p.frag) {
-      cxAttach(p, w, 0, cast, 0, n++);
-    }
-  }
-  w.heat = (w.heat || 0) + Math.min(12, cxRules(w.codex) * 0.6);
 }
 function cxAlive(w) {
   let n = 0;
   for (const p of G.projs) if (p.vm && !p.dead && p.owner === w) n++;
   return n;
 }
-function cxSpawn(vm, si, ang, opt) {
-  // child or clone: caps first, then a real projectile with its own program
+// a shot of the Codex circle: its own drawings, its own shot settings, and every ball follows the gates
+// the magic is free (no mana); in exchange the circle reloads more slowly
+function fireCodex(w, ang) {
+  const C = w.cxc,
+    S = C.sh,
+    spec = compile(C.l, 0, w.dark),
+    nodes = {};
+  for (const g of C.g) nodes[g.id] = g;
+  const st = C.g.find(g => g.t === 'start'),
+    ai0 = aimInfo(w);
+  const cast = {
+    id: ++cxCastSerial,
+    w,
+    total: 0,
+    balls: [],
+    fio: 0,
+    marks: new Map(),
+    nodes,
+    first: st ? st.o[0] : null,
+    keep: C.l.slice(),
+  };
+  cast.aim =
+    w === WZ[0] && G.mode === 'arena'
+      ? { x: G.aim.x, y: G.aim.y }
+      : { x: ai0.sx + Math.cos(ai0.a) * 500, y: ai0.sy + Math.sin(ai0.a) * 500 };
+  const n = clamp(S.n | 0, 1, 7),
+    nb = clamp(S.b | 0, 1, 5),
+    share = 1 / Math.sqrt(n * Math.sqrt(nb));
+  const salvo = k => {
+    if (w.broke > 0 || G.qte || G.over || (k && G.sub === 'menu')) return;
+    const { sx, sy, a } = aimInfo(w),
+      aa = ang != null && !k ? ang : ang != null ? w.aim : a;
+    const spr = (S.spr * Math.PI) / 180,
+      side = Math.cos(aa) < 0 ? -1 : 1;
+    if (k && w === WZ[0] && G.mode === 'arena') cast.aim = { x: G.aim.x, y: G.aim.y };
+    for (let i = 0; i < n; i++) {
+      const off = n === 1 ? 0 : S.spr >= 360 ? (i / n) * TAU : (i / (n - 1) - 0.5) * spr;
+      let d = aa + off,
+        x = sx + Math.cos(d) * 58,
+        y = sy + Math.sin(d) * 58;
+      if (S.dir === 'up') d = -Math.PI / 2 + off;
+      else if (S.dir === 'lob') d = (side < 0 ? -0.75 * Math.PI : -0.25 * Math.PI) + off;
+      else if (S.dir === 'back') d = aa + Math.PI + off;
+      if (S.dir === 'rain') {
+        // the balls fall from the sky above the aim
+        const spanX = n === 1 ? 0 : Math.min(600, 80 + S.spr * 2.2) * (i / (n - 1) - 0.5);
+        x = clamp(cast.aim.x + spanX + rnd(-20, 20), 30, W - 30);
+        y = -30 - rnd(0, 60);
+        d = Math.PI / 2 + rnd(-0.08, 0.08);
+      } else if (S.dir !== 'aim') {
+        x = sx + Math.cos(d) * 58;
+        y = sy + Math.sin(d) * 58;
+      }
+      for (const p of shoot(spec, x, y, d, { owner: w })) {
+        p.r = Math.min(95, p.r * S.size);
+        p.vx *= S.spd;
+        p.vy *= S.spd;
+        p.dmg *= share * (0.8 + 0.2 * S.size);
+        G.projs.push(p);
+        if (!p.frag && cast.first != null && cxAlive(w) < CX.CAP.alive && cast.total < CX.CAP.cast)
+          cxAttach(p, w, cast, 0, cast.first, null);
+      }
+    }
+    const tx = sx + Math.cos(aa) * 58,
+      ty = sy + Math.sin(aa) * 58;
+    G.cast.push({ x: tx, y: ty, t: 0, a: aa, w, hl: 0 });
+    w.recoil = 1;
+    sfx(spec.dark ? 'dcast' : 'cast');
+    burst(tx, ty, '#c39bff', 12, 200);
+    if (spec.n.arrow) sfx('whoosh');
+  };
+  salvo(0);
+  for (let k = 1; k < nb; k++) later(k * S.gap, () => salvo(k));
+  w.cd = (w.haste > 0 ? 0.25 : 0.45) + (nb - 1) * S.gap;
+  if (G.sub !== 'menu') {
+    w.heat = (w.heat || 0) + 10 + 1.5 * (n - 1) + 1.5 * (nb - 1);
+    w.heatT = G.time;
+    if (w.heat >= 100) later(0, () => overheat(w));
+  }
+  if (spec.n.shield && w !== WZ[0] && (w.shieldCd || 0) <= 0) raiseShield(w);
+}
+function cxSpawn(vm, ang) {
+  // a copy of the ball: same drawings, same path, it goes on from the gate the parent is on
   const w = vm.w,
     cast = vm.cast,
     p = vm.p;
-  if (vm.gen + 1 > CX.CAP.gen || cast.total >= CX.CAP.cast || cxAlive(w) >= CX.CAP.alive)
-    return null;
-  let spec;
-  if (opt.clone) spec = p.spec;
-  else {
-    const sc = w.codex.sc[si],
-      ls = si && sc.l.length ? sc.l : vm.base;
-    spec = compile(ls, si ? 0 : vm.saw, w.dark);
-  }
-  const sp = Math.max(320, Math.hypot(p.vx, p.vy) * 0.9);
-  const c = makeProj(spec, p.x, p.y, ang, {
-    owner: w,
-    frag: true,
-    r: Math.max(6, p.r * (opt.clone ? 1 : 0.8)),
-    dm: opt.clone ? 0.8 : 0.7,
-    speed: sp,
-  });
+  if (cast.total >= CX.CAP.cast || cxAlive(w) >= CX.CAP.alive) return null;
+  const sp = Math.max(320, Math.hypot(p.vx, p.vy));
+  const c = makeProj(p.spec, p.x, p.y, ang, { owner: w, frag: true });
+  c.r = p.r;
+  c.dmg = p.dmg * 0.75;
+  c.g = p.g;
   c.vx = Math.cos(ang) * sp;
   c.vy = Math.sin(ang) * sp;
   for (const [k, v] of p.hit) c.hit.set(k, v);
   G.projs.push(c);
-  cxAttach(c, w, opt.clone ? vm.si : si, cast, vm.gen + 1, cast.total, opt.clone ? vm : null);
-  if (opt.clone) {
-    c.vm.step = vm.step;
-    c.vm.q = [];
-  }
+  cxAttach(c, w, cast, vm.gen, vm.at, vm);
   return c;
 }
-
-/* ----- exécution des règles ----- */
-function cxRun(vm, acts, ctx, cont) {
-  for (const a of acts) cxAct(vm, a, ctx, cont);
+function cxSplit(vm, a) {
+  const p = vm.p;
+  if (vm.gen + 1 > CX.CAP.gen) return;
+  vm.gen++;
+  const n = clamp(Number(a.v) || 3, 2, 8),
+    spr = (clamp(Number(a.d) || 45, 0, 360) * Math.PI) / 180;
+  const h = Math.atan2(vm.head[1], vm.head[0]),
+    sp = Math.max(320, Math.hypot(p.vx, p.vy)),
+    full = spr >= TAU - 0.01;
+  const ang = i => (full ? h + (i / n) * TAU : h + (i / (n - 1) - 0.5) * spr);
+  let made = 0;
+  for (let i = 1; i < n; i++) if (cxSpawn(vm, ang(i))) made++;
+  const a0 = ang(0);
+  if (!vm.stuck) {
+    p.vx = Math.cos(a0) * sp;
+    p.vy = Math.sin(a0) * sp;
+    vm.head = [Math.cos(a0), Math.sin(a0)];
+  }
+  if (made) {
+    burst(p.x, p.y, '#ff9de2', 10, 200);
+    sfx('pop');
+  }
 }
+
+/* ----- portes : effets ----- */
 function cxAct(vm, a, ctx, cont) {
   const p = vm.p,
     D = CX.ACT[a.a];
@@ -722,7 +969,8 @@ function cxAct(vm, a, ctx, cont) {
       later(0, () => {
         if (k === 'bolt') {
           const e = cxPick(vm, 900, 'all', 'near');
-          if (e) {
+          if (e && boltReady(e)) {
+            boltMark(e);
             G.zones.push({ t: 'pfx', x: e.x, y: e.y - e.h / 2, r: 50, l: 0.4, ml: 0.4 });
             dmgEnemy(e, 45 * (vm.w.dark ? 0.75 : 1), e.x);
             e.stun = Math.max(e.stun || 0, 0.4);
@@ -745,73 +993,6 @@ function cxAct(vm, a, ctx, cont) {
       const v = clamp(Number(a.v) || 1, 0.4, 2.5);
       if (cont) C.size = v;
       else vm.size = clamp(vm.size * v, 0.4, 3);
-      return;
-    }
-    case 'fate': {
-      if (ctx.reflex) ctx.fate = a.k;
-      else vm.fate = a.k;
-      return;
-    }
-    case 'end':
-      vm.endReq = a.k === 'pouf' ? 'pouf' : 'boum';
-      return;
-    case 'hatch': {
-      if (vm.hatches >= CX.CAP.hatch) return;
-      vm.hatches++;
-      const n = clamp(Number(a.v) || 1, 1, 8),
-        si = clamp(Number(a.s) || 0, 0, 2),
-        spr = (clamp(Number(a.d) || 0, 0, 360) * Math.PI) / 180;
-      const h = Math.atan2(vm.head[1], vm.head[0]);
-      let made = 0;
-      for (let i = 0; i < n; i++) {
-        const ang =
-          n === 1 ? h : spr >= TAU - 0.01 ? h + (i / n) * TAU : h + (i / (n - 1) - 0.5) * spr;
-        if (cxSpawn(vm, si, ang, {})) made++;
-      }
-      if (made) {
-        burst(p.x, p.y, '#ff9de2', 10, 200);
-        sfx('pop');
-      }
-      return;
-    }
-    case 'echo': {
-      const h = Math.atan2(vm.head[1], vm.head[0]) + ((Number(a.d) || 0) * Math.PI) / 180;
-      if (cxSpawn(vm, vm.si, h, { clone: true }))
-        part('sring', p.x, p.y, 0, 0, 0.3, p.r * 2, '#c39bff');
-      return;
-    }
-    case 'bell': {
-      const n = clamp(Number(a.v) || 1, 1, 3);
-      for (const b of vm.cast.balls)
-        if (b !== p && !b.dead && b.vm) b.vm.q.push({ ev: 'bell', n, lui: p });
-      part('ring', p.x, p.y, 0, 0, 0.4, 60, '#ffd76e');
-      if (Math.random() < 0.5) sfx('click');
-      return;
-    }
-    case 'step':
-      vm.stepReq = a.k;
-      return;
-    case 'pour': {
-      const v = Number(a.v) || 0,
-        f = a.f,
-        op = a.o;
-      const cur = f === 'fg' ? vm.cast.fio : vm.fio[f] || 0;
-      const nv = clamp(op === '=' ? v : op === '-' ? cur - v : cur + v, -99999, 99999);
-      if (f === 'fg') vm.cast.fio = nv;
-      else vm.fio[f] = nv;
-      return;
-    }
-    case 'mark': {
-      const l = ctx.lui;
-      if (l && !l.dead && !l.pt && vm.cast.marks.size < 64) vm.cast.marks.set(l, 1);
-      return;
-    }
-    case 'forget': {
-      if (p.t < (vm.forgetT || 0)) return;
-      vm.forgetT = p.t + 0.5;
-      if (a.k === 'lui') {
-        if (ctx.lui) p.hit.delete(ctx.lui);
-      } else for (const k of [...p.hit.keys()]) if (G.enemies.includes(k)) p.hit.delete(k);
       return;
     }
     case 'say': {
@@ -842,18 +1023,155 @@ function cxSetSpeed(vm, v) {
   }
   if (v > 0 && vm.stuck) vm.stuck = null;
 }
-function cxRulesOf(vm) {
-  const st = vm.sc.steps[vm.step] || [];
-  return [vm.sc.watch.map((r, i) => [r, 'w' + i]), st.map((r, i) => [r, vm.step + ':' + i])];
+/* ----- le chemin de portes ----- */
+const CX_HOLD = { wait: 1, call: 1, near: 1, top: 1, home: 1, orbit: 1, hit: 1, ground: 1 };
+function cxGo(vm, nd, i) {
+  vm.at = nd.o[i] != null ? nd.o[i] : null;
+  vm.atT = vm.p.t;
+  vm.called = false;
 }
-function cxReady(vm, r, id) {
-  if ((vm.cdT[id] || 0) > vm.p.t) return false;
-  if (r.one && vm.oneD[id]) return false;
-  return true;
-}
-function cxFired(vm, r, id) {
-  if (r.cd) vm.cdT[id] = vm.p.t + Number(r.cd);
-  if (r.one) vm.oneD[id] = 1;
+// runs the gates from the one the ball is on, until a gate makes it wait (at most 12 gates per tick, so a loop can never freeze the game)
+function cxRunGates(p, reflex) {
+  const vm = p.vm,
+    C = vm.ctl;
+  let hops = 0;
+  while (vm.at != null && hops++ < 12 && !p.dead) {
+    const nd = vm.nodes[vm.at];
+    if (!nd) {
+      vm.at = null;
+      break;
+    }
+    const a = nd.a || {},
+      ctx = { lui: vm.lui && !vm.lui.dead ? vm.lui : null, reflex: reflex ? 1 : 0 };
+    if (CX_HOLD[nd.t]) p.life = Math.max(p.life, Math.min(p.t + 0.6, 20)); // a waiting ball does not run out of time
+    switch (nd.t) {
+      case 'start':
+        cxGo(vm, nd, 0);
+        continue;
+      case 'wait':
+        if (p.t - vm.atT >= (Number(a.v) || 0.5)) {
+          cxGo(vm, nd, 0);
+          continue;
+        }
+        return;
+      case 'hit':
+      case 'ground':
+        return; // passed by cxReflex, at the moment of the contact
+      case 'call':
+        if (vm.called) {
+          cxGo(vm, nd, 0);
+          continue;
+        }
+        return;
+      case 'near': {
+        let hit = null;
+        for (const e of G.enemies)
+          if (
+            isFoe(e, p.owner) &&
+            cxPass(vm, e, a.f || 'all') &&
+            Math.hypot(e.x - p.x, e.y - e.h / 2 - p.y) <= (Number(a.r) || 250)
+          ) {
+            hit = e;
+            break;
+          }
+        if (hit) {
+          vm.lui = hit;
+          cxGo(vm, nd, 0);
+          continue;
+        }
+        return;
+      }
+      case 'top':
+        if (p.vy >= 0 || p.t - vm.atT > 4) {
+          cxGo(vm, nd, 0);
+          continue;
+        }
+        return;
+      case 'home': {
+        if (reflex) return;
+        const t = cxTarget(vm, a.t || 'near', ctx);
+        if (t && C) {
+          C.steer = t;
+          C.agil = Number(a.k) || 6;
+        }
+        if (p.t - vm.atT >= (Number(a.v) || 2)) {
+          cxGo(vm, nd, 0);
+          continue;
+        }
+        return;
+      }
+      case 'orbit': {
+        if (reflex) return;
+        const t = cxTarget(vm, a.t || 'mage', ctx);
+        if (t && C)
+          C.orbit = {
+            c: t,
+            R: clamp(Number(a.v) || 100, 30, 300),
+            w: clamp(Number(a.k) || 0.6, 0.2, 3),
+          };
+        if (p.t - vm.atT >= (Number(a.d) || 3)) {
+          cxGo(vm, nd, 0);
+          continue;
+        }
+        return;
+      }
+      case 'if': {
+        const ok = cxCond(vm, a.c ? [a.c] : [], ctx);
+        if (ctx.lui) vm.lui = ctx.lui;
+        cxGo(vm, nd, ok ? 0 : 1);
+        continue;
+      }
+      case 'dice':
+        cxGo(vm, nd, Math.random() * 100 < (Number(a.v) || 50) ? 0 : 1);
+        continue;
+      case 'count': {
+        const c = (vm.cnt[nd.id] = (vm.cnt[nd.id] || 0) + 1);
+        cxGo(vm, nd, c <= (Number(a.v) || 3) ? 0 : 1);
+        continue;
+      }
+      case 'become':
+        if (cxOk(a.k)) {
+          vm.base = vm.keep.concat(vm.keep.includes(a.k) ? [] : [a.k]);
+          vm.perm = {};
+          vm.specKey = null;
+          part('sring', p.x, p.y, 0, 0, 0.35, p.r * 2.4, symCol(a.k, vm.w.dark));
+          sfx('sring');
+        }
+        cxGo(vm, nd, 0);
+        continue;
+      case 'draw':
+      case 'erase':
+        if (!cxOk(a.k) || (nd.t === 'erase' && vm.keep.includes(a.k))) {
+          cxGo(vm, nd, 0);
+          continue;
+        }
+      // falls through
+      case 'aim':
+      case 'speed':
+      case 'weight':
+      case 'grow':
+      case 'jump':
+      case 'burst':
+      case 'say':
+        cxAct(vm, { a: nd.t, k: a.k, t: a.t || 'near', v: a.v, x: a.x }, ctx, false);
+        cxGo(vm, nd, 0);
+        continue;
+      case 'fate':
+        vm.fate = a.k && a.k !== 'normal' ? a.k : null;
+        cxGo(vm, nd, 0);
+        continue;
+      case 'split':
+        cxGo(vm, nd, 0);
+        cxSplit(vm, a);
+        continue;
+      case 'end':
+        vm.endReq = a.k === 'pouf' ? 'pouf' : 'boum';
+        vm.at = null;
+        return;
+      default:
+        cxGo(vm, nd, 0);
+    }
+  }
 }
 function cxTick(p) {
   const vm = p.vm;
@@ -869,131 +1187,47 @@ function cxTick(p) {
     size: null,
     ink: {},
   };
-  // events raised by the world since the last tick
-  const sp = cxSpellNear(vm, 40);
-  if (sp && !vm.ign.has(sp)) {
-    vm.ign.add(sp);
-    vm.q.push({ ev: 'spell', lui: null });
-  }
   const q = vm.q;
   vm.q = [];
-  for (const list of cxRulesOf(vm))
-    for (const [r, id] of list) {
-      if (r.h === 'when') {
-        if (r.ev === 'every') {
-          const iv = clamp(Number(r.n) || 1, 0.1, 5),
-            last = vm.every[id] == null ? vm.t0 : vm.every[id];
-          if (p.t - last >= iv) {
-            vm.every[id] = p.t;
-            if (cxReady(vm, r, id)) {
-              const ctx = {};
-              const ok = cxCond(vm, r.c, ctx);
-              cxRun(vm, ok ? r.t : r.e, ctx, false);
-              if (ok) cxFired(vm, r, id);
-            }
-          }
-          continue;
-        }
-        let n = 0;
-        for (const ev of q) {
-          if (ev.ev !== r.ev || (r.ev === 'bell' && Number(r.n || 1) !== ev.n) || n >= 4) continue;
-          if (!cxReady(vm, r, id)) break;
-          n++;
-          const ctx = { lui: ev.lui && ev.lui.vm ? null : ev.lui };
-          const ok = cxCond(vm, r.c, ctx);
-          cxRun(vm, ok ? r.t : r.e, ctx, false);
-          if (ok) cxFired(vm, r, id);
-        }
-      } else if (r.h === 'once') {
-        const ctx = {},
-          v = cxCond(vm, r.c, ctx),
-          was = !!vm.prev[id];
-        vm.prev[id] = v;
-        if (v && !was && cxReady(vm, r, id)) {
-          cxRun(vm, r.t, ctx, false);
-          cxFired(vm, r, id);
-        } else if (!v && was) cxRun(vm, r.e, ctx, false);
-      } else {
-        const ctx = {},
-          v = cxCond(vm, r.c, ctx);
-        cxRun(vm, v ? r.t : r.e, ctx, true);
-      }
-    }
-  // step change and end are applied once, after every rule of the tick
-  if (vm.stepReq != null) {
-    const k = vm.stepReq,
-      n = vm.sc.steps.length;
-    vm.stepReq = null;
-    let s =
-      k === 'next'
-        ? vm.step + 1
-        : k === 'prev'
-          ? Math.max(0, vm.step - 1)
-          : k === 'restart'
-            ? 0
-            : Number(k);
-    if (s >= n) {
-      if (k === 'next') vm.endReq = vm.endReq || 'boum';
-      else s = n - 1;
-    }
-    if (s < n && !vm.endReq) {
-      vm.step = s;
-      vm.t0 = p.t;
-      vm.every = {};
-      vm.oneD = {};
-      vm.prev = {};
-      vm.q.push({ ev: 'start' });
-      if (k === 'restart') vm.fio = { fa: 0, fb: 0, fc: 0 };
-      part('sring', p.x, p.y, 0, 0, 0.3, p.r * 2.2, '#b04dff');
-    }
+  if (q.some(e => e.ev === 'call')) {
+    const nd = vm.nodes[vm.at];
+    if (nd && nd.t === 'call') vm.called = true;
   }
+  cxRunGates(p, false);
   if (vm.endReq) {
     const k = vm.endReq;
     vm.endReq = null;
     if (k === 'pouf') {
-      cxBye(p, 'pouf');
+      cxBye(p);
       p.dead = true;
       burst(p.x, p.y, '#c39bff', 10, 160);
     } else end(p, p.x, clamp(p.y, 10, GROUND), 'air');
   }
 }
-function cxBye(p, why) {
-  // Adieu runs once; only hatching, bursts, bells, fioles and speech are allowed there
-  const vm = p.vm;
-  if (!vm || vm.bye) return;
-  vm.bye = true;
-  vm.ctl = vm.ctl || { ink: {} };
-  for (const list of cxRulesOf(vm))
-    for (const [r, id] of list) {
-      if (r.h !== 'when' || r.ev !== 'bye' || !cxReady(vm, r, id)) continue;
-      const ctx = { bye: 1 },
-        ok = cxCond(vm, r.c, ctx);
-      for (const a of ok ? r.t : r.e)
-        if (['hatch', 'burst', 'bell', 'pour', 'say', 'echo'].includes(a.a))
-          cxAct(vm, a, ctx, false);
-    }
+function cxBye(p) {
+  if (p.vm) p.vm.bye = true;
 }
-// contact reflex: runs synchronously inside collide and may decide the fate of this contact
+// contact reflex: runs inside collide. On a « Toucher » gate the ball passes the gate and the gate decides the fate of this contact.
 function cxReflex(p, ev, lui) {
   const vm = p.vm;
   if (!vm || vm.bye) return null;
-  if (ev === 'ground') {
-    if (vm.gT > p.t) return vm.gF;
-    vm.gT = p.t + 0.25;
+  const nd = vm.at != null ? vm.nodes[vm.at] : null;
+  if (nd && ((ev === 'enemy' && nd.t === 'hit') || (ev === 'ground' && nd.t === 'ground'))) {
+    if (lui) vm.lui = lui;
+    const f = nd.a && nd.a.k && nd.a.k !== 'normal' ? nd.a.k : null;
+    if (ev === 'ground' && f === 'pass') vm.gPass = true;
+    cxGo(vm, nd, 0);
+    if (!vm.ctl) vm.ctl = { ink: {} };
+    cxRunGates(p, true);
+    return f;
   }
-  const ctx = { reflex: 1, lui: lui || null, fate: null };
-  for (const list of cxRulesOf(vm))
-    for (const [r, id] of list) {
-      if (r.h !== 'when' || r.ev !== ev || !cxReady(vm, r, id)) continue;
-      const c2 = { reflex: 1, lui: ctx.lui, fate: null };
-      const ok = cxCond(vm, r.c, c2);
-      cxRun(vm, ok ? r.t : r.e, c2, false);
-      if (c2.fate) ctx.fate = c2.fate;
-      if (ok) cxFired(vm, r, id);
-    }
-  const res = ctx.fate || vm.fate;
-  if (ev === 'ground') vm.gF = res;
-  return res;
+  if (ev === 'enemy') {
+    if (lui) vm.lui = lui;
+    return vm.fate;
+  }
+  if (ev === 'prop') return vm.fate;
+  if (ev === 'ground') return vm.gPass ? 'pass' : null;
+  return null;
 }
 function cxFate(p, f, x, y, e, dx, dy) {
   // fate of a contact with a monster, chosen by an « Au contact » rune; returns true when the ball's frame is over
@@ -1050,7 +1284,7 @@ function cxGround(p, f, x) {
 // in the heavens (secret level) a golden celestial shield is always there, even when the shield spell is not in the circle
 const celestial = () => G.mode === 'arena' && G.sub === 'adv' && G.level && G.level.secret;
 function raiseShield(w) {
-  const hasSh = w.layers && w.layers.includes('shield'),
+  const hasSh = circL(w) && circL(w).includes('shield'),
     gold = w === WZ[0] && celestial();
   if ((!hasSh && !gold) || G.qte || G.over) return false;
   if ((w.shieldCd || 0) > 0) {
@@ -1066,7 +1300,7 @@ function raiseShield(w) {
     }
     return false;
   }
-  const spec = compW(w),
+  const spec = cxOn(w) ? compile(w.cxc.l, 0, w.dark) : compW(w),
     n = spec.n.shield || 0,
     L = hasSh ? LV(spec, 'shield') : 1;
   w.shield = L >= 2 || n >= 2 ? 5 : 3;
@@ -1223,7 +1457,7 @@ function cxFrame(p, dt) {
   return false;
 }
 function cxInk(vm) {
-  // spec swap: base drawings + permanent grafts + live (TANT QUE) grafts
+  // spec swap: the circle's drawings (always kept) + the drawings added or removed by the gates
   const ink = vm.ctl ? vm.ctl.ink : {};
   let key = '';
   for (const k in vm.perm) if (vm.perm[k]) key += k + vm.perm[k];
@@ -1233,7 +1467,8 @@ function cxInk(vm) {
   const cnt = {};
   for (const k of vm.base) cnt[k] = (cnt[k] || 0) + 1;
   for (const src of [vm.perm, ink])
-    for (const k in src) cnt[k] = clamp((cnt[k] || 0) + src[k], 0, 3);
+    for (const k in src) cnt[k] = clamp((cnt[k] || 0) + src[k], 0, 1); // one of each drawing
+  for (const k of vm.keep || []) cnt[k] = 1; // the drawings of the Codex circle are always kept
   const ls = [];
   for (const k of vm.base)
     if (cnt[k] > 0) {
@@ -1302,6 +1537,14 @@ function drawCodexBalls() {
       Math.cos(vm.rune) * (p.r + 9),
       Math.sin(vm.rune) * (p.r + 9)
     );
+    const nd = vm.at != null ? vm.nodes[vm.at] : null,
+      gd = nd && CX.GATE[nd.t];
+    if (gd && gd.k === 'wait') {
+      ctx.globalAlpha = 0.9;
+      ctx.font = '900 ' + Math.max(12, Math.min(18, p.r)) + 'px sans-serif';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(gd.ic, 0, -p.r - 14);
+    }
     if (vm.stuck) {
       ctx.strokeStyle = '#ffd76e';
       ctx.setLineDash([3, 3]);
@@ -1352,227 +1595,3 @@ function drawCodexBalls() {
     ctx.restore();
   }
 }
-
-/* ----- pouvoirs (modèles prêts à l'emploi) ----- */
-const R_ = cxRule,
-  CL = (s, o) => Object.assign({ s, j: 'et', not: false }, o),
-  CA = (a, o) => Object.assign({ a }, o);
-CX.TPL = [
-  {
-    n: 'Faucon chercheur',
-    d: 'La boule chasse les monstres un par un, et explose au 4e.',
-    make: () => {
-      const c = cxNew(),
-        s = c.sc[0];
-      s.steps[0] = [
-        R_({
-          h: 'while',
-          c: [CL('see', { r: 900, f: 'fresh' })],
-          t: [CA('aim', { t: 'lui', k: 8 }), CA('speed', { v: 750 })],
-        }),
-        R_({
-          h: 'when',
-          ev: 'enemy',
-          t: [CA('fate', { k: 'pierce' }), CA('pour', { f: 'fa', o: '+', v: 1 })],
-        }),
-        R_({ h: 'when', ev: 'prop', t: [CA('fate', { k: 'pass' })] }),
-        R_({
-          h: 'once',
-          c: [CL('fa', { cmp: '≥', v: 4 })],
-          t: [CA('say', { x: 'Mission finie !' }), CA('end', { k: 'boum' })],
-        }),
-      ];
-      return c;
-    },
-  },
-  {
-    n: 'Boomerang',
-    d: 'Part, fait demi-tour au bout de 0,6 s et revient vers toi en retouchant tout.',
-    make: () => {
-      const c = cxNew(),
-        s = c.sc[0];
-      s.watch = [R_({ h: 'when', ev: 'prop', t: [CA('fate', { k: 'pierce' })] })];
-      s.steps = [
-        [
-          R_({ h: 'when', ev: 'enemy', t: [CA('fate', { k: 'pierce' })] }),
-          R_({ h: 'once', c: [CL('stepT', { cmp: '≥', v: 0.6 })], t: [CA('step', { k: 'next' })] }),
-        ],
-        [
-          R_({
-            h: 'when',
-            ev: 'start',
-            t: [CA('forget', { k: 'all' }), CA('say', { x: 'Je reviens !' })],
-          }),
-          R_({ h: 'while', t: [CA('goto', { t: 'mage', v: 900 })] }),
-          R_({ h: 'when', ev: 'enemy', t: [CA('fate', { k: 'pierce' })] }),
-          R_({ h: 'once', c: [CL('dmage', { cmp: '<', v: 70 })], t: [CA('end', { k: 'pouf' })] }),
-        ],
-      ];
-      return c;
-    },
-  },
-  {
-    n: 'Mortier',
-    d: 'En touchant le sol, la boule éclate en 6 petites boules de feu (sceau A).',
-    make: () => {
-      const c = cxNew();
-      c.sc[0].steps[0] = [
-        R_({
-          h: 'when',
-          ev: 'ground',
-          t: [CA('hatch', { v: 6, s: 1, d: 120 }), CA('fate', { k: 'stop' })],
-        }),
-        R_({ h: 'when', ev: 'enemy', t: [CA('hatch', { v: 6, s: 1, d: 360 })] }),
-      ];
-      c.sc[0].steps[0][0].t.unshift(CA('aim', { t: 'sky' }));
-      c.sc[1].l = ['flame', 'dots'];
-      c.sc[1].steps[0] = [R_({ h: 'when', ev: 'start', t: [CA('speed', { v: 520 })] })];
-      return c;
-    },
-  },
-  {
-    n: 'Garde orbitale',
-    d: 'Les boules tournent autour de toi. Appuie sur ✦ (E) : elles foncent vers ta visée !',
-    make: () => {
-      const c = cxNew(),
-        s = c.sc[0];
-      s.watch = [R_({ h: 'when', ev: 'enemy', t: [CA('fate', { k: 'pierce' })] })];
-      s.steps = [
-        [
-          R_({ h: 'while', t: [CA('orbit', { t: 'mage', v: 130, k: 0.6 })] }),
-          R_({ h: 'when', ev: 'call', t: [CA('step', { k: 'next' })] }),
-          R_({ h: 'when', ev: 'enemy', t: [CA('forget', { k: 'lui' })], cd: 0.6 }),
-        ],
-        [
-          R_({
-            h: 'when',
-            ev: 'start',
-            t: [
-              CA('aim', { t: 'aim' }),
-              CA('speed', { v: 1200 }),
-              CA('say', { x: 'À l’attaque !' }),
-            ],
-          }),
-          R_({ h: 'while', t: [CA('weight', { v: 0 })] }),
-        ],
-      ];
-      return c;
-    },
-  },
-  {
-    n: 'Champ de mines',
-    d: 'Se colle au sol et explose quand un monstre approche (ou quand tu appuies sur ✦).',
-    make: () => {
-      const c = cxNew(),
-        s = c.sc[0];
-      s.steps[0] = [
-        R_({
-          h: 'when',
-          ev: 'ground',
-          t: [CA('fate', { k: 'stick' }), CA('say', { x: 'Mine posée' })],
-        }),
-        R_({ h: 'when', ev: 'enemy', t: [CA('fate', { k: 'pass' })] }),
-        R_({
-          h: 'once',
-          c: [CL('stuck'), CL('see', { r: 110 })],
-          t: [CA('burst', { k: 'bomb' }), CA('end', { k: 'pouf' })],
-        }),
-        R_({ h: 'when', ev: 'call', t: [CA('burst', { k: 'bomb' }), CA('end', { k: 'pouf' })] }),
-      ];
-      return c;
-    },
-  },
-  {
-    n: 'Hydre',
-    d: 'Chaque monstre touché fait naître 2 nouvelles têtes (jusqu’à 4 générations).',
-    make: () => {
-      const c = cxNew();
-      c.sc[0].watch = [R_({ h: 'when', ev: 'prop', t: [CA('fate', { k: 'pass' })] })];
-      c.sc[0].steps[0] = [
-        R_({ h: 'when', ev: 'enemy', t: [CA('hatch', { v: 2, s: 0, d: 70 })] }),
-        R_({
-          h: 'when',
-          ev: 'start',
-          c: [CL('gen', { cmp: '>', v: 0 })],
-          t: [CA('aim', { t: 'fresh' })],
-        }),
-      ];
-      return c;
-    },
-  },
-  {
-    n: 'Pluie céleste',
-    d: 'Monte, puis se divise en 5 flèches qui plongent chacune sur un monstre différent.',
-    make: () => {
-      const c = cxNew();
-      c.sc[0].steps = [
-        [
-          R_({ h: 'while', t: [CA('aim', { t: 'sky', k: 6 })] }),
-          R_({
-            h: 'once',
-            c: [CL('height', { cmp: '≥', v: 380 }), CL('stepT', { cmp: '≥', v: 1, j: 'ou' })],
-            t: [CA('step', { k: 'next' })],
-          }),
-        ],
-        [
-          R_({
-            h: 'when',
-            ev: 'start',
-            t: [CA('hatch', { v: 5, s: 1, d: 160 }), CA('end', { k: 'pouf' })],
-          }),
-        ],
-      ];
-      c.sc[1].l = ['arrow', 'bolt'];
-      c.sc[1].steps[0] = [
-        R_({
-          h: 'when',
-          ev: 'start',
-          c: [CL('see', { r: 1500, f: 'free' })],
-          t: [CA('mark'), CA('aim', { t: 'lui' }), CA('speed', { v: 1000 })],
-          e: [CA('aim', { t: 'near' })],
-        }),
-        R_({ h: 'while', c: [CL('lui')], t: [] }),
-      ];
-      return c;
-    },
-  },
-  {
-    n: 'Ricochet malin',
-    d: 'Rebondit de monstre en monstre en visant toujours un nouveau, 5 fois.',
-    make: () => {
-      const c = cxNew();
-      c.sc[0].steps[0] = [
-        R_({
-          h: 'when',
-          ev: 'enemy',
-          t: [
-            CA('fate', { k: 'bounce' }),
-            CA('aim', { t: 'fresh' }),
-            CA('pour', { f: 'fa', o: '+', v: 1 }),
-          ],
-        }),
-        R_({ h: 'when', ev: 'start', t: [CA('weight', { v: 0 })] }),
-        R_({ h: 'when', ev: 'prop', t: [CA('fate', { k: 'bounce' })] }),
-        R_({ h: 'once', c: [CL('fa', { cmp: '≥', v: 5 })], t: [CA('end', { k: 'boum' })] }),
-      ];
-      return c;
-    },
-  },
-  {
-    n: 'Gardien des sorts',
-    d: 'Reste près de toi et fonce sur les sorts ennemis qui approchent.',
-    make: () => {
-      const c = cxNew();
-      c.sc[0].steps[0] = [
-        R_({
-          h: 'while',
-          c: [CL('spell', { r: 400, not: true })],
-          t: [CA('orbit', { t: 'mage', v: 90, k: 1 })],
-        }),
-        R_({ h: 'while', c: [CL('spell', { r: 400 })], t: [CA('goto', { t: 'spell', v: 1200 })] }),
-        R_({ h: 'when', ev: 'enemy', t: [CA('fate', { k: 'pierce' })] }),
-      ];
-      return c;
-    },
-  },
-];
