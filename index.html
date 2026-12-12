@@ -404,6 +404,17 @@
                 </div>
                 <p class="optmsg" id="o-msg" role="status"></p>
                 <div class="opt">
+                  <span>Appareil</span><button class="btn" id="o-dev" type="button"></button>
+                </div>
+                <div class="opt">
+                  <span>Touches de la chorale <small>(← ↓ ↑ →)</small></span
+                  ><span class="optbtns" id="o-keys"></span>
+                </div>
+                <div class="opt">
+                  <span>Rythme de la chorale <small>(décalage du son)</small></span
+                  ><button class="btn" id="o-cal" type="button">🎧 Régler</button>
+                </div>
+                <div class="opt">
                   <span>Tutoriel</span
                   ><button class="btn" id="o-tuto" type="button">🎓 Revoir le tuto</button>
                 </div>
@@ -598,6 +609,67 @@
       </div>
     </div>
 
+    <div class="bgov" id="bgov" hidden>
+      <div class="bgrot">📱 Tourne ton téléphone : ce jeu se joue en portrait</div>
+      <div class="bgstage">
+        <canvas id="bgcv" tabindex="0" aria-label="Mini-jeu bonus"></canvas>
+        <div class="bghud">
+          <b id="bgtitle"></b
+          ><button class="btn" id="bgquit" type="button" aria-label="Quitter le mini-jeu">✕</button>
+        </div>
+        <div class="bgpanel" id="bgpanel" hidden role="dialog" aria-modal="true"></div>
+      </div>
+    </div>
+    <div class="devov" id="devov" hidden>
+      <div class="tucard" role="dialog" aria-modal="true" aria-labelledby="devtitle">
+        <div class="tuic" aria-hidden="true">🎮</div>
+        <h2 id="devtitle">Sur quoi joues-tu ?</h2>
+        <div class="tutext">
+          <p>
+            Le jeu s’adapte : sur téléphone, certains mini-jeux passent en mode portrait avec de
+            gros boutons. Tu pourras changer dans les Options.
+          </p>
+        </div>
+        <div class="devbtns">
+          <button class="btn primary" id="dev-phone" type="button">📱 Téléphone / tablette</button
+          ><button class="btn" id="dev-pc" type="button">💻 Ordinateur</button>
+        </div>
+      </div>
+    </div>
+    <div class="calov" id="calov" hidden>
+      <div class="tucard" role="dialog" aria-modal="true" aria-labelledby="caltitle">
+        <h2 id="caltitle">🎧 Réglage du rythme</h2>
+        <div class="tutext">
+          <p id="caltxt">
+            Tape sur le rond (ou sur n’importe quelle touche) en même temps que chaque « tic » que
+            tu entends. Mets ton casque ou tes écouteurs comme quand tu joues.
+          </p>
+        </div>
+        <div class="calpad" id="calpad" role="button" tabindex="0" aria-label="Taper ici en rythme">
+          ▶
+        </div>
+        <div class="caldots" id="caldots" aria-hidden="true"></div>
+        <p class="calres" id="calres" aria-live="polite"></p>
+        <div class="calfine" id="calfine" hidden>
+          <button class="btn" id="cal-m" type="button" title="Les flèches arrivent 10 ms plus tôt">
+            − 10 ms</button
+          ><span id="calval">0 ms</span
+          ><button
+            class="btn"
+            id="cal-p"
+            type="button"
+            title="Les flèches arrivent 10 ms plus tard"
+          >
+            + 10 ms
+          </button>
+        </div>
+        <div class="devbtns">
+          <button class="btn primary" id="cal-ok" type="button" hidden>✔ Valider</button
+          ><button class="btn" id="cal-go" type="button">▶ Commencer</button
+          ><button class="btn" id="cal-skip" type="button">Passer</button>
+        </div>
+      </div>
+    </div>
     <div class="tuov" id="tuov" hidden>
       <div class="tucard" role="dialog" aria-modal="true" aria-labelledby="tutitle">
         <div class="tuic" id="tuic" aria-hidden="true"></div>

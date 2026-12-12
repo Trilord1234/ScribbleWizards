@@ -457,7 +457,7 @@ function fire(w, ang) {
   w.cd = w.haste > 0 ? 0.15 : 0.3;
   w.recoil = 1;
   if (G.sub !== 'menu') {
-    w.heat = (w.heat || 0) + 9 + spellCost(w) * 0.9;
+    w.heat = (w.heat || 0) + (9 + spellCost(w) * 0.9) * heatMul(w);
     w.heatT = G.time;
     if (w.heat >= 100) later(0, () => overheat(w));
   }
