@@ -5165,8 +5165,8 @@ Object.assign(DRAW2, {
           ang = a0 + (a1 - a0) * open + Math.sin(t * 1.6 + k) * 0.05 * open;
         ctx.save();
         ctx.scale(side, 1);
-        ctx.rotate(ang);
-        ctx.translate(40, 0);
+        ctx.rotate(ang + (e.wing ? e.wing[side < 0 ? 0 : 1] * (1.15 - k * 0.15) : 0));
+        ctx.translate(40, 0); // e.wing: extra swing of each side (the choir's dance)
         wing(210 * lm * (0.75 + 0.25 * open), k, side);
         ctx.restore();
       }
@@ -5303,7 +5303,6 @@ Object.assign(DRAW2, {
       ctx.fill();
       ctx.restore();
     }
-    ctx.restore();
     ctx.restore();
   },
 });

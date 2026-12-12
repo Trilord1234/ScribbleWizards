@@ -2875,6 +2875,8 @@ const BG_CURLING = {
       S.pow = 0.5 - 0.5 * Math.cos((S.ch * TAU) / 1.5);
     }
     S.msgT -= dt;
+    S.moodT = Math.max(0, (S.moodT || 0) - dt);
+    if ((S.mood === 'joy' || S.mood === 'sad') && S.moodT <= 0 && !S.cur) S.mood = 'idle';
     if (S.ph !== 'roll') return;
     const sweep = BG_.down || S.keyDown;
     S.sweep = sweep ? S.sweep + dt : 0;
@@ -2960,7 +2962,42 @@ const BG_CURLING = {
           }
         }
       }
+    // the crowd reads the stone's way: where would it stop?
+    if (S.cur && moving) {
+      const s = S.cur,
+        v = Math.hypot(s.vx, s.vy) || 1,
+        a = sweep ? 85 : 175,
+        d = (v * v) / (2 * a),
+        px = s.x + (s.vx / v) * d,
+        py = s.y + (s.vy / v) * d;
+      const good = px < CU.x1 && Math.hypot(px - CU.hx, py - CU.hy) <= CU.rings[2][0] + 10;
+      if (good && S.mood !== 'hope') {
+        S.mood = 'hope';
+        S.moodT = 0;
+      } else if (!good && S.mood === 'hope') S.mood = 'idle';
+    }
     if (!moving) {
+      if (S.cur) {
+        const s = S.cur,
+          inH = S.stones.includes(s) && Math.hypot(s.x - CU.hx, s.y - CU.hy) <= CU.rings[2][0];
+        S.mood = inH ? 'joy' : 'sad';
+        S.moodT = 2;
+        if (inH) {
+          sfx('lvl');
+          for (let i = 0; i < 30; i++)
+            S.fx.push({
+              x: rnd(100, BW - 100),
+              y: CU.y0 - 60,
+              vx: rnd(-80, 80),
+              vy: rnd(-300, -100),
+              l: 1.4,
+              ml: 1.4,
+              c: ['#e04a5a', '#ffd76e', '#4ad0ff', '#7dff6a'][i % 4],
+              s: rnd(3, 6),
+              g: 400,
+            });
+        } else sfx('sad');
+      }
       S.cur = null;
       if (S.left <= 0) {
         const sc = cuScore(S);
@@ -3378,99 +3415,145 @@ const BG_BILLARD = {
 /* --- 5. la Chorale des chérubins (Cieux) : un jeu de rythme à 4 flèches sur sa propre musique (v4.6) --- */
 // The tune is written here (about 2 minutes at 124 BPM) and played by the game itself, so the falling arrows are always in time:
 // the backing (drums, bass, harp, piano, choir) plays on its own, and the melody is played by you, note by note.
-const CH_BPM = 124,
-  CH_16 = 60 / CH_BPM / 4;
+const CH_BPM = 144,
+  CH_16 = 60 / CH_BPM / 4; // the grand finale and the end speed up to 158 BPM
+// the choir's tune: a dark, driving church anthem in B minor (organ, choir, bells, pumping bass and a busy beat),
+// 144 beats a minute, then 158 for the grand finale
 const CH_SECT = [
-  { k: 'intro', n: 'Prélude', bars: 8, ch: 'Bm G D A' },
-  { k: 'verse', n: 'Couplet', bars: 16, ch: 'Bm G D A' },
-  { k: 'chorus', n: 'Refrain', bars: 16, ch: 'G A F#m Bm G A D D' },
-  { k: 'bridge', n: 'Pont', bars: 8, ch: 'Em F#m G A' },
-  { k: 'final', n: 'Grand final', bars: 16, ch: 'G A F#m Bm G A D D' },
-  { k: 'end', n: 'Fin', bars: 2, ch: 'D D' },
+  { k: 'intro', n: 'Prélude', bars: 8, ch: 'Bm Bm G A' },
+  { k: 'verse', n: 'Couplet', bars: 16, ch: 'Bm F# G A' },
+  { k: 'chorus', n: 'Refrain', bars: 16, ch: 'G A Bm Bm G A F# F#', dbl: [0, 4, 8, 12] },
+  { k: 'bridge', n: 'Accalmie', bars: 8, ch: 'Em F# Bm Bm' },
+  { k: 'verse', n: 'Couplet 2', bars: 8, ch: 'Bm F# G A', from: 8 },
+  { k: 'final', n: 'Grand final', bars: 16, ch: 'G A Bm F# G A Bm Bm', bpm: 158, dbl: [0, 8] },
+  { k: 'outro', n: 'Apaisement', bars: 8, ch: 'G A Bm Bm G F# Bm Bm', rit: [150, 84], dbl: [6] }, // it slows down and calms, bar after bar
 ];
-// rhythms of the melody, one bar of sixteenths each (x = a note)
-const CH_RH = {
+// the melody, written note by note: one string per bar, one character per sixteenth.
+// '.' = nothing new; '0'..'9', 'a'..'e' = a note of CH_SCALE (0 = C#4, 6 = B4, d = B5, e = C#6).
+// Every arrow is a note of the tune: it gets hard because the tune gets fast, not because notes pile up.
+const CH_MEL = {
   intro: [
     '................',
     '................',
-    'x...x...x...x...',
-    'x.......x...x...',
-    'x...x...x...x...',
-    'x...x...x.x.x...',
-    'x...x...x...x...',
-    'x.x.x...x...x...',
+    '4.......b.......',
+    '5.......c.......',
+    '6...8...a...8...',
+    '6...a...d...a...',
+    'b...a...8...6...',
+    '9...c...e.c.a.9.',
   ],
   verse: [
-    'x.x.x...x.x.....',
-    'x...x.x.x...x...',
-    '..x.x.x.x...x.x.',
-    'x.x...x.x.x.....',
-    'x...x...x.x.x.x.',
-    'x.x.x.x.x.......',
+    '6..6..8.a...8.6.',
+    '7..7..a.7...5.3.',
+    '4..6..8.b...a.8.',
+    '9...8.7.5.......',
+    '6..6..8.a...8.6.',
+    '7..7..a.7...5.3.',
+    '4..6..8.b...a.8.',
+    '9.a.c...e..c.a..',
+    'd..d..a.8...a.d.',
+    'c..c..a.7...a.c.',
+    'b..b..8.6...8.b.',
+    'c.d.c.a.9...7...',
+    '6..6..8.a...8.6.',
+    '7..7..a.7...5.3.',
+    '4..6..8.b...a.8.',
+    '9.9.a.a.c.c.d.d.',
   ],
   chorus: [
-    'x..x..x.x.x.x...',
-    'x.x..x.xx..x.x..',
-    'x..x..x.x..x.x.x',
-    'x.x.x..x..x.x...',
-    'xx..x.x.x..x..x.',
+    'b.a.8.a.b..c.d..',
+    'c.c.9..c..e.c...',
+    'd...a...8.a.6...',
+    '8.9.a..8..6.3...',
+    'b.a.8.a.b..c.d..',
+    'e.d.c..9..c.e...',
+    'e...c...a...7...',
+    'a.c.e.c.a.7.5.7.',
+    'b.a.8.a.b..c.d..',
+    'c.c.9..c..e.c...',
+    'd...a...8.a.6...',
+    '8.9.a..8..6.3...',
+    'b.a.8.a.b..c.d..',
+    'e.d.c..9..c.e...',
+    'e...c...a...7...',
+    'a...7...5...3...',
   ],
-  bridge: ['xxxx.x.xxxxx.x.x', 'x.x.xxxx.x.xxxx.', 'xxxxx.x.x.xxxxx.', 'x.xxx.xxx.xxx.x.'],
+  bridge: [
+    '9.......b.......',
+    'a.......c.......',
+    'd...........a...',
+    '8.......6.......',
+    '9...b...d...b...',
+    'c...a...7...a...',
+    'd.......a...8...',
+    '6.8.a.d.a.8.6.a.',
+  ],
   final: [
-    'x..x..x.x.x.x.x.',
-    'x.x..x.xx.xx.x..',
-    'xx.x..x.x..x.xx.',
-    'x.x.xx.x..x.x.x.',
-    'xx..x.x.xx.x..x.',
+    'b.a.8.a.b.cdc.d.',
+    'c.c.9.c.e.dcd.e.',
+    'd.a.8.a.d.cba98a',
+    'c.a.7.a.c.e.c.a.',
+    'b.a.8.a.b.cdc.d.',
+    'e.d.c.9.c.9.7.9.',
+    '6789abcdedcba987',
+    '6...a...d.......',
+    'b.a.8.a.b.cdc.d.',
+    'c.c.9.c.e.dcd.e.',
+    'd.a.8.a.d.cba98a',
+    'c.a.7.a.c.e.c.a.',
+    'b.a.8.a.b.cdc.d.',
+    'e.d.c.9.c.9.7.9.',
+    '6789abcdedcba987',
+    'd...a...6.......',
   ],
-  end: ['x...x...x.......', '................'],
+  outro: [
+    'b.......a.......',
+    'c.......9.......',
+    'a.......8.......',
+    '6...............',
+    '8.......6.......',
+    '7.......5.......',
+    '6...............',
+    '................',
+  ],
 };
-const CH_SCALE = [62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 85, 86];
+const CH_SCALE = [61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 85]; // B minor, C#4 to C#6 (A turns to A# over F#: the harmonic minor)
 function chSong() {
-  const R = mapRng(2026),
-    bars = [],
+  const bars = [],
     notes = [];
-  let deg = 7,
-    step = 0;
+  let step = 0,
+    tm = 0;
+  const stepT = [];
   for (const S of CH_SECT) {
     const chs = S.ch.split(' ');
     for (let b = 0; b < S.bars; b++) {
+      // the tempo of this bar: steady, or slowing down bar after bar (rit: from, to)
+      const bpm = S.rit
+          ? S.rit[0] + (S.rit[1] - S.rit[0]) * Math.pow(b / (S.bars - 1), 1.4)
+          : S.bpm || CH_BPM,
+        d16 = 60 / bpm / 4;
       const c = auChord(chs[b % chs.length]),
-        rh = CH_RH[S.k][S.k === 'intro' || S.k === 'end' ? b : (R() * CH_RH[S.k].length) | 0];
-      bars.push({ sec: S, c, step });
+        mel = CH_MEL[S.k][(S.from || 0) + b] || '';
+      bars.push({ sec: S, c, step, t0: tm, d16 });
+      for (let i = 0; i < 16; i++) stepT.push(tm + i * d16);
       for (let i = 0; i < 16; i++) {
-        if (rh[i] !== 'x') continue;
-        // on the strong sixteenths the melody lands on a note of the chord; elsewhere it walks up or down the scale
-        if (i % 8 === 0) {
-          let best = deg,
-            bd = 99;
-          CH_SCALE.forEach((m, d) => {
-            if (c.iv.some(v => (m - c.r - v) % 12 === 0)) {
-              const dd = Math.abs(d - deg) + R() * 1.5;
-              if (dd < bd) {
-                bd = dd;
-                best = d;
-              }
-            }
-          });
-          deg = best;
-        } else
-          deg = clamp(deg + (R() < 0.5 ? -1 : 1) * (R() < 0.75 ? 1 : 2), 2, CH_SCALE.length - 1);
-        const t = (step + i) * CH_16,
+        const ch = mel[i];
+        if (!ch || ch === '.') continue;
+        const deg = parseInt(ch, 16),
+          t = tm + i * d16,
           lane = deg % 4;
-        notes.push({ t, m: CH_SCALE[deg], lane });
-        // chords for two hands: two arrows at once on the big beats of the choruses
-        if (
-          (S.k === 'chorus' && i === 0) ||
-          (S.k === 'final' && (i === 0 || i === 8)) ||
-          (S.k === 'end' && b === 0 && i === 8)
-        )
-          notes.push({ t, m: CH_SCALE[Math.max(0, deg - 2)], lane: (lane + 2) % 4, dbl: 1 });
+        const sharp = m => (c.r % 12 === 6 && m % 12 === 9 ? m + 1 : m); // over F#, A becomes A#
+        notes.push({ t, m: sharp(CH_SCALE[deg]), lane });
+        // two arrows at once only where the music hits hard: the first note of the big phrases, with the third below
+        if (i === 0 && S.dbl && S.dbl.includes(b))
+          notes.push({ t, m: sharp(CH_SCALE[Math.max(0, deg - 2)]), lane: (lane + 2) % 4, dbl: 1 });
       }
       step += 16;
+      tm += 16 * d16;
     }
   }
-  return { bars, notes, len: step * CH_16 };
+  stepT.push(tm);
+  return { bars, notes, len: tm, stepT };
 }
 // the backing band, one sixteenth at a time
 function chBand(song, k, t) {
@@ -3481,86 +3564,141 @@ function chBand(song, k, t) {
     c = bar.c,
     root = c.r,
     bi = ((k / 16) | 0) - song.bars.findIndex(b => b.sec === bar.sec),
-    out = { out: AU.mw };
+    out = { out: AU.mw },
+    d = bar.d16;
   const ct = (lo, i) =>
     auIn((root + c.iv[i % c.iv.length]) % 12, lo) + 12 * Math.floor(i / c.iv.length);
   const D = (kind, v, o) => auDrum(kind, t, v, o || {});
-  const lastBar = bi === bar.sec.bars - 1;
-  if (s === 0 && bi === 0 && S !== 'intro') D('crash', 0.8);
+  const lastBar = bi === bar.sec.bars - 1,
+    B = auIn(root, 35); // the bass, low
+  const organ = (dur, v) => {
+    for (let i = 0; i < 3; i++) auNote('organ', ct(55, i), t, d * dur, v, out);
+    auNote('organ', B + 12, t, d * dur, v * 0.8, out);
+  };
+  const bell = (m, v) => auNote('xylo', m, t, 0.9, v, out);
+  if (s === 0 && bi === 0 && S !== 'intro') D('crash', 0.85);
   if (S === 'intro') {
-    if (bi >= 4 && s % 4 === 0) D('kick', 0.7);
-    if (s % 2 === 0) D('hat', bi >= 2 ? 0.45 : 0.25);
-    auNote(
-      'harp',
-      ct(62, [0, 1, 2, 3, 2, 1, 0, 1][(s / 2) | 0 % 8] || 0),
-      t,
-      0.4,
-      s % 4 === 0 ? 0.32 : 0.2,
-      out
-    );
-    if (s === 0) auNote('bass', auIn(root, 38), t, CH_16 * 15, 0.5, out);
-    if (lastBar && s === 0) D('swell', 0.8, { d: CH_16 * 16 });
+    // the organ alone in an empty church, the bells, then the beat creeping in
+    if (s === 0) {
+      organ(16, bi < 4 ? 0.28 : 0.34);
+      auNote('bass', B, t, d * 16, 0.45, out);
+    }
+    if (bi >= 2 && (s === 0 || s === 8)) bell(ct(74, 0), 0.3);
+    if (bi >= 4) {
+      if (s === 0 || s === 8 || s === 11) D('kick', 0.75);
+      if (s % 4 === 2) D('hat', 0.3);
+    }
+    if (bi >= 6 && (s === 4 || s === 12)) D('snare', 0.55);
+    if (lastBar && s === 0) D('swell', 0.85, { d: d * 16 });
+    if (lastBar && s >= 8) D('snare', 0.25 + (s - 8) * 0.06);
   } else if (S === 'verse') {
-    if (s === 0 || s === 8 || (s === 10 && bi % 2)) D('kick', 0.9);
-    if (s === 4 || s === 12) D('snare', 0.7);
-    if (s % 2 === 0) D('hat', s % 4 === 0 ? 0.4 : 0.25);
-    if (s === 14) D('ohat', 0.35);
+    // the groove: kick on 1, 2-and and 3, claps on 2 and 4, a bass that pumps on the off-beats
+    if (s === 0 || s === 6 || s === 8 || (s === 11 && bi % 2)) D('kick', 0.95);
+    if (s === 4 || s === 12) {
+      D('snare', 0.75);
+      D('rim', 0.35);
+    }
+    if (s % 2 === 0) D('hat', s % 4 === 2 ? 0.42 : 0.22);
+    if (bi % 4 === 3 && s >= 12) D('hat', 0.3);
     if (s % 2 === 0)
-      auNote('bass', auIn(root, 38) + (s % 8 === 6 ? 12 : 0), t, CH_16 * 1.6, 0.55, out);
-    if (s % 2 === 1) auNote('harp', ct(62, (s * 3) % 4), t, 0.3, 0.16, out);
-    if (lastBar && s >= 12) D('tom', 0.6, { f: 220 - (s - 12) * 25 });
-    if (lastBar && s === 0) D('swell', 0.7, { d: CH_16 * 16 });
+      auNote('bass', B + (s % 4 === 2 ? 12 : 0), t, d * 1.2, s % 4 === 2 ? 0.6 : 0.45, out);
+    if (s === 0) organ(7, 0.22);
+    if (s === 10) organ(2, 0.2);
+    if (s % 4 === 3 && bi % 2) bell(ct(79, (s >> 2) % 3), 0.12);
+    if (lastBar && s >= 12) D('tom', 0.65, { f: 230 - (s - 12) * 28 });
+    if (lastBar && s === 0) D('swell', 0.6, { d: d * 16 });
   } else if (S === 'chorus' || S === 'final') {
+    // everybody: four on the floor, sixteenth hats, the choir and the organ on every chord, bells ringing in the finale
     const F = S === 'final';
-    if (s % 4 === 0) D('kick', 1);
-    if (s === 4 || s === 12) D('snare', 0.85);
-    if (F && s === 15) D('snare', 0.4);
-    D('hat', s % 4 === 2 ? 0.5 : 0.22);
-    if (s % 4 === 2) D('ohat', 0.2);
-    if (s % 2 === 0)
-      auNote('bass', auIn(root, 38) + (s % 4 === 2 ? 12 : 0), t, CH_16 * 1.5, 0.6, out);
-    if (s % 4 === 2)
-      for (let i = 0; i < 3; i++) auNote('piano', ct(60, i), t, CH_16 * 1.5, 0.22, out);
-    if (s === 0)
+    if (s % 4 === 0 || s === 10) D('kick', 1);
+    if (s === 4 || s === 12) {
+      D('snare', 0.9);
+      D('rim', 0.3);
+    }
+    if (s === 15 && bi % 2) D('snare', 0.4);
+    D('hat', s % 4 === 2 ? 0.48 : 0.18);
+    if (s % 4 === 2) D('ohat', F ? 0.3 : 0.2);
+    auNote(
+      'bass',
+      B + (s % 2 ? 12 : 0) + (s % 8 === 7 ? 7 : 0),
+      t,
+      d * 0.9,
+      s % 2 ? 0.45 : 0.62,
+      out
+    ); // driving sixteenths
+    if (s === 0) {
       auChoir(
         [0, 1, 2].map(i => ct(57, i)),
         t,
-        CH_16 * 15,
-        F ? 0.4 : 0.3,
+        d * 15,
+        F ? 0.45 : 0.34,
         out
       );
-    if (F && s % 2 === 1) auNote('harp', ct(74, s % 3), t, 0.25, 0.14, out);
-    if (lastBar && s >= 8 && s % 2 === 0) D('tom', 0.7, { f: 240 - (s - 8) * 15 });
+      organ(6, 0.2);
+    }
+    if (s === 6 || s === 10 || s === 14) organ(1.5, 0.18);
+    if (F) {
+      auNote('harp', ct(74, s % 4), t, 0.22, 0.14, out);
+      if (s === 0 && bi % 4 === 0 && bi) D('crash', 0.7);
+      if (s % 8 === 0) bell(ct(81, 0), 0.18);
+    }
+    if (lastBar && s >= 8 && s % 2 === 0) D('tom', 0.75, { f: 250 - (s - 8) * 16 });
   } else if (S === 'bridge') {
-    if (s === 0 || s === 6 || s === 10) D('taiko', 0.85);
-    if (s === 4 || s === 12) D('frame', 0.6);
-    if (s % 4 === 0) auNote('bass', auIn(root, 38), t, CH_16 * 3.5, 0.6, out);
-    if (s === 0)
+    // the calm: half-time, no hats, the choir and the organ alone with a heavy timpani; the beat builds back at the end
+    if (s === 0) {
+      D('kick', 0.9);
+      D('timp', 0.7, { m: auIn(root, 38) });
       auChoir(
         [0, 1, 2].map(i => ct(55, i)),
         t,
-        CH_16 * 15,
-        0.35,
+        d * 15,
+        0.4,
         out
       );
-    if (s % 2 === 0) auNote('harp', ct(66, (s / 2) % 4), t, 0.3, 0.18, out);
-    if (lastBar && s === 0) D('swell', 0.9, { d: CH_16 * 16 });
-    if (lastBar && s >= 8) D('snare', 0.3 + (s - 8) * 0.07);
-  } else if (S === 'end') {
-    if (s === 0 && bi === 0) {
-      D('crash', 1);
-      D('kick', 1);
-      D('timp', 0.8, { m: 38 });
+      organ(16, 0.26);
+      auNote('bass', B, t, d * 14, 0.55, out);
+    }
+    if (s === 8) D('snare', 0.65);
+    if (s === 6 || s === 14) bell(ct(78, 1), 0.14);
+    if (lastBar && s === 0) D('swell', 1, { d: d * 16 });
+    if (bi >= 6) D('snare', 0.15 + (((bi - 6) * 16 + s) / 32) * 0.6); // the roll that brings everything back
+  } else if (S === 'outro') {
+    // the calm after the storm: the beat thins out, then only the organ, the choir and the bells, softer and softer
+    const fade = 1 - bi / bar.sec.bars;
+    if (bi < 2) {
+      if (s === 0 || s === 8) D('kick', 0.7 * fade);
+      if (s === 4 || s === 12) D('snare', 0.45 * fade);
+      if (s % 4 === 2) D('hat', 0.2 * fade);
+    }
+    if (bi >= 2 && bi < 4 && s === 0) D('kick', 0.4 * fade);
+    if (s === 0) {
+      organ(16, 0.3 * fade + 0.06);
       auChoir(
         [0, 1, 2].map(i => ct(57, i)),
         t,
-        CH_16 * 28,
-        0.45,
+        d * 15,
+        0.38 * fade + 0.08,
         out
       );
-      auNote('bass', auIn(root, 38), t, CH_16 * 28, 0.6, out);
     }
-    if (bi === 0 && (s === 4 || s === 8)) D('kick', 0.8);
+    if (s === 0 && bi < 6) auNote('bass', B, t, d * 15, 0.5 * fade, out);
+    if (bi < 4 && s % 4 === 0) auNote('harp', ct(74, (s / 4) % 3), t, 0.6, 0.12 * fade, out);
+    if (s === 8 && bi >= 2) bell(ct(74, bi % 3), 0.22 * fade + 0.05);
+    if (bi === 6 && s === 0) {
+      D('timp', 0.45, { m: 35 });
+      bell(ct(74, 0), 0.3);
+    }
+    if (bi === bar.sec.bars - 1 && s === 0) {
+      organ(40, 0.16);
+      auChoir(
+        [0, 1, 2].map(i => ct(57, i)),
+        t,
+        d * 40,
+        0.22,
+        out
+      );
+      D('swell', 0.25, { d: d * 16 });
+    }
   }
 }
 // your keys for the four arrows (Options): D F J K by default; the arrow keys always work too
@@ -3633,6 +3771,9 @@ const BG_CHORALE = {
       press: [0, 0, 0, 0],
       lead: 2.6,
       k: 0,
+      si: 0,
+      beatF: 0,
+      fire: 0,
       P: BG_.lw < BG_.lh,
       flash: 0,
       fx: [],
@@ -3663,28 +3804,46 @@ const BG_CHORALE = {
     bgFx(S, dt);
     // the band plays a little ahead, on the audio clock
     if (S.useAC && AC)
-      while (S.k < song.len / CH_16 && S.t0 + S.k * CH_16 < AC.currentTime + 0.25) {
-        const tt = S.t0 + S.k * CH_16;
+      while (S.k < song.stepT.length - 1 && S.t0 + song.stepT[S.k] < AC.currentTime + 0.25) {
+        const tt = S.t0 + song.stepT[S.k];
         if (tt > AC.currentTime - 0.05) chBand(song, S.k, tt);
         if (S.k % 4 === 0) S.beatAt = tt;
         S.k++;
       }
-    const bt = Math.floor(T / (CH_16 * 4));
+    // where we are in the song: the sixteenth, the beat, the bar
+    const st = song.stepT;
+    while (S.si < st.length - 2 && st[S.si + 1] <= T) S.si++;
+    const bar = song.bars[clamp((S.si / 16) | 0, 0, song.bars.length - 1)];
+    S.bar = bar;
+    S.beatF = T < 0 ? 0 : Math.max(0, 1 - ((((S.si % 4) + (T - st[S.si]) / bar.d16) / 4) % 1) * 3);
+    const bt = (S.si / 4) | 0;
     if (bt !== S.bt) {
       S.bt = bt;
       S.flash = 1;
     }
+    // the grand finale: the music speeds up and the Seraph bursts into flames
+    if (bar.sec.k === 'final') {
+      if (!S.fire) {
+        S.fire = 0.001;
+        S.fireMsg = 2;
+        sfx('fireup');
+      }
+      S.fire = Math.min(1, S.fire + dt / 1.2);
+    } else if (bar.sec.k === 'outro' && S.fire) S.fire = Math.max(0.0001, S.fire - dt / 9); // its flames die down with the music
+    S.fireMsg = Math.max(0, (S.fireMsg || 0) - dt);
     chPoseUp(S, T);
     for (const n of song.notes)
-      if (!n.done && T - n.t > 0.15) {
+      if (!n.done && T - n.t > 0.2) {
         n.done = 1;
         n.res = 'miss';
         S.combo = 0;
         S.judge.push({ lane: n.lane, s: 'Raté', c: '#ff8a8a', l: 0.5 });
+        chHurt(S, T);
       }
     for (const j of S.judge) j.l -= dt;
     S.judge = S.judge.filter(j => j.l > 0);
-    if (T > song.len + 1) {
+    if (T > song.len + 2.5) {
+      // (lets the last chord ring)
       const acc = S.pts / song.notes.length,
         pc = Math.round(acc * 100);
       return bgEnd(
@@ -3704,7 +3863,7 @@ const BG_CHORALE = {
     const T = chNow(S);
     S.press[lane] = 1;
     let best = null,
-      bd = 0.15;
+      bd = 0.2;
     for (const n of S.song.notes)
       if (!n.done && n.lane === lane && Math.abs(n.t - T) < bd) {
         bd = Math.abs(n.t - T);
@@ -3713,11 +3872,13 @@ const BG_CHORALE = {
     if (!best) {
       S.combo = 0;
       S.judge.push({ lane, s: 'Oups', c: '#c8b8e8', l: 0.35 });
+      chHurt(S, T);
       return;
     }
+    chPoseGo(S, lane, T); // the Seraph moves when you press the arrow
     best.done = 1;
-    const p = bd < 0.045 ? 1 : bd < 0.09 ? 0.85 : 0.6;
-    S.pts += p;
+    const p = bd < 0.075 ? 1 : bd < 0.13 ? 0.9 : 0.7;
+    /* generous windows */ S.pts += p;
     S.combo++;
     S.maxc = Math.max(S.maxc, S.combo);
     S.sing[lane] = 1;
@@ -3734,8 +3895,8 @@ const BG_CHORALE = {
       });
     S.judge.push({
       lane,
-      s: p === 1 ? 'Parfait !' : p > 0.8 ? 'Super !' : 'Bien',
-      c: p === 1 ? '#ffd76e' : '#ffffff',
+      s: p === 1 ? 'Parfait !' : p > 0.8 ? 'Super !' : 'Bien !',
+      c: p === 1 ? '#ffd76e' : p > 0.8 ? '#9fe3ff' : '#ffffff',
       l: 0.45,
     });
   },
@@ -4238,47 +4399,8 @@ function cuBG(c, W, H) {
     c.lineTo(x + 4, 190 - h * 0.6);
     c.fill();
   }
-  // the crowd behind the boards: little Yetis and penguins cheering
-  c.fillStyle = '#e8f2ff';
-  c.fillRect(0, 196, W, 30);
-  for (let i = 0; i < 34; i++) {
-    const x = 30 + i * 46 + R() * 10,
-      y = 210,
-      py = R() < 0.4;
-    if (py) {
-      c.fillStyle = '#1a1a2a';
-      c.beginPath();
-      c.ellipse(x, y, 13, 17, 0, 0, TAU);
-      c.fill();
-      c.fillStyle = '#fff';
-      c.beginPath();
-      c.ellipse(x, y + 3, 8, 12, 0, 0, TAU);
-      c.fill();
-      c.fillStyle = '#ffb020';
-      c.beginPath();
-      c.moveTo(x - 3, y - 8);
-      c.lineTo(x + 3, y - 8);
-      c.lineTo(x, y - 3);
-      c.fill();
-    } else {
-      c.fillStyle = '#f4f8ff';
-      c.strokeStyle = '#9ab';
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.arc(x, y, 16, 0, TAU);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#9ad';
-      c.beginPath();
-      c.ellipse(x, y - 3, 8, 6, 0, 0, TAU);
-      c.fill();
-    }
-    c.fillStyle = '#123';
-    c.beginPath();
-    c.arc(x - 3, y - 6, 1.6, 0, TAU);
-    c.arc(x + 3, y - 6, 1.6, 0, TAU);
-    c.fill();
-  }
+  c.fillStyle = '#dfeaf8';
+  c.fillRect(0, 150, W, CU.y0 - 176);
   // the boards
   const bd = c.createLinearGradient(0, 0, 0, 1);
   c.fillStyle = '#7a4c26';
@@ -4457,8 +4579,182 @@ function cuYeti(c, x, y, t, sweep, s = 1) {
   c.fill();
   c.restore();
 }
+// the penguin crowd: they cheer when your stone is on its way to the target, sigh when it is not, and jump for joy when it lands
+function cuCrowd(c, S, t) {
+  const mood = S.mood || 'idle',
+    mt = S.moodT || 0;
+  // the stands: two wooden tiers
+  c.fillStyle = '#b9d0ea';
+  c.fillRect(0, 150, BW, CU.y0 - 150);
+  c.fillStyle = '#8a5a34';
+  c.fillRect(0, 196, BW, 8);
+  c.fillRect(0, CU.y0 - 14, BW, 8);
+  for (const [row, n, y0, sc] of [
+    [0, 21, 196, 1.15],
+    [1, 18, CU.y0 - 12, 1.45],
+  ])
+    for (let i = 0; i < n; i++) {
+      const seed = i * 7 + row * 31,
+        x = (row ? 60 : 30) + i * ((BW - (row ? 120 : 60)) / (n - 1)) + ((seed * 13) % 9) - 4,
+        s = sc * (0.92 + (seed % 5) * 0.04),
+        ph = seed * 1.3;
+      let jump = 0,
+        arm = 0.35,
+        eyes = 'open',
+        tilt = Math.sin(t * 1.5 + ph) * 0.04,
+        beak = 0;
+      if (mood === 'hope') {
+        jump = Math.abs(Math.sin(t * 10 + ph)) * 8;
+        arm = -1.3 + Math.sin(t * 16 + ph) * 0.5;
+        eyes = 'wide';
+        beak = 1;
+        tilt = Math.sin(t * 8 + ph) * 0.08;
+      } else if (mood === 'joy') {
+        jump = Math.abs(Math.sin(t * 8 + ph * 0.5)) * 22;
+        arm = -1.9 + Math.sin(t * 18 + ph) * 0.5;
+        eyes = 'happy';
+        beak = 1;
+        tilt = Math.sin(t * 9 + ph) * 0.15;
+      } else if (mood === 'sad') {
+        arm = 1.1;
+        eyes = 'sad';
+        tilt = 0.18 * (seed % 2 ? 1 : -1);
+      }
+      c.save();
+      c.translate(x, y0 - jump);
+      c.scale(s, s);
+      c.fillStyle = 'rgba(0,0,0,.18)';
+      c.beginPath();
+      c.ellipse(0, jump / s, 14, 3.5, 0, 0, TAU);
+      c.fill();
+      c.translate(0, -22);
+      c.rotate(tilt);
+      if (mood === 'sad') c.translate(0, 3);
+      for (const d of [-1, 1]) {
+        c.save();
+        c.translate(d * 12, -4);
+        c.rotate(d * -arm);
+        c.fillStyle = '#1d1d30';
+        c.beginPath();
+        c.ellipse(d * 3, 9, 4.5, 12, d * 0.15, 0, TAU);
+        c.fill();
+        c.restore();
+      }
+      c.fillStyle = '#1d1d30';
+      c.beginPath();
+      c.ellipse(0, 0, 14, 20, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#fbfbff';
+      c.beginPath();
+      c.ellipse(0, 5, 9.5, 14.5, 0, 0, TAU);
+      c.fill();
+      const hy = mood === 'sad' ? -6 : -10; // the face (lower when sad: head hanging)
+      c.beginPath();
+      c.ellipse(-4.5, hy, 5, 5, 0, 0, TAU);
+      c.ellipse(4.5, hy, 5, 5, 0, 0, TAU);
+      c.fill();
+      if (mood === 'joy' || mood === 'hope') {
+        c.fillStyle = 'rgba(255,120,150,.55)';
+        c.beginPath();
+        c.arc(-9, hy + 4, 2.5, 0, TAU);
+        c.arc(9, hy + 4, 2.5, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = '#ffb020';
+      c.beginPath();
+      c.moveTo(-3.5, hy + 3.5);
+      c.lineTo(3.5, hy + 3.5);
+      c.lineTo(0, hy + 7);
+      c.fill();
+      if (beak) {
+        c.fillStyle = '#e07a10';
+        c.beginPath();
+        c.moveTo(-3, hy + 5);
+        c.lineTo(3, hy + 5);
+        c.lineTo(0, hy + 10);
+        c.fill();
+      }
+      c.strokeStyle = '#000';
+      c.fillStyle = '#000';
+      c.lineWidth = 1.8;
+      c.lineCap = 'round';
+      for (const d of [-1, 1]) {
+        c.beginPath();
+        const ex = d * 4.5;
+        if (eyes === 'happy') {
+          c.arc(ex, hy + 1, 2.6, Math.PI * 1.1, Math.PI * 1.9);
+          c.stroke();
+        } else if (eyes === 'sad') {
+          c.moveTo(ex - 2.5, hy - 1 - d * 0.0);
+          c.lineTo(ex + 2.5, hy + 0.5);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(ex - 3, hy - 3.5 + d * 1.2);
+          c.lineTo(ex + 3, hy - 3.5 - d * 1.2);
+          c.stroke();
+        } else {
+          c.arc(ex, hy, eyes === 'wide' ? 2.6 : 1.8, 0, TAU);
+          c.fill();
+        }
+      }
+      if (seed % 4 === 1) {
+        c.fillStyle = ['#e04a5a', '#2f6fd6', '#ffd76e', '#7dcf6a'][
+          seed % 4 === 1 ? (seed >> 2) % 4 : 0
+        ];
+        c.fillRect(-12, hy + 9, 24, 4);
+        c.fillRect(6, hy + 9, 4, 10);
+      } // scarves
+      if (seed % 6 === 3) {
+        c.fillStyle = ['#e04a5a', '#2f6fd6'][seed % 2];
+        c.beginPath();
+        c.arc(0, hy - 9, 8, Math.PI, 0);
+        c.fill();
+        c.fillStyle = '#fff';
+        c.beginPath();
+        c.arc(0, hy - 17, 3, 0, TAU);
+        c.fill();
+      } // bobble hats
+      if (mood === 'sad' && seed % 3 === 0) {
+        c.fillStyle = '#7fd0ff';
+        c.beginPath();
+        c.ellipse(6, hy + 4 + ((t * 25 + seed) % 10), 1.6, 2.6, 0, 0, TAU);
+        c.fill();
+      }
+      c.restore();
+      // little flags waved when cheering
+      if ((mood === 'joy' || mood === 'hope') && seed % 5 === 0) {
+        c.save();
+        c.translate(x + 16 * s, y0 - jump - 50 * s);
+        c.rotate(Math.sin(t * 12 + ph) * 0.4);
+        c.strokeStyle = '#6a4020';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(0, -26);
+        c.stroke();
+        c.fillStyle = ['#e04a5a', '#ffd76e', '#4ad0ff'][seed % 3];
+        c.beginPath();
+        c.moveTo(0, -26);
+        c.lineTo(20, -20);
+        c.lineTo(0, -13);
+        c.fill();
+        c.restore();
+      }
+    }
+  if (mood === 'sad') {
+    c.fillStyle = 'rgba(60,80,130,.12)';
+    c.fillRect(0, 150, BW, CU.y0 - 150);
+  }
+  // what the crowd says, over the ice
+  const ty = CU.y1 - 26;
+  if (mood === 'hope') bgTxt(c, 'Allez ! Allez !', BW / 2, ty + Math.sin(t * 10) * 3, 40, '#fff');
+  else if (mood === 'joy' && mt > 0)
+    bgTxt(c, 'Ouaaais !', BW / 2, ty - Math.abs(Math.sin(t * 8)) * 8, 52, '#ffd76e');
+  else if (mood === 'sad' && mt > 0) bgTxt(c, 'Ooooh…', BW / 2, ty, 46, '#c8d8f0');
+}
 function cuDraw(c, S, t) {
-  c.drawImage(bgCache('curling', BW, BH, cuBG), 0, 0, BW, BH);
+  c.drawImage(bgCache('curling2', BW, BH, cuBG), 0, 0, BW, BH);
+  cuCrowd(c, S, t);
   const P = S.peng || { y: CU.hy, t: 0 },
     py = P.y,
     wd = Math.sin((P.t || t) * 8) * 0.12;
@@ -5247,128 +5543,54 @@ function chBG(c, W, H) {
   }
 }
 function chCherub(c, x, y, s, t, i, sg, beat) {
-  c.save();
-  c.translate(x, y - sg * 14 - beat * 6);
-  c.scale(s, s);
-  c.fillStyle = 'rgba(255,255,255,.95)';
-  for (const d of [-1, 1]) {
+  // the cherubs of the game (the winged eyes), one per arrow: they bounce on the beat and light up in their colour when they sing
+  const e =
+    (chCherub.E || (chCherub.E = []))[i] ||
+    (chCherub.E[i] = { kind: 'cherub', x: 0, y: 0, w: 70, h: 70, t: 0 });
+  e.t = t + i * 0.7;
+  if (sg > 0) {
     c.save();
-    c.translate(d * 30, -6);
-    c.rotate(d * (0.5 + Math.sin(t * 10 + i) * 0.25));
-    for (let k = 0; k < 3; k++) {
-      c.beginPath();
-      c.ellipse(d * (8 + k * 9), -k * 4, 16 - k * 3, 9, d * 0.3, 0, TAU);
-      c.fill();
-    }
+    c.globalCompositeOperation = 'lighter';
+    const R = 90 * s,
+      g = c.createRadialGradient(x, y, 5, x, y, R);
+    g.addColorStop(0, CH_COL[i] + 'cc');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.globalAlpha = sg;
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, R, 0, TAU);
+    c.fill();
     c.restore();
   }
-  c.fillStyle = '#fff1e0';
-  c.beginPath();
-  c.ellipse(0, 30, 22, 20, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = '#ffd9b8';
-  c.beginPath();
-  c.arc(0, 0, 28, 0, TAU);
-  c.fill();
-  c.fillStyle = '#ffd36b';
-  for (const [dx, dy, r] of [
-    [-16, -20, 11],
-    [-2, -27, 12],
-    [14, -22, 10],
-    [22, -10, 8],
-    [-24, -6, 8],
-  ]) {
-    c.beginPath();
-    c.arc(dx, dy, r, 0, TAU);
-    c.fill();
+  const w = WZ[0],
+    ox = w.x,
+    old = ctx;
+  ctx = c;
+  e.x = w.x + (i < 2 ? -400 : 400);
+  e.y = GROUND - 80 + e.h / 2; // they look toward the Seraph
+  try {
+    c.save();
+    c.translate(x, y - sg * 16 - beat * 8 + (e.h / 2) * s);
+    const k = s * (1 + sg * 0.18);
+    c.scale(k, k);
+    c.rotate(Math.sin(t * 2 + i) * 0.08);
+    DRAW2.cherub(e, 1, false);
+    c.restore();
+  } catch (err) {
+    c.restore();
+  } finally {
+    ctx = old;
+    w.x = ox;
   }
-  c.strokeStyle = '#ffd76e';
-  c.lineWidth = 3.5;
-  c.shadowColor = '#fff3b0';
-  c.shadowBlur = 8;
-  c.beginPath();
-  c.ellipse(0, -42, 20, 6, 0, 0, TAU);
-  c.stroke();
-  c.shadowBlur = 0;
-  c.fillStyle = '#3a2410';
-  c.beginPath();
-  if (sg > 0.3) {
-    c.ellipse(-10, -2, 4, 2, 0, 0, TAU);
-    c.ellipse(10, -2, 4, 2, 0, 0, TAU);
-  } else {
-    c.arc(-10, -3, 3.2, 0, TAU);
-    c.arc(10, -3, 3.2, 0, TAU);
+  if (sg > 0.6) {
+    c.save();
+    c.globalAlpha = sg;
+    c.fillStyle = CH_COL[i];
+    c.font = '900 ' + 30 * s + 'px Nunito, sans-serif';
+    c.textAlign = 'center';
+    c.fillText(['♪', '♫', '♪', '♬'][i], x + (i < 2 ? 40 : -40) * s, y - 60 * s - (1 - sg) * 40);
+    c.restore();
   }
-  c.fill();
-  c.fillStyle = 'rgba(255,120,140,.45)';
-  c.beginPath();
-  c.ellipse(-17, 7, 6, 3.5, 0, 0, TAU);
-  c.ellipse(17, 7, 6, 3.5, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = '#7a2a30';
-  c.beginPath();
-  if (sg) c.ellipse(0, 12, 6, 3 + 7 * sg, 0, 0, TAU);
-  else c.arc(0, 10, 4, 0, Math.PI);
-  c.fill();
-  // each cherub has an instrument
-  c.translate(0, 34);
-  if (i === 0) {
-    c.strokeStyle = '#d8a040';
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(-26, 10);
-    c.quadraticCurveTo(-30, -24, -6, -26);
-    c.lineTo(-6, 12);
-    c.closePath();
-    c.stroke();
-    c.strokeStyle = '#fff6c0';
-    c.lineWidth = 1;
-    for (let k = 0; k < 4; k++) {
-      c.beginPath();
-      c.moveTo(-22 + k * 4, 8);
-      c.lineTo(-22 + k * 4, -20 + k * 2);
-      c.stroke();
-    }
-  } else if (i === 1) {
-    c.fillStyle = '#e8c070';
-    c.beginPath();
-    c.moveTo(8, -6);
-    c.lineTo(40, -18);
-    c.lineTo(46, -6);
-    c.lineTo(40, 6);
-    c.closePath();
-    c.fill();
-    c.fillRect(-4, -9, 14, 6);
-  } else if (i === 2) {
-    c.fillStyle = '#c84a3a';
-    c.beginPath();
-    c.ellipse(0, 4, 18, 9, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = '#fff1e0';
-    c.beginPath();
-    c.ellipse(0, 0, 18, 6, 0, 0, TAU);
-    c.fill();
-  } else {
-    c.strokeStyle = '#d8a040';
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(10, 12);
-    c.lineTo(10, -20);
-    c.moveTo(26, 12);
-    c.lineTo(26, -20);
-    c.moveTo(6, -20);
-    c.quadraticCurveTo(18, -30, 30, -20);
-    c.stroke();
-    c.strokeStyle = '#fff6c0';
-    c.lineWidth = 1;
-    for (let k = 0; k < 3; k++) {
-      c.beginPath();
-      c.moveTo(14 + k * 4, 10);
-      c.lineTo(14 + k * 4, -18);
-      c.stroke();
-    }
-  }
-  c.restore();
 }
 function chGem(c, x, y, lane, r, col, beat) {
   // a glossy arrow: deep colour, a light top, a white shine, a dark outline
@@ -5446,40 +5668,71 @@ const CH_LEAD = 0.42,
       [1, 0],
     ],
   };
+// the Seraph dashes into the pose of the arrow you just pressed; the same arrow again replays the move from its idle pose
+function chPoseGo(S, lane, T) {
+  if (S.pose === lane && S.poseT != null && T - S.poseT < 0.03) return; // a chord on one arrow: one move
+  S.from =
+    S.pose === lane || (S.hurtT != null && T - S.hurtT < 0.5) ? CH_IDLE : chPoseAt(S, T, S.t || 0);
+  S.ppose = S.pose;
+  S.pose = lane;
+  S.poseT = T;
+  S.poseFx = 1;
+  S.hurtT = null;
+  const g = chGeo(S),
+    sp = chSeraphAt(g);
+  for (let i = 0; i < 10; i++) {
+    const a = [Math.PI, Math.PI / 2, -Math.PI / 2, 0][lane] + rnd(-0.6, 0.6),
+      v = rnd(200, 420);
+    S.fx.push({
+      x: sp[0],
+      y: sp[1],
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      l: 0.5,
+      ml: 0.5,
+      c: i % 2 ? '#ffffff' : CH_COL[lane],
+      s: rnd(3, 6),
+      g: 60,
+    });
+  }
+}
+// a miss hurts it: it flinches, shakes, and a cross shows in its eye
+function chHurt(S, T) {
+  if (S.hurtT != null && T - S.hurtT < 0.15) return;
+  S.hurtT = T;
+  S.pose = null;
+  S.poseT = null;
+  sfx('thud');
+  const g = chGeo(S),
+    sp = chSeraphAt(g);
+  for (let i = 0; i < 8; i++) {
+    const a = rnd(0, TAU),
+      v = rnd(120, 260);
+    S.fx.push({
+      x: sp[0],
+      y: sp[1],
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      l: 0.5,
+      ml: 0.5,
+      c: i % 2 ? '#ff6a6a' : '#ffffff',
+      s: rnd(3, 6),
+      g: 200,
+    });
+  }
+}
 function chPoseUp(S, T) {
   for (const n of S.song.notes) {
     if (n.posed || n.t - T > CH_LEAD) continue;
     n.posed = 1;
     if (n.t - T < -0.05 || n.dbl) continue;
-    if (S.pose !== n.lane || T - S.poseT > 0.3) {
-      S.ppose = S.pose;
-      S.pose = n.lane;
-      S.poseT = T;
-      S.poseFx = 1;
-      const g = chGeo(S),
-        sp = chSeraphAt(g);
-      for (let i = 0; i < 10; i++) {
-        const a = [Math.PI, Math.PI / 2, -Math.PI / 2, 0][n.lane] + rnd(-0.6, 0.6),
-          v = rnd(200, 420);
-        S.fx.push({
-          x: sp[0],
-          y: sp[1],
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v,
-          l: 0.5,
-          ml: 0.5,
-          c: i % 2 ? '#ffffff' : CH_COL[n.lane],
-          s: rnd(3, 6),
-          g: 60,
-        });
-      }
-    }
+    // (the Seraph now moves when you press the arrow: see chPoseGo)
     // it sings the note a moment before you play it
     if (AC) auNote('harp', n.m - 12, AC.currentTime + 0.005, 0.35, 0.32, { out: AU.mw });
   }
   S.poseFx = Math.max(0, (S.poseFx || 0) - (1 / 60) * 4);
 }
-const chSeraphAt = g => (g.P ? [g.W / 2, 380] : [g.W / 2, 250]);
+const chSeraphAt = g => (g.P ? [g.W / 2, 430] : [g.W / 2, 330]);
 function chSeraphPose(lane) {
   return lane == null
     ? { tilt: 0, lift: 0, ex: 0, ey: 0 }
@@ -5490,131 +5743,372 @@ function chSeraphPose(lane) {
         ey: CH_POSE.eye[lane][1],
       };
 }
+// the poses of the Seraph: where it goes, how it leans, how it squashes or stretches, and where its eye looks
+const CH_POSES = [
+  // wl / wr: how far the left and right wings swing down (+) or up (-)
+  { tilt: -0.55, dx: -150, dy: -20, sx: 1.08, sy: 0.93, gx: -1, gy: 0.1, wl: 0.45, wr: -0.6 }, // ← banking left: the left wing dips, the right one rises
+  { tilt: 0, dx: 0, dy: 120, sx: 1.3, sy: 0.72, gx: 0, gy: 1, wl: -0.7, wr: -0.7 }, // ↓ crouched low: wings thrown up
+  { tilt: 0, dx: 0, dy: -110, sx: 0.84, sy: 1.26, gx: 0, gy: -1, wl: 0.65, wr: 0.65 }, // ↑ rising high: wings beat down
+  { tilt: 0.55, dx: 150, dy: -20, sx: 1.08, sy: 0.93, gx: 1, gy: 0.1, wl: -0.6, wr: 0.45 }, // → banking right
+];
+const CH_IDLE = { tilt: 0, dx: 0, dy: 0, sx: 1, sy: 1, gx: 0, gy: 1, wl: 0, wr: 0 };
+const CH_SW = 0.04,
+  CH_GO = 0.15; // the wind-up, then the dash to the pose
+const chLerp = (a, b, k) => {
+  const o = {};
+  for (const key in a) o[key] = a[key] + (b[key] - a[key]) * k;
+  return o;
+};
+const chBack = k => {
+  const c1 = 2.2,
+    c3 = c1 + 1;
+  return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+}; // overshoots then settles
+// where the Seraph is at time T: wind-up, dash with overshoot, wobble on arrival, then back to its idle if no arrow follows
+function chPoseAt(S, T, t) {
+  const fl = Math.sin(t * 2.2) * 0.12; // idle: it floats, its wings beating slowly
+  const idle = Object.assign({}, CH_IDLE, {
+    dy: Math.sin(t * 2.2 - 1.2) * 8,
+    sx: 1 + Math.sin(t * 4.4) * 0.015,
+    sy: 1 - Math.sin(t * 4.4) * 0.015,
+    wl: fl,
+    wr: fl,
+  });
+  if (S.hurtT != null && T - S.hurtT < 0.7) {
+    // hurt: thrown back, shaking, wings flinching up, then it recovers
+    const u = T - S.hurtT,
+      k = Math.min(1, u / 0.7),
+      d = (1 - k) * (1 - k),
+      sh = Math.sin(u * 70) * d;
+    return Object.assign({}, idle, {
+      dx: sh * 26,
+      dy: -30 * d + Math.sin(u * 40) * 6 * d,
+      tilt: sh * 0.18,
+      sx: 1 - 0.12 * d,
+      sy: 1 + 0.1 * d,
+      wl: -0.55 * d + Math.sin(u * 50) * 0.2 * d,
+      wr: -0.55 * d - Math.sin(u * 50) * 0.2 * d,
+      gx: 0,
+      gy: 0.01,
+    });
+  }
+  if (S.pose == null || S.poseT == null) return idle;
+  const u = T - S.poseT,
+    to = CH_POSES[S.pose],
+    from = S.from || CH_IDLE;
+  let p;
+  if (u < CH_SW)
+    p = chLerp(from, to, -0.18 * Math.sin(((u / CH_SW) * Math.PI) / 2)); // a little step back first
+  else if (u < CH_SW + CH_GO) {
+    const k = (u - CH_SW) / CH_GO;
+    p = chLerp(from, to, chBack(k));
+    // stretched along the dash
+    const st = Math.sin(k * Math.PI) * 0.22,
+      hz = S.pose === 0 || S.pose === 3;
+    p.sx *= hz ? 1 + st : 1 - st * 0.6;
+    p.sy *= hz ? 1 - st * 0.6 : 1 + st;
+    const dr = Math.sin(k * Math.PI) * 0.45,
+      dv = [
+        [0.5, -0.5],
+        [-1, -1],
+        [1, 1],
+        [-0.5, 0.5],
+      ][S.pose];
+    p.wl += dv[0] * dr;
+    p.wr += dv[1] * dr; // the wings whip past the pose, then settle
+  } else {
+    const v = u - CH_SW - CH_GO,
+      wob = Math.exp(-v * 8) * Math.sin(v * 34);
+    p = Object.assign({}, to);
+    p.sx *= 1 + 0.12 * wob;
+    p.sy *= 1 - 0.12 * wob;
+    p.tilt += 0.1 * wob * (S.pose === 0 ? -1 : 1);
+    p.wl += 0.3 * wob;
+    p.wr += 0.3 * wob; // a beat of the wings as it lands
+    p.wl += Math.sin(t * 6) * 0.05;
+    p.wr += Math.sin(t * 6) * 0.05;
+    p.dy += Math.sin(t * 6) * 5; // it stays alive while holding the pose
+    if (u > 0.6)
+      p = chLerp(
+        p,
+        idle,
+        Math.min(1, (u - 0.6) / 0.35) ** 2 * (3 - 2 * Math.min(1, (u - 0.6) / 0.35))
+      ); // back to idle
+  }
+  return p;
+}
+// the flames of its fire phase: tongues of fire all around its body and along its wings, flickering and swaying
+function chFlames(c, s, t, F, front) {
+  c.save();
+  const N = front ? 8 : 24;
+  for (let i = 0; i < N; i++) {
+    const sd = i * 2.39 + (front ? 50 : 0),
+      a = sd % TAU;
+    let fx, fy, sz;
+    if (false) {
+      const side = i % 2 ? 1 : -1,
+        d = 0.35 + ((i * 0.37) % 0.65);
+      fx = side * d * 460 * s;
+      fy = (-0.1 - d * 0.25) * 140 * s + Math.sin(t * 3 + i) * 6;
+      sz = 0.8 - d * 0.35;
+    } // along the wings
+    else if (front) {
+      const b = (i / (N - 1)) * Math.PI * 0.8 + Math.PI * 0.1;
+      fx = Math.cos(b) * 135 * s;
+      fy = Math.sin(b) * 120 * s;
+      sz = 0.55;
+    } // licking up from the lower edge of its body
+    else {
+      const r = 150 * s;
+      fx = Math.cos(a) * r;
+      fy = Math.sin(a) * r * 0.95;
+      sz = 1;
+    }
+    const h = (150 + 55 * Math.sin(t * 13 + sd) + 30 * Math.sin(t * 23 + sd * 3)) * s * sz * F,
+      w = 36 * s * sz * (0.85 + 0.15 * Math.sin(t * 9 + sd)),
+      sw = Math.sin(t * 7 + sd) * w * 0.9;
+    for (const [m, c0, c1] of [
+      [1, 'rgba(230,50,10,0.9)', 'rgba(255,40,0,0)'],
+      [0.75, 'rgba(255,140,20,0.95)', 'rgba(255,90,10,0)'],
+      [0.45, 'rgba(255,240,150,1)', 'rgba(255,200,60,0)'],
+    ]) {
+      const g = c.createLinearGradient(fx, fy, fx, fy - h * m);
+      g.addColorStop(0, c0);
+      g.addColorStop(1, c1);
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(fx - w * m, fy);
+      c.quadraticCurveTo(fx - w * m, fy - h * m * 0.55, fx + sw * m, fy - h * m);
+      c.quadraticCurveTo(fx + w * m, fy - h * m * 0.55, fx + w * m, fy);
+      c.arc(fx, fy, w * m, 0, Math.PI);
+      c.fill();
+    }
+  }
+  if (!front) {
+    // a ring of fire turning around it
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      const r = (190 + k * 22) * s,
+        a0 = t * (1.6 + k * 0.5) * (k % 2 ? -1 : 1);
+      c.strokeStyle =
+        ['rgba(255,120,30,', 'rgba(255,200,80,', 'rgba(255,70,20,'][k] + 0.5 * F + ')';
+      c.lineWidth = (10 - k * 2) * s;
+      for (let q = 0; q < 4; q++) {
+        c.beginPath();
+        c.arc(0, 0, r, a0 + (q * TAU) / 4, a0 + (q * TAU) / 4 + 0.9 + 0.3 * Math.sin(t * 8 + q));
+        c.stroke();
+      }
+    }
+  }
+  c.restore();
+}
 function chSeraph(c, x, y, s, t, S, alpha) {
+  // the real Seraph of the boss fight; it dashes into the pose of each direction, and in the grand finale it is on fire (its third phase)
   const T = S.pre ? 0 : chNow(S),
-    k = S.poseT == null ? 1 : clamp((T - S.poseT) / 0.14, 0, 1),
-    e = 1 - (1 - k) * (1 - k);
-  const A = chSeraphPose(S.ppose),
-    B = chSeraphPose(S.pose),
-    mix = (a, b) => a + (b - a) * e;
-  const draw = (p, al) => {
-    c.save();
-    c.globalAlpha = al;
-    c.translate(x, y);
-    c.scale(s, s);
-    c.rotate(p.tilt);
-    // six wings, raised or lowered by the pose
-    for (const [base, len, w] of [
-      [-0.55, 250, 52],
-      [-0.05, 290, 58],
-      [0.45, 230, 48],
-    ])
-      for (const d of [-1, 1]) {
-        const a =
-            d < 0
-              ? Math.PI + base * -1 - p.lift * 0.6 * (base < 0 ? 1.2 : 0.8)
-              : base + p.lift * 0.6 * (base < 0 ? 1.2 : 0.8),
-          flap = Math.sin(t * 3 + base * 4) * 0.05;
+    F = S.fire || 0,
+    u = S.poseT == null ? 9 : T - S.poseT;
+  const e =
+    S.ser ||
+    (S.ser = {
+      kind: 'seraph',
+      x: 0,
+      y: 0,
+      w: 220,
+      h: 220,
+      t: 0,
+      hp: 1,
+      max: 1,
+      boss: { ph: 2, rings: [1, 1, 1] },
+    });
+  e.t = t;
+  e.boss.ph = F > 0.5 ? 3 : 2;
+  e.sS = s;
+  const one = (p, al, main) => {
+    // the eye follows a point placed in the direction of the pose
+    const w = WZ[0],
+      ox = w.x,
+      oe = { x: e.x, y: e.y };
+    e.x = w.x - p.gx * 1000;
+    e.y = GROUND - 80 - p.gy * 1000 + e.h / 2;
+    e.wing = [p.wl || 0, p.wr || 0];
+    const old = ctx;
+    ctx = c;
+    try {
+      c.save();
+      c.globalAlpha = al;
+      c.translate(x + p.dx * s, y + p.dy * s);
+      c.rotate(p.tilt);
+      c.scale(p.sx, p.sy);
+      if (main && F > 0) chFlames(c, s, t, F, false);
+      const M = c.getTransform();
+      c.save();
+      c.translate(0, e.h / 2);
+      DRAW2.seraph(e, 1, false);
+      c.restore();
+      c.setTransform(M);
+      c.globalAlpha = al;
+      c.globalCompositeOperation = 'source-over'; // (the boss drawing can leave the transform changed)
+      const hu = S.hurtT == null ? 9 : (S.pre ? 0 : chNow(S)) - S.hurtT;
+      if (main && hu < 0.7) {
+        // ouch: a cross in its eye, and little stars turning around it
+        const a = Math.min(1, (0.7 - hu) / 0.2),
+          r = 34 * s * (1 + Math.max(0, 0.12 - hu) * 3);
         c.save();
-        c.rotate(a + flap * d);
-        // a wing: a fan of long feathers, the longest at the tip
-        for (let f = 5; f >= 0; f--) {
-          const fa = (f - 2.5) * 0.09 * d * -1,
-            fl = len * (0.55 + 0.09 * f),
-            fw = w * 0.22;
-          c.save();
-          c.rotate(fa);
-          const g = c.createLinearGradient(30, 0, fl, 0);
-          g.addColorStop(0, '#fffaf0');
-          g.addColorStop(0.7, '#fff3d0');
-          g.addColorStop(1, '#e8c070');
-          c.fillStyle = g;
-          c.strokeStyle = '#c8a040';
-          c.lineWidth = 2;
+        c.globalAlpha = al * a;
+        c.lineCap = 'round';
+        c.fillStyle = '#fff3dc';
+        c.beginPath();
+        c.arc(0, 0, r * 1.25, 0, TAU);
+        c.fill(); // the eye shut tight
+        for (const [lw, col] of [
+          [16 * s, '#fff'],
+          [10 * s, '#d0202a'],
+        ]) {
+          c.strokeStyle = col;
+          c.lineWidth = lw;
           c.beginPath();
-          c.moveTo(30, -fw * 0.5);
-          c.quadraticCurveTo(fl * 0.6, -fw * 1.1, fl, 0);
-          c.quadraticCurveTo(fl * 0.6, fw * 1.1, 30, fw * 0.5);
-          c.closePath();
-          c.fill();
+          c.moveTo(-r, -r);
+          c.lineTo(r, r);
+          c.moveTo(r, -r);
+          c.lineTo(-r, r);
           c.stroke();
-          c.strokeStyle = 'rgba(200,160,64,.6)';
-          c.lineWidth = 1.5;
-          c.beginPath();
-          c.moveTo(34, 0);
-          c.lineTo(fl - 8, 0);
-          c.stroke();
-          c.restore();
+        }
+        for (let q = 0; q < 4; q++) {
+          const an = hu * 7 + (q * TAU) / 4,
+            sx2 = Math.cos(an) * 120 * s,
+            sy2 = -110 * s + Math.sin(an) * 30 * s;
+          c.fillStyle = '#ffe36b';
+          c.font = '900 ' + Math.round(34 * s) + 'px Nunito, sans-serif';
+          c.textAlign = 'center';
+          c.fillText('✦', sx2, sy2);
         }
         c.restore();
       }
-    // the rings and the great eye
-    c.strokeStyle = '#e8b040';
-    c.lineWidth = 7;
-    for (let r = 0; r < 2; r++) {
-      c.save();
-      c.rotate(t * (r ? -0.7 : 0.5));
-      c.scale(1, 0.32 + r * 0.2);
-      c.beginPath();
-      c.arc(0, 0, 118 - r * 16, 0, TAU);
-      c.stroke();
+      if (main && F > 0) chFlames(c, s, t, F, true);
       c.restore();
+    } catch (err) {
+      c.restore();
+    } finally {
+      ctx = old;
+      e.x = oe.x;
+      e.y = oe.y;
+      w.x = ox;
     }
-    const hg = c.createRadialGradient(0, 0, 30, 0, 0, 140);
-    hg.addColorStop(0, 'rgba(255,240,180,.6)');
-    hg.addColorStop(1, 'rgba(255,240,180,0)');
-    c.fillStyle = hg;
-    c.beginPath();
-    c.arc(0, 0, 140, 0, TAU);
-    c.fill();
-    c.fillStyle = '#fffdf6';
-    c.strokeStyle = '#c8a040';
-    c.lineWidth = 4;
-    c.beginPath();
-    c.ellipse(0, 0, 62, 44, 0, 0, TAU);
-    c.fill();
-    c.stroke();
-    const ig = c.createRadialGradient(p.ex * 16 - 6, p.ey * 12 - 6, 2, p.ex * 16, p.ey * 12, 30);
-    ig.addColorStop(0, '#9fe3ff');
-    ig.addColorStop(1, '#2a5ab8');
-    c.fillStyle = ig;
-    c.beginPath();
-    c.arc(p.ex * 16, p.ey * 12, 28, 0, TAU);
-    c.fill();
-    c.fillStyle = '#0a0a20';
-    c.beginPath();
-    c.arc(p.ex * 18, p.ey * 14, 12, 0, TAU);
-    c.fill();
-    c.fillStyle = '#fff';
-    c.beginPath();
-    c.arc(p.ex * 18 + 5, p.ey * 14 - 6, 5, 0, TAU);
-    c.fill();
-    c.restore();
   };
-  // the move from one pose to the next leaves a fading trace, and flashes in the colour of the new direction
-  if (k < 1 && S.ppose != null) draw(A, (1 - e) * 0.35 * alpha);
-  draw(
-    {
-      tilt: mix(A.tilt, B.tilt),
-      lift: mix(A.lift, B.lift),
-      ex: mix(A.ex, B.ex),
-      ey: mix(A.ey, B.ey),
-    },
-    alpha
-  );
-  if (S.poseFx > 0 && S.pose != null) {
+  if (F > 0) {
+    // a blazing halo behind it, pulsing on the beat
     c.save();
     c.globalCompositeOperation = 'lighter';
-    const fg = c.createRadialGradient(x, y, 10, x, y, 260 * s * (1.4 - S.poseFx * 0.4));
-    fg.addColorStop(0, CH_COL[S.pose] + 'aa');
+    const R = (360 + (S.beatF || 0) * 80) * s,
+      fg = c.createRadialGradient(x, y, 20, x, y, R);
+    fg.addColorStop(0, 'rgba(255,190,80,' + 0.6 * F + ')');
+    fg.addColorStop(0.5, 'rgba(255,90,20,' + 0.35 * F + ')');
     fg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.globalAlpha = S.poseFx;
     c.fillStyle = fg;
     c.beginPath();
-    c.arc(x, y, 260 * s, 0, TAU);
+    c.arc(x, y, R, 0, TAU);
     c.fill();
     c.restore();
   }
+  const P = chPoseAt(S, T, t),
+    col = S.pose != null ? (F > 0.5 ? '#ff8a2a' : CH_COL[S.pose]) : '#fff';
+  // speed lines and ghosts behind it while it dashes
+  if (u >= CH_SW && u < CH_SW + CH_GO + 0.12) {
+    const fr = S.from || CH_IDLE,
+      to = CH_POSES[S.pose],
+      fade = 1 - (u - CH_SW) / (CH_GO + 0.12);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = col;
+    c.lineCap = 'round';
+    const ax = x + fr.dx * s,
+      ay = y + fr.dy * s,
+      bx = x + P.dx * s,
+      by = y + P.dy * s,
+      L = Math.hypot(bx - ax, by - ay) || 1,
+      nx = -(by - ay) / L,
+      ny = (bx - ax) / L;
+    for (let q = -3; q <= 3; q++) {
+      c.globalAlpha = fade * (0.55 - Math.abs(q) * 0.12);
+      c.lineWidth = (8 - Math.abs(q)) * s;
+      const o = q * 55 * s;
+      c.beginPath();
+      c.moveTo(ax + nx * o - (bx - ax) * 0.3, ay + ny * o - (by - ay) * 0.3);
+      c.lineTo(bx + nx * o * 0.6, by + ny * o * 0.6);
+      c.stroke();
+    }
+    c.restore();
+    for (const [lag, al] of [
+      [0.09, 0.3],
+      [0.05, 0.45],
+    ])
+      one(chPoseAt(S, T - lag, t - lag), al * fade * alpha, false);
+  }
+  one(P, alpha, true);
+  // a shockwave in the colour of the direction when it lands in the pose
+  const v = u - CH_SW - CH_GO * 0.7;
+  if (S.pose != null && v > 0 && v < 0.35) {
+    const k = v / 0.35,
+      to = CH_POSES[S.pose];
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = (1 - k) * alpha;
+    c.strokeStyle = col;
+    c.lineWidth = 14 * (1 - k) * s + 2;
+    c.beginPath();
+    c.ellipse(
+      x + to.dx * s,
+      y + to.dy * s,
+      (160 + 260 * k) * s,
+      (120 + 190 * k) * s,
+      to.tilt,
+      0,
+      TAU
+    );
+    c.stroke();
+    const fg = c.createRadialGradient(
+      x + to.dx * s,
+      y + to.dy * s,
+      10,
+      x + to.dx * s,
+      y + to.dy * s,
+      320 * s
+    );
+    fg.addColorStop(0, col + 'aa');
+    fg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = fg;
+    c.globalAlpha = (1 - k) * 0.8;
+    c.beginPath();
+    c.arc(x + to.dx * s, y + to.dy * s, 320 * s, 0, TAU);
+    c.fill();
+    c.restore();
+  }
+  if ((S.fireMsg || 0) > 0) {
+    const m = S.fireMsg,
+      al = Math.min(1, m * 2, (2 - m) * 4);
+    c.save();
+    c.globalAlpha = al;
+    bgTxt(c, 'Ça s’accélère !', x, y + 190 * s, 54 + (2 - m) * 6, '#ffb347');
+    c.restore();
+  }
+  // on fire: sparks and embers flying up from it
+  if (F > 0 && !S.pre)
+    for (let q = 0; q < 4; q++) {
+      const a = Math.random() * TAU,
+        r = rnd(60, 260) * s;
+      S.fx.push({
+        x: x + P.dx * s + Math.cos(a) * r,
+        y: y + P.dy * s + Math.sin(a) * r * 0.7,
+        vx: rnd(-40, 40),
+        vy: rnd(-260, -110),
+        l: rnd(0.4, 0.9),
+        ml: 0.9,
+        c: ['#ff8a2a', '#ffd36b', '#ff4a1a'][q % 3],
+        s: rnd(3, 8),
+        g: -80,
+      });
+    }
 }
 function chDraw(c, S, t) {
   const P = S.pre ? BG_.lw < BG_.lh : S.P,
@@ -5623,7 +6117,7 @@ function chDraw(c, S, t) {
     H = g.H;
   c.drawImage(bgCache('chorale', W, H, chBG), 0, 0, W, H);
   const T = S.pre ? 0 : chNow(S),
-    beatF = S.pre ? 0 : Math.max(0, 1 - ((T / (CH_16 * 4)) % 1) * 3),
+    beatF = S.pre ? 0 : S.beatF || 0,
     K = chKeys();
   if (!S.pre) {
     c.save();
@@ -5637,7 +6131,7 @@ function chDraw(c, S, t) {
   }
   {
     const sp = chSeraphAt(g);
-    chSeraph(c, sp[0], sp[1], P ? 1.2 : 0.95, t, S, 1);
+    chSeraph(c, sp[0], sp[1], P ? 1.12 : 1.0, t, S, 1);
   }
   // the glass tracks
   const tx0 = g.lx[0] - g.half,
@@ -5680,13 +6174,13 @@ function chDraw(c, S, t) {
   // the cherubs
   for (let i = 0; i < 4; i++) {
     const sg = S.sing ? S.sing[i] : 0;
-    if (P) chCherub(c, [70, 160, 740, 830][i], 640 + (i % 2) * 60, 0.9, t, i, sg, beatF);
+    if (P) chCherub(c, [80, 180, 720, 820][i], 640 + (i % 2) * 60, 1.35, t, i, sg, beatF);
     else
       chCherub(
         c,
         i < 2 ? 190 + i * 150 : W - 340 + (i - 2) * 150,
         520 + (i % 2) * 60,
-        1.4,
+        1.7,
         t,
         i,
         sg,
@@ -5761,7 +6255,7 @@ function chDraw(c, S, t) {
   c.fill();
   c.fillStyle = '#fff';
   c.fillRect(gx + gw * 0.8 - 2, gy - 5, 4, 24);
-  const sec = song.bars[clamp(Math.floor(T / (CH_16 * 16)), 0, song.bars.length - 1)].sec.n;
+  const sec = (S.bar || song.bars[0]).sec.n;
   if (P) {
     bgPill(c, W / 2, by + 116, 380, 62, 'center');
     bgTxt(c, '🎶 ' + sec, W / 2, by + 160, 38, '#ffd76e');
