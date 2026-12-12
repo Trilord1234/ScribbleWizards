@@ -441,8 +441,9 @@ function drawWizard0(w, gy, e) {
   ctx.translate(x, g);
   if (ko) ctx.rotate(((-s * Math.PI) / 2) * Math.min(1, e.koT * 3));
   ctx.scale(s, 1);
-  const robe = dk ? '#211630' : w.robe,
-    trim = w.robe;
+  const robe = dk ? '#211630' : robeCol(w),
+    trim = robeCol(w),
+    skn = !dk && w.skin && (ADV.robes || {})[w.skin] ? w.skin : null;
   if (!ko) {
     const cw = Math.sin(G.time * 3 + w.x) * 5;
     ctx.fillStyle = shade(robe, -0.5);
@@ -489,7 +490,9 @@ function drawWizard0(w, gy, e) {
     ctx.fillStyle = '#211630';
     ctx.fillRect(-3, -47, 2, 2);
     ctx.fillRect(1, -47, 2, 2);
-  } else {
+  } else if (skn)
+    skinDecor(ctx, skn, G.time); // a bonus robe and its pattern
+  else {
     ctx.fillStyle = '#ffe28a';
     [
       [-14, -20],
@@ -5162,8 +5165,8 @@ Object.assign(DRAW2, {
           ang = a0 + (a1 - a0) * open + Math.sin(t * 1.6 + k) * 0.05 * open;
         ctx.save();
         ctx.scale(side, 1);
-        ctx.rotate(ang);
-        ctx.translate(40, 0);
+        ctx.rotate(ang + (e.wing ? e.wing[side < 0 ? 0 : 1] * (1.15 - k * 0.15) : 0));
+        ctx.translate(40, 0); // e.wing: extra swing of each side (the choir's dance)
         wing(210 * lm * (0.75 + 0.25 * open), k, side);
         ctx.restore();
       }
@@ -5300,7 +5303,6 @@ Object.assign(DRAW2, {
       ctx.fill();
       ctx.restore();
     }
-    ctx.restore();
     ctx.restore();
   },
 });

@@ -3,6 +3,31 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.6.0]
+
+### Added
+- **Bonus challenges**: once a world is finished, a little striped tent appears on the map next to its last level. Walk to it (or click it) to play its mini-game:
+  - 🟢 **Le Jongle-Gloubi** (forest): Gloubis fall from the trees; tap them to bounce them back up and never let one touch the ground. Hold on for 60 seconds while up to four of them bump into each other and get smaller and faster.
+  - 🥌 **Le Curling du Yéti** (frozen mountains): slide 6 stones to the target. Hold to pick the strength on a swinging gauge, then hold while the stone slides so the Yeti sweeps it further. A penguin wanders across the ice. Score at least 14 points.
+  - 🌋 **Le Simon des volcans** (volcano): five singing volcanoes play a tune; play it back in the same order. It grows longer every round, and from 5 notes the volcanoes swap places before your turn. Play back a 9-note tune to win.
+  - 🪐 **Le Billard cosmique** (the Void): shoot a comet like a slingshot; planets, a moon and a black hole bend its path. Catch every star of 3 galaxies with 4 comets each.
+  - 🎶 **La Chorale des chérubins** (the Heavens): a rhythm game on its own 2-minute tune: a dark, driving church anthem in B minor at 144 BPM (prelude with the organ alone and the bells, verse, chorus, a half-time calm with the choir and timpani, second verse, grand finale, and a calm ending that slows down and fades out on the organ, the choir and the bells), with a pumping bass, claps, sixteenth hats, organ, choir and bells. Every arrow is a note of the written tune, with a hook in the choruses; it gets hard because the tune gets fast (runs up and down the scale in the finale), and two arrows at once only come on the big accents. Arrows fall onto four arrows ← ↓ ↑ →; you play the melody, note by note. Reach 80 % precision. The timing is generous: « Parfait ! » within 75 ms of the beat, « Super ! » within 130 ms, « Bien ! » within 200 ms.
+- **Bonus robes**: each challenge won gives a wizard robe with its own pattern: 🍃 moss, ❄️ frost, 🌋 magma, 🌌 cosmic and 🪽 heavenly. Pick it next to the robe colours in the grimoire. The robe you wear shows in fights, on the map and in the mini-games.
+- **The Seraph leads the choir**: the real Seraph of the boss fight, big above the arrows, plays each note ahead on its harp, then dances to each arrow the moment you press it. It winds up, dashes into the pose with speed lines and ghosts, overshoots and wobbles as it lands with a shockwave in the colour of the direction: banking hard to the left or right (one wing dipping, the other rising), crouching low with its wings thrown up, or rising high with its wings beating down. The same arrow twice in a row replays the move from its idle pose, and it floats back to idle when no arrow follows. When you miss an arrow, it gets hurt: thrown back and shaking, wings flinching, a red cross in its eye and little stars turning around its head. Its choir is made of the game's cherubs (the winged eyes), one per arrow, that light up and sing in their colour.
+- **The grand finale speeds up**: the last part of the choir's tune goes from 144 to 158 BPM; « Ça s'accélère ! » is shown and the Seraph bursts into flames (they die down again in the calm ending): its fire colours, a blazing halo, tongues of fire all around its body, rings of fire turning around it and sparks flying up.
+- **Rhythm setting for the choir**: the first time you open the choir, you tap along with a click (4 clicks to listen, then 16 to tap on). The game measures how late or early you tap compared to the sound (the delay of your headphones or speakers, your screen and your fingers) and shifts the arrows and the judging by that much. You can fine-tune it by 10 ms steps, redo it from the choir's start panel (« 🎧 Régler le rythme ») or from Options → Rythme de la chorale, or skip it.
+- **A penguin crowd for the curling**: two rows of penguins in the stands, with scarves and bobble hats. They cheer « Allez ! » while your stone is on its way to the target, jump for joy and wave flags when it stops in it, and hang their heads with a sad « Ooooh… » when it misses.
+- **New look for all the mini-games**: painted backgrounds (a sunny clearing with rays of light, a frozen rink with boards, painted lines and a crowd of Yetis and penguins, a red sky over a giant volcano and a lava sea, a space of nebulae with a far galaxy, a heavenly temple with marble columns), framed HUDs, bigger characters, effects on every hit. Gloubis cast a shadow where they will land and the wizard aims his wand at them; the curling rink fills the screen, with a power gauge that shows the good zone; the volcanoes have their own coloured lava and faces that sing; the comet has a tail and a real slingshot; the choir's arrows are glossy gems on glass tracks, and its cherubs play the harp, the trumpet, the drum and the lyre.
+- **Every robe won lets the wand take a little more heat**: +10 % per robe, up to +50 % with all five.
+- Records of the bonus challenges, and the rules and reward on the map card.
+- **Phone or computer**: on a touch screen, the game asks once what you play on (Options → Appareil to change it). On a phone, the cherubs' choir switches to portrait, fills the screen, with the four big arrows at the bottom and the notes falling onto them.
+- **Keys of the choir** in Options: D F J K by default, each one can be changed (press the button, then the new key); the arrow keys always work too.
+
+### Fixed
+- Choir: the arrows scroll smoothly. The audio clock only moves in small steps (bigger on phones), which made them judder; the game now runs on the screen's clock between those steps and gently follows the music. Arrows also fade and grow in softly at the top instead of popping in.
+- Choir: pressing an arrow when none is there no longer counts as a miss: the Seraph just dances to it, silently, and your combo is kept.
+- The Seraph's drawing restored the canvas state once too often, which could shift what was drawn after it.
+
 ## [4.5.0]
 
 ### Added

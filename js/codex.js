@@ -822,7 +822,7 @@ function fireCodex(w, ang) {
   for (let k = 1; k < nb; k++) later(k * S.gap, () => salvo(k));
   w.cd = (w.haste > 0 ? 0.25 : 0.45) + (nb - 1) * S.gap;
   if (G.sub !== 'menu') {
-    w.heat = (w.heat || 0) + 10 + 1.5 * (n - 1) + 1.5 * (nb - 1);
+    w.heat = (w.heat || 0) + (10 + 1.5 * (n - 1) + 1.5 * (nb - 1)) * heatMul(w);
     w.heatT = G.time;
     if (w.heat >= 100) later(0, () => overheat(w));
   }
