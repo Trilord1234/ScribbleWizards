@@ -1923,7 +1923,7 @@ const hardUnlocked = () => (ADV.stars.l16 || 0) > 0;
 const curStars = () => (ADV.hard && hardUnlocked() ? ADV.hstars : ADV.stars);
 /* ----- défis bonus et robes (v4.6) ----- */
 // Each world, once finished, opens a bonus challenge on the map: a funny but tricky mini-game.
-// Winning it gives a wizard robe; every robe you own lets the wand take a little more heat (+5 % each).
+// Winning it gives a wizard robe; every robe you own lets the wand take a little more heat (+10 % each).
 const SKINS = {
   mousse: { n: 'Robe de mousse', c: '#3f9a46', ic: '🍃' },
   givre: { n: 'Robe de givre', c: '#6fb8e8', ic: '❄️' },
@@ -1985,11 +1985,11 @@ const BONUS = [
     pos: [1075, 860],
     ic: '🎶',
     n: 'La Chorale des chérubins',
-    d: 'Les notes tombent vers les trois chérubins : touche la bonne colonne (ou ← ↓ →) au moment où la note arrive dans l’anneau. Fais au moins 75 % de justesse !',
+    d: 'Deux minutes de musique céleste : les flèches tombent sur les 4 flèches du bas. Touche la bonne au bon moment (ou les touches D F J K, réglables dans les Options) : c’est toi qui joues la mélodie ! Fais au moins 80 % de précision.',
   },
 ];
 const robesOwned = () => Object.keys(ADV.robes || {}).filter(k => SKINS[k]).length;
-const heatCap = () => 1 + 0.05 * robesOwned();
+const heatCap = () => 1 + 0.1 * robesOwned();
 // the heat a shot adds, for this wizard: every robe owned lets the player's wand take a little more
 const heatMul = w => (w === WZ[0] && G.mode !== 'duel' ? 1 / heatCap() : 1);
 const robeCol = w =>
@@ -2245,7 +2245,7 @@ function mapBonusCard(el) {
   const r = document.createElement('small');
   r.textContent = won
     ? '✔ ' + S.n + ' gagnée' + (best != null ? ' · record : ' + best : '')
-    : 'Récompense : ' + S.ic + ' ' + S.n + ' (+5 % de chauffe pour ta baguette)';
+    : 'Récompense : ' + S.ic + ' ' + S.n + ' (+10 % de chauffe pour ta baguette)';
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'mbtn';
@@ -2265,6 +2265,8 @@ const BG_ = {
   cv: null,
   c: null,
   down: false,
+  lw: 1600,
+  lh: 900,
 };
 const BW = 1600,
   BH = 900;
@@ -2368,7 +2370,7 @@ function bgWiz(c, x, y, s, t, skin) {
 }
 function bgPt(e) {
   const r = BG_.cv.getBoundingClientRect();
-  return [((e.clientX - r.left) / r.width) * BW, ((e.clientY - r.top) / r.height) * BH];
+  return [((e.clientX - r.left) / r.width) * BG_.lw, ((e.clientY - r.top) / r.height) * BG_.lh];
 }
 function bgSize() {
   const cv = BG_.cv,
@@ -2456,7 +2458,7 @@ function bonusStart(id) {
   Object.assign(BG_, { on: true, B, g: BGAMES[B.game], S: null, down: false });
   $('#bgov').hidden = false;
   $('#bgtitle').textContent = B.ic + ' ' + B.n;
-  bgSize();
+  bgLayout();
   bgPanel('intro');
   if (!BG_.raf) {
     BG_.last = performance.now();
@@ -2466,6 +2468,7 @@ function bonusStart(id) {
 function bonusQuit() {
   BG_.on = false;
   BG_.S = null;
+  if (document.fullscreenElement === $('#bgov')) document.exitFullscreen().catch(() => {});
   $('#bgov').hidden = true;
   if (!$('#scr-levels').hidden && !menuEl.hidden) {
     MAP.stop = false;
@@ -2477,7 +2480,29 @@ function bonusQuit() {
     setTimeout(() => MAP.cv && MAP.cv.focus({ preventScroll: true }), 30);
   }
 }
+// a game can ask for a portrait screen (the choir, on a phone): the logical size and the stage change with it
+function bgLayout() {
+  const port = !!(BG_.g.portrait && BG_.g.portrait()),
+    ratio = innerHeight / Math.max(1, innerWidth);
+  // in portrait the picture takes the whole height of the phone (between 13:9 and 21:9)
+  BG_.lw = port ? 900 : BW;
+  BG_.lh = port ? Math.round(900 * (ratio > 1.3 ? clamp(ratio, 1.45, 2.3) : 16 / 9)) : BH;
+  $('#bgov').classList.toggle('portrait', port);
+  const st = document.querySelector('.bgstage');
+  st.style.aspectRatio = port ? BG_.lw + '/' + BG_.lh : '';
+  st.style.width = port ? `min(100vw, calc(100dvh * ${BG_.lw} / ${BG_.lh}))` : '';
+  bgSize();
+}
 function bgPlay() {
+  bgLayout();
+  // on a phone in portrait mode: full screen and, where the browser allows it, the screen locked upright
+  if (BG_.lw < BG_.lh && document.fullscreenEnabled && !document.fullscreenElement)
+    $('#bgov')
+      .requestFullscreen()
+      .then(
+        () => screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait')
+      )
+      .catch(() => {});
   BG_.S = { t: 0, st: 'play' };
   BG_.g.init(BG_.S);
   BG_.down = false;
@@ -2488,6 +2513,7 @@ function bgPlay() {
 function bgPanelPause() {
   if (!BG_.S || BG_.S.st !== 'play') return;
   BG_.S.st = 'pause';
+  if (BG_.g.pause) BG_.g.pause(BG_.S);
   bgPanel('pause');
 }
 // the panel over the mini-game: rules before, pause, and the result
@@ -2525,8 +2551,26 @@ function bgPanel(kind, res) {
     r.className = 'bgrw';
     r.textContent = won
       ? '✔ Tu as déjà la ' + S.n + '. Rejoue pour battre ton record !'
-      : 'Récompense : ' + S.ic + ' ' + S.n + ' (+5 % de chauffe pour ta baguette)';
+      : 'Récompense : ' + S.ic + ' ' + S.n + ' (+10 % de chauffe pour ta baguette)';
     p.append(h, prev, tx, r);
+    if (BG_.g.portrait) {
+      const dv = document.createElement('p'),
+        ph = bgDevice() === 'phone';
+      dv.textContent = ph
+        ? '📱 Tu joues sur téléphone : l’écran passe en portrait, les flèches en bas.'
+        : '💻 Tu joues sur ordinateur : touches ' +
+          chKeys()
+            .map(k => k.toUpperCase())
+            .join(' ') +
+          ' ou ← ↓ ↑ →.';
+      p.append(dv);
+      btn(ph ? '💻 Je suis sur ordinateur' : '📱 Je suis sur téléphone', () => {
+        store.set('sw_device', ph ? 'pc' : 'phone');
+        sfx('click');
+        bgLayout();
+        bgPanel('intro');
+      });
+    }
     btn('▶ Commencer', bgPlay, 'primary');
     btn('Retour à la carte', bonusQuit);
   } else if (kind === 'pause') {
@@ -2537,6 +2581,7 @@ function bgPanel(kind, res) {
       '▶ Reprendre',
       () => {
         BG_.S.st = 'play';
+        if (BG_.g.resume) BG_.g.resume(BG_.S);
         p.hidden = true;
       },
       'primary'
@@ -2618,7 +2663,7 @@ function bgLoop(now) {
     S.t += dt;
     g.up(S, dt);
   }
-  c.setTransform(cv.width / BW, 0, 0, cv.height / BH, 0, 0);
+  c.setTransform(cv.width / BG_.lw, 0, 0, cv.height / BG_.lh, 0, 0);
   g.draw(c, S || { t: now / 1000, st: 'intro', pre: 1 }, now / 1000);
   BG_.raf = requestAnimationFrame(bgLoop);
 }
@@ -3888,91 +3933,315 @@ const BG_BILLARD = {
   },
 };
 
-/* --- 5. la Chorale des chérubins (Cieux) --- */
-const CH_X = [560, 800, 1040],
-  CH_Y = 730,
-  CH_SP = 470,
-  CH_KEYS = [
-    ['arrowleft', 'a', 'q', 'j', '1'],
-    ['arrowdown', 's', 'k', '2', 'arrowup'],
-    ['arrowright', 'd', 'l', '3'],
-  ];
-function chChart() {
-  // a little tune on a pentatonic scale, 64 beats long, busier and busier; the lane follows the pitch
-  const R = mapRng(1234),
-    scale = [60, 62, 64, 67, 69, 72, 74, 76, 79],
-    b = 60 / 112,
+/* --- 5. la Chorale des chérubins (Cieux) : un jeu de rythme à 4 flèches sur sa propre musique (v4.6) --- */
+// The tune is written here (about 2 minutes at 124 BPM) and played by the game itself, so the falling arrows are always in time:
+// the backing (drums, bass, harp, piano, choir) plays on its own, and the melody is played by you, note by note.
+const CH_BPM = 124,
+  CH_16 = 60 / CH_BPM / 4;
+const CH_SECT = [
+  { k: 'intro', n: 'Prélude', bars: 8, ch: 'Bm G D A' },
+  { k: 'verse', n: 'Couplet', bars: 16, ch: 'Bm G D A' },
+  { k: 'chorus', n: 'Refrain', bars: 16, ch: 'G A F#m Bm G A D D' },
+  { k: 'bridge', n: 'Pont', bars: 8, ch: 'Em F#m G A' },
+  { k: 'final', n: 'Grand final', bars: 16, ch: 'G A F#m Bm G A D D' },
+  { k: 'end', n: 'Fin', bars: 2, ch: 'D D' },
+];
+// rhythms of the melody, one bar of sixteenths each (x = a note)
+const CH_RH = {
+  intro: [
+    '................',
+    '................',
+    'x...x...x...x...',
+    'x.......x...x...',
+    'x...x...x...x...',
+    'x...x...x.x.x...',
+    'x...x...x...x...',
+    'x.x.x...x...x...',
+  ],
+  verse: [
+    'x.x.x...x.x.....',
+    'x...x.x.x...x...',
+    '..x.x.x.x...x.x.',
+    'x.x...x.x.x.....',
+    'x...x...x.x.x.x.',
+    'x.x.x.x.x.......',
+  ],
+  chorus: [
+    'x..x..x.x.x.x...',
+    'x.x..x.xx..x.x..',
+    'x..x..x.x..x.x.x',
+    'x.x.x..x..x.x...',
+    'xx..x.x.x..x..x.',
+  ],
+  bridge: ['xxxx.x.xxxxx.x.x', 'x.x.xxxx.x.xxxx.', 'xxxxx.x.x.xxxxx.', 'x.xxx.xxx.xxx.x.'],
+  final: [
+    'x..x..x.x.x.x.x.',
+    'x.x..x.xx.xx.x..',
+    'xx.x..x.x..x.xx.',
+    'x.x.xx.x..x.x.x.',
+    'xx..x.x.xx.x..x.',
+  ],
+  end: ['x...x...x.......', '................'],
+};
+const CH_SCALE = [62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 85, 86];
+function chSong() {
+  const R = mapRng(2026),
+    bars = [],
     notes = [];
-  let k = 4;
-  const add = (beat, m) => notes.push({ t: beat * b, m, lane: m < 65 ? 0 : m < 72 ? 1 : 2 });
-  for (let beat = 0; beat < 64; beat++) {
-    const busy = beat < 16 ? 0 : beat < 32 ? 1 : beat < 48 ? 2 : 3;
-    if (beat % 8 === 7 && busy < 3) continue; // a breath at the end of each phrase
-    k = clamp(k + Math.round((R() - 0.5) * 4), 0, scale.length - 1);
-    add(beat, scale[k]);
-    const main = notes[notes.length - 1];
-    // a chord: two lanes at once
-    if (busy >= 2 && beat % 4 === 0) {
-      const other = scale[(k + 4) % scale.length],
-        lane = other < 65 ? 0 : other < 72 ? 1 : 2;
-      if (lane !== main.lane) notes.push({ t: main.t, m: other, lane });
-    }
-    if (busy >= 1 && R() < 0.35 + busy * 0.12) {
-      k = clamp(k + (R() < 0.5 ? -2 : 2), 0, scale.length - 1);
-      add(beat + 0.5, scale[k]);
+  let deg = 7,
+    step = 0;
+  for (const S of CH_SECT) {
+    const chs = S.ch.split(' ');
+    for (let b = 0; b < S.bars; b++) {
+      const c = auChord(chs[b % chs.length]),
+        rh = CH_RH[S.k][S.k === 'intro' || S.k === 'end' ? b : (R() * CH_RH[S.k].length) | 0];
+      bars.push({ sec: S, c, step });
+      for (let i = 0; i < 16; i++) {
+        if (rh[i] !== 'x') continue;
+        // on the strong sixteenths the melody lands on a note of the chord; elsewhere it walks up or down the scale
+        if (i % 8 === 0) {
+          let best = deg,
+            bd = 99;
+          CH_SCALE.forEach((m, d) => {
+            if (c.iv.some(v => (m - c.r - v) % 12 === 0)) {
+              const dd = Math.abs(d - deg) + R() * 1.5;
+              if (dd < bd) {
+                bd = dd;
+                best = d;
+              }
+            }
+          });
+          deg = best;
+        } else
+          deg = clamp(deg + (R() < 0.5 ? -1 : 1) * (R() < 0.75 ? 1 : 2), 2, CH_SCALE.length - 1);
+        const t = (step + i) * CH_16,
+          lane = deg % 4;
+        notes.push({ t, m: CH_SCALE[deg], lane });
+        // chords for two hands: two arrows at once on the big beats of the choruses
+        if (
+          (S.k === 'chorus' && i === 0) ||
+          (S.k === 'final' && (i === 0 || i === 8)) ||
+          (S.k === 'end' && b === 0 && i === 8)
+        )
+          notes.push({ t, m: CH_SCALE[Math.max(0, deg - 2)], lane: (lane + 2) % 4, dbl: 1 });
+      }
+      step += 16;
     }
   }
-  notes.sort((a, c) => a.t - c.t);
-  return { notes, b, end: 64 * b };
+  return { bars, notes, len: step * CH_16 };
 }
+// the backing band, one sixteenth at a time
+function chBand(song, k, t) {
+  const bar = song.bars[(k / 16) | 0];
+  if (!bar) return;
+  const s = k % 16,
+    S = bar.sec.k,
+    c = bar.c,
+    root = c.r,
+    bi = ((k / 16) | 0) - song.bars.findIndex(b => b.sec === bar.sec),
+    out = { out: AU.mw };
+  const ct = (lo, i) =>
+    auIn((root + c.iv[i % c.iv.length]) % 12, lo) + 12 * Math.floor(i / c.iv.length);
+  const D = (kind, v, o) => auDrum(kind, t, v, o || {});
+  const lastBar = bi === bar.sec.bars - 1;
+  if (s === 0 && bi === 0 && S !== 'intro') D('crash', 0.8);
+  if (S === 'intro') {
+    if (bi >= 4 && s % 4 === 0) D('kick', 0.7);
+    if (s % 2 === 0) D('hat', bi >= 2 ? 0.45 : 0.25);
+    auNote(
+      'harp',
+      ct(62, [0, 1, 2, 3, 2, 1, 0, 1][(s / 2) | 0 % 8] || 0),
+      t,
+      0.4,
+      s % 4 === 0 ? 0.32 : 0.2,
+      out
+    );
+    if (s === 0) auNote('bass', auIn(root, 38), t, CH_16 * 15, 0.5, out);
+    if (lastBar && s === 0) D('swell', 0.8, { d: CH_16 * 16 });
+  } else if (S === 'verse') {
+    if (s === 0 || s === 8 || (s === 10 && bi % 2)) D('kick', 0.9);
+    if (s === 4 || s === 12) D('snare', 0.7);
+    if (s % 2 === 0) D('hat', s % 4 === 0 ? 0.4 : 0.25);
+    if (s === 14) D('ohat', 0.35);
+    if (s % 2 === 0)
+      auNote('bass', auIn(root, 38) + (s % 8 === 6 ? 12 : 0), t, CH_16 * 1.6, 0.55, out);
+    if (s % 2 === 1) auNote('harp', ct(62, (s * 3) % 4), t, 0.3, 0.16, out);
+    if (lastBar && s >= 12) D('tom', 0.6, { f: 220 - (s - 12) * 25 });
+    if (lastBar && s === 0) D('swell', 0.7, { d: CH_16 * 16 });
+  } else if (S === 'chorus' || S === 'final') {
+    const F = S === 'final';
+    if (s % 4 === 0) D('kick', 1);
+    if (s === 4 || s === 12) D('snare', 0.85);
+    if (F && s === 15) D('snare', 0.4);
+    D('hat', s % 4 === 2 ? 0.5 : 0.22);
+    if (s % 4 === 2) D('ohat', 0.2);
+    if (s % 2 === 0)
+      auNote('bass', auIn(root, 38) + (s % 4 === 2 ? 12 : 0), t, CH_16 * 1.5, 0.6, out);
+    if (s % 4 === 2)
+      for (let i = 0; i < 3; i++) auNote('piano', ct(60, i), t, CH_16 * 1.5, 0.22, out);
+    if (s === 0)
+      auChoir(
+        [0, 1, 2].map(i => ct(57, i)),
+        t,
+        CH_16 * 15,
+        F ? 0.4 : 0.3,
+        out
+      );
+    if (F && s % 2 === 1) auNote('harp', ct(74, s % 3), t, 0.25, 0.14, out);
+    if (lastBar && s >= 8 && s % 2 === 0) D('tom', 0.7, { f: 240 - (s - 8) * 15 });
+  } else if (S === 'bridge') {
+    if (s === 0 || s === 6 || s === 10) D('taiko', 0.85);
+    if (s === 4 || s === 12) D('frame', 0.6);
+    if (s % 4 === 0) auNote('bass', auIn(root, 38), t, CH_16 * 3.5, 0.6, out);
+    if (s === 0)
+      auChoir(
+        [0, 1, 2].map(i => ct(55, i)),
+        t,
+        CH_16 * 15,
+        0.35,
+        out
+      );
+    if (s % 2 === 0) auNote('harp', ct(66, (s / 2) % 4), t, 0.3, 0.18, out);
+    if (lastBar && s === 0) D('swell', 0.9, { d: CH_16 * 16 });
+    if (lastBar && s >= 8) D('snare', 0.3 + (s - 8) * 0.07);
+  } else if (S === 'end') {
+    if (s === 0 && bi === 0) {
+      D('crash', 1);
+      D('kick', 1);
+      D('timp', 0.8, { m: 38 });
+      auChoir(
+        [0, 1, 2].map(i => ct(57, i)),
+        t,
+        CH_16 * 28,
+        0.45,
+        out
+      );
+      auNote('bass', auIn(root, 38), t, CH_16 * 28, 0.6, out);
+    }
+    if (bi === 0 && (s === 4 || s === 8)) D('kick', 0.8);
+  }
+}
+// your keys for the four arrows (Options): D F J K by default; the arrow keys always work too
+const CH_DIR = ['←', '↓', '↑', '→'],
+  CH_COL = ['#c27bff', '#4ad0ff', '#5ff59a', '#ff7ad9'];
+const chKeys = () => {
+  const k = store.get('sw_ckeys', null);
+  return Array.isArray(k) && k.length === 4 ? k : ['d', 'f', 'j', 'k'];
+};
+const bgDevice = () =>
+  store.get('sw_device', null) ||
+  ((navigator.maxTouchPoints || 0) > 0 && matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc');
+function chGeo(S) {
+  // on a phone the screen is in portrait: the four arrows sit at the bottom and the notes fall onto them
+  const P = S.P,
+    W = P ? 900 : BW,
+    H = P ? BG_.lh : BH,
+    gap = P ? 210 : 150,
+    x0 = W / 2 - gap * 1.5;
+  return {
+    P,
+    W,
+    H,
+    lx: [0, 1, 2, 3].map(i => x0 + i * gap),
+    ry: P ? H - 230 : 760,
+    sp: P ? 980 : 560,
+    half: gap / 2,
+    ar: P ? 68 : 48,
+  };
+}
+function chArrow(c, x, y, lane, r, fill, stroke, lw) {
+  c.save();
+  c.translate(x, y);
+  c.rotate([Math.PI / 2, 0, Math.PI, -Math.PI / 2][lane]);
+  // an arrow pointing down, turned to its lane
+  c.beginPath();
+  c.moveTo(0, r);
+  c.lineTo(-r, 0);
+  c.lineTo(-r * 0.42, 0);
+  c.lineTo(-r * 0.42, -r);
+  c.lineTo(r * 0.42, -r);
+  c.lineTo(r * 0.42, 0);
+  c.lineTo(r, 0);
+  c.closePath();
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill();
+  }
+  if (stroke) {
+    c.strokeStyle = stroke;
+    c.lineWidth = lw || 4;
+    c.lineJoin = 'round';
+    c.stroke();
+  }
+  c.restore();
+}
+const chNow = S => (S.useAC && AC ? AC.currentTime - S.t0 : S.t - S.lead);
 const BG_CHORALE = {
+  portrait: () => bgDevice() === 'phone',
   init(S) {
-    const C = chChart();
+    const song = chSong();
+    ensureAudio();
     Object.assign(S, {
-      ch: C,
+      song,
       pts: 0,
       combo: 0,
       maxc: 0,
       judge: [],
-      sing: [0, 0, 0],
-      beat: -1,
-      lead: 2,
-      press: [0, 0, 0],
+      sing: [0, 0, 0, 0],
+      press: [0, 0, 0, 0],
+      lead: 2.6,
+      k: 0,
+      P: BG_.lw < BG_.lh,
+      flash: 0,
     });
+    S.useAC = !!(AC && AC.state === 'running');
+    S.t0 = S.useAC ? AC.currentTime + S.lead : 0;
+  },
+  pause(S) {
+    if (S.useAC && AC) S.pz = AC.currentTime;
+  },
+  resume(S) {
+    if (S.useAC && AC && S.pz != null) {
+      S.t0 += AC.currentTime - S.pz;
+      S.pz = null;
+    }
   },
   up(S, dt) {
-    const T = S.t - S.lead,
-      C = S.ch;
+    const T = chNow(S),
+      song = S.song;
     S.sing = S.sing.map(v => Math.max(0, v - dt * 3));
     S.press = S.press.map(v => Math.max(0, v - dt * 5));
-    // the beat of the heavens: a soft harp on each beat
-    const bt = Math.floor(T / C.b);
-    if (bt !== S.beat && T >= 0 && T < C.end) {
-      S.beat = bt;
-      bgNote(
-        'harp',
-        [48, 45, 41, 43][Math.floor(bt / 4) % 4] + (bt % 4 === 0 ? 0 : 12),
-        bt % 4 === 0 ? 0.45 : 0.18,
-        0.4
-      );
+    S.flash = Math.max(0, S.flash - dt * 3);
+    // the band plays a little ahead, on the audio clock
+    if (S.useAC && AC)
+      while (S.k < song.len / CH_16 && S.t0 + S.k * CH_16 < AC.currentTime + 0.25) {
+        const tt = S.t0 + S.k * CH_16;
+        if (tt > AC.currentTime - 0.05) chBand(song, S.k, tt);
+        if (S.k % 4 === 0) S.beatAt = tt;
+        S.k++;
+      }
+    const bt = Math.floor(T / (CH_16 * 4));
+    if (bt !== S.bt) {
+      S.bt = bt;
+      S.flash = 1;
     }
-    for (const n of C.notes)
-      if (!n.done && T - n.t > 0.17) {
+    for (const n of song.notes)
+      if (!n.done && T - n.t > 0.15) {
         n.done = 1;
         n.res = 'miss';
         S.combo = 0;
-        S.judge.push({ lane: n.lane, s: 'Raté', c: '#ff8a8a', l: 0.6 });
+        S.judge.push({ lane: n.lane, s: 'Raté', c: '#ff8a8a', l: 0.5 });
       }
     for (const j of S.judge) j.l -= dt;
     S.judge = S.judge.filter(j => j.l > 0);
-    if (T > C.end + 1.2) {
-      const acc = S.pts / (2 * C.notes.length),
+    if (T > song.len + 1) {
+      const acc = S.pts / song.notes.length,
         pc = Math.round(acc * 100);
       return bgEnd(
-        acc >= 0.75,
+        acc >= 0.8,
         pc +
-          ' % de justesse' +
-          (acc >= 0.75 ? ' : les chérubins t’adoptent dans leur chorale !' : '… il en faut 75 %.') +
+          ' % de précision' +
+          (acc >= 0.8 ? ' : les chérubins t’adoptent dans leur chorale !' : '… il en faut 80 %.') +
           ' (série max : ' +
           S.maxc +
           ')',
@@ -3982,86 +4251,99 @@ const BG_CHORALE = {
     }
   },
   hit(S, lane) {
-    const T = S.t - S.lead;
+    const T = chNow(S);
     S.press[lane] = 1;
     let best = null,
-      bd = 0.17;
-    for (const n of S.ch.notes)
+      bd = 0.15;
+    for (const n of S.song.notes)
       if (!n.done && n.lane === lane && Math.abs(n.t - T) < bd) {
         bd = Math.abs(n.t - T);
         best = n;
       }
     if (!best) {
       S.combo = 0;
-      S.judge.push({ lane, s: 'Oups', c: '#c8b8e8', l: 0.4 });
+      S.judge.push({ lane, s: 'Oups', c: '#c8b8e8', l: 0.35 });
       return;
     }
     best.done = 1;
-    const p = bd < 0.06 ? 2 : bd < 0.12 ? 1.5 : 1;
+    const p = bd < 0.045 ? 1 : bd < 0.09 ? 0.85 : 0.6;
     S.pts += p;
     S.combo++;
     S.maxc = Math.max(S.maxc, S.combo);
     S.sing[lane] = 1;
-    bgNote('xylo', best.m + 12, 0.75, 0.5);
+    // you play the melody: each arrow hit is its note
+    if (AC)
+      auNote('xylo', best.m, AC.currentTime + 0.005, 0.35, best.dbl ? 0.45 : 0.75, {
+        out: AU.mw,
+        pri: 1,
+      });
     S.judge.push({
       lane,
-      s: p === 2 ? 'Parfait !' : p > 1 ? 'Bien !' : 'Juste',
-      c: p === 2 ? '#ffd76e' : '#ffffff',
-      l: 0.5,
+      s: p === 1 ? 'Parfait !' : p > 0.8 ? 'Super !' : 'Bien',
+      c: p === 1 ? '#ffd76e' : '#ffffff',
+      l: 0.45,
     });
   },
-  down(S, x) {
+  down(S, x, y) {
+    const g = chGeo(S);
     let best = 0,
       bd = 1e9;
-    CH_X.forEach((lx, i) => {
+    g.lx.forEach((lx, i) => {
       const d = Math.abs(lx - x);
       if (d < bd) {
         bd = d;
         best = i;
       }
     });
-    if (bd < 200) BG_CHORALE.hit(S, best);
+    if (bd < g.half * 1.6) BG_CHORALE.hit(S, best);
   },
   key(S, k, on) {
     if (!on) return;
-    const l = CH_KEYS.findIndex(L => L.includes(k));
+    const K = chKeys(),
+      l =
+        K.indexOf(k) >= 0
+          ? K.indexOf(k)
+          : ['arrowleft', 'arrowdown', 'arrowup', 'arrowright'].indexOf(k);
     if (l >= 0) BG_CHORALE.hit(S, l);
   },
   draw(c, S, t) {
-    const bg = c.createLinearGradient(0, 0, 0, BH);
+    const P = S.pre ? BG_.lw < BG_.lh : S.P,
+      g = chGeo({ P }),
+      W = g.W,
+      H = g.H;
+    const bg = c.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#fff6dc');
     bg.addColorStop(1, '#e8c98a');
     c.fillStyle = bg;
-    c.fillRect(0, 0, BW, BH);
+    c.fillRect(0, 0, W, H);
+    // light pulsing on the beat
+    if (!S.pre) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      const lg = c.createRadialGradient(W / 2, H * 0.3, 10, W / 2, H * 0.3, W * 0.7);
+      lg.addColorStop(0, `rgba(255,230,160,${0.25 * S.flash})`);
+      lg.addColorStop(1, 'rgba(255,230,160,0)');
+      c.fillStyle = lg;
+      c.fillRect(0, 0, W, H);
+      c.restore();
+    }
     c.fillStyle = 'rgba(255,255,255,.7)';
     for (let i = 0; i < 8; i++) {
-      const x = ((i * 260 + t * 12) % (BW + 300)) - 150;
+      const x = ((i * 260 + t * 12) % (W + 300)) - 150;
       c.beginPath();
       c.ellipse(x, 120 + (i % 3) * 70, 130, 36, 0, 0, TAU);
       c.fill();
     }
-    for (const [i, x] of CH_X.entries()) {
-      const pr = S.press ? S.press[i] : 0;
-      c.fillStyle = `rgba(255,215,110,${0.12 + 0.2 * pr})`;
-      c.fillRect(x - 90, 0, 180, BH);
-      c.strokeStyle = 'rgba(200,150,60,.5)';
-      c.lineWidth = 2;
-      c.strokeRect(x - 90, -2, 180, BH + 4);
-      c.strokeStyle = '#d8a040';
-      c.lineWidth = 6;
-      c.beginPath();
-      c.arc(x, CH_Y, 46, 0, TAU);
-      c.stroke();
-      c.strokeStyle = '#fff6c0';
-      c.lineWidth = 2;
-      c.stroke();
-      // the cherub of the lane: it sings when you hit its note
+    // the four cherubs sing along (on the sides, or at the top on a phone)
+    for (let i = 0; i < 4; i++) {
       const sg = S.sing ? S.sing[i] : 0,
-        cy = CH_Y + 110 - sg * 10;
+        beat = S.flash || 0,
+        cx = P ? g.lx[i] : i < 2 ? 150 + i * 150 : W - 300 + (i - 2) * 150,
+        cy = (P ? 330 : 470) - sg * 14 - beat * 6;
       c.fillStyle = '#fff';
       for (const s of [-1, 1]) {
         c.save();
-        c.translate(x + s * 34, cy - 10);
+        c.translate(cx + s * 34, cy - 10);
         c.rotate(s * (0.4 + Math.sin(t * 12 + i) * 0.2));
         c.beginPath();
         c.ellipse(0, 0, 26, 12, 0, 0, TAU);
@@ -4070,75 +4352,88 @@ const BG_CHORALE = {
       }
       c.fillStyle = '#ffd9b8';
       c.beginPath();
-      c.arc(x, cy, 30, 0, TAU);
+      c.arc(cx, cy, 30, 0, TAU);
       c.fill();
       c.fillStyle = '#ffe28a';
       c.beginPath();
-      c.arc(x - 12, cy - 24, 10, 0, TAU);
-      c.arc(x + 4, cy - 30, 11, 0, TAU);
-      c.arc(x + 18, cy - 22, 9, 0, TAU);
+      c.arc(cx - 12, cy - 24, 10, 0, TAU);
+      c.arc(cx + 4, cy - 30, 11, 0, TAU);
+      c.arc(cx + 18, cy - 22, 9, 0, TAU);
       c.fill();
       c.strokeStyle = '#d8a040';
       c.lineWidth = 3;
       c.beginPath();
-      c.ellipse(x, cy - 46, 20, 6, 0, 0, TAU);
+      c.ellipse(cx, cy - 46, 20, 6, 0, 0, TAU);
       c.stroke();
       c.fillStyle = '#3a2410';
       c.beginPath();
-      c.arc(x - 10, cy - 4, 3, 0, TAU);
-      c.arc(x + 10, cy - 4, 3, 0, TAU);
+      c.arc(cx - 10, cy - 4, 3, 0, TAU);
+      c.arc(cx + 10, cy - 4, 3, 0, TAU);
       c.fill();
       c.beginPath();
-      if (sg) c.ellipse(x, cy + 12, 6, 4 + 6 * sg, 0, 0, TAU);
-      else c.arc(x, cy + 10, 4, 0, Math.PI);
+      if (sg) c.ellipse(cx, cy + 12, 6, 4 + 6 * sg, 0, 0, TAU);
+      else c.arc(cx, cy + 10, 4, 0, Math.PI);
       c.fill();
-      bgTxt(c, ['←', '↓', '→'][i], x, BH - 12, 22, '#a07020');
+      c.fillStyle = CH_COL[i];
+      c.beginPath();
+      c.arc(cx, cy + 34, 6, 0, TAU);
+      c.fill();
+    }
+    // the lanes and the four arrows to hit
+    for (let i = 0; i < 4; i++) {
+      const x = g.lx[i],
+        pr = S.press ? S.press[i] : 0;
+      c.fillStyle = `rgba(255,215,110,${0.1 + 0.25 * pr})`;
+      c.fillRect(x - g.half + 4, 0, g.half * 2 - 8, H);
+      chArrow(c, x, g.ry, i, g.ar, pr ? CH_COL[i] : 'rgba(255,255,255,.55)', '#8a5a10', 5);
     }
     if (S.pre) return;
-    const T = S.t - S.lead,
-      C = S.ch;
-    for (const n of C.notes) {
+    const T = chNow(S),
+      song = S.song,
+      K = chKeys();
+    if (!P)
+      for (let i = 0; i < 4; i++)
+        bgTxt(c, CH_DIR[i] + ' ' + K[i].toUpperCase(), g.lx[i], H - 18, 22, '#a07020');
+    for (const n of song.notes) {
       if (n.done && n.res !== 'miss') continue;
-      const y = CH_Y - (n.t - T) * CH_SP;
-      if (y < -40 || y > BH + 40) continue;
-      const x = CH_X[n.lane];
+      const y = g.ry - (n.t - T) * g.sp;
+      if (y < -80 || y > H + 80) continue;
+      const x = g.lx[n.lane],
+        miss = n.res === 'miss';
       c.save();
       c.globalCompositeOperation = 'lighter';
-      const g = c.createRadialGradient(x, y, 2, x, y, 40);
-      g.addColorStop(0, n.res === 'miss' ? 'rgba(160,120,160,.6)' : 'rgba(255,230,150,.95)');
-      g.addColorStop(1, 'rgba(255,200,80,0)');
-      c.fillStyle = g;
+      const gl = c.createRadialGradient(x, y, 2, x, y, g.ar * 1.2);
+      gl.addColorStop(0, miss ? 'rgba(120,100,120,.4)' : CH_COL[n.lane] + 'aa');
+      gl.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = gl;
       c.beginPath();
-      c.arc(x, y, 40, 0, TAU);
+      c.arc(x, y, g.ar * 1.2, 0, TAU);
       c.fill();
       c.restore();
-      c.fillStyle = n.res === 'miss' ? '#9a8aa0' : '#ffd76e';
-      c.strokeStyle = '#8a5a10';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.arc(x, y, 22, 0, TAU);
-      c.fill();
-      c.stroke();
-      bgTxt(c, '♪', x, y + 9, 26, '#fff');
+      chArrow(c, x, y, n.lane, g.ar * 0.9, miss ? '#9a8aa0' : CH_COL[n.lane], '#3a2050', 4);
     }
-    for (const j of S.judge) bgTxt(c, j.s, CH_X[j.lane], CH_Y - 80 - (0.6 - j.l) * 60, 30, j.c);
-    const acc = S.pts / Math.max(1, 2 * C.notes.filter(n => n.done).length),
-      prog = clamp(T / C.end, 0, 1);
+    for (const j of S.judge)
+      bgTxt(c, j.s, g.lx[j.lane], g.ry - g.ar - 40 - (0.5 - j.l) * 60, P ? 40 : 28, j.c);
+    const doneN = song.notes.filter(n => n.done).length,
+      acc = S.pts / Math.max(1, doneN),
+      prog = clamp(T / song.len, 0, 1);
     c.fillStyle = 'rgba(0,0,0,.25)';
-    c.fillRect(BW / 2 - 300, 24, 600, 14);
+    c.fillRect(W / 2 - W * 0.36, 24, W * 0.72, 14);
     c.fillStyle = '#ffd76e';
-    c.fillRect(BW / 2 - 300, 24, 600 * prog, 14);
+    c.fillRect(W / 2 - W * 0.36, 24, W * 0.72 * prog, 14);
+    const sec = song.bars[clamp(Math.floor(T / (CH_16 * 16)), 0, song.bars.length - 1)].sec.n;
     bgTxt(
       c,
-      'Justesse : ' + Math.round(acc * 100) + ' % (objectif 75 %)',
-      40,
-      80,
-      28,
-      acc >= 0.75 ? '#2a8a3a' : '#b04a2a',
-      'left'
+      'Précision : ' + Math.round(acc * 100) + ' % (objectif 80 %)',
+      P ? W / 2 : 40,
+      P ? 100 : 80,
+      P ? 40 : 28,
+      acc >= 0.8 ? '#2a8a3a' : '#b04a2a',
+      P ? 'center' : 'left'
     );
-    if (S.combo > 2) bgTxt(c, 'Série ×' + S.combo, BW - 90, 80, 30, '#c27bff', 'right');
-    if (T < 0) bgTxt(c, 'Prêt ? ' + Math.ceil(-T), BW / 2, 400, 60, '#b07a20');
+    bgTxt(c, sec, P ? W / 2 : W - 90, P ? 160 : 80, P ? 36 : 28, '#8a5ad0', P ? 'center' : 'right');
+    if (S.combo > 3) bgTxt(c, 'Série ×' + S.combo, W / 2, P ? 560 : 150, P ? 56 : 36, '#c27bff');
+    if (T < 0) bgTxt(c, 'Prêt ? ' + Math.ceil(-T), W / 2, H * 0.5, P ? 90 : 60, '#b07a20');
   },
 };
 const BGAMES = {

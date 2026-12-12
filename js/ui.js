@@ -1874,6 +1874,7 @@ document.addEventListener(
   true
 );
 addEventListener('resize', () => {
+  if (BG_.on && BG_.g && BG_.g.portrait) bgLayout();
   if (cxTutI >= 0) cxTutPlace();
   if (cxOpen && cxView === 'gates') cxDrawLinks();
 });

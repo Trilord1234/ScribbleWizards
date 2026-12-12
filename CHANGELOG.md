@@ -11,10 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - 🥌 **Le Curling du Yéti** (frozen mountains): slide 6 stones to the target. Hold to pick the strength on a swinging gauge, then hold while the stone slides so the Yeti sweeps it further. A penguin wanders across the ice. Score at least 14 points.
   - 🌋 **Le Simon des volcans** (volcano): five singing volcanoes play a tune; play it back in the same order. It grows longer every round, and from 5 notes the volcanoes swap places before your turn. Play back a 9-note tune to win.
   - 🪐 **Le Billard cosmique** (the Void): shoot a comet like a slingshot; planets, a moon and a black hole bend its path. Catch every star of 3 galaxies with 4 comets each.
-  - 🎶 **La Chorale des chérubins** (the Heavens): a rhythm game. Notes fall towards three cherubs; tap the right column (or ← ↓ →) when a note reaches the ring. Reach 75 % accuracy.
+  - 🎶 **La Chorale des chérubins** (the Heavens): a rhythm game on its own 2-minute tune (prelude, verse, chorus, bridge and grand finale, with drums, bass, harp, piano and choir). Arrows fall onto four arrows ← ↓ ↑ →; you play the melody, note by note, with chords for two hands in the choruses and fast runs in the bridge. Reach 80 % precision.
 - **Bonus robes**: each challenge won gives a wizard robe with its own pattern: 🍃 moss, ❄️ frost, 🌋 magma, 🌌 cosmic and 🪽 heavenly. Pick it next to the robe colours in the grimoire. The robe you wear shows in fights, on the map and in the mini-games.
-- **Every robe won lets the wand take a little more heat**: +5 % per robe, up to +25 % with all five.
+- **Every robe won lets the wand take a little more heat**: +10 % per robe, up to +50 % with all five.
 - Records of the bonus challenges, and the rules and reward on the map card.
+- **Phone or computer**: on a touch screen, the game asks once what you play on (Options → Appareil to change it). On a phone, the cherubs' choir switches to portrait, fills the screen, with the four big arrows at the bottom and the notes falling onto them.
+- **Keys of the choir** in Options: D F J K by default, each one can be changed (press the button, then the new key); the arrow keys always work too.
 
 ## [4.5.0]
 

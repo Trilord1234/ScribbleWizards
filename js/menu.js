@@ -5249,7 +5249,80 @@ addEventListener(
   true
 );
 // the very first time the game opens
-if (!store.get('sw_tuto', 0)) setTimeout(tuOpen, 600);
+function devAsk(then) {
+  if (store.get('sw_device', null) || !((navigator.maxTouchPoints || 0) > 0)) {
+    if (!store.get('sw_device', null)) store.set('sw_device', 'pc');
+    return then();
+  }
+  const o = $('#devov'),
+    pick = d => {
+      store.set('sw_device', d);
+      sfx('click');
+      o.hidden = true;
+      renderDev();
+      then();
+    };
+  $('#dev-phone').onclick = () => pick('phone');
+  $('#dev-pc').onclick = () => pick('pc');
+  o.hidden = false;
+  setTimeout(() => $('#dev-phone').focus(), 30);
+}
+function renderDev() {
+  $('#o-dev').textContent = bgDevice() === 'phone' ? '📱 Téléphone' : '💻 Ordinateur';
+  const box = $('#o-keys'),
+    K = chKeys();
+  box.textContent = '';
+  K.forEach((k, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn keyb';
+    b.textContent = CH_DIR[i] + ' ' + k.toUpperCase();
+    b.title = 'Change la touche de la flèche ' + CH_DIR[i];
+    b.addEventListener('click', () => {
+      // the next key pressed becomes this arrow's key
+      b.classList.add('wait');
+      b.textContent = CH_DIR[i] + ' …';
+      sfx('click');
+      const grab = e => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        removeEventListener('keydown', grab, true);
+        const key = e.key.toLowerCase();
+        if (key !== 'escape' && key.length === 1 && key !== ' ') {
+          const NK = chKeys().slice();
+          const old = NK.indexOf(key);
+          if (old >= 0) NK[old] = NK[i];
+          NK[i] = key;
+          store.set('sw_ckeys', NK);
+          sfx('pop');
+        }
+        renderDev();
+      };
+      addEventListener('keydown', grab, true);
+    });
+    box.append(b);
+  });
+  const r = document.createElement('button');
+  r.type = 'button';
+  r.className = 'btn';
+  r.textContent = 'D F J K';
+  r.title = 'Remettre les touches par défaut';
+  r.addEventListener('click', () => {
+    store.set('sw_ckeys', ['d', 'f', 'j', 'k']);
+    sfx('click');
+    renderDev();
+  });
+  box.append(r);
+}
+$('#o-dev').addEventListener('click', () => {
+  store.set('sw_device', bgDevice() === 'phone' ? 'pc' : 'phone');
+  sfx('click');
+  renderDev();
+});
+renderDev();
+devAsk(() => {
+  if (!store.get('sw_tuto', 0)) setTimeout(tuOpen, 600);
+});
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
