@@ -1824,14 +1824,17 @@ function mapUp(dt) {
   }
   // standing on a level: show its card
   const [id, d] = mapNearest(W.x, W.y),
-    near = d < 40 && mapLv(id) ? id : null;
-  if (near !== MAP.near) {
+    nb = BONUS.find(B => bonusOpen(B) && Math.hypot(B.pos[0] - W.x, B.pos[1] - W.y) < 40),
+    near = !nb && d < 40 && mapLv(id) ? id : null,
+    nbi = nb ? nb.id : null;
+  if (near !== MAP.near || nbi !== MAP.nearB) {
     MAP.near = near;
+    MAP.nearB = nbi;
     if (near) {
       MAP.at = near;
       ADV.mapAt = near;
-      mapSfx('arrive');
     }
+    if (near || nbi) mapSfx('arrive');
     mapCard();
   }
   if (MAP.frog) {
@@ -1850,6 +1853,7 @@ function mapCard() {
   const el = $('#mapcard'),
     id = MAP.near,
     L = id && mapLv(id);
+  if (MAP.nearB) return mapBonusCard(el);
   if (!L) {
     el.hidden = true;
     return;
@@ -2171,7 +2175,7 @@ function mapAscendFx(c, cv, dt) {
     c.translate(x, y - 4);
     const z = 1 - (i / steps) * 0.6;
     c.scale(z * 1.6, z * 1.6);
-    c.fillStyle = WZ[0].robe;
+    c.fillStyle = robeCol(WZ[0]);
     c.strokeStyle = '#1a0a2a';
     c.lineWidth = 2;
     c.beginPath();
@@ -2249,6 +2253,10 @@ function mapPlay() {
   startLevel(L.i);
 }
 function mapHit(x, y) {
+  {
+    const B = mapBonusHit(x, y);
+    if (B) return { bonus: B.id };
+  }
   for (const k in MAPEGG) {
     const E = MAPEGG[k];
     if (E.w && !worldOpen(E.w)) continue;
@@ -2267,6 +2275,13 @@ function mapClick(x, y) {
   if ((MAP.lift && MAP.lift.length) || MAP.ascend) return;
   const h = mapHit(x, y);
   if (h && h.egg) return mapEgg(h.egg);
+  if (h && h.bonus) {
+    if (MAP.nearB === h.bonus && !MAP.wiz.way.length) return bonusStart(h.bonus);
+    if (MAP.view === 'far') mapToggle('near');
+    sfx('click');
+    mapBonusWalk(BONUS.find(b => b.id === h.bonus));
+    return;
+  }
   if (h && h.node) {
     if (h.node === MAP.near && !MAP.wiz.way.length) return mapPlay();
     if (MAP.view === 'far') mapToggle('near');
@@ -2285,7 +2300,7 @@ function mapClick(x, y) {
   MAP.parts.push({ x, y, vx: 0, vy: 0, l: 0.5, c: 'rgba(255,215,110,.9)', s: 6, g: 0 });
 }
 function mapKey(e) {
-  if ($('#scr-levels').hidden || menuEl.hidden || MAP.suck || MAP.ascend) return;
+  if ($('#scr-levels').hidden || menuEl.hidden || MAP.suck || MAP.ascend || BG_.on) return;
   // Konami code: a rainbow wizard
   const want = KONAMI[MAP.konami];
   if (e.key === want || e.key.toLowerCase() === want) {
@@ -2312,7 +2327,8 @@ function mapKey(e) {
     mapToggle();
   } else if (e.key === 'Enter') {
     e.preventDefault();
-    mapPlay();
+    if (MAP.nearB) bonusStart(MAP.nearB);
+    else mapPlay();
   }
 }
 function mapSay(p, s) {
@@ -2919,6 +2935,7 @@ function mapDraw() {
     c.lineTo(F.x + 6, F.y - h - 11);
     c.fill();
   }
+  mapBonusDraw(c, t);
   mapWizard(c, t);
   if (MAP.bubble) {
     const B = MAP.bubble;
@@ -3428,7 +3445,7 @@ function mapWizard(c, t) {
   if (!W || W.hide) return;
   const walking = W.moving,
     bob = walking ? Math.abs(Math.sin(W.walk)) * 6 : Math.sin(t * 2) * 1.5,
-    rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : WZ[0].robe;
+    rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : robeCol(WZ[0]);
   const ws = 1.6 / (1 + (MAP.zk - 1) * 0.45);
   c.save();
   c.translate(W.x, W.y - 8);
@@ -4763,7 +4780,7 @@ function drawRelicHalo(c, R) {
     c.save();
     c.translate(500, 560);
     c.scale(1.4, 1.4);
-    c.fillStyle = WZ[0].robe;
+    c.fillStyle = robeCol(WZ[0]);
     c.strokeStyle = '#1a0a2a';
     c.lineWidth = 3;
     c.beginPath();
@@ -5236,7 +5253,7 @@ if (!store.get('sw_tuto', 0)) setTimeout(tuOpen, 600);
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
-const GAME_VERSION = '4.5.0',
+const GAME_VERSION = '4.6.0',
   GAME_REPO = 'Trilord1234/ScribbleWizards';
 const verNum = v =>
   String(v || '')

@@ -1571,6 +1571,10 @@ function auStep(I) {
 }
 // which song should be playing right now
 function curSong() {
+  if (BG_.on)
+    return BG_.B.game === 'chorale' || BG_.B.game === 'simon'
+      ? 'silence'
+      : ['forest', 'snow', 'volcano', 'void', 'heaven'][BG_.B.w];
   if (G.sub === 'menu')
     return typeof scrCur !== 'undefined' && scrCur === 'levels' ? 'map' : 'title';
   if (G.mode === 'duel') return WZ.some(w => w.dark) ? 'dueldark' : 'duel';

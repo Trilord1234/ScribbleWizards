@@ -668,7 +668,7 @@ function cxDrawShot(cv, S) {
   c.moveTo(8, gy);
   c.lineTo(Wd - 8, gy);
   c.stroke();
-  c.fillStyle = CW().robe || '#6b4cff';
+  c.fillStyle = robeCol(CW());
   c.beginPath();
   c.moveTo(sx - 14, gy);
   c.lineTo(sx, gy - 40);
@@ -1988,11 +1988,47 @@ ROBES.forEach(c => {
   b.setAttribute('aria-label', 'Couleur ' + c);
   b.addEventListener('click', () => {
     CW().robe = c;
+    CW().skin = null;
     saveW(CW());
     renderWizard();
   });
   $('#robes').append(b);
 });
+// the robes won in the bonus challenges (v4.6)
+for (const k in SKINS) {
+  const S = SKINS[k],
+    B = BONUS.find(x => x.skin === k),
+    b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'robe skin';
+  b.dataset.skin = k;
+  b.style.background = S.c;
+  b.textContent = S.ic;
+  b.addEventListener('click', () => {
+    if (!(ADV.robes || {})[k]) {
+      $('#hint').textContent =
+        S.n +
+        ' : gagne-la au défi bonus « ' +
+        B.n +
+        ' » (' +
+        WORLDS[B.w].n.replace(' (stage bonus)', '').replace(' (secret)', '') +
+        ').';
+      sfx('shield');
+      return;
+    }
+    const w = CW();
+    w.skin = k;
+    saveW(w);
+    sfx('click');
+    $('#hint').textContent =
+      S.n +
+      ' : chaque robe gagnée laisse ta baguette chauffer un peu plus (+' +
+      Math.round((heatCap() - 1) * 100) +
+      ' % en tout).';
+    renderWizard();
+  });
+  $('#robes').append(b);
+}
 const wn = $('#wname');
 wn.addEventListener('input', () => {
   CW().name = wn.value.slice(0, 14) || 'Sorcier';
@@ -2075,7 +2111,16 @@ function renderWizard() {
       : 'Devenir mage noir';
   $('#darkbtn').classList.toggle('lock', !darkUnlocked());
   $('#tome').classList.toggle('is-dark', w.dark);
-  document.querySelectorAll('.robe').forEach(b => b.classList.toggle('on', b.dataset.c === w.robe));
+  document.querySelectorAll('.robe').forEach(b => {
+    const k = b.dataset.skin,
+      own = k && (ADV.robes || {})[k];
+    if (k) {
+      b.classList.toggle('lock', !own);
+      b.title = own ? SKINS[k].n : SKINS[k].n + ' (à gagner)';
+      b.classList.toggle('on', !!own && w.skin === k);
+    } else
+      b.classList.toggle('on', b.dataset.c === w.robe && !(w.skin && (ADV.robes || {})[w.skin]));
+  });
   renderTabs();
   buildPalette();
   renderLayers();

@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.6.0]
+
+### Added
+- **Bonus challenges**: once a world is finished, a little striped tent appears on the map next to its last level. Walk to it (or click it) to play its mini-game:
+  - 🟢 **Le Jongle-Gloubi** (forest): Gloubis fall from the trees; tap them to bounce them back up and never let one touch the ground. Hold on for 60 seconds while up to four of them bump into each other and get smaller and faster.
+  - 🥌 **Le Curling du Yéti** (frozen mountains): slide 6 stones to the target. Hold to pick the strength on a swinging gauge, then hold while the stone slides so the Yeti sweeps it further. A penguin wanders across the ice. Score at least 14 points.
+  - 🌋 **Le Simon des volcans** (volcano): five singing volcanoes play a tune; play it back in the same order. It grows longer every round, and from 5 notes the volcanoes swap places before your turn. Play back a 9-note tune to win.
+  - 🪐 **Le Billard cosmique** (the Void): shoot a comet like a slingshot; planets, a moon and a black hole bend its path. Catch every star of 3 galaxies with 4 comets each.
+  - 🎶 **La Chorale des chérubins** (the Heavens): a rhythm game. Notes fall towards three cherubs; tap the right column (or ← ↓ →) when a note reaches the ring. Reach 75 % accuracy.
+- **Bonus robes**: each challenge won gives a wizard robe with its own pattern: 🍃 moss, ❄️ frost, 🌋 magma, 🌌 cosmic and 🪽 heavenly. Pick it next to the robe colours in the grimoire. The robe you wear shows in fights, on the map and in the mini-games.
+- **Every robe won lets the wand take a little more heat**: +5 % per robe, up to +25 % with all five.
+- Records of the bonus challenges, and the rules and reward on the map card.
+
 ## [4.5.0]
 
 ### Added
