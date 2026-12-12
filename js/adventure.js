@@ -3755,7 +3755,34 @@ function chArrow(c, x, y, lane, r, fill, stroke, lw) {
   }
   c.restore();
 }
-const chNow = S => (S.useAC && AC ? AC.currentTime - S.t0 : S.t - S.lead);
+// the song's clock. The audio clock only moves in steps (every few hundredths of a second, more on phones), which made the arrows judder:
+// so between its steps we run on the screen's clock, and gently pull back toward the audio clock each time it moves
+function chNow(S) {
+  if (!(S.useAC && AC)) return S.t - S.lead;
+  const ac = AC.currentTime - S.t0,
+    p = performance.now() / 1000;
+  if (S.ckA == null) {
+    S.ckA = ac;
+    S.ckP = p;
+    S.ckL = ac;
+    S.ckOut = ac;
+  }
+  let est = S.ckA + (p - S.ckP);
+  if (ac !== S.ckL) {
+    // the audio clock just moved
+    S.ckL = ac;
+    if (Math.abs(ac - est) > 0.12) {
+      est = ac;
+      S.ckOut = ac;
+    } // a pause or a hiccup: jump straight to it
+    else est += (ac - est) * 0.2;
+    S.ckA = est;
+    S.ckP = p;
+  }
+  if (est < S.ckOut) est = S.ckOut; // never goes backwards
+  S.ckOut = est;
+  return est;
+}
 const BG_CHORALE = {
   portrait: () => bgDevice() === 'phone',
   init(S) {
@@ -3870,11 +3897,9 @@ const BG_CHORALE = {
         best = n;
       }
     if (!best) {
-      S.combo = 0;
-      S.judge.push({ lane, s: 'Oups', c: '#c8b8e8', l: 0.35 });
-      chHurt(S, T);
+      chPoseGo(S, lane, T);
       return;
-    }
+    } // a press with no arrow: the Seraph still dances, silently, and nothing is lost
     chPoseGo(S, lane, T); // the Seraph moves when you press the arrow
     best.done = 1;
     const p = bd < 0.075 ? 1 : bd < 0.13 ? 0.9 : 0.7;
@@ -6195,8 +6220,13 @@ function chDraw(c, S, t) {
     if (y < -90 || y > H + 90) continue;
     const x = g.lx[n.lane],
       miss = n.res === 'miss';
+    // arrows fade and grow in softly as they come down from the top, instead of popping in
+    const fi = clamp((y + 60) / 260, 0, 1),
+      ea = fi * fi * (3 - 2 * fi),
+      gs = 0.75 + 0.25 * ea;
     if (!miss) {
       c.save();
+      c.globalAlpha = ea;
       c.globalCompositeOperation = 'lighter';
       const gl = c.createRadialGradient(x, y, 2, x, y, g.ar * 1.3);
       gl.addColorStop(0, CH_COL[n.lane] + '99');
@@ -6207,8 +6237,8 @@ function chDraw(c, S, t) {
       c.fill();
       c.restore();
     }
-    c.globalAlpha = miss ? 0.35 : 1;
-    chGem(c, x, y, n.lane, g.ar * 0.92, miss ? '#8a7a90' : CH_COL[n.lane], 0);
+    c.globalAlpha = miss ? 0.35 : ea;
+    chGem(c, x, y, n.lane, g.ar * 0.92 * (miss ? 1 : gs), miss ? '#8a7a90' : CH_COL[n.lane], 0);
     c.globalAlpha = 1;
   }
   bgFxDraw(c, S);
