@@ -5269,6 +5269,7 @@ function devAsk(then) {
 }
 function renderDev() {
   $('#o-dev').textContent = bgDevice() === 'phone' ? '📱 Téléphone' : '💻 Ordinateur';
+  $('#o-cal').textContent = '🎧 Régler (' + chOffTxt(chOff()) + ')';
   const box = $('#o-keys'),
     K = chKeys();
   box.textContent = '';
@@ -5314,6 +5315,10 @@ function renderDev() {
   });
   box.append(r);
 }
+$('#o-cal').addEventListener('click', () => {
+  sfx('click');
+  calibOpen();
+});
 $('#o-dev').addEventListener('click', () => {
   store.set('sw_device', bgDevice() === 'phone' ? 'pc' : 'phone');
   sfx('click');

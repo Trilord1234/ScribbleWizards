@@ -2420,7 +2420,7 @@ function bgEnsure() {
   addEventListener(
     'keydown',
     e => {
-      if (!BG_.on) return;
+      if (!BG_.on || !$('#calov').hidden) return; // (the rhythm setting takes the keys while it is open)
       const k = e.key;
       if (k === 'Escape') {
         e.preventDefault();
@@ -2545,6 +2545,11 @@ function bgPanel(kind, res) {
   pc.translate(110, 214);
   bgWiz(pc, 0, 0, 1.15, 0, B.skin);
   if (kind === 'intro') {
+    if (BG_.g === BG_CHORALE && store.get('sw_choff', 'x') === 'x') {
+      p.hidden = true;
+      calibOpen(() => bgPanel('intro'));
+      return;
+    } // the first time: set your rhythm first
     h.textContent = B.ic + ' ' + B.n;
     tx.textContent = B.d;
     const r = document.createElement('p');
@@ -2569,6 +2574,11 @@ function bgPanel(kind, res) {
         sfx('click');
         bgLayout();
         bgPanel('intro');
+      });
+      btn('🎧 Régler le rythme (' + chOffTxt(chOff()) + ')', () => {
+        sfx('click');
+        p.hidden = true;
+        calibOpen(() => bgPanel('intro'));
       });
     }
     btn('▶ Commencer', bgPlay, 'primary');
@@ -3781,7 +3791,173 @@ function chNow(S) {
   }
   if (est < S.ckOut) est = S.ckOut; // never goes backwards
   S.ckOut = est;
-  return est;
+  return est - (S.off || 0); // the player's own delay, from the rhythm setting
+}
+/* the rhythm setting: the player taps along with a click; the average gap between the clicks and the taps
+   (the delay of the speakers or the headphones, of the screen, of the fingers) is then taken off in the choir */
+const chOff = () => clamp(+store.get('sw_choff', 0) || 0, -0.35, 0.35);
+const chOffTxt = v => (v >= 0 ? '+' : '−') + Math.round(Math.abs(v) * 1000) + ' ms';
+function calibOpen(done) {
+  ensureAudio();
+  const o = $('#calov'),
+    pad = $('#calpad'),
+    dots = $('#caldots'),
+    res = $('#calres'),
+    fine = $('#calfine'),
+    ok = $('#cal-ok'),
+    go = $('#cal-go');
+  const BPM = 110,
+    IB = 60 / BPM,
+    CI = 4,
+    N = 16; // 4 clicks to listen, then 16 to tap on
+  let run = null,
+    val = chOff();
+  dots.textContent = '';
+  for (let i = 0; i < N; i++) dots.append(document.createElement('i'));
+  const show = () => {
+    $('#calval').textContent = chOffTxt(val);
+  };
+  const reset = () => {
+    run = null;
+    pad.textContent = '▶';
+    res.textContent =
+      store.get('sw_choff', 'x') === 'x' ? '' : 'Réglage actuel : ' + chOffTxt(chOff());
+    fine.hidden = true;
+    ok.hidden = true;
+    go.hidden = false;
+    go.textContent = '▶ Commencer';
+    [...dots.children].forEach(d => d.classList.remove('on'));
+  };
+  const start = () => {
+    ensureAudio();
+    if (!AC) {
+      res.textContent = 'Pas de son sur cet appareil : le réglage est impossible.';
+      return;
+    }
+    if (AC.state !== 'running') AC.resume();
+    const t0 = AC.currentTime + 0.7,
+      beats = [];
+    for (let i = 0; i < CI + N; i++) {
+      const t = t0 + i * IB;
+      beats.push(t);
+      auDrum('rim', t, i < CI ? 0.9 : 1);
+      auDrum('hat', t, 0.35);
+      if (i % 4 === 0) auNote('xylo', i < CI ? 83 : 79, t, 0.25, 0.25);
+    }
+    run = { beats, taps: [], end: t0 + (CI + N) * IB + 0.3 };
+    go.hidden = true;
+    ok.hidden = true;
+    fine.hidden = true;
+    res.textContent = 'Écoute les 4 premiers « tic »… puis tape !';
+    pad.textContent = '👂';
+    const tick = () => {
+      if (!run) return;
+      const now = AC.currentTime;
+      if (now >= beats[CI] - 0.25 && pad.textContent === '👂') {
+        pad.textContent = '👆';
+        res.textContent = 'À toi : tape en rythme !';
+      }
+      if (now < run.end) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      // the result: the median gap between each click and the tap closest to it
+      const gaps = run.taps.sort((a, b) => a - b),
+        n = gaps.length;
+      run = null;
+      if (n < 8) {
+        reset();
+        res.textContent =
+          'Pas assez de tapes (' + n + '/16). Recommence en tapant sur chaque « tic ».';
+        return;
+      }
+      val = clamp(n % 2 ? gaps[(n - 1) / 2] : (gaps[n / 2 - 1] + gaps[n / 2]) / 2, -0.35, 0.35);
+      pad.textContent = '✔';
+      res.textContent =
+        Math.abs(val) < 0.015
+          ? 'Parfait, tu es pile dans le temps !'
+          : 'Tu tapes ' +
+            Math.round(Math.abs(val) * 1000) +
+            ' ms ' +
+            (val > 0 ? 'après' : 'avant') +
+            ' le son : le jeu va en tenir compte.';
+      show();
+      fine.hidden = false;
+      ok.hidden = false;
+      go.hidden = false;
+      go.textContent = '↻ Recommencer';
+      ok.focus();
+    };
+    requestAnimationFrame(tick);
+  };
+  const tap = e => {
+    if (!run) return;
+    // when the tap really happened (the event can arrive a little after the finger)
+    const lag =
+        e && e.timeStamp ? Math.max(0, Math.min(0.1, (performance.now() - e.timeStamp) / 1000)) : 0,
+      t = AC.currentTime - lag;
+    let best = null;
+    for (let i = CI; i < run.beats.length; i++) {
+      const d = t - run.beats[i];
+      if (Math.abs(d) < IB * 0.45 && (best == null || Math.abs(d) < Math.abs(best.d)))
+        best = { i, d };
+    }
+    pad.classList.add('hit');
+    setTimeout(() => pad.classList.remove('hit'), 80);
+    if (best && !run['b' + best.i]) {
+      run['b' + best.i] = 1;
+      run.taps.push(best.d);
+      dots.children[best.i - CI].classList.add('on');
+    }
+  };
+  const close = save => {
+    o.hidden = true;
+    run = null;
+    removeEventListener('keydown', key, true);
+    if (save) {
+      store.set('sw_choff', Math.round(val * 1000) / 1000);
+      sfx('click');
+    } else if (store.get('sw_choff', 'x') === 'x') store.set('sw_choff', 0);
+    if (typeof renderDev === 'function') renderDev();
+    if (done) done();
+  };
+  const key = e => {
+    if (o.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close(false);
+      return;
+    }
+    if (run && !e.repeat && e.key !== 'Tab') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      tap(e);
+    }
+  };
+  pad.onpointerdown = e => {
+    e.preventDefault();
+    if (run) tap(e);
+    else if (!go.hidden && go.textContent === '▶ Commencer') start();
+  };
+  go.onclick = () => {
+    sfx('click');
+    start();
+  };
+  ok.onclick = () => close(true);
+  $('#cal-skip').onclick = () => close(false);
+  $('#cal-m').onclick = () => {
+    val = clamp(val - 0.01, -0.35, 0.35);
+    show();
+  };
+  $('#cal-p').onclick = () => {
+    val = clamp(val + 0.01, -0.35, 0.35);
+    show();
+  };
+  addEventListener('keydown', key, true);
+  reset();
+  o.hidden = false;
+  setTimeout(() => go.focus(), 30);
 }
 const BG_CHORALE = {
   portrait: () => bgDevice() === 'phone',
@@ -3811,6 +3987,7 @@ const BG_CHORALE = {
     });
     S.useAC = !!(AC && AC.state === 'running');
     S.t0 = S.useAC ? AC.currentTime + S.lead : 0;
+    S.off = S.useAC ? chOff() : 0;
   },
   pause(S) {
     if (S.useAC && AC) S.pz = AC.currentTime;
