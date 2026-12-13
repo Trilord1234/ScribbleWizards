@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.6.2]
+
+### Changed
+- **New look for the five bonus robes.** Each one now has its own pattern and hem, its own hat, something behind the wizard, a coloured cuff on the sleeve and a little magic in the air:
+  - **Robe de mousse**: a flowering vine climbing the robe, a mossy hem with two red mushrooms, a crown of leaves on the hat with a mushroom and a flower on its tip, and spores floating up.
+  - **Robe de givre**: ice facets and real six-branched snowflakes, a thick fur hem, a fur-trimmed hat brim with icicles at the sides and a pompom on the tip, cold mist at the feet and falling snow.
+  - **Robe de magma**: rock plates with glowing cracks, a hem of dripping lava, a cracked hat with a flame dancing on its tip, the ground glowing with heat and embers rising.
+  - **Robe cosmique**: nebula clouds, a constellation and a ringed planet in the fabric, a hem of gold stars, a crescent moon on the hat with a little planet orbiting it, and stars circling the wizard.
+  - **Robe céleste**: angel wings beating slowly, an embroidered golden band and hem with little suns, a golden sun and a feather on the hat, a halo floating above it, and golden sparkles drifting down.
+  - The little wizard of the bonus games wears them too.
+
 ## [4.6.1]
 
 ### Fixed
