@@ -11119,6 +11119,82 @@ function symSpr(k, col, r) {
   }
   return sp;
 }
+// ---- crowd mode: with lots of balls on screen, each ball is drawn from a picture of itself ----
+// The picture is made once per look (the same spell gives the same look) by the normal drawing code, then only placed and
+// turned toward where the ball flies. The small animations inside a ball stop, the rest looks the same.
+const CROWD = { on: false, n: 0 };
+function crowdTick() {
+  const n = G.projs.length;
+  CROWD.n = n;
+  CROWD.on = CROWD.on ? n > 36 : n > 50;
+}
+let PSPR = new WeakMap();
+function projSprite(p) {
+  const sc = clamp(cvs.width / W, 1, 2.5),
+    rb = Math.max(3, Math.round(p.r)),
+    key =
+      rb +
+      '|' +
+      sc +
+      (p.helix ? 'h' : '') +
+      (p.love ? 'l' : '') +
+      (p.depth ? Math.round(p.depth * 2) : '');
+  let m = PSPR.get(p.spec);
+  if (!m) {
+    m = new Map();
+    PSPR.set(p.spec, m);
+  }
+  let c = m.get(key);
+  if (c) return c;
+  const L = Math.ceil(rb * 5.6 + 8),
+    n = Math.ceil(L * sc);
+  c = document.createElement('canvas');
+  c.width = c.height = n;
+  c.L = L;
+  const x = c.getContext('2d'),
+    old = ctx;
+  x.scale(sc, sc);
+  x.translate(L / 2, L / 2);
+  const q = {
+    spec: p.spec,
+    r: rb,
+    t: 0.37,
+    vx: 1,
+    vy: 0,
+    bodies: [[0, 0]],
+    helix: p.helix,
+    depth: p.depth,
+    love: p.love,
+    fish: p.fish,
+    sq: p.sq,
+  };
+  ctx = x;
+  try {
+    drawProj(q);
+  } catch (e) {
+  } finally {
+    ctx = old;
+  }
+  m.set(key, c);
+  if (m.size > 24) {
+    const k0 = m.keys().next().value;
+    cvFree(m.get(k0));
+    m.delete(k0);
+  }
+  return c;
+}
+function drawProjFast(p) {
+  const c = projSprite(p),
+    h = c.L / 2,
+    a = Math.atan2(p.vy, p.vx);
+  for (const b of p.bodies) {
+    ctx.save();
+    ctx.translate(b[0], b[1]);
+    ctx.rotate(a);
+    ctx.drawImage(c, -h, -h, c.L, c.L);
+    ctx.restore();
+  }
+}
 function drawProj(p) {
   const k = p.spec,
     S = k.syn,
@@ -11824,15 +11900,13 @@ function drawZone(z) {
     ctx.strokeStyle = 'rgba(255,255,255,.8)';
     ctx.lineWidth = 1.5;
     ctx.scale(1, 0.25);
+    ctx.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU;
-      ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(Math.cos(a) * z.r, Math.sin(a) * z.r);
-      ctx.stroke();
     }
     for (let j = 1; j <= 3; j++) {
-      ctx.beginPath();
       for (let i = 0; i <= 8; i++) {
         const a = (i / 8) * TAU,
           rr = (z.r * j) / 3.3;
@@ -11840,9 +11914,10 @@ function drawZone(z) {
           ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr)
           : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
       }
-      ctx.stroke();
     }
-  } else if (z.t === 'pfx') {
+    ctx.stroke();
+  } // (the whole web in one stroke)
+  else if (z.t === 'pfx') {
     ctx.rotate(G.time * 6);
     ctx.strokeStyle = '#c27bff';
     ctx.lineWidth = 5;
@@ -12565,7 +12640,10 @@ function render() {
   for (const e of G.enemies) if (e.kind === 'seraph') seraphFx(e);
   for (const z of G.zones) if (FRONTZ.has(z.t)) drawZone(z);
   drawHelixRungs();
-  for (const p of G.projs) drawProj(p);
+  crowdTick();
+  for (const p of G.projs)
+    if (CROWD.on) drawProjFast(p);
+    else drawProj(p);
   drawCodexBalls();
   drawEProjs();
   drawParticles();
