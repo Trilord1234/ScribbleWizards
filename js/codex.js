@@ -1529,6 +1529,33 @@ function drawCodexRing(c, R, t, n, alpha) {
   }
   c.restore();
 }
+const CXTXT = new Map();
+function cxTxt(ch, px, font, col, x, y) {
+  const sc = clamp(cvs.width / W, 1, 3),
+    key = ch + px + col + sc;
+  let sp = CXTXT.get(key);
+  if (!sp) {
+    sp = document.createElement('canvas');
+    const L = px * 1.6,
+      n = Math.ceil(L * sc);
+    sp.width = sp.height = n;
+    const c = sp.getContext('2d');
+    c.scale(n / L, n / L);
+    c.font = font.replace('{}', px);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = col;
+    c.fillText(ch, L / 2, L / 2);
+    CXTXT.set(key, sp);
+    if (CXTXT.size > 300) {
+      const k0 = CXTXT.keys().next().value;
+      cvFree(CXTXT.get(k0));
+      CXTXT.delete(k0);
+    }
+  }
+  const L = px * 1.6;
+  ctx.drawImage(sp, x - L / 2, y - L / 2, L, L);
+}
 function drawCodexBalls() {
   for (const p of G.projs) {
     const vm = p.vm;
@@ -1543,12 +1570,12 @@ function drawCodexBalls() {
     ctx.arc(0, 0, p.r + 5, vm.rune, vm.rune + 1.6);
     ctx.arc(0, 0, p.r + 5, vm.rune + Math.PI, vm.rune + Math.PI + 1.6);
     ctx.stroke();
-    ctx.fillStyle = '#ffd76e';
-    ctx.font = '900 ' + Math.max(8, Math.min(14, p.r * 0.7)) + 'px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(
+    // the rune and the gate's icon come from ready-made pictures: writing text for each of 100 balls every frame is slow on phones
+    cxTxt(
       CX_GLYPH[(vm.serial + vm.step * 3) % CX_GLYPH.length],
+      Math.round(Math.max(8, Math.min(14, p.r * 0.7))),
+      '900 {}px serif',
+      '#ffd76e',
       Math.cos(vm.rune) * (p.r + 9),
       Math.sin(vm.rune) * (p.r + 9)
     );
@@ -1556,9 +1583,14 @@ function drawCodexBalls() {
       gd = nd && CX.GATE[nd.t];
     if (gd && gd.k === 'wait') {
       ctx.globalAlpha = 0.9;
-      ctx.font = '900 ' + Math.max(12, Math.min(18, p.r)) + 'px sans-serif';
-      ctx.fillStyle = '#fff';
-      ctx.fillText(gd.ic, 0, -p.r - 14);
+      cxTxt(
+        gd.ic,
+        Math.round(Math.max(12, Math.min(18, p.r))),
+        '900 {}px sans-serif',
+        '#fff',
+        0,
+        -p.r - 14
+      );
     }
     if (vm.stuck) {
       ctx.strokeStyle = '#ffd76e';

@@ -491,6 +491,10 @@ function ccTrim() {
 function ccClear() {
   for (const e of CC.values()) for (const p of e.parts) cvFree(p.cv);
   CC.clear();
+  for (const m of [SYMSPR, CXTXT]) {
+    for (const c of m.values()) cvFree(c);
+    m.clear();
+  }
 }
 function circleSprites(ls, sw, dk, glow, px) {
   const key = ls.join(',') + '|' + (sw | 0) + '|' + (dk ? 1 : 0) + '|' + (glow ? 1 : 0) + '|' + px;

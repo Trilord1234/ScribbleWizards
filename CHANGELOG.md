@@ -11,6 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The flash of the magic circle when you shoot, and the duel's circle in the corner, showed the normal circle even when shooting with the Codex.
 - Codex: a wizard could have at most 40 Codex balls in the air. Spells whose balls circle and wait (around the wizard, until a monster or an enemy spell comes near) reached that limit after a while, and from then on every new ball was shot as a plain ball, ignoring the gates. The limit is now 100 balls, to pile up lots of them; past it, the oldest ball vanishes with a puff to make room, so every new ball still follows the spell.
 
+### Changed
+- Big Codex spells run more smoothly: the little drawings turning around each ball, and the rune and the gate icon above each ball, are now painted once and reused, instead of being redrawn line by line for every ball on every frame. With 100 balls carrying many drawings, drawing the balls takes about half the time.
+
 ## [4.6.0]
 
 ### Added
