@@ -6635,7 +6635,7 @@ function startLevel(i) {
   if (L.center) WZ[0].x = W / 2;
   renderWizard();
   if (!wandOwned(WZ[0].wand)) WZ[0].wand = 'bois';
-  if (spellCost(WZ[0]) > playerMana()) {
+  if (circCost(WZ[0]) > playerMana()) {
     G.tip =
       'Ton sort coûte trop cher (' +
       spellCost(WZ[0]) +

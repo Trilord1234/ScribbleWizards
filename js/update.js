@@ -23,7 +23,7 @@ function update(dt) {
     w0.hurt = Math.max(0, (w0.hurt || 0) - dt);
     w0.recoil = Math.max(0, (w0.recoil || 0) - dt * 5);
     if (G.firing && w0.cd <= 0 && !G.over && G.sub !== 'menu') {
-      if (G.sub === 'adv' && spellCost(w0) > curBudget()) {
+      if (G.sub === 'adv' && circCost(w0) > curBudget()) {
         G.firing = false;
         banner(
           'Sort trop cher !',
