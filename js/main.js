@@ -1,6 +1,73 @@
 /* Scribble Wizards — main.js
    Game loop and automatic quality adjustment. */
 let last = performance.now();
+// a canvas the browser has emptied (it does that when graphics memory runs out, or after the page was in the background)
+// makes the cached pictures transparent: a small test canvas and the backdrop are checked every 2 s; if they were wiped, all caches are rebuilt
+const GFX = { sent: null, n: 0 };
+function gfxSentinel() {
+  const c = GFX.sent || (GFX.sent = document.createElement('canvas'));
+  c.width = c.height = 2;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f0f';
+  x.fillRect(0, 0, 2, 2);
+}
+function gfxWiped() {
+  try {
+    if (ctx.isContextLost && ctx.isContextLost()) return false; // lost right now: wait until it comes back
+    const a = GFX.sent.getContext('2d').getImageData(0, 0, 1, 1).data[3];
+    const b = G.theme ? BG.getContext('2d').getImageData(W >> 1, H - 4, 1, 1).data[3] : 255;
+    return a === 0 || b === 0;
+  } catch (e) {
+    return false;
+  }
+}
+function gfxReset(why) {
+  GFX.n++;
+  GFX.why = why;
+  ccClear();
+  for (const m of [GLOW, GS]) {
+    for (const c of m.values()) cvFree(c);
+    m.clear();
+  }
+  for (const k in BG_CACHE) {
+    cvFree(BG_CACHE[k]);
+    delete BG_CACHE[k];
+  }
+  for (const k in MOB_THUMB) delete MOB_THUMB[k];
+  for (const k in MAPTHUMB) delete MAPTHUMB[k];
+  DVSPACE = null;
+  if (DVB) {
+    cvFree(DVB.cv);
+    DVB = null;
+  }
+  if (MAP.bg) {
+    cvFree(MAP.bg);
+    MAP.bg = null;
+    MAP.bgKey = '';
+  }
+  if (G.theme) paintBG(G.theme);
+  bgW = 0;
+  G.needDraw = true;
+  gfxSentinel();
+  try {
+    buildPalette();
+    if (bookOpen) {
+      renderLayers();
+      renderWizard();
+    }
+  } catch (e) {}
+}
+gfxSentinel();
+setInterval(() => {
+  if (!document.hidden && gfxWiped()) gfxReset('wiped');
+}, 2000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden)
+    setTimeout(() => {
+      if (gfxWiped()) gfxReset('back');
+    }, 300);
+});
+for (const c of [cvs, bgc]) c.addEventListener('contextrestored', () => gfxReset('restored'));
 function fpsTick(raw, work) {
   if (G.paused || document.hidden || raw > 0.25) return;
   FPS.acc += raw;
@@ -22,7 +89,7 @@ function fpsAuto() {
   if (FPS.fps < (Q().fps ? 27 : 48) && i < QORDER.length - 1) {
     qLvl = QORDER[i + 1];
     FPS.good = -3;
-    CC.clear();
+    ccClear();
     resize();
     qLabel();
   } else if (Q().fps ? FPS.busy / Math.max(1, FPS.bn) < 9 : FPS.fps > 58.5) {
@@ -30,7 +97,7 @@ function fpsAuto() {
     if (FPS.good >= 4 && i > 0) {
       qLvl = QORDER[i - 1];
       FPS.good = -6;
-      CC.clear();
+      ccClear();
       resize();
       qLabel();
     }

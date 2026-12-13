@@ -1090,6 +1090,7 @@ function mapThumb(theme) {
   sm.width = 400;
   sm.height = 225;
   sm.getContext('2d').drawImage(cv, 0, 0, 400, 225);
+  cvFree(cv);
   return (MAPTHUMB[theme] = sm);
 }
 // world names on ribbons, in the overview
@@ -1254,12 +1255,19 @@ function mapBuildBG() {
   const key = [worldOpen(1), worldOpen(2), ADV.hard && hardUnlocked()].join();
   if (MAP.bg && MAP.bgKey === key) return;
   MAP.bgKey = key;
+  const ms = clamp(
+    Math.round(
+      ((Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1)) / MAP.W) * 10
+    ) / 10,
+    1.2,
+    2.5
+  ); // as sharp as the screen needs, no more
   const cv = MAP.bg || (MAP.bg = document.createElement('canvas'));
-  cv.width = MAP.W * 2.5;
-  cv.height = MAP.H * 2.5;
+  cv.width = MAP.W * ms;
+  cv.height = MAP.H * ms;
   const c = cv.getContext('2d'),
     R = mapRng(7);
-  c.scale(2.5, 2.5);
+  c.scale(ms, ms);
   // sea
   const sg = c.createLinearGradient(0, 0, 0, MAP.H);
   sg.addColorStop(0, '#0f3f6e');

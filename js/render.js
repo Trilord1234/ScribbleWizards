@@ -12199,9 +12199,9 @@ function drawHUD() {
       ctx.fill();
       drawCircle(
         ctx,
-        44 / (1 + 0.12 * Math.max(0, w.saw)),
-        w.layers,
-        w.saw,
+        44 / (1 + 0.12 * Math.max(0, circS(w))),
+        circL(w),
+        circS(w),
         G.time,
         1,
         false,
@@ -12441,8 +12441,8 @@ function render() {
     drawCircle(
       ctx,
       42 * sc,
-      c.w.layers,
-      c.w.saw,
+      circL(c.w),
+      circS(c.w),
       G.time * 3,
       al,
       true,

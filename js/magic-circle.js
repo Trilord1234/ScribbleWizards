@@ -467,6 +467,31 @@ function drawSym(c, k, s, col) {
 
 /* ---------- magic circle ---------- */
 const CC = new Map();
+// graphics memory. Phones (Safari above all) have a small budget for all the canvases of a page together: past it,
+// new canvases stay empty (transparent drawings, a missing ground). So the caches give their pixels back at once
+// (a canvas set to 0×0 frees them; otherwise they wait for the garbage collector) and the circle sprites keep to a budget.
+const cvFree = cv => {
+  if (cv && cv.width) {
+    cv.width = 0;
+    cv.height = 0;
+  }
+};
+const CC_BUDGET = 14e6; // pixels for all the cached circles together (about 56 MB)
+function ccTrim() {
+  let px = 0;
+  for (const e of CC.values()) px += e.px * e.px * e.parts.length;
+  while (CC.size > 1 && px > CC_BUDGET) {
+    const k = CC.keys().next().value,
+      e = CC.get(k);
+    px -= e.px * e.px * e.parts.length;
+    for (const p of e.parts) cvFree(p.cv);
+    CC.delete(k);
+  }
+}
+function ccClear() {
+  for (const e of CC.values()) for (const p of e.parts) cvFree(p.cv);
+  CC.clear();
+}
 function circleSprites(ls, sw, dk, glow, px) {
   const key = ls.join(',') + '|' + (sw | 0) + '|' + (dk ? 1 : 0) + '|' + (glow ? 1 : 0) + '|' + px;
   let e = CC.get(key);
@@ -636,7 +661,7 @@ function circleSprites(ls, sw, dk, glow, px) {
   });
   e = { parts, R, px };
   CC.set(key, e);
-  while (CC.size > 36) CC.delete(CC.keys().next().value);
+  ccTrim();
   return e;
 }
 // Gold bridges between two drawings that make a (discovered) synergy; hl (0..1) makes them flash.

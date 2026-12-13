@@ -2464,7 +2464,7 @@ qb.addEventListener('click', () => {
   qMode = order[(order.indexOf(qMode) + 1) % order.length];
   if (qMode !== 'auto') qLvl = qMode;
   store.set('sw_q', qMode);
-  CC.clear();
+  ccClear();
   resize();
   qLabel();
 });
