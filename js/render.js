@@ -444,6 +444,7 @@ function drawWizard0(w, gy, e) {
   const robe = dk ? '#211630' : robeCol(w),
     trim = robeCol(w),
     skn = !dk && w.skin && (ADV.robes || {})[w.skin] ? w.skin : null;
+  if (skn && !ko) skinBack(ctx, skn, G.time);
   if (!ko) {
     const cw = Math.sin(G.time * 3 + w.x) * 5;
     ctx.fillStyle = shade(robe, -0.5);
@@ -574,20 +575,24 @@ function drawWizard0(w, gy, e) {
     ctx.closePath();
     ctx.fill();
     inkStroke(2.5);
-    ctx.fillStyle = '#ffe28a';
-    ctx.save();
-    ctx.translate(0, -124);
-    starPath(ctx, 6, 2.6, 5);
-    ctx.fill();
-    ctx.restore();
-    ctx.beginPath();
-    ctx.arc(8, -110, 4, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = hat;
-    ctx.beginPath();
-    ctx.arc(10, -111, 3.6, 0, TAU);
-    ctx.fill();
+    if (skn) skinHat(ctx, skn, G.time, hat);
+    else {
+      ctx.fillStyle = '#ffe28a';
+      ctx.save();
+      ctx.translate(0, -124);
+      starPath(ctx, 6, 2.6, 5);
+      ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(8, -110, 4, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = hat;
+      ctx.beginPath();
+      ctx.arc(10, -111, 3.6, 0, TAU);
+      ctx.fill();
+    }
   }
+  if (skn && !ko) skinAura(ctx, skn, G.time);
   if (ko) {
     ctx.fillStyle = '#fff07a';
     for (let i = 0; i < 3; i++) {
@@ -633,6 +638,16 @@ function drawWizard0(w, gy, e) {
       ctx.moveTo(0, 0);
       ctx.lineTo(26, 0);
       ctx.stroke();
+      if (skn) {
+        ctx.strokeStyle = SKINS[skn].cuff;
+        ctx.lineWidth = 13;
+        ctx.lineCap = 'butt';
+        ctx.beginPath();
+        ctx.moveTo(19, 0);
+        ctx.lineTo(24, 0);
+        ctx.stroke();
+        ctx.lineCap = 'round';
+      }
       ctx.fillStyle = dk ? '#cfc6dc' : '#ffd9b8';
       ctx.beginPath();
       ctx.arc(30, 0, 6, 0, TAU);
