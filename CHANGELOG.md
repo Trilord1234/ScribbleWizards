@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.7.0]
+
+### Changed
+- **Faster particles.** Sparks, fire, smoke, drops, snowflakes, little stars and straws are now drawn together: all those of one colour and one transparency go into a single drawing, instead of one drawing each. With 600 particles on screen, that is a few dozen drawings instead of 600. The floating « z z z » and other little words are painted once and reused.
+- **Crowd mode.** Past 50 balls on screen (and until they drop under 36), each ball is drawn from a picture of itself, made once per look by the normal drawing code and turned toward where the ball flies. The balls look the same; only the small animations inside each ball stop while the crowd lasts.
+- The turning arcs around the Codex balls are drawn together in two strokes, and a spider web is drawn in one stroke instead of eleven.
+- With these changes, drawing a big Codex spell (100 balls full of drawings) takes about 40 % less work for the processor.
+
+### Added
+- **The Codex ball limit follows your machine.** It starts at 100. When the game still runs at full speed with the limit reached, it grows by 25, up to 300. When the game slows down, it shrinks again, never under 100, and a few of the oldest balls vanish at each shot until you are back under it. The tour and the Guide explain it.
+
 ## [4.6.2]
 
 ### Changed

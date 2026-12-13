@@ -11119,6 +11119,82 @@ function symSpr(k, col, r) {
   }
   return sp;
 }
+// ---- crowd mode: with lots of balls on screen, each ball is drawn from a picture of itself ----
+// The picture is made once per look (the same spell gives the same look) by the normal drawing code, then only placed and
+// turned toward where the ball flies. The small animations inside a ball stop, the rest looks the same.
+const CROWD = { on: false, n: 0 };
+function crowdTick() {
+  const n = G.projs.length;
+  CROWD.n = n;
+  CROWD.on = CROWD.on ? n > 36 : n > 50;
+}
+let PSPR = new WeakMap();
+function projSprite(p) {
+  const sc = clamp(cvs.width / W, 1, 2.5),
+    rb = Math.max(3, Math.round(p.r)),
+    key =
+      rb +
+      '|' +
+      sc +
+      (p.helix ? 'h' : '') +
+      (p.love ? 'l' : '') +
+      (p.depth ? Math.round(p.depth * 2) : '');
+  let m = PSPR.get(p.spec);
+  if (!m) {
+    m = new Map();
+    PSPR.set(p.spec, m);
+  }
+  let c = m.get(key);
+  if (c) return c;
+  const L = Math.ceil(rb * 5.6 + 8),
+    n = Math.ceil(L * sc);
+  c = document.createElement('canvas');
+  c.width = c.height = n;
+  c.L = L;
+  const x = c.getContext('2d'),
+    old = ctx;
+  x.scale(sc, sc);
+  x.translate(L / 2, L / 2);
+  const q = {
+    spec: p.spec,
+    r: rb,
+    t: 0.37,
+    vx: 1,
+    vy: 0,
+    bodies: [[0, 0]],
+    helix: p.helix,
+    depth: p.depth,
+    love: p.love,
+    fish: p.fish,
+    sq: p.sq,
+  };
+  ctx = x;
+  try {
+    drawProj(q);
+  } catch (e) {
+  } finally {
+    ctx = old;
+  }
+  m.set(key, c);
+  if (m.size > 24) {
+    const k0 = m.keys().next().value;
+    cvFree(m.get(k0));
+    m.delete(k0);
+  }
+  return c;
+}
+function drawProjFast(p) {
+  const c = projSprite(p),
+    h = c.L / 2,
+    a = Math.atan2(p.vy, p.vx);
+  for (const b of p.bodies) {
+    ctx.save();
+    ctx.translate(b[0], b[1]);
+    ctx.rotate(a);
+    ctx.drawImage(c, -h, -h, c.L, c.L);
+    ctx.restore();
+  }
+}
 function drawProj(p) {
   const k = p.spec,
     S = k.syn,
@@ -11824,15 +11900,13 @@ function drawZone(z) {
     ctx.strokeStyle = 'rgba(255,255,255,.8)';
     ctx.lineWidth = 1.5;
     ctx.scale(1, 0.25);
+    ctx.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU;
-      ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(Math.cos(a) * z.r, Math.sin(a) * z.r);
-      ctx.stroke();
     }
     for (let j = 1; j <= 3; j++) {
-      ctx.beginPath();
       for (let i = 0; i <= 8; i++) {
         const a = (i / 8) * TAU,
           rr = (z.r * j) / 3.3;
@@ -11840,9 +11914,10 @@ function drawZone(z) {
           ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr)
           : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
       }
-      ctx.stroke();
     }
-  } else if (z.t === 'pfx') {
+    ctx.stroke();
+  } // (the whole web in one stroke)
+  else if (z.t === 'pfx') {
     ctx.rotate(G.time * 6);
     ctx.strokeStyle = '#c27bff';
     ctx.lineWidth = 5;
@@ -12046,15 +12121,7 @@ function drawPart(p, m) {
       break;
     case 'zz':
       ctx.globalAlpha = f;
-      outlined(
-        p.ch || 'z',
-        p.x,
-        p.y,
-        p.c,
-        '900 ' + ((p.s * (1.4 - f * 0.6)) | 0) + 'px Nunito, sans-serif',
-        'center',
-        3
-      );
+      txtSpr(p.ch || 'z', p.x, p.y, p.c, (p.s * (1.4 - f * 0.6)) | 0);
       break;
     case 'sring':
       ctx.strokeStyle = p.c;
@@ -12065,14 +12132,181 @@ function drawPart(p, m) {
       break;
   }
 }
+// the simple particles (sparks, fire, smoke, drops, snowflakes, little stars, straws) are drawn together: all those of one
+// colour and one transparency (rounded to an eighth) go into a single path, drawn once. Hundreds of them cost a few draws, not hundreds.
+const PART_FIRE = {
+  blue: ['#e8fbff', '#7fc8ff', '#3a6cff'],
+  purple: ['#f3d2ff', '#b04dff', '#5a1a9a'],
+  x: ['#fff3a0', '#ff9a2a', '#e0402a'],
+};
+const PBATCH = new Map();
+function pbList(mode, lw, col, a) {
+  const key = mode + lw + '|' + col + '|' + a;
+  let L = PBATCH.get(key);
+  if (!L) {
+    L = [];
+    L.mode = mode;
+    L.lw = lw;
+    L.col = col;
+    L.a = a;
+    PBATCH.set(key, L);
+  }
+  return L;
+}
+function partBatch(p) {
+  const f = p.l / p.ml;
+  let a = Math.min(1, f * 1.5);
+  switch (p.t) {
+    case 'spark':
+    case 'fire':
+    case 'smoke':
+    case 'seed':
+    case 'drop':
+    case 'dot': {
+      let r, col;
+      if (p.t === 'spark') {
+        r = p.s * f + 0.5;
+        col = p.c;
+      } else if (p.t === 'fire') {
+        const P = PART_FIRE[p.c] || PART_FIRE.x;
+        r = p.s * (0.4 + f * 0.6);
+        col = f > 0.6 ? P[0] : f > 0.3 ? P[1] : P[2];
+      } else if (p.t === 'smoke') {
+        r = p.s * (1.6 - f * 0.6);
+        col = p.c;
+        a = f * 0.9;
+      } else {
+        r = p.s;
+        col = p.c;
+      }
+      a = Math.ceil(a * 8) / 8;
+      if (a > 0 && r > 0) pbList('f', 0, col, a).push(0, p.x, p.y, r);
+      return true;
+    }
+    case 'star': {
+      a = Math.ceil(a * 8) / 8;
+      if (a > 0)
+        pbList('f', 0, p.c, a).push(2, p.x, p.y, p.s * f + 1, p.s * f * 0.35 + 0.4, p.rot || 0);
+      return true;
+    }
+    case 'snow': {
+      a = Math.ceil(a * 8) / 8;
+      if (a > 0) {
+        const L = pbList('s', 1.5, p.c, a);
+        for (let i = 0; i < 3; i++) {
+          const an = (i * Math.PI) / 3 + (p.rot || 0),
+            cx = Math.cos(an) * p.s,
+            sy = Math.sin(an) * p.s;
+          L.push(1, p.x - cx, p.y - sy, p.x + cx, p.y + sy);
+        }
+      }
+      return true;
+    }
+    case 'straw': {
+      a = Math.ceil(a * 8) / 8;
+      if (a > 0) {
+        const sc = (Math.cos(p.rot) * p.s) / 2,
+          ss = (Math.sin(p.rot) * p.s) / 2;
+        pbList('s', 2, p.c, a).push(1, p.x - sc, p.y - ss, p.x + sc, p.y + ss);
+      }
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function partFlush() {
+  for (const L of PBATCH.values()) {
+    if (!L.length) continue;
+    ctx.globalAlpha = L.a;
+    ctx.beginPath();
+    for (let j = 0; j < L.length; ) {
+      const op = L[j];
+      if (op === 0) {
+        const x = L[j + 1],
+          y = L[j + 2],
+          r = L[j + 3];
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, TAU);
+        j += 4;
+      } else if (op === 1) {
+        ctx.moveTo(L[j + 1], L[j + 2]);
+        ctx.lineTo(L[j + 3], L[j + 4]);
+        j += 5;
+      } else {
+        const x = L[j + 1],
+          y = L[j + 2],
+          R = L[j + 3],
+          r = L[j + 4],
+          ro = L[j + 5];
+        for (let i = 0; i < 8; i++) {
+          const an = (i / 8) * TAU - Math.PI / 2 + ro,
+            q = i % 2 ? r : R;
+          i
+            ? ctx.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q)
+            : ctx.moveTo(x + Math.cos(an) * q, y + Math.sin(an) * q);
+        }
+        ctx.closePath();
+        j += 6;
+      }
+    }
+    if (L.mode === 'f') {
+      ctx.fillStyle = L.col;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = L.col;
+      ctx.lineWidth = L.lw;
+      ctx.stroke();
+    }
+    L.length = 0;
+  }
+  if (PBATCH.size > 200) PBATCH.clear();
+}
 function drawParticles() {
   const m = ctx.getTransform();
   ctx.lineCap = 'round';
-  for (const p of G.parts) if (!LIGHT.has(p.t)) drawPart(p, m);
+  for (const p of G.parts) if (!LIGHT.has(p.t) && !partBatch(p)) drawPart(p, m);
+  partFlush();
   ctx.globalCompositeOperation = 'lighter';
-  for (const p of G.parts) if (LIGHT.has(p.t)) drawPart(p, m);
+  for (const p of G.parts) if (LIGHT.has(p.t) && !partBatch(p)) drawPart(p, m);
+  partFlush();
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
+}
+// a short outlined word painted once and reused (the « z z z », « +1 »… that float up from monsters)
+const TXTSPR = new Map();
+function txtSpr(str, x, y, col, px) {
+  px = Math.max(6, px);
+  const sc = clamp(cvs.width / W, 1, 3),
+    key = str + '|' + col + '|' + px + '|' + sc;
+  let sp = TXTSPR.get(key);
+  if (!sp) {
+    sp = document.createElement('canvas');
+    const c = sp.getContext('2d'),
+      font = '900 ' + px + 'px Nunito, sans-serif';
+    c.font = font;
+    const w = Math.ceil(c.measureText(str).width + 8),
+      h = Math.ceil(px * 1.5);
+    sp.width = Math.ceil(w * sc);
+    sp.height = Math.ceil(h * sc);
+    c.scale(sc, sc);
+    c.font = font;
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = 'rgba(10,6,30,.8)';
+    c.strokeText(str, w / 2, px * 1.1);
+    c.fillStyle = col;
+    c.fillText(str, w / 2, px * 1.1);
+    sp.lw = w;
+    sp.lh = h;
+    TXTSPR.set(key, sp);
+    if (TXTSPR.size > 200) {
+      const k0 = TXTSPR.keys().next().value;
+      cvFree(TXTSPR.get(k0));
+      TXTSPR.delete(k0);
+    }
+  }
+  ctx.drawImage(sp, x - sp.lw / 2, y - px * 1.1, sp.lw, sp.lh);
 }
 function outlined(s, x, y, col, font, align = 'left', lw = 5) {
   ctx.font = font;
@@ -12406,7 +12640,10 @@ function render() {
   for (const e of G.enemies) if (e.kind === 'seraph') seraphFx(e);
   for (const z of G.zones) if (FRONTZ.has(z.t)) drawZone(z);
   drawHelixRungs();
-  for (const p of G.projs) drawProj(p);
+  crowdTick();
+  for (const p of G.projs)
+    if (CROWD.on) drawProjFast(p);
+    else drawProj(p);
   drawCodexBalls();
   drawEProjs();
   drawParticles();
