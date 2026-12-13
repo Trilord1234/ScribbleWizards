@@ -1318,13 +1318,13 @@ const CX_GUIDE = () => [
   ],
   [
     '💡 Astuces et limites',
-    '<ul><li>Chaque balle a sa propre mémoire : ses compteurs, et « le monstre touché » (le dernier monstre touché ou vu par une porte 👀).</li><li>Une balle qui se divise donne des copies qui continuent le même chemin. On peut se diviser 4 fois de suite au maximum.</li><li><b>12 dessins par balle au plus</b>, les 2 dessins du cercle compris, et chaque dessin une seule fois : au-delà, « Ajouter un dessin » ne change plus rien à la balle.</li><li><b>Au plus ' +
-      CX.CAP.alive +
-      ' balles du Codex en même temps</b>, et ' +
+    '<ul><li>Chaque balle a sa propre mémoire : ses compteurs, et « le monstre touché » (le dernier monstre touché ou vu par une porte 👀).</li><li>Une balle qui se divise donne des copies qui continuent le même chemin. On peut se diviser 4 fois de suite au maximum.</li><li><b>12 dessins par balle au plus</b>, les 2 dessins du cercle compris, et chaque dessin une seule fois : au-delà, « Ajouter un dessin » ne change plus rien à la balle.</li><li><b>Au moins ' +
+      CX_CAPMIN +
+      ' balles du Codex en même temps, et jusqu’à ' +
+      CX_CAPMAX +
+      '</b> si ton appareil tient le coup : la limite grandit toute seule quand le jeu reste fluide, et redescend s’il ralentit. Et ' +
       CX.CAP.cast +
-      ' par tir (divisions comprises). Quand tu en as ' +
-      CX.CAP.alive +
-      ', ta plus vieille balle disparaît pour laisser la place à la nouvelle, et une balle qui se divise ne fait plus de copies.</li><li>Au plus ' +
+      ' balles par tir au plus (divisions comprises). À la limite, ta plus vieille balle disparaît pour laisser la place à la nouvelle, et une balle qui se divise ne fait plus de copies.</li><li>Au plus ' +
       CX.CAP.gates +
       ' portes dans le chemin.</li><li>Une balle passe au plus 12 portes d’un coup : une boucle sans porte qui attend ne bloque jamais le jeu.</li><li>Une balle qui attend ne disparaît pas de vieillesse (jusqu’à 20 secondes).</li></ul>',
   ],
@@ -1789,9 +1789,11 @@ const CX_TUT = [
     s: '#cxboard',
     t: 'Les limites',
     d:
-      'Une balle garde 12 dessins au plus (les 2 du cercle compris) : au-delà, « Ajouter un dessin » ne fait plus rien. Et tu as au plus ' +
-      CX.CAP.alive +
-      ' balles du Codex en même temps : au-delà, la plus vieille disparaît pour laisser la place. Tout est rappelé dans le Guide, page 💡.',
+      'Une balle garde 12 dessins au plus (les 2 du cercle compris) : au-delà, « Ajouter un dessin » ne fait plus rien. Et tu as ' +
+      CX_CAPMIN +
+      ' balles du Codex en même temps (jusqu’à ' +
+      CX_CAPMAX +
+      ' si ton appareil est assez rapide) : au-delà, la plus vieille disparaît pour laisser la place. Tout est rappelé dans le Guide, page 💡.',
   },
   {
     v: 'guide',

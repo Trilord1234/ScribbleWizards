@@ -79,8 +79,20 @@ function fpsTick(raw, work) {
   FPS.acc = 0;
   FPS.n = 0;
   fpsAuto();
+  capAuto();
   FPS.busy = 0;
   FPS.bn = 0;
+}
+// The Codex ball limit follows the machine: 100 balls for everybody; when the game still runs at full speed with the
+// limit reached, it grows by 25 (up to 300); when the game slows down, it shrinks again (never under 100)
+function capAuto() {
+  if (G.sub === 'menu' || G.paused) return;
+  const w = WZ[0],
+    alive = cxAlive(w);
+  if (FPS.fps >= 56 && alive >= CX.CAP.alive - 5 && CX.CAP.alive < CX_CAPMAX)
+    CX.CAP.alive = Math.min(CX_CAPMAX, CX.CAP.alive + 25);
+  else if (FPS.fps < 46 && CX.CAP.alive > CX_CAPMIN)
+    CX.CAP.alive = Math.max(CX_CAPMIN, CX.CAP.alive - 25);
 }
 // Auto quality: one step down when the game is slow; one step up when it has room again (in Économie, by the time a frame takes)
 function fpsAuto() {

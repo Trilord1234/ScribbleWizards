@@ -414,6 +414,8 @@ CX.SHOT = {
   ],
 };
 CX.CAP = { alive: 100, cast: 48, gen: 4, jumps: 4, bursts: 4, gates: 40, draws: 2 };
+const CX_CAPMIN = 100,
+  CX_CAPMAX = 300; // the ball limit grows from 100 up to 300 when the machine can take it (capAuto)
 // the Codex circle holds 2 effect drawings, one of each; the drawings that make more balls are left out (the shot settings do that)
 CX.NO = ['heart', 'dots', 'egg', 'saw'];
 const cxOk = k => !!SM[k] && !CX.NO.includes(k);
@@ -820,9 +822,9 @@ function fireCodex(w, ang) {
         p.dmg *= share * (0.8 + 0.2 * S.size);
         G.projs.push(p);
         if (!p.frag && cast.first != null && cast.total < CX.CAP.cast) {
-          if (cxAlive(w) >= CX.CAP.alive) cxRecycle(w);
+          for (let k = 0; k < 6 && cxAlive(w) >= CX.CAP.alive; k++) cxRecycle(w);
           cxAttach(p, w, cast, 0, cast.first, null);
-        }
+        } // (when the limit has just gone down, a few old balls go at each shot)
       }
     }
     const tx = sx + Math.cos(aa) * 58,
@@ -1557,6 +1559,24 @@ function cxTxt(ch, px, font, col, x, y) {
   ctx.drawImage(sp, x - L / 2, y - L / 2, L, L);
 }
 function drawCodexBalls() {
+  // the turning arcs of every Codex ball, in two paths (first balls / copies) drawn once each
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = 1.6;
+  for (const gen of [0, 1]) {
+    ctx.strokeStyle = gen ? '#ff9de2' : '#c39bff';
+    ctx.beginPath();
+    for (const p of G.projs) {
+      const vm = p.vm;
+      if (!vm || p.dead || !vm.gen !== !gen) continue;
+      const R = p.r + 5;
+      for (const o of [0, Math.PI]) {
+        ctx.moveTo(p.x + Math.cos(vm.rune + o) * R, p.y + Math.sin(vm.rune + o) * R);
+        ctx.arc(p.x, p.y, R, vm.rune + o, vm.rune + o + 1.6);
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
   for (const p of G.projs) {
     const vm = p.vm;
     if (!vm || p.dead) continue;
@@ -1564,12 +1584,6 @@ function drawCodexBalls() {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.globalAlpha = 0.85;
-    ctx.strokeStyle = vm.gen ? '#ff9de2' : '#c39bff';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(0, 0, p.r + 5, vm.rune, vm.rune + 1.6);
-    ctx.arc(0, 0, p.r + 5, vm.rune + Math.PI, vm.rune + Math.PI + 1.6);
-    ctx.stroke();
     // the rune and the gate's icon come from ready-made pictures: writing text for each of 100 balls every frame is slow on phones
     cxTxt(
       CX_GLYPH[(vm.serial + vm.step * 3) % CX_GLYPH.length],
