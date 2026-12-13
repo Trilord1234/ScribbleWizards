@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.6.1]
+
+### Fixed
+- Codex: with the Codex circle chosen, the game still checked the magic of the sleeping normal circle. If that circle cost more than your wands' magic, every shot was blocked with « Sort trop cher ! » and the grimoire opened, even though the Codex's magic is free. Only the circle you shoot with is checked now (in adventure, at the start of a level and in duels).
+- Missing or transparent pictures after big spells (the ground of the island map not drawn, see-through drawings): on phones the browser has a small memory budget for all the pictures of the page together, and past it, it leaves new ones empty or wipes old ones. The game now gives that memory back as soon as a picture is dropped, keeps its magic-circle pictures to a fixed budget, draws the map backdrop only as sharp as the screen needs (it was 4000×2500 everywhere), and checks every 2 seconds (and when you come back to the game) whether the browser wiped its pictures: if so, it paints them all again.
+- The flash of the magic circle when you shoot, and the duel's circle in the corner, showed the normal circle even when shooting with the Codex.
+- Codex: a wizard could have at most 40 Codex balls in the air. Spells whose balls circle and wait (around the wizard, until a monster or an enemy spell comes near) reached that limit after a while, and from then on every new ball was shot as a plain ball, ignoring the gates. The limit is now 100 balls, to pile up lots of them; past it, the oldest ball vanishes with a puff to make room, so every new ball still follows the spell.
+
+### Changed
+- Codex: the limits are now explained. The tour has a new « Les limites » step, and the Guide's 💡 page tells that a ball keeps at most 12 drawings (the 2 of the circle included, each drawing once, so more « Ajouter un dessin » change nothing), and that you have at most 100 Codex balls at once and 48 per shot: past 100, the oldest ball vanishes and splitting makes no more copies.
+- Big Codex spells run more smoothly: the little drawings turning around each ball, and the rune and the gate icon above each ball, are now painted once and reused, instead of being redrawn line by line for every ball on every frame. With 100 balls carrying many drawings, drawing the balls takes about half the time.
+
 ## [4.6.0]
 
 ### Added

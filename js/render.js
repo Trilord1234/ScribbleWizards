@@ -11076,6 +11076,34 @@ function drawMinion(m) {
   }
   ctx.restore();
 }
+// a drawing on its little dark disc, painted once and kept (sizes rounded to 3 px, at the screen's sharpness)
+const SYMSPR = new Map();
+function symSpr(k, col, r) {
+  const rb = Math.max(9, Math.ceil(r / 3) * 3),
+    sc = clamp(cvs.width / W, 1, 3),
+    key = k + col + rb + '|' + sc;
+  let sp = SYMSPR.get(key);
+  if (sp) return sp;
+  sp = document.createElement('canvas');
+  const L = rb * 1.25,
+    px = Math.ceil(L * sc);
+  sp.width = sp.height = px;
+  const x = sp.getContext('2d');
+  x.scale(px / L, px / L);
+  x.translate(L / 2, L / 2);
+  x.fillStyle = 'rgba(10,6,30,.55)';
+  x.beginPath();
+  x.arc(0, 0, rb * 0.55, 0, TAU);
+  x.fill();
+  drawSym(x, k, rb * 0.95, col);
+  SYMSPR.set(key, sp);
+  if (SYMSPR.size > 240) {
+    const k0 = SYMSPR.keys().next().value;
+    cvFree(SYMSPR.get(k0));
+    SYMSPR.delete(k0);
+  }
+  return sp;
+}
 function drawProj(p) {
   const k = p.spec,
     S = k.syn,
@@ -11425,18 +11453,14 @@ function drawProj(p) {
         ctx.stroke();
       }
     }
+    // the extra drawings turning around the ball: one ready-made picture each (redrawing their lines for every ball, every frame made big Codex spells lag)
     if (k.extras && k.extras.length && r >= 7)
       for (let j = 0; j < k.extras.length; j++) {
         const a2 = t * 3 + (j / k.extras.length) * TAU,
-          ek = k.extras[j];
-        ctx.save();
-        ctx.translate(Math.cos(a2) * r * 1.9, Math.sin(a2) * r * 1.9);
-        ctx.fillStyle = 'rgba(10,6,30,.55)';
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.55, 0, TAU);
-        ctx.fill();
-        drawSym(ctx, ek, r * 0.95, symCol(ek, dk));
-        ctx.restore();
+          ek = k.extras[j],
+          sp = symSpr(ek, symCol(ek, dk), r),
+          h = r * 0.625;
+        ctx.drawImage(sp, Math.cos(a2) * r * 1.9 - h, Math.sin(a2) * r * 1.9 - h, h * 2, h * 2);
       }
     if (c('bite') && k.shape !== 'bite' && k.shape !== 'skull') {
       ctx.save();
@@ -12199,9 +12223,9 @@ function drawHUD() {
       ctx.fill();
       drawCircle(
         ctx,
-        44 / (1 + 0.12 * Math.max(0, w.saw)),
-        w.layers,
-        w.saw,
+        44 / (1 + 0.12 * Math.max(0, circS(w))),
+        circL(w),
+        circS(w),
         G.time,
         1,
         false,
@@ -12441,8 +12465,8 @@ function render() {
     drawCircle(
       ctx,
       42 * sc,
-      c.w.layers,
-      c.w.saw,
+      circL(c.w),
+      circS(c.w),
       G.time * 3,
       al,
       true,
