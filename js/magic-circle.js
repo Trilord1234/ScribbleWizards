@@ -491,7 +491,7 @@ function ccTrim() {
 function ccClear() {
   for (const e of CC.values()) for (const p of e.parts) cvFree(p.cv);
   CC.clear();
-  for (const m of [SYMSPR, CXTXT]) {
+  for (const m of [SYMSPR, CXTXT, TXTSPR]) {
     for (const c of m.values()) cvFree(c);
     m.clear();
   }

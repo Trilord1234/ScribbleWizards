@@ -12046,15 +12046,7 @@ function drawPart(p, m) {
       break;
     case 'zz':
       ctx.globalAlpha = f;
-      outlined(
-        p.ch || 'z',
-        p.x,
-        p.y,
-        p.c,
-        '900 ' + ((p.s * (1.4 - f * 0.6)) | 0) + 'px Nunito, sans-serif',
-        'center',
-        3
-      );
+      txtSpr(p.ch || 'z', p.x, p.y, p.c, (p.s * (1.4 - f * 0.6)) | 0);
       break;
     case 'sring':
       ctx.strokeStyle = p.c;
@@ -12065,14 +12057,181 @@ function drawPart(p, m) {
       break;
   }
 }
+// the simple particles (sparks, fire, smoke, drops, snowflakes, little stars, straws) are drawn together: all those of one
+// colour and one transparency (rounded to an eighth) go into a single path, drawn once. Hundreds of them cost a few draws, not hundreds.
+const PART_FIRE = {
+  blue: ['#e8fbff', '#7fc8ff', '#3a6cff'],
+  purple: ['#f3d2ff', '#b04dff', '#5a1a9a'],
+  x: ['#fff3a0', '#ff9a2a', '#e0402a'],
+};
+const PBATCH = new Map();
+function pbList(mode, lw, col, a) {
+  const key = mode + lw + '|' + col + '|' + a;
+  let L = PBATCH.get(key);
+  if (!L) {
+    L = [];
+    L.mode = mode;
+    L.lw = lw;
+    L.col = col;
+    L.a = a;
+    PBATCH.set(key, L);
+  }
+  return L;
+}
+function partBatch(p) {
+  const f = p.l / p.ml;
+  let a = Math.min(1, f * 1.5);
+  switch (p.t) {
+    case 'spark':
+    case 'fire':
+    case 'smoke':
+    case 'seed':
+    case 'drop':
+    case 'dot': {
+      let r, col;
+      if (p.t === 'spark') {
+        r = p.s * f + 0.5;
+        col = p.c;
+      } else if (p.t === 'fire') {
+        const P = PART_FIRE[p.c] || PART_FIRE.x;
+        r = p.s * (0.4 + f * 0.6);
+        col = f > 0.6 ? P[0] : f > 0.3 ? P[1] : P[2];
+      } else if (p.t === 'smoke') {
+        r = p.s * (1.6 - f * 0.6);
+        col = p.c;
+        a = f * 0.9;
+      } else {
+        r = p.s;
+        col = p.c;
+      }
+      a = Math.ceil(a * 8) / 8;
+      if (a > 0 && r > 0) pbList('f', 0, col, a).push(0, p.x, p.y, r);
+      return true;
+    }
+    case 'star': {
+      a = Math.ceil(a * 8) / 8;
+      if (a > 0)
+        pbList('f', 0, p.c, a).push(2, p.x, p.y, p.s * f + 1, p.s * f * 0.35 + 0.4, p.rot || 0);
+      return true;
+    }
+    case 'snow': {
+      a = Math.ceil(a * 8) / 8;
+      if (a > 0) {
+        const L = pbList('s', 1.5, p.c, a);
+        for (let i = 0; i < 3; i++) {
+          const an = (i * Math.PI) / 3 + (p.rot || 0),
+            cx = Math.cos(an) * p.s,
+            sy = Math.sin(an) * p.s;
+          L.push(1, p.x - cx, p.y - sy, p.x + cx, p.y + sy);
+        }
+      }
+      return true;
+    }
+    case 'straw': {
+      a = Math.ceil(a * 8) / 8;
+      if (a > 0) {
+        const sc = (Math.cos(p.rot) * p.s) / 2,
+          ss = (Math.sin(p.rot) * p.s) / 2;
+        pbList('s', 2, p.c, a).push(1, p.x - sc, p.y - ss, p.x + sc, p.y + ss);
+      }
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function partFlush() {
+  for (const L of PBATCH.values()) {
+    if (!L.length) continue;
+    ctx.globalAlpha = L.a;
+    ctx.beginPath();
+    for (let j = 0; j < L.length; ) {
+      const op = L[j];
+      if (op === 0) {
+        const x = L[j + 1],
+          y = L[j + 2],
+          r = L[j + 3];
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, TAU);
+        j += 4;
+      } else if (op === 1) {
+        ctx.moveTo(L[j + 1], L[j + 2]);
+        ctx.lineTo(L[j + 3], L[j + 4]);
+        j += 5;
+      } else {
+        const x = L[j + 1],
+          y = L[j + 2],
+          R = L[j + 3],
+          r = L[j + 4],
+          ro = L[j + 5];
+        for (let i = 0; i < 8; i++) {
+          const an = (i / 8) * TAU - Math.PI / 2 + ro,
+            q = i % 2 ? r : R;
+          i
+            ? ctx.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q)
+            : ctx.moveTo(x + Math.cos(an) * q, y + Math.sin(an) * q);
+        }
+        ctx.closePath();
+        j += 6;
+      }
+    }
+    if (L.mode === 'f') {
+      ctx.fillStyle = L.col;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = L.col;
+      ctx.lineWidth = L.lw;
+      ctx.stroke();
+    }
+    L.length = 0;
+  }
+  if (PBATCH.size > 200) PBATCH.clear();
+}
 function drawParticles() {
   const m = ctx.getTransform();
   ctx.lineCap = 'round';
-  for (const p of G.parts) if (!LIGHT.has(p.t)) drawPart(p, m);
+  for (const p of G.parts) if (!LIGHT.has(p.t) && !partBatch(p)) drawPart(p, m);
+  partFlush();
   ctx.globalCompositeOperation = 'lighter';
-  for (const p of G.parts) if (LIGHT.has(p.t)) drawPart(p, m);
+  for (const p of G.parts) if (LIGHT.has(p.t) && !partBatch(p)) drawPart(p, m);
+  partFlush();
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
+}
+// a short outlined word painted once and reused (the « z z z », « +1 »… that float up from monsters)
+const TXTSPR = new Map();
+function txtSpr(str, x, y, col, px) {
+  px = Math.max(6, px);
+  const sc = clamp(cvs.width / W, 1, 3),
+    key = str + '|' + col + '|' + px + '|' + sc;
+  let sp = TXTSPR.get(key);
+  if (!sp) {
+    sp = document.createElement('canvas');
+    const c = sp.getContext('2d'),
+      font = '900 ' + px + 'px Nunito, sans-serif';
+    c.font = font;
+    const w = Math.ceil(c.measureText(str).width + 8),
+      h = Math.ceil(px * 1.5);
+    sp.width = Math.ceil(w * sc);
+    sp.height = Math.ceil(h * sc);
+    c.scale(sc, sc);
+    c.font = font;
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = 'rgba(10,6,30,.8)';
+    c.strokeText(str, w / 2, px * 1.1);
+    c.fillStyle = col;
+    c.fillText(str, w / 2, px * 1.1);
+    sp.lw = w;
+    sp.lh = h;
+    TXTSPR.set(key, sp);
+    if (TXTSPR.size > 200) {
+      const k0 = TXTSPR.keys().next().value;
+      cvFree(TXTSPR.get(k0));
+      TXTSPR.delete(k0);
+    }
+  }
+  ctx.drawImage(sp, x - sp.lw / 2, y - px * 1.1, sp.lw, sp.lh);
 }
 function outlined(s, x, y, col, font, align = 'left', lw = 5) {
   ctx.font = font;
