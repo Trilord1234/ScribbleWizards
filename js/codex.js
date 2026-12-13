@@ -413,7 +413,7 @@ CX.SHOT = {
     S_(1.6, 'fusée'),
   ],
 };
-CX.CAP = { alive: 40, cast: 48, gen: 4, jumps: 4, bursts: 4, gates: 40, draws: 2 };
+CX.CAP = { alive: 100, cast: 48, gen: 4, jumps: 4, bursts: 4, gates: 40, draws: 2 };
 // the Codex circle holds 2 effect drawings, one of each; the drawings that make more balls are left out (the shot settings do that)
 CX.NO = ['heart', 'dots', 'egg', 'saw'];
 const cxOk = k => !!SM[k] && !CX.NO.includes(k);
@@ -744,6 +744,17 @@ function cxAttach(p, w, cast, gen, at, from) {
   cast.balls.push(p);
   return p.vm;
 }
+// too many of this wizard's Codex balls at once (balls that circle and wait can pile up): the oldest one vanishes with a
+// puff to make room, so the new ball still follows the gates (it used to be shot as a plain ball, which looked like a bug)
+function cxRecycle(w) {
+  let old = null;
+  for (const p of G.projs) if (p.vm && !p.dead && p.owner === w && (!old || p.t > old.t)) old = p;
+  if (old) {
+    cxBye(old);
+    old.dead = true;
+    burst(old.x, old.y, '#c39bff', 8, 140);
+  }
+}
 function cxAlive(w) {
   let n = 0;
   for (const p of G.projs) if (p.vm && !p.dead && p.owner === w) n++;
@@ -808,8 +819,10 @@ function fireCodex(w, ang) {
         p.vy *= S.spd;
         p.dmg *= share * (0.8 + 0.2 * S.size);
         G.projs.push(p);
-        if (!p.frag && cast.first != null && cxAlive(w) < CX.CAP.alive && cast.total < CX.CAP.cast)
+        if (!p.frag && cast.first != null && cast.total < CX.CAP.cast) {
+          if (cxAlive(w) >= CX.CAP.alive) cxRecycle(w);
           cxAttach(p, w, cast, 0, cast.first, null);
+        }
       }
     }
     const tx = sx + Math.cos(aa) * 58,
