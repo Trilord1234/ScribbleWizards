@@ -1925,11 +1925,11 @@ const curStars = () => (ADV.hard && hardUnlocked() ? ADV.hstars : ADV.stars);
 // Each world, once finished, opens a bonus challenge on the map: a funny but tricky mini-game.
 // Winning it gives a wizard robe; every robe you own lets the wand take a little more heat (+10 % each).
 const SKINS = {
-  mousse: { n: 'Robe de mousse', c: '#3f9a46', ic: '🍃' },
-  givre: { n: 'Robe de givre', c: '#6fb8e8', ic: '❄️' },
-  magma: { n: 'Robe de magma', c: '#3a1712', ic: '🌋' },
-  cosmos: { n: 'Robe cosmique', c: '#24124a', ic: '🌌' },
-  celeste: { n: 'Robe céleste', c: '#efe6cc', ic: '🪽' },
+  mousse: { n: 'Robe de mousse', c: '#3f9a46', ic: '🍃', cuff: '#8be36b' },
+  givre: { n: 'Robe de givre', c: '#6fb8e8', ic: '❄️', cuff: '#ffffff' },
+  magma: { n: 'Robe de magma', c: '#3a1712', ic: '🌋', cuff: '#ff8a2a' },
+  cosmos: { n: 'Robe cosmique', c: '#24124a', ic: '🌌', cuff: '#ffe28a' },
+  celeste: { n: 'Robe céleste', c: '#efe6cc', ic: '🪽', cuff: '#d8b04a' },
 };
 const BONUS = [
   {
@@ -2000,70 +2000,330 @@ const bonusOpen = B =>
   B.at === 'l17'
     ? (ADV.stars.l17 || 0) > 0 || ((ADV.hstars || {}).l17 || 0) > 0
     : (ADV.stars[B.at] || 0) > 0 || ((ADV.hstars || {})[B.at] || 0) > 0;
-// the pattern woven into a robe (drawn on the robe of the wizard, clipped to it)
-function skinDecor(c, k, t) {
-  c.save();
+// ---- the bonus robes: each one has its pattern and hem, its hat, something behind the wizard and a little magic in the air ----
+// (all in the wizard's own frame: the hem at y = 0, the shoulders at -74, the head at -88, the hat brim at -98, the hat tip near -168)
+const SK_ROBE = c => {
   c.beginPath();
   c.moveTo(-36, 0);
   c.quadraticCurveTo(-24, -40, -16, -74);
   c.lineTo(16, -74);
   c.quadraticCurveTo(24, -40, 36, 0);
   c.closePath();
-  c.clip();
-  if (k === 'mousse') {
-    for (const [x, y, a] of [
-      [-20, -12, 0.6],
-      [8, -22, -0.5],
-      [-6, -40, 0.3],
-      [18, -8, 0.9],
-      [-14, -58, -0.8],
-      [10, -54, 0.4],
-      [-26, -30, -0.2],
-    ]) {
+};
+function skLeaf(c, x, y, a, L, col, vein) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  c.fillStyle = col;
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.quadraticCurveTo(L * 0.5, -L * 0.42, L, 0);
+  c.quadraticCurveTo(L * 0.5, L * 0.42, 0, 0);
+  c.fill();
+  c.strokeStyle = vein;
+  c.lineWidth = 0.9;
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(L * 0.85, 0);
+  c.stroke();
+  c.restore();
+}
+function skFlake(c, x, y, r, a) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  c.beginPath();
+  for (let i = 0; i < 6; i++) {
+    c.rotate(Math.PI / 3);
+    c.moveTo(0, 0);
+    c.lineTo(r, 0);
+    c.moveTo(r * 0.55, 0);
+    c.lineTo(r * 0.8, -r * 0.22);
+    c.moveTo(r * 0.55, 0);
+    c.lineTo(r * 0.8, r * 0.22);
+  }
+  c.stroke();
+  c.restore();
+}
+function skSpark(c, x, y, r) {
+  c.beginPath();
+  c.moveTo(x, y - r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.quadraticCurveTo(x, y, x, y + r);
+  c.quadraticCurveTo(x, y, x - r, y);
+  c.quadraticCurveTo(x, y, x, y - r);
+  c.fill();
+}
+// behind the wizard
+function skinBack(c, k, t) {
+  if (k === 'celeste') {
+    // two feathered wings, beating slowly
+    for (const sd of [-1, 1]) {
       c.save();
-      c.translate(x, y);
-      c.rotate(a);
-      c.fillStyle = '#8be36b';
-      c.beginPath();
-      c.ellipse(0, 0, 7, 3.5, 0, 0, TAU);
-      c.fill();
-      c.strokeStyle = '#2a6a2e';
-      c.lineWidth = 1;
-      c.beginPath();
-      c.moveTo(-6, 0);
-      c.lineTo(6, 0);
-      c.stroke();
-      c.restore();
-    }
-    c.fillStyle = '#ff7a9a';
-    c.beginPath();
-    c.arc(-2, -14, 3, 0, TAU);
-    c.fill();
-  } else if (k === 'givre') {
-    c.strokeStyle = '#ffffff';
-    c.lineWidth = 1.6;
-    for (const [x, y, r] of [
-      [-16, -16, 6],
-      [12, -30, 5],
-      [-4, -52, 4],
-      [20, -8, 4],
-      [-22, -36, 3.5],
-    ])
-      for (let i = 0; i < 3; i++) {
-        const a = (i * Math.PI) / 3 + t * 0.4;
+      c.translate(sd * 6, -68);
+      c.scale(sd * 1.3, 1.3);
+      c.rotate(Math.sin(t * 2.4) * 0.12);
+      // long flight feathers fanning out, then a row of small round ones over their roots
+      for (let f = 0; f < 6; f++) {
+        const a = Math.PI - 0.3 + f * 0.25,
+          L = 50 - Math.abs(f - 2.5) * 5; // from out-and-down to out-and-up
+        c.save();
+        c.rotate(a);
+        c.fillStyle = f % 2 ? '#fffaf0' : '#f6ead0';
+        c.strokeStyle = '#b88a2e';
+        c.lineWidth = 1.3;
         c.beginPath();
-        c.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r);
-        c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        c.moveTo(0, -3);
+        c.bezierCurveTo(L * 0.35, -13, L * 0.8, -11, L, -2);
+        c.bezierCurveTo(L * 0.8, 7, L * 0.35, 9, 0, 5);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.strokeStyle = 'rgba(184,138,46,.55)';
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(3, 1);
+        c.lineTo(L * 0.9, -1);
+        c.stroke();
+        c.restore();
+      }
+      c.fillStyle = '#fffdf6';
+      c.strokeStyle = '#c9a24a';
+      c.lineWidth = 1.2;
+      for (let f = 0; f < 4; f++) {
+        const a = Math.PI - 0.15 + f * 0.32;
+        c.beginPath();
+        c.ellipse(Math.cos(a) * 16, Math.sin(a) * 16, 12, 7, a, 0, TAU);
+        c.fill();
         c.stroke();
       }
-    c.fillStyle = 'rgba(255,255,255,.55)';
-    c.fillRect(-40, -6, 80, 6);
+      c.restore();
+    }
   } else if (k === 'magma') {
-    const p = 0.6 + 0.4 * Math.sin(t * 3);
-    c.strokeStyle = `rgba(255,${(120 + 80 * p) | 0},40,${0.75 + 0.25 * p})`;
+    // the ground glows with heat under the robe
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(0, -2, 4, 0, -2, 62);
+    g.addColorStop(0, `rgba(255,120,30,${0.35 + 0.12 * Math.sin(t * 3)})`);
+    g.addColorStop(1, 'rgba(255,60,0,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(0, -2, 62, 22, 0, 0, TAU);
+    c.fill();
+    c.restore();
+  } else if (k === 'cosmos') {
+    // a faint nebula around the wizard
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (const [x, y, r, col] of [
+      [-18, -70, 60, '120,80,255'],
+      [22, -40, 46, '255,90,200'],
+    ]) {
+      const g = c.createRadialGradient(x, y, 2, x, y, r);
+      g.addColorStop(0, `rgba(${col},.22)`);
+      g.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+  } else if (k === 'givre') {
+    // cold mist at the feet
+    const g = c.createRadialGradient(0, -2, 4, 0, -2, 58);
+    g.addColorStop(0, 'rgba(220,245,255,.45)');
+    g.addColorStop(1, 'rgba(220,245,255,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(0, -2, 58, 16, 0, 0, TAU);
+    c.fill();
+  }
+}
+// the pattern woven into a robe and its hem (drawn on the robe, clipped to it)
+function skinDecor(c, k, t) {
+  c.save();
+  SK_ROBE(c);
+  c.clip();
+  if (k === 'mousse') {
+    const sh = c.createLinearGradient(0, -74, 0, 0);
+    sh.addColorStop(0, 'rgba(160,255,120,.12)');
+    sh.addColorStop(1, 'rgba(10,50,10,.3)');
+    c.fillStyle = sh;
+    c.fillRect(-40, -76, 80, 78);
+    // a vine climbing the robe, with its leaves and two flowers
+    c.strokeStyle = '#1f5a24';
     c.lineWidth = 2.4;
-    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(-26, 0);
+    c.bezierCurveTo(-30, -24, 14, -26, 8, -46);
+    c.bezierCurveTo(4, -60, -12, -62, -6, -76);
+    c.stroke();
+    for (const [x, y, a] of [
+      [-24, -12, -2.4],
+      [-12, -24, 0.6],
+      [6, -30, -2.6],
+      [10, -42, 0.3],
+      [-2, -56, -2.8],
+      [-8, -64, 0.2],
+    ])
+      skLeaf(c, x, y, a, 11, '#8be36b', '#2a6a2e');
+    for (const [x, y] of [
+      [-16, -26],
+      [4, -58],
+    ]) {
+      c.fillStyle = '#ffb3cf';
+      for (let i = 0; i < 5; i++) {
+        const a = (i * TAU) / 5 + t * 0.3;
+        c.beginPath();
+        c.arc(x + Math.cos(a) * 2.6, y + Math.sin(a) * 2.6, 2.2, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = '#ffe36b';
+      c.beginPath();
+      c.arc(x, y, 1.7, 0, TAU);
+      c.fill();
+    }
+    // a mossy hem, with two tiny mushrooms
+    c.fillStyle = '#2f7a34';
+    c.fillRect(-40, -7, 80, 8);
+    for (let x = -40; x <= 40; x += 7) {
+      c.fillStyle = '#2f7a34';
+      c.beginPath();
+      c.arc(x, -7, 4.5, Math.PI, 0);
+      c.fill();
+      c.fillStyle = '#5fbf4a';
+      c.beginPath();
+      c.arc(x + 1, -8.5, 2.4, Math.PI, 0);
+      c.fill();
+    }
+    for (const [x, sz] of [
+      [-20, 1],
+      [22, 0.8],
+    ]) {
+      c.save();
+      c.translate(x, -6);
+      c.scale(sz, sz);
+      c.fillStyle = '#f6ecd8';
+      c.fillRect(-1.8, -7, 3.6, 7);
+      c.fillStyle = '#e0413a';
+      c.beginPath();
+      c.arc(0, -7, 6, Math.PI, 0);
+      c.fill();
+      c.fillStyle = '#fff';
+      for (const [dx, dy] of [
+        [-3, -9],
+        [2, -11],
+        [3, -8],
+      ]) {
+        c.beginPath();
+        c.arc(dx, dy, 1.1, 0, TAU);
+        c.fill();
+      }
+      c.restore();
+    }
+  } else if (k === 'givre') {
+    // ice facets catching the light
+    c.fillStyle = 'rgba(255,255,255,.16)';
     for (const pts of [
+      [
+        [-36, 0],
+        [-20, -30],
+        [-6, 0],
+      ],
+      [
+        [-10, -40],
+        [10, -74],
+        [16, -40],
+      ],
+      [
+        [8, 0],
+        [22, -26],
+        [36, 0],
+      ],
+      [
+        [-20, -50],
+        [-6, -74],
+        [-2, -46],
+      ],
+    ]) {
+      c.beginPath();
+      pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+      c.fill();
+    }
+    c.strokeStyle = 'rgba(255,255,255,.35)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(-20, -30);
+    c.lineTo(-6, 0);
+    c.moveTo(10, -74);
+    c.lineTo(16, -40);
+    c.stroke();
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 1.5;
+    c.lineCap = 'round';
+    for (const [x, y, r] of [
+      [-14, -18, 6.5],
+      [12, -32, 5.5],
+      [-4, -54, 4.5],
+      [18, -10, 4],
+      [-22, -38, 3.6],
+    ])
+      skFlake(c, x, y, r, t * 0.4 + x);
+    // a thick fur hem
+    c.fillStyle = '#d9eefb';
+    c.fillRect(-40, -8, 80, 9);
+    for (let x = -40; x <= 40; x += 6) {
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(x, -7 + ((x / 6) % 2 ? 1 : 0), 4.4, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = 'rgba(150,200,235,.6)';
+    for (let x = -37; x <= 40; x += 6) {
+      c.beginPath();
+      c.arc(x, -3, 1.6, 0, TAU);
+      c.fill();
+    }
+  } else if (k === 'magma') {
+    // cooled rock plates
+    c.fillStyle = 'rgba(0,0,0,.25)';
+    c.strokeStyle = 'rgba(255,140,80,.18)';
+    c.lineWidth = 1;
+    for (const pts of [
+      [
+        [-36, -10],
+        [-24, -30],
+        [-10, -24],
+        [-14, -6],
+      ],
+      [
+        [0, -20],
+        [16, -30],
+        [24, -14],
+        [8, -8],
+      ],
+      [
+        [-20, -46],
+        [-6, -58],
+        [6, -48],
+        [-8, -38],
+      ],
+      [
+        [8, -62],
+        [16, -74],
+        [20, -56],
+      ],
+    ]) {
+      c.beginPath();
+      pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    // glowing cracks: a wide soft glow, then a bright core
+    const p = 0.6 + 0.4 * Math.sin(t * 3);
+    const cracks = [
       [
         [-30, 0],
         [-18, -18],
@@ -2082,57 +2342,422 @@ function skinDecor(c, k, t) {
         [2, -10],
         [-6, -24],
       ],
+      [
+        [-22, -34],
+        [-30, -40],
+      ],
+      [
+        [16, -30],
+        [26, -36],
+      ],
+    ];
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    for (const [lw, col] of [
+      [6, `rgba(255,90,20,${0.25 + 0.2 * p})`],
+      [2.4, `rgba(255,${(150 + 80 * p) | 0},50,1)`],
+      [0.9, 'rgba(255,240,170,.9)'],
     ]) {
+      c.strokeStyle = col;
+      c.lineWidth = lw;
+      for (const pts of cracks) {
+        c.beginPath();
+        pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+        c.stroke();
+      }
+    }
+    // a hem of molten lava, dripping
+    const lg = c.createLinearGradient(0, -12, 0, 0);
+    lg.addColorStop(0, '#ff5a1a');
+    lg.addColorStop(1, '#ffd36b');
+    c.fillStyle = lg;
+    c.fillRect(-40, -7, 80, 8);
+    for (const [x, l, ph] of [
+      [-28, 5, 0],
+      [-14, 9, 1.3],
+      [0, 6, 2.1],
+      [14, 10, 0.7],
+      [28, 6, 2.8],
+    ]) {
+      const d = l * (0.6 + 0.4 * Math.sin(t * 2 + ph));
       c.beginPath();
-      pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-      c.stroke();
+      c.moveTo(x - 3, -7);
+      c.lineTo(x - 3, -7 - d * 0.1);
+      c.quadraticCurveTo(x, -7 - d - 3, x + 3, -7 - d * 0.1);
+      c.lineTo(x + 3, -7);
+      c.fill();
     }
   } else if (k === 'cosmos') {
-    for (let i = 0; i < 16; i++) {
+    // nebula clouds inside the fabric
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (const [x, y, r, col] of [
+      [-16, -20, 26, '255,90,200'],
+      [14, -50, 24, '80,170,255'],
+      [-6, -62, 16, '160,110,255'],
+    ]) {
+      const g = c.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, `rgba(${col},.45)`);
+      g.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+    for (let i = 0; i < 18; i++) {
       const x = -30 + ((i * 37) % 60),
         y = -6 - ((i * 23) % 66),
         tw = 0.5 + 0.5 * Math.sin(t * 3 + i);
-      c.fillStyle = `rgba(255,255,255,${0.4 + 0.6 * tw})`;
+      c.fillStyle = `rgba(255,255,255,${0.35 + 0.65 * tw})`;
       c.beginPath();
-      c.arc(x, y, i % 4 ? 1.2 : 2.2, 0, TAU);
+      c.arc(x, y, i % 5 ? 1.1 : 2, 0, TAU);
       c.fill();
     }
-    c.fillStyle = '#ffe28a';
+    // a constellation
+    const st = [
+      [-22, -40],
+      [-12, -30],
+      [-2, -36],
+      [6, -24],
+    ];
+    c.strokeStyle = 'rgba(200,220,255,.55)';
+    c.lineWidth = 0.9;
     c.beginPath();
-    c.arc(10, -30, 6, 0, TAU);
-    c.fill();
-    c.fillStyle = '#24124a';
+    st.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.stroke();
+    c.fillStyle = '#fff';
+    for (const [x, y] of st) skSpark(c, x, y, 2.6);
+    // a ringed planet
+    c.save();
+    c.translate(14, -16);
+    c.rotate(-0.35);
+    c.strokeStyle = '#ffd59a';
+    c.lineWidth = 1.6;
     c.beginPath();
-    c.arc(13, -32, 5, 0, TAU);
+    c.ellipse(0, 0, 11, 3.4, 0, Math.PI, TAU);
+    c.stroke();
+    const pg = c.createRadialGradient(-2, -2, 1, 0, 0, 6);
+    pg.addColorStop(0, '#ffcf7a');
+    pg.addColorStop(1, '#c0602a');
+    c.fillStyle = pg;
+    c.beginPath();
+    c.arc(0, 0, 6, 0, TAU);
     c.fill();
-  } else if (k === 'celeste') {
-    c.fillStyle = '#d8b04a';
-    c.fillRect(-3, -74, 6, 74);
-    c.fillRect(-40, -6, 80, 6);
-    c.fillStyle = 'rgba(255,255,255,.9)';
-    c.strokeStyle = '#c8a040';
-    c.lineWidth = 1;
-    for (const [x, y, s] of [
-      [-18, -20, 1],
-      [18, -20, -1],
-      [-14, -46, 1],
-      [14, -46, -1],
-    ]) {
+    c.beginPath();
+    c.ellipse(0, 0, 11, 3.4, 0, 0, Math.PI);
+    c.stroke();
+    c.restore();
+    // a hem of gold stars
+    c.fillStyle = 'rgba(255,226,138,.9)';
+    c.fillRect(-40, -3, 80, 2);
+    for (let x = -34; x <= 34; x += 10) {
       c.save();
-      c.translate(x, y);
-      c.scale(s, 1);
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.quadraticCurveTo(-10, -6, -6, -16);
-      c.quadraticCurveTo(2, -8, 0, 0);
+      c.translate(x, -7);
+      starPath(c, 3, 1.2, 5);
       c.fill();
-      c.stroke();
       c.restore();
     }
+  } else if (k === 'celeste') {
+    const sh = c.createLinearGradient(-36, 0, 36, 0);
+    sh.addColorStop(0, 'rgba(255,255,255,0)');
+    sh.addColorStop(0.5, 'rgba(255,255,255,.35)');
+    sh.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sh;
+    c.fillRect(-40, -76, 80, 78);
+    // the golden band down the front, embroidered with diamonds
+    c.fillStyle = '#d8b04a';
+    c.fillRect(-4, -74, 8, 74);
+    c.fillStyle = '#fff6d8';
+    for (let y = -68; y < -6; y += 9) {
+      c.beginPath();
+      c.moveTo(0, y - 3);
+      c.lineTo(2.6, y);
+      c.lineTo(0, y + 3);
+      c.lineTo(-2.6, y);
+      c.fill();
+    }
+    // little golden suns
+    for (const [x, y, r] of [
+      [-18, -26, 4],
+      [16, -22, 4],
+      [-12, -52, 3],
+      [12, -50, 3],
+    ]) {
+      c.strokeStyle = '#d8b04a';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * TAU) / 8 + t * 0.4;
+        c.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3);
+        c.lineTo(x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r * 1.9);
+      }
+      c.stroke();
+      c.fillStyle = '#f3cf63';
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    // an embroidered golden hem
+    c.fillStyle = '#d8b04a';
+    c.fillRect(-40, -9, 80, 10);
+    c.strokeStyle = '#fff6d8';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (let x = -40; x <= 40; x += 6) {
+      c.moveTo(x, -4);
+      c.quadraticCurveTo(x + 1.5, -8, x + 3, -4);
+      c.quadraticCurveTo(x + 4.5, 0, x + 6, -4);
+    }
+    c.stroke();
   }
   c.restore();
 }
-
+// the hat of a bonus robe (replaces the star and the moon); tx is where the swaying tip is
+function skinHat(c, k, t, hat) {
+  const tx = -22 + Math.sin(t * 2) * 3,
+    ty = -168;
+  if (k === 'mousse') {
+    for (const [x, a] of [
+      [-24, -2.6],
+      [-14, -2.9],
+      [-2, 3.0],
+      [10, 0.2],
+      [20, 0.5],
+    ])
+      skLeaf(c, x, -99, a + Math.PI / 2 + (x < 0 ? 0.4 : -0.4), 12, '#6fcf5a', '#2a6a2e');
+    skLeaf(c, -2, -124, -0.9, 13, '#8be36b', '#2a6a2e');
+    skLeaf(c, -2, -124, -2.3, 11, '#5fbf4a', '#2a6a2e');
+    c.save();
+    c.translate(tx + 2, ty + 2);
+    c.rotate(-0.4 + Math.sin(t * 2) * 0.1);
+    c.fillStyle = '#ffb3cf';
+    for (let i = 0; i < 5; i++) {
+      const a = (i * TAU) / 5;
+      c.beginPath();
+      c.arc(Math.cos(a) * 3.4, Math.sin(a) * 3.4, 3, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#ffe36b';
+    c.beginPath();
+    c.arc(0, 0, 2.4, 0, TAU);
+    c.fill();
+    c.restore();
+    c.save();
+    c.translate(20, -102);
+    c.fillStyle = '#f6ecd8';
+    c.fillRect(-1.5, -5, 3, 5);
+    c.fillStyle = '#e0413a';
+    c.beginPath();
+    c.arc(0, -5, 5, Math.PI, 0);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(-1.5, -7, 1, 0, TAU);
+    c.arc(2, -6.5, 0.9, 0, TAU);
+    c.fill();
+    c.restore();
+  } else if (k === 'givre') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.ellipse(2, -99, 31, 6, 0, 0, TAU);
+    c.fill();
+    for (let x = -26; x <= 30; x += 8) {
+      c.beginPath();
+      c.arc(x, -97, 3.6, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = 'rgba(210,240,255,.95)';
+    for (const [x, l] of [
+      [-27, 7],
+      [-20, 10],
+      [23, 10],
+      [29, 6],
+    ]) {
+      c.beginPath();
+      c.moveTo(x - 2.6, -95);
+      c.lineTo(x, -95 + l);
+      c.lineTo(x + 2.6, -95);
+      c.fill();
+    } // (only at the sides: not over the face)
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 2;
+    c.lineCap = 'round';
+    skFlake(c, 0, -124, 7, t * 0.6);
+    c.fillStyle = '#ffffff';
+    for (let i = 0; i < 7; i++) {
+      const a = (i * TAU) / 7;
+      c.beginPath();
+      c.arc(tx + 1 + Math.cos(a) * 3.5, ty + 2 + Math.sin(a) * 3.5, 3.6, 0, TAU);
+      c.fill();
+    }
+  } else if (k === 'magma') {
+    const p = 0.6 + 0.4 * Math.sin(t * 3);
+    c.lineCap = 'round';
+    for (const [lw, col] of [
+      [4, `rgba(255,90,20,${0.3 + 0.2 * p})`],
+      [1.6, `rgba(255,${(160 + 70 * p) | 0},60,1)`],
+    ]) {
+      c.strokeStyle = col;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.moveTo(-10, -102);
+      c.lineTo(-4, -116);
+      c.lineTo(-10, -128);
+      c.lineTo(-8, -140);
+      c.moveTo(10, -102);
+      c.lineTo(4, -114);
+      c.lineTo(8, -122);
+      c.stroke();
+    }
+    c.strokeStyle = `rgba(255,${(130 + 80 * p) | 0},40,1)`;
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.ellipse(2, -99, 29, 5.5, 0, 0, Math.PI);
+    c.stroke();
+    // a flame dancing on the tip
+    c.save();
+    c.translate(tx, ty + 4);
+    c.globalCompositeOperation = 'lighter';
+    const f = 1 + 0.15 * Math.sin(t * 13);
+    for (const [sc, col] of [
+      [1.3, 'rgba(255,80,20,.8)'],
+      [0.8, 'rgba(255,200,80,.95)'],
+    ]) {
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(-5 * sc, 0);
+      c.quadraticCurveTo(-6 * sc, -9 * sc * f, Math.sin(t * 9) * 2, -16 * sc * f);
+      c.quadraticCurveTo(6 * sc, -9 * sc * f, 5 * sc, 0);
+      c.quadraticCurveTo(0, 4 * sc, -5 * sc, 0);
+      c.fill();
+    }
+    c.restore();
+  } else if (k === 'cosmos') {
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    for (const [x, y] of [
+      [-8, -112],
+      [8, -120],
+      [-4, -138],
+      [-12, -150],
+      [6, -106],
+    ]) {
+      c.beginPath();
+      c.arc(x, y, 1, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#fff';
+    skSpark(c, 0, -124, 6 + Math.sin(t * 4) * 1.2);
+    // a crescent moon on the tip
+    c.save();
+    c.translate(tx - 2, ty - 3);
+    c.fillStyle = '#ffe28a';
+    c.beginPath();
+    c.arc(0, 0, 7, 0, TAU);
+    c.fill();
+    c.fillStyle = hat;
+    c.beginPath();
+    c.arc(3.4, -2.2, 6.2, 0, TAU);
+    c.fill();
+    c.restore();
+    // a little planet orbiting the hat
+    const a = t * 1.6,
+      ox = 2 + Math.cos(a) * 26,
+      oy = -118 + Math.sin(a) * 6;
+    c.strokeStyle = 'rgba(200,220,255,.45)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.ellipse(2, -118, 26, 6, 0, Math.PI, TAU);
+    c.stroke();
+    if (Math.sin(a) > 0) {
+      c.beginPath();
+      c.ellipse(2, -118, 26, 6, 0, 0, Math.PI);
+      c.stroke();
+    }
+    c.fillStyle = '#7fd4ff';
+    c.beginPath();
+    c.arc(ox, oy, 3.2, 0, TAU);
+    c.fill();
+  } else if (k === 'celeste') {
+    c.fillStyle = '#d8b04a';
+    c.beginPath();
+    c.ellipse(2, -99, 30, 5, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = hat;
+    c.beginPath();
+    c.ellipse(2, -100.5, 26, 3, 0, 0, TAU);
+    c.fill();
+    // a golden sun on the hat
+    c.save();
+    c.translate(0, -124);
+    c.strokeStyle = '#d8b04a';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * TAU) / 10 + t * 0.5;
+      c.moveTo(Math.cos(a) * 6.5, Math.sin(a) * 6.5);
+      c.lineTo(Math.cos(a) * 10, Math.sin(a) * 10);
+    }
+    c.stroke();
+    c.fillStyle = '#f3cf63';
+    c.beginPath();
+    c.arc(0, 0, 5.5, 0, TAU);
+    c.fill();
+    c.restore();
+    // a feather tucked in the band
+    skLeaf(c, 22, -100, -1.2, 20, '#fffaf0', '#c9a24a');
+    // the halo floating above
+    const hy = ty - 12 + Math.sin(t * 2.2) * 2.5;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,215,110,.35)';
+    c.lineWidth = 7;
+    c.beginPath();
+    c.ellipse(tx + 2, hy, 15, 4.5, -0.1, 0, TAU);
+    c.stroke();
+    c.restore();
+    c.strokeStyle = '#ffd76e';
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.ellipse(tx + 2, hy, 15, 4.5, -0.1, 0, TAU);
+    c.stroke();
+  }
+}
+// a little magic in the air around the wizard
+function skinAura(c, k, t) {
+  const N = 7;
+  for (let i = 0; i < N; i++) {
+    const ph =
+        (t * (k === 'givre' || k === 'celeste' ? 0.18 : 0.3) + i / N + ((i * 0.37) % 0.2)) % 1,
+      fade = Math.sin(ph * Math.PI),
+      bx = -44 + ((i * 29) % 88);
+    if (k === 'mousse') {
+      c.fillStyle = `rgba(220,255,140,${0.8 * fade})`;
+      c.beginPath();
+      c.arc(bx + Math.sin(t * 2 + i) * 6, -10 - ph * 120, 2, 0, TAU);
+      c.fill();
+    } else if (k === 'givre') {
+      c.fillStyle = `rgba(255,255,255,${0.9 * fade})`;
+      c.beginPath();
+      c.arc(bx + Math.sin(t + i * 2) * 8, -170 + ph * 168, i % 3 ? 1.8 : 2.6, 0, TAU);
+      c.fill();
+    } else if (k === 'magma') {
+      c.fillStyle = i % 2 ? `rgba(255,200,80,${fade})` : `rgba(255,110,30,${fade})`;
+      c.beginPath();
+      c.arc(bx * 0.7 + Math.sin(t * 3 + i) * 4, -4 - ph * 110, 1.6 + (i % 3) * 0.6, 0, TAU);
+      c.fill();
+    } else if (k === 'cosmos') {
+      const a = t * 0.9 + (i * TAU) / N,
+        x = Math.cos(a) * 52,
+        y = -78 + Math.sin(a) * 16;
+      c.fillStyle = `rgba(255,255,255,${0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 4 + i))})`;
+      skSpark(c, x, y, i % 2 ? 3 : 2);
+    } else if (k === 'celeste') {
+      c.fillStyle = `rgba(255,220,120,${fade})`;
+      skSpark(c, bx + Math.sin(t * 1.5 + i) * 10, -160 + ph * 150, 2.6 + (i % 2));
+    }
+  }
+}
 /* --- sur la carte --- */
 function mapBonusDraw(c, t) {
   for (const B of BONUS) {
@@ -2313,6 +2938,7 @@ function bgWiz(c, x, y, s, t, skin) {
   c.beginPath();
   c.ellipse(0, 3, 40, 8, 0, 0, TAU);
   c.fill();
+  if (sk) skinBack(c, sk, t);
   const gr = c.createLinearGradient(-34, 0, 34, 0);
   gr.addColorStop(0, shade(col, -0.35));
   gr.addColorStop(0.6, col);
@@ -2360,12 +2986,17 @@ function bgWiz(c, x, y, s, t, skin) {
   c.closePath();
   c.fill();
   c.stroke();
-  c.fillStyle = '#ffe28a';
-  c.save();
-  c.translate(0, -124);
-  starPath(c, 6, 2.6, 5);
-  c.fill();
-  c.restore();
+  if (sk) {
+    skinHat(c, sk, t, hat);
+    skinAura(c, sk, t);
+  } else {
+    c.fillStyle = '#ffe28a';
+    c.save();
+    c.translate(0, -124);
+    starPath(c, 6, 2.6, 5);
+    c.fill();
+    c.restore();
+  }
   c.restore();
 }
 function bgPt(e) {
