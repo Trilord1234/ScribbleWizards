@@ -468,6 +468,8 @@ const cxGates = w => (w && w.cxc ? w.cxc.g.length - 1 : 0);
 const cxOn = w => !!(w && w.circ === 'codex' && w.cxc && codexUnlocked() && G.sub !== 'menu');
 const circL = w => (cxOn(w) ? w.cxc.l : w.layers),
   circS = w => (cxOn(w) ? 0 : w.saw);
+// the magic the circle you shoot with really costs: the Codex circle is free, so the sleeping normal circle must not count
+const circCost = w => (cxOn(w) ? 0 : spellCost(w));
 
 /* ----- capteurs ----- */
 const eC = e => ({ x: e.x, y: e.y - e.h / 2 });

@@ -24,7 +24,7 @@ function setupDuel() {
 function startDuel() {
   G.minions = [];
   if (G.budget) {
-    const bad = WZ.find(w => spellCost(w) > G.budget);
+    const bad = WZ.find(w => circCost(w) > G.budget);
     if (bad) {
       banner(
         bad.name + ' a un sort trop cher !',

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.6.1]
+
+### Fixed
+- Codex: with the Codex circle chosen, the game still checked the magic of the sleeping normal circle. If that circle cost more than your wands' magic, every shot was blocked with « Sort trop cher ! » and the grimoire opened, even though the Codex's magic is free. Only the circle you shoot with is checked now (in adventure, at the start of a level and in duels).
+
 ## [4.6.0]
 
 ### Added
