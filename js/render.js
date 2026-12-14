@@ -5597,15 +5597,15 @@ function upSeraph(e, dt, slow) {
     ty = 440 + Math.sin(B.t * 0.7) * 12;
   e.x += (tx - e.x) * Math.min(1, dt * 1.2);
   e.y += (ty - e.y) * Math.min(1, dt * 0.9);
-  // phases (before the fusion: 66 % and 33 %; after: the final judgement QTE at 35 %)
+  // phases (before the fusion: 66 % and 33 %; after: the final judgement QTE, its last stand, at 5 %)
   if (!B.fused) {
     const want = ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3;
     if (want > B.ph) serPhase(e, want);
-  } else if (ratio <= 0.35 && !B.jq) {
+  } else if (ratio <= 0.05 && !B.jq) {
     B.jq = 1;
     serJQStart(e);
     return;
-  }
+  } // the last stand: at 5 % of its life
   if (!B.fused && !B.esDone && ratio <= 0.05 && !(B.trans > 0)) {
     e.hp = Math.max(e.hp, e.max * 0.05);
     if (B.esT > 0) B.esT -= dt;
@@ -6040,7 +6040,6 @@ function drawSwords4(e) {
     }
     ctx.save();
     ctx.translate(s.x + (aim ? Math.sin(t * 40 + s.x) * 2 * (B.sw4T / AIM) : 0), s.y);
-    if (s.F && 'filter' in ctx) ctx.filter = 'hue-rotate(220deg) saturate(1.4)';
     ctx.scale(0.8 * k, 0.8 * k);
     drawSwordTip(
       Math.cos(ang) * L * 0.55,
@@ -6049,7 +6048,8 @@ function drawSwords4(e) {
       L,
       (2 - s.hp) / 2,
       t,
-      0.5 + 0.5 * Math.sin(t * 8)
+      0.5 + 0.5 * Math.sin(t * 8),
+      s.F ? SWPAL.void : null
     );
     ctx.restore();
     if (s.flash > 0) {
@@ -7264,6 +7264,10 @@ function serJQStart(e) {
   dvSfx('roar');
   G.shake = 30;
   G.flash = 0.6;
+  banner(
+    'DERNIER SOUFFLE',
+    'Le Séraphin jette ses dernières forces dans le Jugement : tiens bon !'
+  );
 }
 // before the fusion: the Sword of Fire falls from the sky onto your shield (phase 3 of the Seraph, at 5 %)
 function serSwordStart(e) {
@@ -7552,7 +7556,7 @@ function upJQ(dt) {
     if (T > 1.4 && once2(Q, 'mid')) {
       const b = Q.bq.find(x => x.i === 0);
       if (b) b.off = 0.01;
-      jqDamage(Q, 0.1);
+      jqDamage(Q, 0.015, 0.002);
       dvSfx('roar');
     }
     if (T > 1.15 && once2(Q, 'plant')) {
@@ -7698,7 +7702,7 @@ function upJQ(dt) {
       G.shake = 50;
       dvSfx('shatter');
       sfx('boom');
-      jqDamage(Q, 0.02 + 0.006 * Q.made);
+      jqDamage(Q, 0.01 + 0.001 * Q.made, 0.002);
     }
   } else if (Q.st === 'break') {
     if (T > 2.4) {
@@ -7874,8 +7878,12 @@ function upEpee(dt) {
     }
   } else if (Q.st === 'esWin') {
     if (T > 0.6 && once2(Q, 'back')) {
-      jqDamage(Q, 0.05, 0.002);
-    } // (it used to stop at 4 %, so at 5 % of its life the hit barely showed)
+      const c = serCore(e);
+      burst(c.x, c.y, '#fff3b0', 60, 800);
+      G.shake = 40;
+      G.hitstop = 0.1;
+      sfx('boom');
+    } // the sword is pushed back: a big blow, but no damage
     if (T > 2) {
       G.sq = null;
       G.letterbox = 0;
@@ -8137,8 +8145,8 @@ function drawDomeBeam(Q, B, t) {
   ctx.restore();
 }
 // a sword drawn from its tip back to its hilt
-function drawSwordTip(tx, ty, ang, L, crack, t, glow) {
-  drawJudgeSword(tx - Math.cos(ang) * L, ty - Math.sin(ang) * L, ang, L, crack, t, glow);
+function drawSwordTip(tx, ty, ang, L, crack, t, glow, pal) {
+  drawJudgeSword(tx - Math.cos(ang) * L, ty - Math.sin(ang) * L, ang, L, crack, t, glow, pal);
 }
 // the two swords of part 2: one on each side, their tips pressing on the dome
 function jqCross(Q, s) {
@@ -9403,7 +9411,34 @@ function beamFx(x0, y0, x1, y1, th, cols) {
   ctx.restore();
 }
 
-function drawJudgeSword(hx, hy, ang, L, crack, t, glow) {
+// the swords' colours: gold, or violet for the fused angel (drawn in its own colours: a colour filter on the canvas was very slow)
+const SWPAL = {
+  gold: {
+    f0: '255,170,60',
+    f1: '255,140,40',
+    f2: '255,240,180',
+    b: ['#fffbe0', '#ffe08a', '#d8a840', '#8a5a10'],
+    ink: '#5a3a08',
+    ful: 'rgba(120,80,10,.6)',
+    gd: '#ffd76e',
+    grip: '#6a3a14',
+    strip: '#c8a040',
+  },
+  void: {
+    f0: '180,140,255',
+    f1: '180,140,255',
+    f2: '243,230,255',
+    b: ['#f8f0ff', '#d6b6ff', '#9a6ae0', '#45177e'],
+    ink: '#2a0f4a',
+    ful: 'rgba(70,20,120,.6)',
+    gd: '#e6c8ff',
+    grip: '#6a3fc8',
+    strip: '#d9c2ff',
+    rim: 'rgba(246,232,255,.85)',
+  }, // (a light rim keeps the guard's shape on the dark sky)
+};
+function drawJudgeSword(hx, hy, ang, L, crack, t, glow, pal) {
+  const P = pal || SWPAL.gold;
   if (L < 20) return;
   ctx.save();
   ctx.translate(hx, hy);
@@ -9411,9 +9446,9 @@ function drawJudgeSword(hx, hy, ang, L, crack, t, glow) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const fg = ctx.createLinearGradient(0, 0, L, 0);
-  fg.addColorStop(0, 'rgba(255,170,60,0)');
-  fg.addColorStop(0.3, `rgba(255,140,40,${0.45 + 0.3 * glow})`);
-  fg.addColorStop(1, `rgba(255,240,180,${0.7 + 0.3 * glow})`);
+  fg.addColorStop(0, `rgba(${P.f0},0)`);
+  fg.addColorStop(0.3, `rgba(${P.f1},${0.45 + 0.3 * glow})`);
+  fg.addColorStop(1, `rgba(${P.f2},${0.7 + 0.3 * glow})`);
   ctx.fillStyle = fg;
   ctx.beginPath();
   ctx.moveTo(60, -40);
@@ -9430,12 +9465,12 @@ function drawJudgeSword(hx, hy, ang, L, crack, t, glow) {
   ctx.fill();
   ctx.restore();
   const bg = ctx.createLinearGradient(0, -22, 0, 22);
-  bg.addColorStop(0, '#fffbe0');
-  bg.addColorStop(0.45, '#ffe08a');
-  bg.addColorStop(0.55, '#d8a840');
-  bg.addColorStop(1, '#8a5a10');
+  bg.addColorStop(0, P.b[0]);
+  bg.addColorStop(0.45, P.b[1]);
+  bg.addColorStop(0.55, P.b[2]);
+  bg.addColorStop(1, P.b[3]);
   ctx.fillStyle = bg;
-  ctx.strokeStyle = '#5a3a08';
+  ctx.strokeStyle = P.ink;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(70, -22);
@@ -9446,14 +9481,14 @@ function drawJudgeSword(hx, hy, ang, L, crack, t, glow) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(120,80,10,.6)';
+  ctx.strokeStyle = P.ful;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(80, 0);
   ctx.lineTo(L - 70, 0);
   ctx.stroke();
-  ctx.fillStyle = '#ffd76e';
-  ctx.strokeStyle = '#5a3a08';
+  ctx.fillStyle = P.gd;
+  ctx.strokeStyle = P.ink;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(70, 0);
@@ -9461,12 +9496,19 @@ function drawJudgeSword(hx, hy, ang, L, crack, t, glow) {
   ctx.quadraticCurveTo(46, -60, 44, 0);
   ctx.quadraticCurveTo(46, 60, 80, 86);
   ctx.quadraticCurveTo(58, 50, 70, 0);
+  if (P.rim) {
+    ctx.save();
+    ctx.strokeStyle = P.rim;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#6a3a14';
+  ctx.fillStyle = P.grip;
   ctx.fillRect(-30, -11, 76, 22);
   ctx.strokeRect(-30, -11, 76, 22);
-  ctx.strokeStyle = '#c8a040';
+  ctx.strokeStyle = P.strip;
   ctx.lineWidth = 2;
   for (let i = 0; i < 5; i++) {
     ctx.beginPath();
@@ -9476,11 +9518,11 @@ function drawJudgeSword(hx, hy, ang, L, crack, t, glow) {
   }
   ctx.save();
   ctx.translate(-38, 0);
-  ctx.fillStyle = '#ffd76e';
+  ctx.fillStyle = P.gd;
   ctx.beginPath();
   ctx.arc(0, 0, 15, 0, TAU);
   ctx.fill();
-  ctx.strokeStyle = '#5a3a08';
+  ctx.strokeStyle = P.ink;
   ctx.lineWidth = 3;
   ctx.stroke();
   angelEye(ctx, 7, 1, 0, 0.9, crack > 0.5);

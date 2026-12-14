@@ -10,8 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Curling: the charge gauge really matters now.** Before, the stone already slid to the far end of the ice with the gauge less than half full. Now the gauge gives the distance the stone slides (without sweeping): empty, it barely leaves; full, it goes well past the end. A **green band** on the gauge shows where to stop it to reach the house, with a white line and a white arrow at its centre. The gauge also moves a little slower (2.2 s instead of 1.5 s per round trip).
 - Curling: the strange big « S » next to the gauge is gone (the frame of the tall gauge was drawn with a corner radius larger than its width).
 - **Monsters calmed by « Pluie d'amour » now leave the map.** They were kept inside the field and walked against its edge forever, so the wave never ended. Charmed, scared and moonwalking monsters can walk out again.
-- **The Seraph takes the hit of its first QTE.** The sword at the end of the first form now visibly removes 5 % of its life; it used to stop at 4 %, and with the Seraph at 5 % the hit barely showed.
 - **Clean screen during the Seraph's QTEs.** Summons vanish in a puff, and plants, scorch marks, lights, floating words and lingering particles are cleared when a big QTE starts.
+- **The Devourer turned bright and washed out after its first QTE** (glowing white eyes, a pink mouth, light everywhere). As its super attack started, the laser's energy rings could get a negative size for an instant; drawing them failed in the middle of the frame and left the canvas stuck in "add the light" mode, so everything drawn after it burned white. The rings can't go negative any more, and if a drawing ever fails, the canvas is now put back to normal on the next frame.
+- **The 4 swords attack of the fused angel no longer lags.** Its violet swords were the gold ones recoloured by a colour filter on every frame, which is extremely slow (a frame took about 277 ms with the swords, 35 ms now, 31 without them). They are now drawn directly in violet, with a light rim around the guard so they stay visible on the dark sky.
 
 ### Changed
 - Curling: the penguin, who only had one eye, now wears a pirate eye patch with a tiny skull.
@@ -29,6 +30,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Jongle-Gloubi: the Gloubis can fly above the screen.** The ceiling is gone. When a Gloubi is up there, a bubble with its face, under the top bar, shows where it is: it gets smaller the higher the Gloubi goes, pulses with a red and yellow ring while it falls back, and fades out as it comes back into view.
 - **Choir: the Seraph's rage (the grand finale) is a little easier, with the same music.** In its fast runs, a note squeezed between two others on an off sixteenth is now played by the band instead of falling as an arrow: about 4.9 arrows a second instead of 6.1, and never two arrows less than 0.19 s apart (it was 0.095 s). The tune and the backing are unchanged. 426 arrows in the whole song instead of 454.
 - **Choir: the arrows fall more smoothly.** They follow a clock that runs on the screen's frames and catches up with the music by running up to 6 % faster or slower, instead of jumping each time the sound card's clock moves. The speed of the arrows now varies by about 3 % instead of 14 to 18 %. Your presses are still timed at the moment you press.
+- **The Sword of Fire QTE (end of the Seraph's first form) no longer damages it:** it pushes the sword back with a big blow, and the angel stays at 5 % before its fall.
+- **The Last Judgement is now the angel's last stand: it starts at 5 % of the fused angel's life** (it was 35 %), with the banner « DERNIER SOUFFLE ». Its own hits are scaled to that 5 %, so the bar empties step by step until the end.
+- The Last Judgement's music is reworked a little: a slow heartbeat while the angel gathers its strength, a high choir answering the low one, a growling bass and the metal of the swords during the clash (a little faster, 164 BPM), and a flute an octave higher with a harp running up and down when you win.
 
 ## [4.7.0]
 

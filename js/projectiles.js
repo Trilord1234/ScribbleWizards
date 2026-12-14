@@ -1473,7 +1473,7 @@ function dmgEnemy(e, d, x, silent) {
         if (e.boss.esDone) serFall(e);
         else e.hp = e.max * 0.05;
       } else {
-        e.hp = e.max * 0.3;
+        e.hp = e.max * 0.05;
         if (!e.boss.jq) {
           e.boss.jq = 1;
           serJQStart(e);

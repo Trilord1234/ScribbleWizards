@@ -115,6 +115,18 @@ function fpsAuto() {
     }
   } else FPS.good = Math.min(FPS.good, 0);
 }
+// a drawing error in the middle of a frame left the canvas with saved states never restored, still adding light ('lighter'):
+// everything drawn afterwards looked burnt white. After an error, the canvas is put back to its normal state.
+function ctxHeal() {
+  try {
+    for (let i = 0; i < 64; i++) ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.setLineDash([]);
+    if ('filter' in ctx) ctx.filter = 'none';
+  } catch (e) {}
+}
 function loop(now) {
   if (Q().fps && now - last < 1000 / Q().fps - 3) {
     requestAnimationFrame(loop);
@@ -150,6 +162,7 @@ function loop(now) {
     fpsTick(raw, performance.now() - t0);
   } catch (err) {
     console.error(err);
+    ctxHeal();
   }
   requestAnimationFrame(loop);
 }

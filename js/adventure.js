@@ -8765,8 +8765,9 @@ function drawQTE() {
     ctx.lineWidth = 4;
     for (let r = 0; r < 6; r++) {
       const f = (t * 2.2 + r / 6) % 1,
-        wd = (0.4 + 0.6 * f) * W0 * 0.7;
-      ctx.globalAlpha = 1 - f * 0.6;
+        wd = Math.max(1, (0.4 + 0.6 * f) * W0 * 0.7);
+      /* (W0 can dip below 0 as the beam starts: a negative ellipse threw mid-frame) */ ctx.globalAlpha =
+        1 - f * 0.6;
       ctx.beginPath();
       ctx.ellipse(f * L, 0, 10, wd / 2, 0, 0, TAU);
       ctx.stroke();
