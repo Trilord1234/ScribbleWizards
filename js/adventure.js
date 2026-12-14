@@ -2724,6 +2724,227 @@ function skinHat(c, k, t, hat) {
     c.stroke();
   }
 }
+// the hat squashed flat under the basket of the Gloubi game, its tip bent out to the side, with each robe's own touch
+function skinHatFlat(c, k, t, hat, tip) {
+  // tip: only the bent tip, drawn over the arms that hold the basket
+  // the hat: a shade darker than the robe so it stands apart from the sleeves (the dark robes get a lighter one)
+  hat =
+    k === 'magma'
+      ? '#6a3220'
+      : k === 'cosmos'
+        ? '#4a3a9a'
+        : k === 'celeste'
+          ? '#f3e6c4'
+          : mix(hat, '#1a0a2a', 0.25);
+  const ink = '#1a0a2a',
+    tw = Math.sin(t * 3) * 1.5,
+    hl = mix(hat, '#ffffff', 0.45),
+    tx = 56,
+    ty = -91 + tw;
+  c.save();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  if (tip) {
+    // the bent tip: a cone drooping out from under the basket, with one wrinkle
+    c.fillStyle = hat;
+    c.strokeStyle = ink;
+    c.lineWidth = 2;
+    // one shape with the crown: it starts inside it, and its base is not outlined (no seam)
+    c.beginPath();
+    c.moveTo(6, -110);
+    c.quadraticCurveTo(40, -114, tx, ty);
+    c.quadraticCurveTo(40, -102, 8, -101);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = k === 'celeste' ? '#c9a24a' : ink;
+    c.beginPath();
+    c.moveTo(22, -111.5);
+    c.quadraticCurveTo(40, -114, tx, ty);
+    c.quadraticCurveTo(40, -102, 26, -101);
+    c.stroke();
+    c.strokeStyle = hl;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(24, -108);
+    c.quadraticCurveTo(40, -110, 50, -97 + tw);
+    c.stroke();
+    c.strokeStyle = mix(hat, '#1a0a2a', 0.4);
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(33, -109);
+    c.quadraticCurveTo(35, -105, 33, -102);
+    c.stroke();
+    if (k === 'mousse') {
+      c.save();
+      c.translate(tx, ty);
+      c.fillStyle = '#ffb3cf';
+      for (let i = 0; i < 5; i++) {
+        const a = (i * TAU) / 5 + t;
+        c.beginPath();
+        c.arc(Math.cos(a) * 3.4, Math.sin(a) * 3.4, 3, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = '#ffd24a';
+      c.beginPath();
+      c.arc(0, 0, 2.3, 0, TAU);
+      c.fill();
+      c.restore();
+    } else if (k === 'givre') {
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#9fc8e8';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(tx, ty, 5, 0, TAU);
+      c.fill();
+      c.stroke();
+    } else if (k === 'magma') {
+      c.save();
+      c.translate(tx, ty);
+      c.globalCompositeOperation = 'lighter';
+      const f = 1 + 0.15 * Math.sin(t * 13);
+      for (const [sc, col] of [
+        [1.1, 'rgba(255,80,20,.8)'],
+        [0.65, 'rgba(255,200,80,.95)'],
+      ]) {
+        c.fillStyle = col;
+        c.beginPath();
+        c.moveTo(-5 * sc, 0);
+        c.quadraticCurveTo(-5 * sc, -9 * sc * f, 0, -15 * sc * f);
+        c.quadraticCurveTo(5 * sc, -9 * sc * f, 5 * sc, 0);
+        c.quadraticCurveTo(0, 4 * sc, -5 * sc, 0);
+        c.fill();
+      }
+      c.restore();
+    } else if (k === 'cosmos') {
+      c.save();
+      c.translate(tx + 2, ty);
+      c.beginPath();
+      c.arc(0, 0, 6.5, 0, TAU);
+      c.clip();
+      c.fillStyle = '#ffd95a';
+      c.beginPath();
+      c.arc(0, 0, 6.5, 0, TAU);
+      c.arc(3.2, -2.4, 5.6, 0, TAU, true);
+      c.fill('evenodd');
+      c.restore();
+    } // a crescent moon
+    else if (k === 'celeste') {
+      const hy = ty - 7 + Math.sin(t * 2.2) * 1;
+      c.strokeStyle = '#ffd76e';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.ellipse(tx - 1, hy, 6, 2, -0.1, 0, TAU);
+      c.stroke();
+    } else {
+      c.fillStyle = '#ffe28a';
+      skSpark(c, tx, ty, 5);
+    }
+    c.restore();
+    return;
+  }
+  // the brim (above the eyes) and the squashed crown, with a light edge
+  c.fillStyle = hat;
+  c.strokeStyle = ink;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.ellipse(2, -101.5, 35, 6, 0, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.beginPath();
+  c.moveTo(-24, -102);
+  c.quadraticCurveTo(-25, -110, -8, -110);
+  c.lineTo(12, -110);
+  c.quadraticCurveTo(28, -110, 28, -102);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.strokeStyle = hl;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.ellipse(2, -101, 31, 3.8, 0, Math.PI * 1.05, Math.PI * 1.95);
+  c.stroke();
+  if (k === 'mousse') {
+    skLeaf(c, -24, -102, -2.2, 12, '#6fcf5a', '#2a6a2e');
+    skLeaf(c, -14, -105, -2.7, 11, '#8be36b', '#2a6a2e');
+  } else if (k === 'givre') {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.ellipse(2, -100, 33, 4, 0, 0, Math.PI);
+    c.fill();
+    for (let x = -28; x <= 32; x += 10) {
+      c.beginPath();
+      c.arc(x, -99.5, 3, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = 'rgba(220,244,255,.98)';
+    for (const [x, l] of [
+      [-30, 8],
+      [-24, 10],
+      [27, 10],
+      [33, 7],
+    ]) {
+      c.beginPath();
+      c.moveTo(x - 2.6, -98);
+      c.lineTo(x, -98 + l);
+      c.lineTo(x + 2.6, -98);
+      c.fill();
+    } // (at the sides only: not over the face)
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 1.6;
+    skFlake(c, 2, -106, 4, t * 0.6);
+  } else if (k === 'magma') {
+    const p = 0.6 + 0.4 * Math.sin(t * 3);
+    c.strokeStyle = `rgba(255,${(130 + 80 * p) | 0},40,1)`;
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.ellipse(2, -101.5, 33, 5.5, 0, 0, Math.PI);
+    c.stroke();
+    c.strokeStyle = `rgba(255,${(160 + 70 * p) | 0},60,1)`;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(-8, -103);
+    c.lineTo(-3, -108);
+    c.lineTo(3, -105);
+    c.lineTo(9, -109);
+    c.stroke();
+  } else if (k === 'cosmos') {
+    c.fillStyle = '#ffffff';
+    for (const [x, y, r] of [
+      [-14, -106, 1.4],
+      [-3, -108, 1.2],
+      [9, -105, 1.4],
+      [19, -107, 1.1],
+    ]) {
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    skSpark(c, 2, -105, 4 + Math.sin(t * 4) * 0.8);
+  } else if (k === 'celeste') {
+    c.fillStyle = '#d8b04a';
+    c.beginPath();
+    c.ellipse(2, -101.5, 33, 4.5, 0, 0, Math.PI);
+    c.fill();
+    c.save();
+    c.translate(2, -106);
+    c.fillStyle = '#ffd76e';
+    c.beginPath();
+    c.arc(0, 0, 3.2, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#d8b04a';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * TAU) / 8 + t * 0.5;
+      c.moveTo(Math.cos(a) * 4.2, Math.sin(a) * 4.2);
+      c.lineTo(Math.cos(a) * 6.4, Math.sin(a) * 6.4);
+    }
+    c.stroke();
+    c.restore();
+    skLeaf(c, -24, -103, -2.0, 15, '#fffaf0', '#c9a24a');
+  }
+  c.restore();
+}
 // a little magic in the air around the wizard
 function skinAura(c, k, t) {
   const N = 7;
@@ -2744,8 +2965,11 @@ function skinAura(c, k, t) {
       c.fill();
     } else if (k === 'magma') {
       c.fillStyle = i % 2 ? `rgba(255,200,80,${fade})` : `rgba(255,110,30,${fade})`;
-      c.beginPath();
-      c.arc(bx * 0.7 + Math.sin(t * 3 + i) * 4, -4 - ph * 110, 1.6 + (i % 3) * 0.6, 0, TAU);
+      let ex = bx * 0.7 + Math.sin(t * 3 + i) * 4;
+      const ey = -4 - ph * 110;
+      if (ey < -70 && Math.abs(ex) < 24) ex = (ex < 0 ? -1 : 1) * 24;
+      /* (embers keep off the face) */ c.beginPath();
+      c.arc(ex, ey, 1.6 + (i % 3) * 0.6, 0, TAU);
       c.fill();
     } else if (k === 'cosmos') {
       const a = t * 0.9 + (i * TAU) / N,
@@ -3362,6 +3586,7 @@ function bgWiz(c, x, y, s, t, skin, noHat) {
   c.arc(8, -92, 2, 0, TAU);
   c.fill();
   if (noHat) {
+    skinHatFlat(c, sk, t, col);
     if (sk) skinAura(c, sk, t);
   } else {
     const hat = shade(col, -0.2);
@@ -3714,7 +3939,7 @@ const JG = {
   dashT: 0.22,
   dashCd: 2,
   half: 58,
-  rim: 162,
+  rim: 170,
   xmin: 120,
   xmax: BW - 120,
   warn: 0.85,
@@ -5607,7 +5832,7 @@ function jgPileRows(n) {
 } // (never wider than the basket; each step adds a row)
 function jgBasket(c, x, y, pile, t, wob, col, total, swing = 0) {
   const top = y - JG.rim,
-    bot = y - 113,
+    bot = y - 121,
     hw = 52,
     bw = 40,
     ink = '#3b2412';
@@ -5820,6 +6045,16 @@ function jgDraw(c, S, t) {
     S.hits || 0,
     run ? Math.sin(ph) * Math.min(1, sp / JG.run) : 0
   );
+  {
+    const w = WZ[0],
+      sk = (ADV.robes || {})[w.skin] ? w.skin : null;
+    c.save();
+    c.scale(face, 1);
+    c.translate(0, -3);
+    c.scale(1.1, 1.1);
+    skinHatFlat(c, sk, t, sk ? SKINS[sk].c : robeCol(w), true);
+    c.restore();
+  } // the hat's bent tip, over his arm
   c.restore();
   if (S.pre) return;
   for (const o of S.g) {
