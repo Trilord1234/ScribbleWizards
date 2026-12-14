@@ -40,6 +40,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - with a mouse there are at most 3 Gloubis at once (4 on a phone, where you play with several fingers).
   In a simulation of a quick mouse player, the game is won 16 times out of 16 (it was 0).
 - **Lightning no longer flashes the whole screen white**: the bolts from the sky and the storm cloud's bolts keep their light, their shake and their thunder, without the white flash.
+- **The forest bonus game is now « Le Panier à Gloubis »** (it was the Gloubi juggling, still too hard):
+  - the Gloubis fall from the trees and your wizard, a straw basket held on his head instead of his hat, runs to catch them all;
+  - run with the arrows (or A/D, Q/D) or by holding the left or right side of the screen; dash with Space or two quick taps (2 s to recharge, shown under the counter);
+  - a « ! » with an arrow shows where the next one will fall, its shadow grows as it comes down, and the last three caught sit in the basket;
+  - they come more and more often (every 1.5 s, then every 0.95 s) and fall a little faster; after 40 s, sometimes two at once. Each one is placed so that it can still be caught;
+  - hold 60 seconds without letting three fall to win the Moss robe; the record is the number of Gloubis caught (kept apart from the old juggling record).
+  In a simulation, a quick player wins 10 times out of 12, an average one 8 times out of 12 with the dash but only 2 without it.
 
 ## [4.7.0]
 

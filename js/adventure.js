@@ -1939,9 +1939,10 @@ const BONUS = [
     game: 'jongle',
     skin: 'mousse',
     pos: [560, 735],
-    ic: '🟢',
-    n: 'Le Jongle-Gloubi',
-    d: 'Les Gloubis tombent des arbres : touche-les pour les faire rebondir et ne les laisse jamais toucher le sol. Tiens 60 secondes, même quand ils sont plusieurs !',
+    ic: '🧺',
+    n: 'Le Panier à Gloubis',
+    rec: 'b1c',
+    d: 'Les Gloubis tombent des arbres : cours avec ton panier sur la tête pour les attraper tous (flèches ou côtés de l’écran ; Espace ou deux appuis pour foncer). Tiens 60 secondes sans en laisser tomber trois !',
   },
   {
     id: 'b2',
@@ -3240,7 +3241,7 @@ function mapBonusCard(el) {
   el.innerHTML = '';
   const won = (ADV.robes || {})[B.skin],
     S = SKINS[B.skin],
-    best = (ADV.bbest || {})[B.id];
+    best = (ADV.bbest || {})[B.rec || B.id];
   const h = document.createElement('div');
   h.className = 'mc-w';
   h.style.color = WORLDS[B.w].c;
@@ -3311,7 +3312,7 @@ function bgHeart(c, x, y, s, on) {
   c.restore();
 }
 // a small wizard in your robe (and its pattern)
-function bgWiz(c, x, y, s, t, skin) {
+function bgWiz(c, x, y, s, t, skin, noHat) {
   const w = WZ[0],
     col = skin ? SKINS[skin].c : robeCol(w),
     sk = skin || ((ADV.robes || {})[w.skin] ? w.skin : null);
@@ -3358,28 +3359,32 @@ function bgWiz(c, x, y, s, t, skin) {
   c.beginPath();
   c.arc(8, -92, 2, 0, TAU);
   c.fill();
-  const hat = shade(col, -0.2);
-  c.fillStyle = hat;
-  c.beginPath();
-  c.ellipse(2, -98, 30, 7, 0, 0, TAU);
-  c.fill();
-  c.beginPath();
-  c.moveTo(-18, -100);
-  c.quadraticCurveTo(-4, -130, -22 + Math.sin(t * 2) * 3, -168);
-  c.quadraticCurveTo(6, -140, 22, -100);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  if (sk) {
-    skinHat(c, sk, t, hat);
-    skinAura(c, sk, t);
+  if (noHat) {
+    if (sk) skinAura(c, sk, t);
   } else {
-    c.fillStyle = '#ffe28a';
-    c.save();
-    c.translate(0, -124);
-    starPath(c, 6, 2.6, 5);
+    const hat = shade(col, -0.2);
+    c.fillStyle = hat;
+    c.beginPath();
+    c.ellipse(2, -98, 30, 7, 0, 0, TAU);
     c.fill();
-    c.restore();
+    c.beginPath();
+    c.moveTo(-18, -100);
+    c.quadraticCurveTo(-4, -130, -22 + Math.sin(t * 2) * 3, -168);
+    c.quadraticCurveTo(6, -140, 22, -100);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    if (sk) {
+      skinHat(c, sk, t, hat);
+      skinAura(c, sk, t);
+    } else {
+      c.fillStyle = '#ffe28a';
+      c.save();
+      c.translate(0, -124);
+      starPath(c, 6, 2.6, 5);
+      c.fill();
+      c.restore();
+    }
   }
   c.restore();
 }
@@ -3657,8 +3662,9 @@ function bgEnd(win, msg, score, better) {
   S.st = 'end';
   ADV.bbest = ADV.bbest || {};
   ADV.robes = ADV.robes || {};
-  if (score != null && (ADV.bbest[B.id] == null || better(score, ADV.bbest[B.id])))
-    ADV.bbest[B.id] = score;
+  const rk = B.rec || B.id; // (a game that changed keeps its new record apart from the old one)
+  if (score != null && (ADV.bbest[rk] == null || better(score, ADV.bbest[rk])))
+    ADV.bbest[rk] = score;
   let newRobe = false;
   if (win && !ADV.robes[B.skin]) {
     ADV.robes[B.skin] = 1;
@@ -3693,84 +3699,191 @@ function bgLoop(now) {
   BG_.raf = requestAnimationFrame(bgLoop);
 }
 
-/* --- 1. le Jongle-Gloubi (forêt) --- */
+/* --- 1. le Panier à Gloubis (forêt), since 4.7.1 ---
+   The Gloubis fall from the trees; the wizard runs with a straw basket on his head to catch them all.
+   Run: arrows (or A/D, Q/D), or hold a side of the screen. Dash: Space, or tap twice (2 s to recharge).
+   They come more and more often and a little faster, but each one is always placed so that it can be caught. */
 const GLOUBI_COL = ['#7dff6a', '#6fd0ff', '#ff9de2', '#ffd76e'];
-// each Gloubi has its own lane, 190 px from the next one, around the middle: it comes back to it after each bounce,
-// so they stay grouped and a mouse does not have to cross the whole screen (4.7.1)
-const jgMax = () => (bgDevice() === 'pc' ? 3 : 4);
-const jgLane = (S, o) => BW / 2 + (S.g.indexOf(o) - (jgMax() - 1) / 2) * 190;
-function jgSpawn(S, g) {
-  const o = g || {};
-  if (!g) S.g.push(o);
-  Object.assign(o, {
-    x: jgLane(S, o) + rnd(-50, 50),
-    y: -70,
-    vx: rnd(-40, 40),
-    vy: 0,
-    cd: 0,
-    sq: 0,
-    rot: 0,
-    warn: 1.1,
-  });
-  if (!g) {
-    o.col = GLOUBI_COL[(S.g.length - 1) % 4];
-    o.r = 50;
+const JG = {
+  G0: 830,
+  Y: 840,
+  run: 640,
+  dash: 1500,
+  dashT: 0.22,
+  dashCd: 2,
+  half: 58,
+  rim: 156,
+  xmin: 120,
+  xmax: BW - 120,
+  warn: 0.85,
+  r: 28,
+};
+const jgVmax = S => 320 + S.t * 2.4; // how fast they fall at most (320 → 464 px/s)
+const jgEvery = S => 1.5 - Math.min(1, S.t / 55) * 0.55; // one every 1.5 s → 0.95 s
+// when will a Gloubi that starts falling now (after its warning) reach the basket?
+function jgLandT(S) {
+  const g = 700,
+    v = jgVmax(S),
+    d = JG.Y - JG.rim + 70,
+    tv = v / g,
+    dv = (v * v) / (2 * g);
+  return JG.warn + (d <= dv ? Math.sqrt((2 * d) / g) : tv + (d - dv) / v);
+}
+function jgSpawn(S, near) {
+  const land = S.t + jgLandT(S),
+    reach = JG.run * 0.7;
+  // the Gloubi that lands just before this one: this one must be reachable from it in time
+  let prev = null;
+  for (const o of S.g) if (!o.got && o.land <= land && (!prev || o.land > prev.land)) prev = o;
+  let x = rnd(JG.xmin, JG.xmax);
+  if (near != null) x = clamp(near + rnd(-200, 200), JG.xmin, JG.xmax);
+  else if (prev) {
+    const span = Math.max(60, (land - prev.land) * reach + (S.t > 20 ? 120 : 40));
+    for (let k = 0; k < 12 && Math.abs(x - prev.x) > span; k++) x = rnd(JG.xmin, JG.xmax);
+    if (Math.abs(x - prev.x) > span)
+      x = clamp(prev.x + Math.sign(x - prev.x) * span * Math.random(), JG.xmin, JG.xmax);
   }
+  S.g.push({
+    x,
+    y: -50,
+    vy: 0,
+    warn: JG.warn,
+    land,
+    col: GLOUBI_COL[S.n++ % 4],
+    r: JG.r,
+    sway: S.t > 20 ? rnd(-1, 1) : 0,
+    ph: rnd(0, TAU),
+    rot: 0,
+  });
   sfx('pop');
+}
+function jgDash(S, dir) {
+  if (S.dcd > 0) return;
+  S.ddir = dir || S.face || 1;
+  S.dt = JG.dashT;
+  S.dcd = JG.dashCd;
+  sfx('whoosh');
+  for (let i = 0; i < 10; i++)
+    S.fx.push({
+      x: S.px - S.ddir * 30,
+      y: JG.Y - 10,
+      vx: -S.ddir * rnd(80, 260),
+      vy: rnd(-160, -40),
+      l: 0.5,
+      ml: 0.5,
+      c: '#e8dcb8',
+      s: rnd(5, 10),
+      g: 500,
+    });
 }
 const BG_JONGLE = {
   init(S) {
-    Object.assign(S, { g: [], hearts: 3, sp: 0, hits: 0, goal: 60, fx: [], zap: [] });
-    jgSpawn(S);
+    Object.assign(S, {
+      g: [],
+      hearts: 3,
+      hits: 0,
+      n: 0,
+      goal: 60,
+      fx: [],
+      px: BW / 2,
+      pv: 0,
+      face: 1,
+      kl: 0,
+      kr: 0,
+      hold: 0,
+      dt: 0,
+      dcd: 0,
+      ddir: 1,
+      next: 1.2,
+      pile: [],
+      tapT: -9,
+      bob: 0,
+    });
   },
   up(S, dt) {
     if (S.t >= S.goal)
       return bgEnd(
         true,
-        'Tu as jonglé ' +
-          S.goal +
-          ' secondes avec ' +
-          S.g.length +
-          ' Gloubis (' +
-          S.hits +
-          ' rebonds) !',
+        'Tu as attrapé ' + S.hits + ' Gloubis en ' + S.goal + ' secondes !',
         S.hits,
         (a, b) => a > b
       );
-    if (S.sp < jgMax() - 1 && S.t >= [8, 20, 34][S.sp]) {
-      S.sp++;
+    // more and more Gloubis; after 40 s, sometimes two at once
+    S.next -= dt;
+    if (S.next <= 0) {
+      S.next = jgEvery(S) * rnd(0.85, 1.15);
       jgSpawn(S);
-    } // with a mouse (one pointer), at most 3 Gloubis; with fingers, 4
-    const grav = 540 + S.t * 3,
-      rr = S.t > 45 ? 44 : S.t > 30 ? 47 : 50; // (4.7.1: easier, above all with a mouse)
+      if (S.t > 40 && Math.random() < 0.15) jgSpawn(S, S.g[S.g.length - 1].x);
+    }
+    // running and dashing
+    const dir = (S.kr || S.hold > 0 ? 1 : 0) - (S.kl || S.hold < 0 ? 1 : 0);
+    if (dir) S.face = dir;
+    S.dcd = Math.max(0, S.dcd - dt);
+    if (S.dt > 0) {
+      S.dt -= dt;
+      S.pv = S.ddir * JG.dash;
+      if (Math.random() < 0.6)
+        S.fx.push({
+          x: S.px - S.ddir * 20,
+          y: JG.Y - rnd(20, 120),
+          vx: -S.ddir * 200,
+          vy: 0,
+          l: 0.25,
+          ml: 0.25,
+          c: '#fff6d8',
+          s: rnd(4, 8),
+          g: 0,
+        });
+    } else S.pv += (dir * JG.run - S.pv) * Math.min(1, dt * 14);
+    S.px = clamp(S.px + S.pv * dt, JG.xmin, JG.xmax);
+    if (S.px <= JG.xmin || S.px >= JG.xmax) S.pv = 0;
+    S.bob += Math.abs(S.pv) * dt * 0.025;
+    // the Gloubis fall
+    const vmax = jgVmax(S),
+      rimY = JG.Y - JG.rim;
     for (const o of S.g) {
-      o.cd -= dt;
-      o.sq = Math.max(0, o.sq - dt * 4);
-      o.r += (rr - o.r) * Math.min(1, dt * 2);
+      if (o.got) {
+        o.got += dt;
+        continue;
+      }
       if (o.warn > 0) {
         o.warn -= dt;
         continue;
       }
-      o.vy += grav * dt;
-      o.x += o.vx * dt;
+      const py = o.y;
+      o.vy = Math.min(vmax, o.vy + 700 * dt);
       o.y += o.vy * dt;
-      o.rot += o.vx * dt * 0.01;
-      if (o.x < o.r) {
-        o.x = o.r;
-        o.vx = Math.abs(o.vx) * 0.6;
+      o.x = clamp(o.x + Math.sin(S.t * 2 + o.ph) * o.sway * 40 * dt, 40, BW - 40);
+      o.rot = Math.sin(S.t * 3 + o.ph) * 0.15;
+      // into the basket: it crosses the rim, above the basket
+      if (py < rimY && o.y >= rimY && Math.abs(o.x - S.px) < JG.half + o.r * 0.5) {
+        o.got = 0.001;
+        S.hits++;
+        S.pile.push(o.col);
+        if (S.pile.length > 5) S.pile.shift();
+        bgNote('xylo', [72, 74, 76, 79, 81, 84][S.hits % 6], 0.5, 0.3);
+        sfx('pop');
+        bgBurst(S, o.x, rimY, o.col, 10, 220, 0);
+        S.fx.push({
+          x: S.px,
+          y: rimY - 40,
+          l: 0.8,
+          ml: 0.8,
+          txt: '+1',
+          c: '#ffd84a',
+          vx: 0,
+          vy: -90,
+        });
+        continue;
       }
-      if (o.x > BW - o.r) {
-        o.x = BW - o.r;
-        o.vx = -Math.abs(o.vx) * 0.6;
-      }
-      if (o.y > 830 - o.r) {
+      if (o.y > JG.G0 - o.r * 0.6) {
+        o.got = -1;
         S.hearts--;
-        G.shake = 0;
         sfx('hurt');
         for (let i = 0; i < 18; i++)
           S.fx.push({
             x: o.x,
-            y: 830,
+            y: JG.G0,
             vx: rnd(-300, 300),
             vy: rnd(-460, -120),
             l: 0.7,
@@ -3782,67 +3895,42 @@ const BG_JONGLE = {
         if (S.hearts <= 0)
           return bgEnd(
             false,
-            'Un Gloubi de trop s’est écrasé… Tu as tenu ' + Math.floor(S.t) + ' secondes.',
-            null
+            'Trois Gloubis sont tombés par terre… Tu en as attrapé ' +
+              S.hits +
+              ' en ' +
+              Math.floor(S.t) +
+              ' secondes.',
+            S.hits,
+            (a, b) => a > b
           );
-        jgSpawn(S, o);
       }
     }
-    // the Gloubis bump into each other
-    for (let i = 0; i < S.g.length; i++)
-      for (let j = i + 1; j < S.g.length; j++) {
-        const a = S.g[i],
-          b = S.g[j];
-        if (a.warn > 0 || b.warn > 0) continue;
-        const dx = b.x - a.x,
-          dy = b.y - a.y,
-          d = Math.hypot(dx, dy) || 1,
-          ov = a.r + b.r - d;
-        if (ov > 0) {
-          const nx = dx / d,
-            ny = dy / d;
-          a.x -= (nx * ov) / 2;
-          a.y -= (ny * ov) / 2;
-          b.x += (nx * ov) / 2;
-          b.y += (ny * ov) / 2;
-          const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-          if (rv < 0) {
-            const k = rv * 0.5;
-            a.vx += k * nx;
-            a.vy += k * ny;
-            b.vx -= k * nx;
-            b.vy -= k * ny;
-            a.sq = b.sq = 0.6;
-          } /* soft bumps */
-        }
-      }
+    S.g = S.g.filter(o => !(o.got < 0 || o.got > 0.25));
     bgFx(S, dt);
-    S.zap = (S.zap || []).filter(z => (z.l -= dt) > 0);
   },
-  down(S, x, y) {
-    let best = null,
-      bd = 1e9;
-    for (const o of S.g) {
-      if (o.warn > 0 || o.cd > 0) continue;
-      const d = Math.hypot(o.x - x, o.y - y);
-      if (d < o.r * (bgDevice() === 'pc' ? 1.9 : 1.5) && d < bd) {
-        bd = d;
-        best = o;
-      }
-    } // a wider touch zone, even wider with a mouse
-    if (!best) {
-      S.fx.push({ x, y, l: 0.3, ml: 0.3, c: '#ffffff', ring: 1, R: 40 });
-      return;
+  // a side of the screen: run that way (as long as it is held); two quick taps: dash
+  down(S, x) {
+    const d = x < BW / 2 ? -1 : 1;
+    S.hold = d;
+    if (S.t - S.tapT < 0.3 && S.tapSide === d) {
+      jgDash(S, d);
+      S.tapT = -9;
+    } else {
+      S.tapT = S.t;
+      S.tapSide = d;
     }
-    best.vy = -840;
-    best.vx = clamp((jgLane(S, best) - best.x) * 0.3 + (best.x - x) * 1.5, -260, 260);
-    /* the same height every time, a small push sideways, and back toward its lane */ best.cd = 0.14;
-    best.sq = 1;
-    S.hits++;
-    bgNote('xylo', [72, 74, 76, 79, 81][S.hits % 5], 0.5, 0.3);
-    sfx('pop');
-    bgBurst(S, best.x, best.y + best.r * 0.5, best.col, 10, 260);
-    (S.zap = S.zap || []).push({ x: best.x, y: best.y, l: 0.18 });
+  },
+  move(S, x) {
+    if (BG_.down) S.hold = x < BW / 2 ? -1 : 1;
+  },
+  rel(S) {
+    S.hold = 0;
+  },
+  key(S, k, on) {
+    if (k === 'arrowleft' || k === 'a' || k === 'q') S.kl = on ? 1 : 0;
+    else if (k === 'arrowright' || k === 'd') S.kr = on ? 1 : 0;
+    else if (on && (k === ' ' || k === 'shift' || k === 'arrowup' || k === 'w' || k === 'z'))
+      jgDash(S, (S.kr ? 1 : 0) - (S.kl ? 1 : 0) || S.face);
   },
   draw(c, S, t) {
     jgDraw(c, S, t);
@@ -5244,7 +5332,11 @@ function bgFxDraw(c, S) {
       c.beginPath();
       c.arc(p.x, p.y, (p.R || 60) * (1 - a) + 12, 0, TAU);
       c.stroke();
-    } else {
+    } else if (p.txt) {
+      c.globalAlpha = clamp(p.l / (p.ml * 0.4), 0, 1);
+      bgTxt(c, p.txt, p.x, p.y, 38, p.c);
+    } // (a word stays bright for most of its life)
+    else {
       c.fillStyle = p.c;
       c.beginPath();
       c.arc(p.x, p.y, p.s * (0.5 + a * 0.5), 0, TAU);
@@ -5428,54 +5520,221 @@ function jgBG(c, W, H) {
     c.fill();
   }
 }
-function jgDraw(c, S, t) {
-  c.drawImage(bgCache('jongle', BW, BH, jgBG), 0, 0, BW, BH);
-  const G0 = 830;
-  // where each Gloubi will land: its shadow grows as it comes down
-  for (const o of S.g || []) {
-    if (o.warn > 0) continue;
-    const k = clamp(1 - (G0 - o.y) / 800, 0.15, 1);
-    c.fillStyle = `rgba(20,60,20,${0.18 + 0.3 * k})`;
+// a Gloubi (r = its size), squashed by sq, looking up or down
+function jgGloubi(c, x, y, r, col, rot, up, sq = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.scale(1 + 0.2 * sq, 1 - 0.18 * sq);
+  const g = c.createRadialGradient(-r * 0.35, -r * 0.4, 2, 0, 0, r * 1.1);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.22, col);
+  g.addColorStop(1, shade(col, -0.4));
+  c.fillStyle = g;
+  c.strokeStyle = shade(col, -0.65);
+  c.lineWidth = Math.max(2, r * 0.09);
+  c.beginPath();
+  c.moveTo(-r, r * 0.5);
+  c.quadraticCurveTo(-r * 1.08, -r * 1.05, 0, -r);
+  c.quadraticCurveTo(r * 1.08, -r * 1.05, r, r * 0.5);
+  c.quadraticCurveTo(r * 0.5, r * 0.95, 0, r * 0.8);
+  c.quadraticCurveTo(-r * 0.5, r * 0.95, -r, r * 0.5);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.55)';
+  c.beginPath();
+  c.ellipse(-r * 0.4, -r * 0.55, r * 0.22, r * 0.12, -0.5, 0, TAU);
+  c.fill();
+  for (const ex of [-0.33, 0.33]) {
+    c.fillStyle = '#fff';
     c.beginPath();
-    c.ellipse(o.x, G0 + 6, o.r * (0.5 + 0.6 * k), 10 * k + 3, 0, 0, TAU);
+    c.ellipse(ex * r, -r * 0.12, r * 0.19, r * 0.25, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#1a1030';
+    c.beginPath();
+    c.arc(ex * r, -r * 0.08 + (up ? -r * 0.09 : r * 0.09), r * 0.1, 0, TAU);
     c.fill();
   }
-  // the wizard turns his wand towards the lowest Gloubi
-  let tg = null;
-  for (const o of S.g || []) if (o.warn <= 0 && (!tg || o.y > tg.y)) tg = o;
-  bgWiz(c, BW / 2, 840, 1.15, t);
-  const wx = BW / 2 + 40,
-    wy = 840 - 115,
-    ang = tg ? Math.atan2(tg.y - wy, tg.x - wx) : -1.2;
-  c.save();
-  c.translate(wx, wy);
-  c.rotate(ang);
-  c.strokeStyle = '#6a3a1a';
-  c.lineWidth = 7;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(0, 0);
-  c.lineTo(56, 0);
-  c.stroke();
-  c.fillStyle = '#ffe28a';
-  c.beginPath();
-  c.arc(58, 0, 6 + Math.sin(t * 10) * 1.5, 0, TAU);
-  c.fill();
-  c.restore();
-  if (S.pre) return;
-  for (const z of S.zap || []) {
-    const a = z.l / 0.18;
-    c.strokeStyle = `rgba(255,240,160,${a})`;
-    c.lineWidth = 6 * a + 1;
+  c.fillStyle = 'rgba(255,120,150,.45)';
+  for (const ex of [-0.55, 0.55]) {
     c.beginPath();
-    c.moveTo(wx + Math.cos(ang) * 58, wy + Math.sin(ang) * 58);
-    for (let i = 1; i <= 6; i++) {
-      const f = i / 6;
-      c.lineTo(wx + (z.x - wx) * f + rnd(-10, 10), wy + (z.y - wy) * f + rnd(-10, 10));
+    c.ellipse(ex * r, r * 0.15, r * 0.12, r * 0.07, 0, 0, TAU);
+    c.fill();
+  }
+  c.strokeStyle = '#1a1030';
+  c.lineWidth = Math.max(2, r * 0.07);
+  c.beginPath();
+  if (up) c.arc(0, r * 0.2, r * 0.2, 0.15, Math.PI - 0.15);
+  else {
+    c.fillStyle = '#5a1030';
+    c.ellipse(0, r * 0.3, r * 0.13, r * 0.16, 0, 0, TAU);
+    c.fill();
+  }
+  c.stroke();
+  c.restore();
+}
+// the straw basket worn on the head (x, y = the wizard's feet), held with both hands; the last Gloubis caught sit inside
+function jgBasket(c, x, y, pile, t, wob, col) {
+  const top = y - JG.rim,
+    bot = y - 106,
+    hw = 52,
+    bw = 40,
+    ink = '#3b2412';
+  c.save();
+  c.translate(x, 0);
+  c.rotate(wob * 0.04);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  // the arms, from the shoulders up to the sides of the basket
+  for (const d of [-1, 1]) {
+    const sx = d * 18,
+      sy = y - 78,
+      hx = d * (bw + 9),
+      hy = bot - 10;
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 15;
+    c.beginPath();
+    c.moveTo(sx, sy);
+    c.quadraticCurveTo(d * 34, sy - 8, hx, hy + 4);
+    c.stroke();
+    c.strokeStyle = col;
+    c.lineWidth = 10;
+    c.stroke();
+    c.fillStyle = '#ffd9b8';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(hx, hy, 7.5, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
+  // the dark inside of the basket, then the Gloubis in it
+  c.fillStyle = '#5a3415';
+  c.beginPath();
+  c.ellipse(0, top, hw + 2, 10, 0, 0, TAU);
+  c.fill();
+  c.save();
+  c.beginPath();
+  c.rect(-hw - 30, top - 60, hw * 2 + 60, 60);
+  c.ellipse(0, top, hw + 2, 10, 0, 0, Math.PI);
+  c.clip();
+  pile.slice(-3).forEach((pc, i, a) => {
+    const dx = (i - (a.length - 1) / 2) * 30,
+      bob = Math.sin(t * 5 + i * 2) * 2;
+    jgGloubi(c, dx, top - 3 + bob - (i === a.length - 1 ? 5 : 0), 22, pc, (i - 1) * 0.15, true);
+  });
+  c.restore();
+  // the body: a straw weave
+  const body = new Path2D();
+  body.moveTo(-hw, top);
+  body.ellipse(0, top, hw, 9, 0, Math.PI, 0, true);
+  body.quadraticCurveTo(hw - 3, bot - 8, bw, bot);
+  body.lineTo(-bw, bot);
+  body.quadraticCurveTo(-hw + 3, bot - 8, -hw, top);
+  body.closePath();
+  const g = c.createLinearGradient(-hw, 0, hw, 0);
+  g.addColorStop(0, '#b07a34');
+  g.addColorStop(0.45, '#e6b768');
+  g.addColorStop(1, '#a8722e');
+  c.fillStyle = g;
+  c.fill(body);
+  c.save();
+  c.clip(body);
+  c.strokeStyle = 'rgba(110,66,20,.75)';
+  c.lineWidth = 2.4;
+  for (let yy = top + 12; yy < bot; yy += 10) {
+    c.beginPath();
+    for (let xx = -hw; xx <= hw; xx += 12) {
+      const k = ((xx + hw) / 12 + (yy - top) / 10) % 2 < 1 ? -2 : 2;
+      xx === -hw ? c.moveTo(xx, yy + k) : c.quadraticCurveTo(xx - 6, yy - k, xx, yy + k);
     }
     c.stroke();
   }
+  c.strokeStyle = 'rgba(255,230,170,.55)';
+  c.lineWidth = 2;
+  for (let xx = -hw + 10; xx < hw; xx += 13) {
+    c.beginPath();
+    c.moveTo(xx, top + 6);
+    c.lineTo(xx * 0.74, bot);
+    c.stroke();
+  }
+  c.restore();
+  c.strokeStyle = ink;
+  c.lineWidth = 4;
+  c.stroke(body);
+  // the rolled lip at the front, and the back of the rim
+  c.strokeStyle = ink;
+  c.lineWidth = 4;
+  c.beginPath();
+  c.ellipse(0, top, hw + 2, 10, 0, Math.PI, TAU);
+  c.stroke();
+  c.strokeStyle = ink;
+  c.lineWidth = 11;
+  c.beginPath();
+  c.ellipse(0, top, hw + 2, 10, 0, 0, Math.PI);
+  c.stroke();
+  c.strokeStyle = '#f0cd86';
+  c.lineWidth = 6;
+  c.stroke();
+  c.strokeStyle = 'rgba(150,96,36,.8)';
+  c.lineWidth = 1.6;
+  for (let i = -4; i <= 4; i++) {
+    const a = Math.PI / 2 - i * 0.32,
+      xx = Math.cos(a) * (hw + 2),
+      yy = top + Math.sin(a) * 10;
+    c.beginPath();
+    c.moveTo(xx - 3, yy - 3);
+    c.lineTo(xx + 3, yy + 3);
+    c.stroke();
+  }
+  c.restore();
+}
+function jgDraw(c, S, t) {
+  c.drawImage(bgCache('jongle', BW, BH, jgBG), 0, 0, BW, BH);
+  const px = S.px != null ? S.px : BW / 2,
+    face = S.face || 1,
+    run = Math.abs(S.pv || 0) > 40,
+    step = run ? Math.sin((S.bob || 0) * 6) : 0;
+  // where each Gloubi will land: its shadow grows as it comes down
+  for (const o of S.g || []) {
+    if (o.got || o.warn > 0) continue;
+    const k = clamp(1 - (JG.G0 - o.y) / 800, 0.15, 1);
+    c.fillStyle = `rgba(20,60,20,${0.18 + 0.3 * k})`;
+    c.beginPath();
+    c.ellipse(o.x, JG.G0 + 6, o.r * (0.5 + 0.6 * k), 8 * k + 3, 0, 0, TAU);
+    c.fill();
+  }
+  // the wizard, without his hat, with the basket on his head
+  c.save();
+  c.translate(px, JG.Y - Math.abs(step) * 6);
+  c.scale(face, 1);
+  c.rotate(run ? 0.08 * Math.sign(S.pv) * face : 0);
+  if (S.dt > 0) {
+    c.globalAlpha = 0.35;
+    bgWiz(c, -40, 0, 1.1, t, null, true);
+    bgWiz(c, -80, 0, 1.1, t, null, true);
+    c.globalAlpha = 1;
+  }
+  bgWiz(c, 0, 0, 1.1, t, null, true);
+  c.restore();
+  jgBasket(c, px, JG.Y - Math.abs(step) * 6, S.pile || [], t, step, robeCol(WZ[0]));
+  if (S.pre) return;
   for (const o of S.g) {
+    if (o.got > 0) {
+      const k = 1 - o.got / 0.25;
+      jgGloubi(
+        c,
+        o.x + (px - o.x) * (1 - k),
+        JG.Y - JG.rim + 10 * (1 - k),
+        o.r * k,
+        o.col,
+        0,
+        true
+      );
+      continue;
+    }
+    if (o.got < 0) continue;
     if (o.warn > 0) {
       // the leaves shake where a Gloubi is about to fall
       const a = 0.5 + 0.5 * Math.sin(t * 22);
@@ -5493,72 +5752,43 @@ function jgDraw(c, S, t) {
         );
         c.fill();
       }
-      bgPill(c, o.x, 92, 56, 44, 'center');
-      bgTxt(c, '!', o.x, 126, 34, a > 0.5 ? '#ff6a6a' : '#ffd76e');
-      continue;
-    }
-    const sq = o.sq,
-      sx = 1 + 0.25 * sq,
-      sy = 1 - 0.22 * sq;
-    c.save();
-    c.translate(o.x, o.y);
-    c.rotate(o.rot * 0.15);
-    c.scale(sx, sy);
-    const g = c.createRadialGradient(-o.r * 0.35, -o.r * 0.4, 3, 0, 0, o.r * 1.1);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.22, o.col);
-    g.addColorStop(1, shade(o.col, -0.4));
-    c.fillStyle = g;
-    c.strokeStyle = shade(o.col, -0.65);
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(-o.r, o.r * 0.5);
-    c.quadraticCurveTo(-o.r * 1.08, -o.r * 1.05, 0, -o.r);
-    c.quadraticCurveTo(o.r * 1.08, -o.r * 1.05, o.r, o.r * 0.5);
-    c.quadraticCurveTo(o.r * 0.5, o.r * 0.95, 0, o.r * 0.8);
-    c.quadraticCurveTo(-o.r * 0.5, o.r * 0.95, -o.r, o.r * 0.5);
-    c.fill();
-    c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.55)';
-    c.beginPath();
-    c.ellipse(-o.r * 0.4, -o.r * 0.55, o.r * 0.22, o.r * 0.12, -0.5, 0, TAU);
-    c.fill();
-    const lk = clamp(o.vx / 400, -1, 1) * 4,
-      up = o.vy < 0;
-    for (const ex of [-0.33, 0.33]) {
-      c.fillStyle = '#fff';
+      bgPill(c, o.x, 150, 56, 44, 'center');
+      bgTxt(c, '!', o.x, 184, 34, a > 0.5 ? '#ff6a6a' : '#ffd76e');
+      c.fillStyle = a > 0.5 ? '#ff6a6a' : '#ffd76e';
+      c.strokeStyle = '#1a1030';
+      c.lineWidth = 3;
       c.beginPath();
-      c.ellipse(ex * o.r, -o.r * 0.12, o.r * 0.19, o.r * 0.25, 0, 0, TAU);
+      c.moveTo(o.x - 12, 202);
+      c.lineTo(o.x + 12, 202);
+      c.lineTo(o.x, 220 + a * 4);
+      c.closePath();
       c.fill();
-      c.fillStyle = '#1a1030';
-      c.beginPath();
-      c.arc(ex * o.r + lk, -o.r * 0.08 + (up ? -4 : 4), o.r * 0.1, 0, TAU);
-      c.fill();
-      c.fillStyle = '#fff';
-      c.beginPath();
-      c.arc(ex * o.r + lk + 2, -o.r * 0.14 + (up ? -4 : 4), o.r * 0.035, 0, TAU);
-      c.fill();
+      c.stroke();
+      continue; /* (under the top bar, so it never hides behind the clock) */
     }
-    c.fillStyle = 'rgba(255,120,150,.45)';
-    for (const ex of [-0.55, 0.55]) {
-      c.beginPath();
-      c.ellipse(ex * o.r, o.r * 0.15, o.r * 0.12, o.r * 0.07, 0, 0, TAU);
-      c.fill();
-    }
-    c.strokeStyle = '#1a1030';
-    c.lineWidth = 3.5;
-    c.beginPath();
-    if (up) c.arc(0, o.r * 0.2, o.r * 0.2, 0.15, Math.PI - 0.15);
-    else {
-      c.fillStyle = '#5a1030';
-      c.ellipse(0, o.r * 0.3, o.r * 0.13, o.r * 0.16, 0, 0, TAU);
-      c.fill();
-    }
-    c.stroke();
-    c.restore();
+    jgGloubi(c, o.x, o.y, o.r, o.col, o.rot, false);
   }
   bgFxDraw(c, S);
-  // HUD: hearts, a round clock, the bounces
+  // the sides of the screen are buttons on a phone: two big arrows
+  if (bgDevice() !== 'pc')
+    for (const d of [-1, 1]) {
+      const on = S.hold === d;
+      c.save();
+      c.globalAlpha = on ? 0.55 : 0.22;
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#1a1030';
+      c.lineWidth = 4;
+      const x = d < 0 ? 90 : BW - 90;
+      c.beginPath();
+      c.moveTo(x + d * 40, 480);
+      c.lineTo(x - d * 30, 430);
+      c.lineTo(x - d * 30, 530);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+  // HUD: hearts, a round clock, the Gloubis caught, the dash
   bgPill(c, 24, 22, 170, 56);
   for (let i = 0; i < 3; i++) bgHeart(c, 66 + i * 46, 54, 1.6, i < S.hearts);
   const k = clamp(S.t / S.goal, 0, 1);
@@ -5576,66 +5806,32 @@ function jgDraw(c, S, t) {
   c.lineCap = 'butt';
   bgTxt(c, String(Math.max(0, Math.ceil(S.goal - S.t))), BW / 2, 82, 38, '#fff');
   bgPill(c, BW - 90, 22, 210, 56, 'right');
-  bgTxt(c, '🟢 ' + S.hits + ' rebonds', BW - 195, 60, 26, '#ffd76e');
-  // a Gloubi above the screen: a bubble under the top bar shows where it is (smaller the higher it goes);
-  // (never smaller than about 52 px); while it falls back, the whole bubble pulses and its ring blinks red and yellow
-  for (const o of S.g || []) {
-    if (o.warn > 0 || o.y > -o.r * 0.3) continue;
-    const k = clamp(1 - -o.y / 1100, 0.65, 1),
-      down = o.vy > 0,
-      pz = down ? 1 + 0.15 * (0.5 + 0.5 * Math.sin(t * 14)) : 1,
-      R = 30 * k * pz,
-      ring = down ? (Math.sin(t * 14) > 0 ? '#ff5a5a' : '#ffd76e') : '#ffffff';
-    c.save();
-    c.globalAlpha = down ? clamp(-o.y / 120, 0, 1) : 1;
-    c.translate(clamp(o.x, 60, BW - 60), 178); // it fades out as the Gloubi comes back into view
-    c.fillStyle = ring;
-    c.strokeStyle = '#1a1030';
-    c.lineWidth = 4;
-    c.lineJoin = 'round';
-    c.beginPath();
-    c.moveTo(0, -R - 34 * k);
-    c.lineTo(-18 * k, -R - 8 * k);
-    c.lineTo(18 * k, -R - 8 * k);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.beginPath();
-    c.arc(0, 0, R + 7, 0, TAU);
-    c.fillStyle = '#1a1030';
-    c.fill();
-    c.lineWidth = 4;
-    c.strokeStyle = ring;
-    c.stroke();
-    c.lineWidth = 2;
-    c.strokeStyle = 'rgba(26,16,48,.9)';
-    c.beginPath();
-    c.arc(0, 0, R + 10, 0, TAU);
-    c.stroke();
-    c.fillStyle = o.col;
-    c.strokeStyle = shade(o.col, -0.65);
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(-R * 0.82, R * 0.35);
-    c.quadraticCurveTo(-R * 0.88, -R * 0.85, 0, -R * 0.82);
-    c.quadraticCurveTo(R * 0.88, -R * 0.85, R * 0.82, R * 0.35);
-    c.quadraticCurveTo(0, R * 0.75, -R * 0.82, R * 0.35);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    for (const ex of [-0.3, 0.3]) {
-      c.fillStyle = '#fff';
-      c.beginPath();
-      c.ellipse(ex * R, -R * 0.12, R * 0.17, R * 0.22, 0, 0, TAU);
-      c.fill();
-      c.fillStyle = '#1a1030';
-      c.beginPath();
-      c.arc(ex * R, -R * (down ? 0.02 : 0.24), R * 0.09, 0, TAU);
-      c.fill();
-    }
-    c.restore();
-  }
-  if (S.t < 3) bgTxt(c, 'Touche les Gloubis pour les faire rebondir !', BW / 2, 200, 34, '#fff');
+  bgTxt(c, '🧺 ' + S.hits + ' Gloubis', BW - 195, 60, 26, '#ffd76e');
+  const dk = 1 - S.dcd / JG.dashCd;
+  bgPill(c, BW - 90, 88, 210, 48, 'right');
+  c.fillStyle = 'rgba(255,255,255,.15)';
+  c.fillRect(BW - 284, 118, 170, 10);
+  c.fillStyle = dk >= 1 ? '#7dff6a' : '#ffd76e';
+  c.fillRect(BW - 284, 118, 170 * dk, 10);
+  bgTxt(
+    c,
+    dk >= 1 ? '💨 Foncer : prêt !' : '💨 Foncer…',
+    BW - 199,
+    110,
+    20,
+    dk >= 1 ? '#ffffff' : '#c8c0e0'
+  );
+  if (S.t < 4)
+    bgTxt(
+      c,
+      bgDevice() === 'pc'
+        ? '← → pour courir · Espace pour foncer · attrape-les tous !'
+        : 'Appuie sur un côté pour courir · touche deux fois pour foncer !',
+      BW / 2,
+      210,
+      32,
+      '#fff'
+    );
 }
 
 /* Curling du Yéti */
