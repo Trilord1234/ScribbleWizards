@@ -33,6 +33,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The Sword of Fire QTE (end of the Seraph's first form) no longer damages it:** it pushes the sword back with a big blow, and the angel stays at 5 % before its fall.
 - **The Last Judgement is now the angel's last stand: it starts at 5 % of the fused angel's life** (it was 35 %), with the banner « DERNIER SOUFFLE ». Its own hits are scaled to that 5 %, so the bar empties step by step until the end.
 - The Last Judgement's music is reworked a little: a slow heartbeat while the angel gathers its strength, a high choir answering the low one, a growling bass and the metal of the swords during the clash (a little faster, 164 BPM), and a flute an octave higher with a harp running up and down when you win.
+- **Jongle-Gloubi is much easier, above all with a mouse** (nobody could finish it on PC):
+  - each Gloubi now has its own lane around the middle of the screen (190 px apart) and comes back to it after each bounce, so they stay grouped and the mouse no longer has to cross the whole screen;
+  - every bounce sends it to the same height, with only a small push sideways (it used to fly up to 520 px a second to the side when hit off-centre);
+  - the touch zone is wider (1.5 × the Gloubi on a phone, 1.9 × with a mouse), they bump into each other and the walls more softly, they shrink less and gravity grows more slowly;
+  - with a mouse there are at most 3 Gloubis at once (4 on a phone, where you play with several fingers).
+  In a simulation of a quick mouse player, the game is won 16 times out of 16 (it was 0).
 
 ## [4.7.0]
 

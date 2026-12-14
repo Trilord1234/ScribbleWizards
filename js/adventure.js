@@ -1941,7 +1941,7 @@ const BONUS = [
     pos: [560, 735],
     ic: '🟢',
     n: 'Le Jongle-Gloubi',
-    d: 'Les Gloubis tombent des arbres : touche-les pour les faire rebondir et ne les laisse jamais toucher le sol. Tiens 60 secondes, même quand ils sont quatre !',
+    d: 'Les Gloubis tombent des arbres : touche-les pour les faire rebondir et ne les laisse jamais toucher le sol. Tiens 60 secondes, même quand ils sont plusieurs !',
   },
   {
     id: 'b2',
@@ -3695,12 +3695,17 @@ function bgLoop(now) {
 
 /* --- 1. le Jongle-Gloubi (forêt) --- */
 const GLOUBI_COL = ['#7dff6a', '#6fd0ff', '#ff9de2', '#ffd76e'];
+// each Gloubi has its own lane, 190 px from the next one, around the middle: it comes back to it after each bounce,
+// so they stay grouped and a mouse does not have to cross the whole screen (4.7.1)
+const jgMax = () => (bgDevice() === 'pc' ? 3 : 4);
+const jgLane = (S, o) => BW / 2 + (S.g.indexOf(o) - (jgMax() - 1) / 2) * 190;
 function jgSpawn(S, g) {
   const o = g || {};
+  if (!g) S.g.push(o);
   Object.assign(o, {
-    x: rnd(260, BW - 260),
+    x: jgLane(S, o) + rnd(-50, 50),
     y: -70,
-    vx: rnd(-90, 90),
+    vx: rnd(-40, 40),
     vy: 0,
     cd: 0,
     sq: 0,
@@ -3708,9 +3713,8 @@ function jgSpawn(S, g) {
     warn: 1.1,
   });
   if (!g) {
-    o.col = GLOUBI_COL[S.g.length % 4];
+    o.col = GLOUBI_COL[(S.g.length - 1) % 4];
     o.r = 50;
-    S.g.push(o);
   }
   sfx('pop');
 }
@@ -3733,12 +3737,12 @@ const BG_JONGLE = {
         S.hits,
         (a, b) => a > b
       );
-    if (S.sp < 3 && S.t >= [8, 20, 34][S.sp]) {
+    if (S.sp < jgMax() - 1 && S.t >= [8, 20, 34][S.sp]) {
       S.sp++;
       jgSpawn(S);
-    }
-    const grav = 560 + S.t * 6,
-      rr = S.t > 45 ? 38 : S.t > 30 ? 44 : 50;
+    } // with a mouse (one pointer), at most 3 Gloubis; with fingers, 4
+    const grav = 540 + S.t * 3,
+      rr = S.t > 45 ? 44 : S.t > 30 ? 47 : 50; // (4.7.1: easier, above all with a mouse)
     for (const o of S.g) {
       o.cd -= dt;
       o.sq = Math.max(0, o.sq - dt * 4);
@@ -3753,11 +3757,11 @@ const BG_JONGLE = {
       o.rot += o.vx * dt * 0.01;
       if (o.x < o.r) {
         o.x = o.r;
-        o.vx = Math.abs(o.vx) * 0.9;
+        o.vx = Math.abs(o.vx) * 0.6;
       }
       if (o.x > BW - o.r) {
         o.x = BW - o.r;
-        o.vx = -Math.abs(o.vx) * 0.9;
+        o.vx = -Math.abs(o.vx) * 0.6;
       }
       if (o.y > 830 - o.r) {
         S.hearts--;
@@ -3803,12 +3807,13 @@ const BG_JONGLE = {
           b.y += (ny * ov) / 2;
           const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
           if (rv < 0) {
-            a.vx += rv * nx;
-            a.vy += rv * ny;
-            b.vx -= rv * nx;
-            b.vy -= rv * ny;
+            const k = rv * 0.5;
+            a.vx += k * nx;
+            a.vy += k * ny;
+            b.vx -= k * nx;
+            b.vy -= k * ny;
             a.sq = b.sq = 0.6;
-          }
+          } /* soft bumps */
         }
       }
     bgFx(S, dt);
@@ -3820,18 +3825,18 @@ const BG_JONGLE = {
     for (const o of S.g) {
       if (o.warn > 0 || o.cd > 0) continue;
       const d = Math.hypot(o.x - x, o.y - y);
-      if (d < o.r * 1.35 && d < bd) {
+      if (d < o.r * (bgDevice() === 'pc' ? 1.9 : 1.5) && d < bd) {
         bd = d;
         best = o;
       }
-    }
+    } // a wider touch zone, even wider with a mouse
     if (!best) {
       S.fx.push({ x, y, l: 0.3, ml: 0.3, c: '#ffffff', ring: 1, R: 40 });
       return;
     }
-    best.vy = -(780 + rnd(0, 90));
-    best.vx = clamp(best.vx * 0.4 + (best.x - x) * 7, -520, 520);
-    best.cd = 0.14;
+    best.vy = -840;
+    best.vx = clamp((jgLane(S, best) - best.x) * 0.3 + (best.x - x) * 1.5, -260, 260);
+    /* the same height every time, a small push sideways, and back toward its lane */ best.cd = 0.14;
     best.sq = 1;
     S.hits++;
     bgNote('xylo', [72, 74, 76, 79, 81][S.hits % 5], 0.5, 0.3);
