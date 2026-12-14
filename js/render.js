@@ -6373,6 +6373,11 @@ function serClear(e) {
   G.enemies = G.enemies.filter(o => o === e);
   G.spawnQ = [];
   if (e.boss) e.boss.eyes = [];
+  // a clean screen for the Seraph's big moments: no summons, plants, scorch marks, lights or floating words left frozen on the screen
+  for (const m of G.minions || []) burst(m.x, (m.y || GROUND) - 30, '#fff3b0', 10, 200);
+  for (const k of ['minions', 'plants', 'decals', 'lights', 'texts'])
+    if (Array.isArray(G[k])) G[k].length = 0;
+  for (const p of G.parts) p.l = Math.min(p.l, 0.15);
 }
 function upSQ(dt) {
   const Q = G.sq;
@@ -7347,12 +7352,12 @@ function jqHit(Q, r) {
   if (r.beam) r.beam.surge = 0.4;
   if (Q.mode === 'sword') Q.esp = Math.max(0, Q.esp - 0.18);
 }
-function jqDamage(Q, pc) {
+function jqDamage(Q, pc, floor = 0.04) {
   const e = Q.e,
     d = Math.round(e.max * pc),
     c = serCore(e);
   if (d <= 0) return;
-  e.hp = Math.max(e.max * 0.04, e.hp - d);
+  e.hp = Math.max(e.max * floor, e.hp - d);
   txt(c.x, c.y - 120, '-' + d, '#ffd76e', 56);
   burst(c.x, c.y, '#fff3b0', 60, 800);
   G.shake = 40;
@@ -7869,8 +7874,8 @@ function upEpee(dt) {
     }
   } else if (Q.st === 'esWin') {
     if (T > 0.6 && once2(Q, 'back')) {
-      jqDamage(Q, 0.02);
-    }
+      jqDamage(Q, 0.05, 0.002);
+    } // (it used to stop at 4 %, so at 5 % of its life the hit barely showed)
     if (T > 2) {
       G.sq = null;
       G.letterbox = 0;

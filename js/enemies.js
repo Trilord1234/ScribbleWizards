@@ -608,6 +608,7 @@ function keepIn(e) {
   // once a monster is on screen, spells can push it around but never out of the arena
   const D = EK[e.kind];
   if (!D || D.boss || D.part || D.dummy || G.mode !== 'arena') return;
+  if (e.charmed || e.fear > 0 || e.moonwalk > 0) return; // a monster that leaves (charmed, scared, moonwalking) must be able to walk out
   const m = Math.max(20, e.w / 2);
   if (!e.inside) {
     if (e.x > m + 10 && e.x < W - m - 10) e.inside = 1;

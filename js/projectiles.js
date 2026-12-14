@@ -1555,15 +1555,15 @@ function charm(e) {
     part('heart', e.x, e.y - e.h / 2, rnd(-120, 120), rnd(-200, -60), 1, 12, '#ff6fae');
   sfx('pop');
 }
-// v4.4: a monster can be struck by lightning once every 2 s (a boss 3 times), however many balls are flying:
+// v4.4 (1 s since 4.7.1): a monster can be struck by lightning once every second (a boss 3 times), however many balls are flying:
 // there are never more bolts than monsters, and the damage of each bolt stays the same
 function boltReady(e) {
   const D = EK[e.kind] || {},
     n = D.boss || D.part ? 3 : 1,
     a = e.boltT || (e.boltT = []);
-  while (a.length && a[0] <= G.time - 2) a.shift();
+  while (a.length && a[0] <= G.time - 1) a.shift();
   return a.length < n;
-}
+} // a monster takes at most 1 lightning bolt per second (3 for a boss)
 function boltMark(e) {
   (e.boltT || (e.boltT = [])).push(G.time);
 }
