@@ -39,6 +39,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - the touch zone is wider (1.5 × the Gloubi on a phone, 1.9 × with a mouse), they bump into each other and the walls more softly, they shrink less and gravity grows more slowly;
   - with a mouse there are at most 3 Gloubis at once (4 on a phone, where you play with several fingers).
   In a simulation of a quick mouse player, the game is won 16 times out of 16 (it was 0).
+- **Lightning no longer flashes the whole screen white**: the bolts from the sky and the storm cloud's bolts keep their light, their shake and their thunder, without the white flash.
 
 ## [4.7.0]
 

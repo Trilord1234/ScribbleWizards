@@ -2527,7 +2527,6 @@ function upZone(z, dt) {
           G.bolts.push({ pts: jag(e.x + rnd(-20, 20), z.y + 30, e.x, e.y - e.h / 2), l: 0.3 });
           dmgEnemy(e, 20, e.x);
           e.stun = Math.max(e.stun || 0, 0.5);
-          G.flash = Math.max(G.flash, 0.15);
           sfx('thunder');
         }
       }
@@ -2672,8 +2671,7 @@ function skyBolt(x, y, dk) {
     br.push(bp);
   }
   G.bolts.push({ pts, br, l: 0.55, ml: 0.55, sky: true, dk });
-  G.flash = Math.max(G.flash, 0.6);
-  G.shake = Math.max(G.shake, 18);
+  /* (no white flash of the whole screen since 4.7.1) */ G.shake = Math.max(G.shake, 18);
   sfx('thunder');
   sfx('boom');
   const gy = Math.min(y + 30, GROUND);
