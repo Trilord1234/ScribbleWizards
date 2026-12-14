@@ -45,6 +45,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - run with the arrows (or A/D, Q/D) or by holding the left or right side of the screen; dash with Space or two quick taps (2 s to recharge, shown under the counter);
   - a « ! » with an arrow shows where the next one will fall, its shadow grows as it comes down, and the last three caught sit in the basket;
   - they come more and more often (every 1.5 s, then every 0.95 s) and fall a little faster; after 40 s, sometimes two at once. Each one is placed so that it can still be caught;
+  - the back of the basket's rim is drawn behind the Gloubis caught (it crossed over them);
   - hold 60 seconds without letting three fall to win the Moss robe; the record is the number of Gloubis caught (kept apart from the old juggling record).
   In a simulation, a quick player wins 10 times out of 12, an average one 8 times out of 12 with the dash but only 2 without it.
 

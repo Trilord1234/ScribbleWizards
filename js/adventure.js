@@ -5614,6 +5614,11 @@ function jgBasket(c, x, y, pile, t, wob, col) {
   c.beginPath();
   c.ellipse(0, top, hw + 2, 10, 0, 0, TAU);
   c.fill();
+  c.strokeStyle = ink;
+  c.lineWidth = 4;
+  c.beginPath();
+  c.ellipse(0, top, hw + 2, 10, 0, Math.PI, TAU);
+  c.stroke(); // the back of the rim, behind the Gloubis
   c.save();
   c.beginPath();
   c.rect(-hw - 30, top - 60, hw * 2 + 60, 60);
@@ -5663,12 +5668,7 @@ function jgBasket(c, x, y, pile, t, wob, col) {
   c.strokeStyle = ink;
   c.lineWidth = 4;
   c.stroke(body);
-  // the rolled lip at the front, and the back of the rim
-  c.strokeStyle = ink;
-  c.lineWidth = 4;
-  c.beginPath();
-  c.ellipse(0, top, hw + 2, 10, 0, Math.PI, TAU);
-  c.stroke();
+  // the rolled lip at the front
   c.strokeStyle = ink;
   c.lineWidth = 11;
   c.beginPath();
