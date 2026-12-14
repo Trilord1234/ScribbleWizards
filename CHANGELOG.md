@@ -18,6 +18,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Jongle-Gloubi**: the Gloubis are a little lighter: they fall with 20 % less gravity at the start (560 instead of 700), and it grows a little slower over the minute.
 - **Billard cosmique**: you now get one and a half comets per star: 6 comets for the first galaxy (was 4), 8 for the second and the third. Losing a life still restarts the same galaxy; losing all 3 restarts from the first one.
 - Lightning: a monster can now be struck once every **1 second** (was 2), a boss 3 times per second.
+- **New ball looks: form, aura and symbol.** The small drawings that turned around the ball are gone. Every drawing now plays one part in the look of a ball:
+  - **Form** (the shape of the ball): square, fish, gold coin, egg, cushion, ghost, toothed moon, star, music note, bomb, potion.
+  - **Aura** (around the ball): flame (a crown of flames), snowflake (six ice arms), two lines (planets orbiting), bubble (a soap bubble around it), magnet (red and blue poles), hourglass (a clock dial), lightning (a flickering electric ring), cloud (a ring of clouds and drops), tornado (a whirlwind), spider web (a web), shield (a honeycomb shell), tree (a wreath of leaves and flowers).
+  - **Symbol** (drawn on the form, as a bold sticker with a dark rim): heart, triangle, mountain, zigzag, little dots, arrow, wall, portal.
+  - The ball takes the first form, the first aura and the first symbol of the circle, from the outside in: so 3 drawings at most change its look, and a drawing whose part is already taken changes nothing (it keeps its effect). That gives 12 × 13 × 9 different looks.
+  - A plain ball with a symbol is a little darker, so its symbol stands out. The saw teeth still turn around the ball as before.
+  - Each form (with its symbol) and each aura is painted once per look and size, then reused: the aura turns on its own, the form moves its own way (it spins, faces where it flies or wobbles). Drawing many balls costs the same as before.
 
 ## [4.7.0]
 

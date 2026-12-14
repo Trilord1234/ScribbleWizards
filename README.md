@@ -54,7 +54,7 @@ Press <kbd>Esc</kbd> or the ☰ button to pause.
 
 - 32 drawings (19 designed by the kids, 13 bonus), each with a magic cost
 - **Stacking**: placing a drawing 2 or 3 times unlocks a level 2 and level 3 effect
-- **Combined drawings**: every drawing keeps its effect; the outermost one gives the ball its look, the others orbit around it
+- **Combined drawings**: every drawing keeps its effect; each one is a form, an aura or a symbol, and the ball shows the first form, the first aura and the first symbol from the outside in
 - **Dark mage** (unlocked by finishing hard mode): a summoner with 25 % less direct damage, whose spells call skeletons, bats, spiders and ghosts; 18 drawings get a dark variant
 - 31 secret **synergies**, revealed in the synergy book when discovered
 - **The Forbidden Codex**: a second magic circle with free magic and 2 effect drawings that every ball keeps, shot settings (balls, spread, bursts, direction, size, speed) and paths of 25 gates that each ball follows and that transform it in flight, with a guided tour, a guide and 11 ready-made spells
