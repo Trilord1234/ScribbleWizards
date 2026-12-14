@@ -44,7 +44,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - the Gloubis fall from the trees and your wizard, a straw basket held on his head instead of his hat, runs to catch them all;
   - run with the arrows (or A/D, Q/D) or by holding the left or right side of the screen; dash with Space or two quick taps (2 s to recharge, shown under the counter);
   - a « ! » with an arrow shows where the next one will fall, its shadow grows as it comes down, and the last three caught sit in the basket;
-  - they come more and more often (every 1.5 s, then every 0.95 s) and fall a little faster; after 40 s, sometimes two at once. Each one is placed so that it can still be caught;
+  - they come more and more often (every 1.5 s, then every 0.88 s) and fall a little faster, but always one at a time: never two falling or arriving together (at least 0.8 s apart). Each one is placed so that it can still be caught;
+  - the heap in the basket grows with the total caught: 1 to 3 Gloubis at first, then a taller heap at 5, 10, 20 and 35 (up to 12 Gloubis on five rows);
+  - the run looks natural: the wizard leans forward into his run (about 10°), bobs a little, steps with two little shoes under his robe, swings his elbows, and little clouds of dust puff at his back foot; the basket sways on his head like on a spring; the dash stretches him with speed lines behind; his face shows under the basket;
   - the back of the basket's rim is drawn behind the Gloubis caught (it crossed over them);
   - hold 60 seconds without letting three fall to win the Moss robe; the record is the number of Gloubis caught (kept apart from the old juggling record).
   In a simulation, a quick player wins 10 times out of 12, an average one 8 times out of 12 with the dash but only 2 without it.

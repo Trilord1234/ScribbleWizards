@@ -3319,10 +3319,12 @@ function bgWiz(c, x, y, s, t, skin, noHat) {
   c.save();
   c.translate(x, y);
   c.scale(s, s);
-  c.fillStyle = 'rgba(0,0,0,.25)';
-  c.beginPath();
-  c.ellipse(0, 3, 40, 8, 0, 0, TAU);
-  c.fill();
+  if (!noHat) {
+    c.fillStyle = 'rgba(0,0,0,.25)';
+    c.beginPath();
+    c.ellipse(0, 3, 40, 8, 0, 0, TAU);
+    c.fill();
+  } // (the basket game draws its own shadow, on the ground)
   if (sk) skinBack(c, sk, t);
   const gr = c.createLinearGradient(-34, 0, 34, 0);
   gr.addColorStop(0, shade(col, -0.35));
@@ -3712,14 +3714,14 @@ const JG = {
   dashT: 0.22,
   dashCd: 2,
   half: 58,
-  rim: 156,
+  rim: 162,
   xmin: 120,
   xmax: BW - 120,
   warn: 0.85,
   r: 28,
 };
 const jgVmax = S => 320 + S.t * 2.4; // how fast they fall at most (320 → 464 px/s)
-const jgEvery = S => 1.5 - Math.min(1, S.t / 55) * 0.55; // one every 1.5 s → 0.95 s
+const jgEvery = S => 1.5 - Math.min(1, S.t / 55) * 0.62; // one every 1.5 s → 0.88 s
 // when will a Gloubi that starts falling now (after its warning) reach the basket?
 function jgLandT(S) {
   const g = 700,
@@ -3732,6 +3734,7 @@ function jgLandT(S) {
 function jgSpawn(S, near) {
   const land = S.t + jgLandT(S),
     reach = JG.run * 0.7;
+  if (S.g.some(o => !o.got && Math.abs(o.land - land) < 0.55)) return false; // two would come down together: wait a little
   // the Gloubi that lands just before this one: this one must be reachable from it in time
   let prev = null;
   for (const o of S.g) if (!o.got && o.land <= land && (!prev || o.land > prev.land)) prev = o;
@@ -3756,6 +3759,7 @@ function jgSpawn(S, near) {
     rot: 0,
   });
   sfx('pop');
+  return true;
 }
 function jgDash(S, dir) {
   if (S.dcd > 0) return;
@@ -3763,17 +3767,15 @@ function jgDash(S, dir) {
   S.dt = JG.dashT;
   S.dcd = JG.dashCd;
   sfx('whoosh');
-  for (let i = 0; i < 10; i++)
-    S.fx.push({
-      x: S.px - S.ddir * 30,
-      y: JG.Y - 10,
-      vx: -S.ddir * rnd(80, 260),
-      vy: rnd(-160, -40),
+  for (let i = 0; i < 4; i++)
+    (S.dust = S.dust || []).push({
+      x: S.px - S.ddir * rnd(20, 40),
+      y: JG.Y - rnd(4, 14),
+      vx: -S.ddir * rnd(80, 180),
+      vy: rnd(-40, -10),
+      r: rnd(9, 14),
       l: 0.5,
       ml: 0.5,
-      c: '#e8dcb8',
-      s: rnd(5, 10),
-      g: 500,
     });
 }
 const BG_JONGLE = {
@@ -3808,13 +3810,12 @@ const BG_JONGLE = {
         S.hits,
         (a, b) => a > b
       );
-    // more and more Gloubis; after 40 s, sometimes two at once
+    // more and more Gloubis, always one at a time
     S.next -= dt;
     if (S.next <= 0) {
-      S.next = jgEvery(S) * rnd(0.85, 1.15);
-      jgSpawn(S);
-      if (S.t > 40 && Math.random() < 0.15) jgSpawn(S, S.g[S.g.length - 1].x);
-    }
+      if (jgSpawn(S)) S.next = jgEvery(S) * rnd(0.9, 1.1);
+      else S.next = 0.1;
+    } // (one at a time: never two together)
     // running and dashing
     const dir = (S.kr || S.hold > 0 ? 1 : 0) - (S.kl || S.hold < 0 ? 1 : 0);
     if (dir) S.face = dir;
@@ -3822,22 +3823,40 @@ const BG_JONGLE = {
     if (S.dt > 0) {
       S.dt -= dt;
       S.pv = S.ddir * JG.dash;
-      if (Math.random() < 0.6)
-        S.fx.push({
-          x: S.px - S.ddir * 20,
-          y: JG.Y - rnd(20, 120),
-          vx: -S.ddir * 200,
-          vy: 0,
-          l: 0.25,
-          ml: 0.25,
-          c: '#fff6d8',
-          s: rnd(4, 8),
-          g: 0,
-        });
     } else S.pv += (dir * JG.run - S.pv) * Math.min(1, dt * 14);
     S.px = clamp(S.px + S.pv * dt, JG.xmin, JG.xmax);
     if (S.px <= JG.xmin || S.px >= JG.xmax) S.pv = 0;
     S.bob += Math.abs(S.pv) * dt * 0.025;
+    // the look of the run: he leans with his speed (smoothly), and the basket lags behind like on a spring
+    const acc = (S.pv - (S.pv0 || 0)) / Math.max(dt, 1e-3);
+    S.pv0 = S.pv;
+    S.lean =
+      (S.lean || 0) +
+      (clamp(S.pv / JG.run, -1.3, 1.3) * 0.18 - (S.lean || 0)) * Math.min(1, dt * 14); // a steady forward lean, about 10°
+    S.swv = (S.swv || 0) + (-(S.sway || 0) * 140 - (S.swv || 0) * 9 - acc * 0.00045) * dt;
+    S.sway = clamp((S.sway || 0) + S.swv * dt, -0.22, 0.22);
+    S.dust = (S.dust || []).filter(d => (d.l -= dt) > 0);
+    for (const d of S.dust) {
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.r += 30 * dt;
+    }
+    if (
+      Math.abs(S.pv) > 200 &&
+      S.dt <= 0 &&
+      Math.floor((S.bob * 3) / Math.PI) !==
+        Math.floor(((S.bob - Math.abs(S.pv) * dt * 0.025) * 3) / Math.PI)
+    )
+      for (let i = 0; i < 2; i++)
+        S.dust.push({
+          x: S.px - Math.sign(S.pv) * rnd(24, 34),
+          y: JG.Y - rnd(2, 10),
+          vx: -Math.sign(S.pv) * rnd(20, 60),
+          vy: rnd(-30, -10),
+          r: rnd(6, 10),
+          l: 0.45,
+          ml: 0.45,
+        }); // a puff at the back foot, every other step
     // the Gloubis fall
     const vmax = jgVmax(S),
       rimY = JG.Y - JG.rim;
@@ -3860,7 +3879,7 @@ const BG_JONGLE = {
         o.got = 0.001;
         S.hits++;
         S.pile.push(o.col);
-        if (S.pile.length > 5) S.pile.shift();
+        if (S.pile.length > 12) S.pile.shift();
         bgNote('xylo', [72, 74, 76, 79, 81, 84][S.hits % 6], 0.5, 0.3);
         sfx('pop');
         bgBurst(S, o.x, rimY, o.col, 10, 220, 0);
@@ -5575,15 +5594,25 @@ function jgGloubi(c, x, y, r, col, rot, up, sq = 0) {
   c.restore();
 }
 // the straw basket worn on the head (x, y = the wizard's feet), held with both hands; the last Gloubis caught sit inside
-function jgBasket(c, x, y, pile, t, wob, col) {
+function jgPileRows(n) {
+  return n >= 35
+    ? [3, 3, 3, 2, 1]
+    : n >= 20
+      ? [3, 3, 2, 1]
+      : n >= 10
+        ? [3, 2, 1]
+        : n >= 5
+          ? [3, 1]
+          : [Math.min(3, n)];
+} // (never wider than the basket; each step adds a row)
+function jgBasket(c, x, y, pile, t, wob, col, total, swing = 0) {
   const top = y - JG.rim,
-    bot = y - 106,
+    bot = y - 113,
     hw = 52,
     bw = 40,
     ink = '#3b2412';
   c.save();
   c.translate(x, 0);
-  c.rotate(wob * 0.04);
   c.lineJoin = 'round';
   c.lineCap = 'round';
   // the arms, from the shoulders up to the sides of the basket
@@ -5591,12 +5620,13 @@ function jgBasket(c, x, y, pile, t, wob, col) {
     const sx = d * 18,
       sy = y - 78,
       hx = d * (bw + 9),
-      hy = bot - 10;
+      hy = bot - 10,
+      el = d * (36 + swing * d * 5); // the elbows move a little with each step
     c.strokeStyle = '#1a0a2a';
     c.lineWidth = 15;
     c.beginPath();
     c.moveTo(sx, sy);
-    c.quadraticCurveTo(d * 34, sy - 8, hx, hy + 4);
+    c.quadraticCurveTo(el, sy - 6 + swing * d * 3, hx, hy + 4);
     c.stroke();
     c.strokeStyle = col;
     c.lineWidth = 10;
@@ -5609,6 +5639,9 @@ function jgBasket(c, x, y, pile, t, wob, col) {
     c.fill();
     c.stroke();
   }
+  c.translate(0, bot);
+  c.rotate(wob);
+  c.translate(0, -bot); // it sways a little on the head
   // the dark inside of the basket, then the Gloubis in it
   c.fillStyle = '#5a3415';
   c.beginPath();
@@ -5621,13 +5654,20 @@ function jgBasket(c, x, y, pile, t, wob, col) {
   c.stroke(); // the back of the rim, behind the Gloubis
   c.save();
   c.beginPath();
-  c.rect(-hw - 30, top - 60, hw * 2 + 60, 60);
+  c.rect(-hw - 40, top - 200, hw * 2 + 80, 200);
   c.ellipse(0, top, hw + 2, 10, 0, 0, Math.PI);
   c.clip();
-  pile.slice(-3).forEach((pc, i, a) => {
-    const dx = (i - (a.length - 1) / 2) * 30,
-      bob = Math.sin(t * 5 + i * 2) * 2;
-    jgGloubi(c, dx, top - 3 + bob - (i === a.length - 1 ? 5 : 0), 22, pc, (i - 1) * 0.15, true);
+  // the pile grows with the total caught: 1 to 3 at first, then a taller heap at 5, 10, 20 and 35 Gloubis (up to 12, five rows)
+  const rows = jgPileRows(total),
+    cols = pile.slice(-rows.reduce((a, b) => a + b, 0));
+  let ci = 0;
+  rows.forEach((n, row) => {
+    for (let i = 0; i < n; i++) {
+      const pc = cols[ci++] || GLOUBI_COL[(i + row) % 4],
+        dx = (i - (n - 1) / 2) * [30, 24, 22, 22, 0][row],
+        bob = Math.sin(t * 5 + i * 2 + row) * 1.5;
+      jgGloubi(c, dx, top - 9 - row * 21 + bob, 22, pc, (i - (n - 1) / 2) * 0.12, true);
+    }
   });
   c.restore();
   // the body: a straw weave
@@ -5694,8 +5734,12 @@ function jgDraw(c, S, t) {
   c.drawImage(bgCache('jongle', BW, BH, jgBG), 0, 0, BW, BH);
   const px = S.px != null ? S.px : BW / 2,
     face = S.face || 1,
-    run = Math.abs(S.pv || 0) > 40,
-    step = run ? Math.sin((S.bob || 0) * 6) : 0;
+    sp = Math.abs(S.pv || 0),
+    run = sp > 40,
+    ph = (S.bob || 0) * 6;
+  const hop = run ? Math.abs(Math.sin(ph)) * 5 * Math.min(1, sp / JG.run) : 0,
+    sq = run ? 0.04 * Math.cos(ph * 2) : 0,
+    dash = S.dt > 0;
   // where each Gloubi will land: its shadow grows as it comes down
   for (const o of S.g || []) {
     if (o.got || o.warn > 0) continue;
@@ -5705,20 +5749,78 @@ function jgDraw(c, S, t) {
     c.ellipse(o.x, JG.G0 + 6, o.r * (0.5 + 0.6 * k), 8 * k + 3, 0, 0, TAU);
     c.fill();
   }
-  // the wizard, without his hat, with the basket on his head
-  c.save();
-  c.translate(px, JG.Y - Math.abs(step) * 6);
-  c.scale(face, 1);
-  c.rotate(run ? 0.08 * Math.sign(S.pv) * face : 0);
-  if (S.dt > 0) {
-    c.globalAlpha = 0.35;
-    bgWiz(c, -40, 0, 1.1, t, null, true);
-    bgWiz(c, -80, 0, 1.1, t, null, true);
-    c.globalAlpha = 1;
+  // a dash: speed lines behind him
+  if (dash) {
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,.8)';
+    c.lineCap = 'round';
+    for (const [yy, ln, w] of [
+      [-34, 70, 4],
+      [-78, 46, 3],
+      [-120, 62, 4],
+      [-150, 36, 3],
+    ]) {
+      const o = 62 + (yy % 3) * 4;
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(px - S.ddir * o, JG.Y + yy);
+      c.lineTo(px - S.ddir * (o + ln), JG.Y + yy);
+      c.stroke();
+    }
+    c.restore();
   }
-  bgWiz(c, 0, 0, 1.1, t, null, true);
+  for (const d of S.dust || []) {
+    const a = d.l / d.ml;
+    c.fillStyle = `rgba(214,196,150,${0.5 * a})`;
+    c.beginPath();
+    for (const [ox, oy, k] of [
+      [0, 0, 1],
+      [d.r * 0.8, -d.r * 0.35, 0.7],
+      [-d.r * 0.7, -d.r * 0.2, 0.6],
+    ]) {
+      c.moveTo(d.x + ox + d.r * k, d.y + oy);
+      c.arc(d.x + ox, d.y + oy, d.r * k, 0, TAU);
+    }
+    c.fill();
+  } // little clouds of dust
+  // the wizard, without his hat, the basket held on his head: he leans into his run and bobs a little
+  c.fillStyle = 'rgba(0,0,0,.22)';
+  c.beginPath();
+  c.ellipse(px, JG.Y + 3, 46 - hop * 2, 9, 0, 0, TAU);
+  c.fill();
+  c.save();
+  c.translate(px, JG.Y - hop);
+  c.rotate(S.lean || 0);
+  c.scale((1 + sq) * (dash ? 1.18 : 1), (1 - sq) * (dash ? 0.92 : 1));
+  // two little shoes under the robe, stepping in turn
+  for (const k of [0, 1]) {
+    const sw = run ? Math.sin(ph + k * Math.PI) : 0,
+      fx = (k ? 9 : -9) + sw * 13 * Math.sign(S.pv || 1),
+      fy = -2 - Math.max(0, sw) * 5;
+    c.fillStyle = '#3a2412';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(fx + Math.sign(S.pv || face) * 3, fy, 10, 5.5, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
+  c.save();
+  c.scale(face, 1);
+  bgWiz(c, 0, -3, 1.1, t, null, true);
   c.restore();
-  jgBasket(c, px, JG.Y - Math.abs(step) * 6, S.pile || [], t, step, robeCol(WZ[0]));
+  jgBasket(
+    c,
+    0,
+    -3,
+    S.pile || [],
+    t,
+    (S.sway || 0) - (S.lean || 0) * 0.4,
+    robeCol(WZ[0]),
+    S.hits || 0,
+    run ? Math.sin(ph) * Math.min(1, sp / JG.run) : 0
+  );
+  c.restore();
   if (S.pre) return;
   for (const o of S.g) {
     if (o.got > 0) {
