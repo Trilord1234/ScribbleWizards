@@ -4550,7 +4550,8 @@ const CH_MEL = {
 const CH_SCALE = [61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 85]; // B minor, C#4 to C#6 (A turns to A# over F#: the harmonic minor)
 function chSong() {
   const bars = [],
-    notes = [];
+    notes = [],
+    auto = {};
   let step = 0,
     tm = 0;
   const stepT = [];
@@ -4573,6 +4574,13 @@ function chSong() {
           t = tm + i * d16,
           lane = deg % 4;
         const sharp = m => (c.r % 12 === 6 && m % 12 === 9 ? m + 1 : m); // over F#, A becomes A#
+        // the Seraph's rage (the grand finale): a note squeezed between two others, on an off sixteenth, is played by the band
+        // instead of falling as an arrow. The music stays the same, the fast runs just get half as many arrows.
+        const nb = j => mel[j] && mel[j] !== '.';
+        if (S.k === 'final' && i % 2 === 1 && (nb(i - 1) || nb(i + 1))) {
+          (auto[step + i] = auto[step + i] || []).push(sharp(CH_SCALE[deg]));
+          continue;
+        }
         notes.push({ t, m: sharp(CH_SCALE[deg]), lane });
         // two arrows at once only where the music hits hard: the first note of the big phrases, with the third below
         if (i === 0 && S.dbl && S.dbl.includes(b))
@@ -4583,7 +4591,7 @@ function chSong() {
     }
   }
   stepT.push(tm);
-  return { bars, notes, len: tm, stepT };
+  return { bars, notes, auto, len: tm, stepT };
 }
 // the backing band, one sixteenth at a time
 function chBand(song, k, t) {
@@ -4785,33 +4793,33 @@ function chArrow(c, x, y, lane, r, fill, stroke, lw) {
   }
   c.restore();
 }
-// the song's clock. The audio clock only moves in steps (every few hundredths of a second, more on phones), which made the arrows judder:
-// so between its steps we run on the screen's clock, and gently pull back toward the audio clock each time it moves
+// the song's clock. The audio clock only moves in steps (every few hundredths of a second, more on phones), which made the arrows judder.
+// So the arrows follow a clock of their own that runs on the screen's frames (the time of the frame, the same for everything drawn in it)
+// and catches up with the audio clock by running a little faster or slower (at most 6 %), never by jumping, unless it is far off (a pause).
 function chNow(S) {
   if (!(S.useAC && AC)) return S.t - S.lead;
   const ac = AC.currentTime - S.t0,
-    p = performance.now() / 1000;
-  if (S.ckA == null) {
-    S.ckA = ac;
+    p = (BG_.last || performance.now()) / 1000;
+  if (S.ckE == null) {
+    S.ckE = ac;
     S.ckP = p;
     S.ckL = ac;
-    S.ckOut = ac;
+    S.ckLP = p;
   }
-  let est = S.ckA + (p - S.ckP);
   if (ac !== S.ckL) {
-    // the audio clock just moved
     S.ckL = ac;
-    if (Math.abs(ac - est) > 0.12) {
-      est = ac;
-      S.ckOut = ac;
-    } // a pause or a hiccup: jump straight to it
-    else est += (ac - est) * 0.2;
-    S.ckA = est;
-    S.ckP = p;
+    S.ckLP = p;
+  } // the audio clock just moved
+  const target = S.ckL + (p - S.ckLP),
+    dp = Math.max(0, p - S.ckP);
+  S.ckP = p;
+  if (dp > 0) {
+    const err = target - S.ckE;
+    if (Math.abs(err) > 0.15)
+      S.ckE = target; // a pause or a hiccup: jump straight to it
+    else S.ckE += dp * (1 + clamp(err * 3, -0.06, 0.06));
   }
-  if (est < S.ckOut) est = S.ckOut; // never goes backwards
-  S.ckOut = est;
-  return est - (S.off || 0); // the player's own delay, from the rhythm setting
+  return S.ckE - (S.off || 0); // the player's own delay, from the rhythm setting
 }
 /* the rhythm setting: the player taps along with a click; the average gap between the clicks and the taps
    (the delay of the speakers or the headphones, of the screen, of the fingers) is then taken off in the choir */
@@ -5030,7 +5038,11 @@ const BG_CHORALE = {
     if (S.useAC && AC)
       while (S.k < song.stepT.length - 1 && S.t0 + song.stepT[S.k] < AC.currentTime + 0.25) {
         const tt = S.t0 + song.stepT[S.k];
-        if (tt > AC.currentTime - 0.05) chBand(song, S.k, tt);
+        if (tt > AC.currentTime - 0.05) {
+          chBand(song, S.k, tt);
+          for (const m of song.auto[S.k] || [])
+            auNote('xylo', m, tt, 0.35, 0.6, { out: AU.mw, pri: 1 });
+        }
         if (S.k % 4 === 0) S.beatAt = tt;
         S.k++;
       }
@@ -5084,8 +5096,8 @@ const BG_CHORALE = {
     }
   },
   hit(S, lane) {
-    const T = chNow(S);
-    S.press[lane] = 1;
+    const T = chNow(S) + clamp((performance.now() - (BG_.last || 0)) / 1000, 0, 0.05);
+    S.press[lane] = 1; // the press itself, not the start of the frame
     let best = null,
       bd = 0.2;
     for (const n of S.song.notes)
