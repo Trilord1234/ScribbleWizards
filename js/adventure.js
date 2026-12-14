@@ -2759,6 +2759,431 @@ function skinAura(c, k, t) {
   }
 }
 /* --- sur la carte --- */
+// Each bonus game has its own little building on the map, in the style of its land (4.7.1):
+// a mushroom house with a Gloubi on its cap, an igloo with a curling stone, a singing mini volcano with its five
+// coloured stones, an observatory with its telescope, and a temple on a cloud. All share one outline (2.4 px, dark)
+// and about the same size (60 × 55). Returns the height of the building.
+function mapBonusProp(c, B, x, y, t) {
+  c.save();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  const LW = 2.4;
+  let h = 56;
+  if (B.game === 'jongle') {
+    const ink = '#3a2410';
+    c.fillStyle = '#3f8a3e';
+    for (const dx of [-24, -18, 17, 23]) {
+      c.beginPath();
+      c.moveTo(x + dx - 3, y + 1);
+      c.quadraticCurveTo(x + dx, y - 9, x + dx + 3, y + 1);
+      c.fill();
+    }
+    // the stem and its big round door
+    c.fillStyle = '#f4e6c8';
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.moveTo(x - 14, y);
+    c.quadraticCurveTo(x - 17, y - 13, x - 12, y - 24);
+    c.lineTo(x + 12, y - 24);
+    c.quadraticCurveTo(x + 17, y - 13, x + 14, y);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#7a4a22';
+    c.beginPath();
+    c.moveTo(x - 7, y);
+    c.lineTo(x - 7, y - 10);
+    c.arc(x, y - 10, 7, Math.PI, 0);
+    c.lineTo(x + 7, y);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffd24a';
+    c.beginPath();
+    c.arc(x + 3.5, y - 6, 1.5, 0, TAU);
+    c.fill();
+    // the cap: red with white spots
+    c.fillStyle = '#e0483e';
+    c.beginPath();
+    c.moveTo(x - 30, y - 21);
+    c.quadraticCurveTo(x - 28, y - 50, x, y - 52);
+    c.quadraticCurveTo(x + 28, y - 50, x + 30, y - 21);
+    c.quadraticCurveTo(x, y - 28, x - 30, y - 21);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.strokeStyle = 'rgba(120,20,20,.55)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x - 26, y - 24);
+    c.quadraticCurveTo(x, y - 30, x + 26, y - 24);
+    c.stroke();
+    c.fillStyle = '#fff6e8';
+    for (const [dx, dy, rx, ry] of [
+      [-16, -36, 5.5, 3.8],
+      [2, -45, 6.5, 4],
+      [16, -35, 5, 3.2],
+    ]) {
+      c.beginPath();
+      c.ellipse(x + dx, y + dy, rx, ry, 0, 0, TAU);
+      c.fill();
+    }
+    // a Gloubi hopping on the cap
+    const hop = Math.abs(Math.sin(t * 3)) * 8,
+      sq = hop < 1.5 ? 0.22 : 0;
+    c.save();
+    c.translate(x - 2, y - 50 - hop);
+    c.scale(1.6 * (1 + sq), 1.6 * (1 - sq));
+    c.fillStyle = '#7dff6a';
+    c.strokeStyle = '#1e4a16';
+    c.lineWidth = 2 / 1.6;
+    c.beginPath();
+    c.moveTo(-8, 0);
+    c.quadraticCurveTo(-8.5, -11, 0, -11);
+    c.quadraticCurveTo(8.5, -11, 8, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#fff';
+    for (const ex of [-3, 3]) {
+      c.beginPath();
+      c.arc(ex, -5.5, 2.2, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#1a1030';
+    for (const ex of [-3, 3]) {
+      c.beginPath();
+      c.arc(ex, -5, 1.2, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+    h = 72;
+  } else if (B.game === 'curling') {
+    const ink = '#1e3a5a';
+    c.fillStyle = '#f2f8ff';
+    c.beginPath();
+    c.ellipse(x, y + 1, 34, 6, 0, 0, TAU);
+    c.fill();
+    // a taller igloo of ice-blue blocks
+    const g = c.createLinearGradient(x, y - 34, x, y);
+    g.addColorStop(0, '#e8f6ff');
+    g.addColorStop(1, '#78b4e0');
+    c.fillStyle = g;
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.ellipse(x - 2, y, 27, 34, 0, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.save();
+    c.beginPath();
+    c.ellipse(x - 2, y, 26, 33, 0, Math.PI, 0);
+    c.clip();
+    c.strokeStyle = 'rgba(30,70,120,.55)';
+    c.lineWidth = 1.6;
+    for (const ry of [12, 24]) {
+      c.beginPath();
+      c.moveTo(x - 32, y - ry);
+      c.lineTo(x + 28, y - ry);
+      c.stroke();
+    }
+    for (const [ry0, ry1, off] of [
+      [0, 12, 0],
+      [12, 24, 7],
+      [24, 34, 0],
+    ])
+      for (let k = -2; k <= 2; k++) {
+        const jx = x - 2 + k * 14 + off;
+        c.beginPath();
+        c.moveTo(jx, y - ry0);
+        c.lineTo(jx, y - ry1);
+        c.stroke();
+      }
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    c.beginPath();
+    c.ellipse(x - 12, y - 25, 7, 2.6, -0.6, 0, TAU);
+    c.fill();
+    // the entrance tunnel
+    c.fillStyle = '#d6ecfa';
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.arc(x + 18, y, 11, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#12223e';
+    c.beginPath();
+    c.arc(x + 18, y, 6.5, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    // a big curling stone in front
+    c.fillStyle = '#7d8896';
+    c.strokeStyle = '#1a2430';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(x - 10, y + 1, 12, 7, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#b8c2ce';
+    c.beginPath();
+    c.ellipse(x - 10, y - 2, 8.5, 4, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#1a2430';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(x - 13, y - 3);
+    c.quadraticCurveTo(x - 10, y - 10, x - 3, y - 9);
+    c.stroke();
+    c.strokeStyle = '#ff3b3b';
+    c.lineWidth = 3;
+    c.stroke();
+    // a little flag on top
+    c.strokeStyle = ink;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x - 2, y - 34);
+    c.lineTo(x - 2, y - 47);
+    c.stroke();
+    c.fillStyle = '#ff5a5a';
+    c.beginPath();
+    c.moveTo(x - 2, y - 47);
+    c.lineTo(x + 10 + Math.sin(t * 6) * 2, y - 43);
+    c.lineTo(x - 2, y - 39);
+    c.fill();
+    h = 50;
+  } else if (B.game === 'simon') {
+    const ink = '#140806';
+    const g = c.createLinearGradient(x - 30, 0, x + 30, 0);
+    g.addColorStop(0, '#8a5848');
+    g.addColorStop(0.45, '#5a3630');
+    g.addColorStop(1, '#2e1c1a');
+    c.fillStyle = g;
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.moveTo(x - 30, y - 2);
+    c.lineTo(x - 9, y - 38);
+    c.quadraticCurveTo(x, y - 34, x + 9, y - 38);
+    c.lineTo(x + 30, y - 2);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    // the sunlit flank
+    c.strokeStyle = '#d8a080';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x - 25, y - 7);
+    c.lineTo(x - 9, y - 35);
+    c.stroke();
+    // lava running down
+    c.strokeStyle = '#ff8a2a';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(x - 3, y - 36);
+    c.quadraticCurveTo(x - 7, y - 24, x - 12, y - 17);
+    c.quadraticCurveTo(x - 14, y - 13, x - 12, y - 9);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(x + 5, y - 36);
+    c.quadraticCurveTo(x + 8, y - 27, x + 12, y - 21);
+    c.stroke();
+    // the glowing crater
+    const pulse = 0.6 + 0.4 * Math.sin(t * 4);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const cg = c.createRadialGradient(x, y - 38, 1, x, y - 38, 18);
+    cg.addColorStop(0, `rgba(255,190,60,${0.75 * pulse})`);
+    cg.addColorStop(1, 'rgba(255,90,20,0)');
+    c.fillStyle = cg;
+    c.beginPath();
+    c.arc(x, y - 38, 18, 0, TAU);
+    c.fill();
+    c.restore();
+    c.fillStyle = '#ffd24a';
+    c.strokeStyle = ink;
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.ellipse(x, y - 37, 9, 3, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+    // the five coloured stones of the melody, in an arc at its foot (one lights up in turn)
+    SI_COL.forEach((col, i) => {
+      const a = (i - 2) * 0.36,
+        sx = x + Math.sin(a) * 34,
+        sy = y + 3 - Math.cos(a) * 3,
+        lit = ((t * 2) | 0) % 5 === i;
+      c.fillStyle = lit ? '#ffffff' : col;
+      c.strokeStyle = ink;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.ellipse(sx, sy, 5.4, 3.4, 0, 0, TAU);
+      c.fill();
+      c.stroke();
+    });
+    // one big note puffing out
+    const ph = (t * 0.45) % 1;
+    c.globalAlpha = Math.min(1, (1 - ph) * 1.6);
+    c.font = '900 18px sans-serif';
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = ink;
+    const nx = x + 6 + Math.sin(ph * 5) * 4,
+      ny = y - 44 - ph * 18;
+    c.strokeText('♪', nx, ny);
+    c.fillStyle = '#ffffff';
+    c.fillText('♪', nx, ny);
+    c.globalAlpha = 1;
+    h = 68;
+  } else if (B.game === 'billard') {
+    const ink = '#140a2a';
+    // the round house
+    c.fillStyle = '#5a48a8';
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.rect(x - 21, y - 17, 42, 17);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffe28a';
+    c.beginPath();
+    c.moveTo(x - 5, y);
+    c.lineTo(x - 5, y - 8);
+    c.arc(x, y - 8, 5, Math.PI, 0);
+    c.lineTo(x + 5, y);
+    c.fill();
+    // the telescope behind the dome's slit
+    c.save();
+    c.translate(x + 3, y - 30);
+    c.rotate(-0.85);
+    c.fillStyle = '#e8ecf8';
+    c.strokeStyle = ink;
+    c.lineWidth = 2;
+    c.fillRect(0, -4, 26, 8);
+    c.strokeRect(0, -4, 26, 8);
+    c.fillStyle = '#ffd76e';
+    c.fillRect(17, -4, 3.5, 8);
+    c.restore();
+    // the dome, light with a lavender rim
+    const g = c.createLinearGradient(x, y - 40, x, y - 17);
+    g.addColorStop(0, '#eee8ff');
+    g.addColorStop(1, '#a294f2');
+    c.fillStyle = g;
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.arc(x, y - 17, 23, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.strokeStyle = '#c9b8ff';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.arc(x, y - 17, 19.5, Math.PI * 1.08, Math.PI * 1.45);
+    c.stroke();
+    c.fillStyle = ink;
+    c.beginPath();
+    c.moveTo(x - 1, y - 40);
+    c.lineTo(x + 7, y - 39);
+    c.lineTo(x + 5, y - 17);
+    c.lineTo(x - 2, y - 17);
+    c.closePath();
+    c.fill();
+    // a ringed planet tucked against the dome
+    const bob = Math.sin(t * 1.5) * 1.2,
+      px = x - 19,
+      py = y - 36 + bob;
+    c.strokeStyle = '#ffd24a';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.ellipse(px, py, 13, 4, -0.35, Math.PI, TAU);
+    c.stroke();
+    c.fillStyle = '#ff9a5a';
+    c.strokeStyle = ink;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(px, py, 7.5, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.strokeStyle = '#ffd24a';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.ellipse(px, py, 13, 4, -0.35, 0, Math.PI);
+    c.stroke();
+    h = 58;
+  } else {
+    const ink = '#6a4a18';
+    // the cloud
+    c.fillStyle = '#b8c4dc';
+    for (const [dx, r] of [
+      [-24, 8],
+      [-11, 10.5],
+      [5, 10.5],
+      [21, 9],
+    ]) {
+      c.beginPath();
+      c.arc(x + dx, y + 2, r, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#ffffff';
+    for (const [dx, r] of [
+      [-24, 7.5],
+      [-11, 10],
+      [5, 10],
+      [21, 8.5],
+    ]) {
+      c.beginPath();
+      c.arc(x + dx, y - 1, r, 0, TAU);
+      c.fill();
+    }
+    // a wide, chunky temple: floor, three thick columns, roof
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.fillStyle = '#e8c98a';
+    c.fillRect(x - 26, y - 14, 52, 6);
+    c.strokeRect(x - 26, y - 14, 52, 6);
+    for (const dx of [-21, -3.5, 14]) {
+      c.fillStyle = '#fffaf0';
+      c.fillRect(x + dx, y - 30, 7, 16);
+      c.strokeRect(x + dx, y - 30, 7, 16);
+    }
+    c.fillStyle = '#f2b632';
+    c.fillRect(x - 28, y - 35, 56, 5);
+    c.strokeRect(x - 28, y - 35, 56, 5);
+    c.beginPath();
+    c.moveTo(x - 29, y - 35);
+    c.lineTo(x, y - 47);
+    c.lineTo(x + 29, y - 35);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#fff3c0';
+    c.beginPath();
+    c.arc(x, y - 39.5, 2.6, 0, TAU);
+    c.fill();
+    // its halo
+    const hy = y - 53 + Math.sin(t * 2) * 1.5;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,214,90,.5)';
+    c.lineWidth = 7;
+    c.beginPath();
+    c.ellipse(x, hy, 10, 3.2, 0, 0, TAU);
+    c.stroke();
+    c.restore();
+    c.strokeStyle = '#f2b632';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(x, hy, 10, 3.2, 0, 0, TAU);
+    c.stroke();
+    h = 60;
+  }
+  c.restore();
+  return h;
+}
 function mapBonusDraw(c, t) {
   for (const B of BONUS) {
     if (!bonusOpen(B)) continue;
@@ -2768,53 +3193,12 @@ function mapBonusDraw(c, t) {
       near = MAP.nearB === B.id;
     c.fillStyle = 'rgba(0,0,0,.3)';
     c.beginPath();
-    c.ellipse(x, y + 4, 26, 8, 0, 0, TAU);
+    c.ellipse(x, y + 4, 32, 8, 0, 0, TAU);
     c.fill();
-    // a little striped tent with a pennant
-    const col = WORLDS[B.w].c;
-    c.fillStyle = '#fff6e4';
-    c.strokeStyle = '#3a2410';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(x - 24, y);
-    c.lineTo(x, y - 34);
-    c.lineTo(x + 24, y);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.fillStyle = col;
-    c.beginPath();
-    c.moveTo(x - 12, y);
-    c.lineTo(x, y - 34);
-    c.lineTo(x - 4, y);
-    c.closePath();
-    c.fill();
-    c.beginPath();
-    c.moveTo(x + 4, y);
-    c.lineTo(x, y - 34);
-    c.lineTo(x + 12, y);
-    c.closePath();
-    c.fill();
-    c.fillStyle = '#3a2410';
-    c.beginPath();
-    c.moveTo(x - 5, y);
-    c.lineTo(x, y - 12);
-    c.lineTo(x + 5, y);
-    c.fill();
-    c.strokeStyle = '#3a2410';
-    c.beginPath();
-    c.moveTo(x, y - 34);
-    c.lineTo(x, y - 48);
-    c.stroke();
-    c.fillStyle = col;
-    c.beginPath();
-    c.moveTo(x, y - 48);
-    c.lineTo(x + 12 + Math.sin(t * 6) * 2, y - 44);
-    c.lineTo(x, y - 40);
-    c.fill();
+    const ph = mapBonusProp(c, B, x, y, t);
     c.font = '18px sans-serif';
     c.textAlign = 'center';
-    c.fillText(won ? SKINS[B.skin].ic : B.ic, x, y - 56 + bob);
+    c.fillText(won ? SKINS[B.skin].ic : B.ic, x, y - ph - 8 + bob);
     if (!won) {
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -2842,7 +3226,7 @@ function mapBonusDraw(c, t) {
 const mapBonusHit = (x, y) =>
   BONUS.find(B => bonusOpen(B) && Math.hypot(B.pos[0] - x, B.pos[1] - 20 - y) < 34);
 function mapBonusWalk(B) {
-  // to the level next to it along the trails (or straight to the heavens' star), then the last steps to the tent
+  // to the level next to it along the trails (or straight to the heavens' star), then the last steps to its building
   if (MAPN[B.at] && mapOpen(B.at)) {
     mapWalkTo(B.at);
     MAP.wiz.way.push(B.pos.slice());
@@ -3374,10 +3758,6 @@ const BG_JONGLE = {
       if (o.x > BW - o.r) {
         o.x = BW - o.r;
         o.vx = -Math.abs(o.vx) * 0.9;
-      }
-      if (o.y < o.r && o.vy < 0) {
-        o.y = o.r;
-        o.vy *= -0.4;
       }
       if (o.y > 830 - o.r) {
         S.hearts--;
@@ -5180,6 +5560,64 @@ function jgDraw(c, S, t) {
   bgTxt(c, String(Math.max(0, Math.ceil(S.goal - S.t))), BW / 2, 82, 38, '#fff');
   bgPill(c, BW - 90, 22, 210, 56, 'right');
   bgTxt(c, '🟢 ' + S.hits + ' rebonds', BW - 195, 60, 26, '#ffd76e');
+  // a Gloubi above the screen: a bubble under the top bar shows where it is (smaller the higher it goes);
+  // (never smaller than about 52 px); while it falls back, the whole bubble pulses and its ring blinks red and yellow
+  for (const o of S.g || []) {
+    if (o.warn > 0 || o.y > -o.r * 0.3) continue;
+    const k = clamp(1 - -o.y / 1100, 0.65, 1),
+      down = o.vy > 0,
+      pz = down ? 1 + 0.15 * (0.5 + 0.5 * Math.sin(t * 14)) : 1,
+      R = 30 * k * pz,
+      ring = down ? (Math.sin(t * 14) > 0 ? '#ff5a5a' : '#ffd76e') : '#ffffff';
+    c.save();
+    c.globalAlpha = down ? clamp(-o.y / 120, 0, 1) : 1;
+    c.translate(clamp(o.x, 60, BW - 60), 178); // it fades out as the Gloubi comes back into view
+    c.fillStyle = ring;
+    c.strokeStyle = '#1a1030';
+    c.lineWidth = 4;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(0, -R - 34 * k);
+    c.lineTo(-18 * k, -R - 8 * k);
+    c.lineTo(18 * k, -R - 8 * k);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, R + 7, 0, TAU);
+    c.fillStyle = '#1a1030';
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = ring;
+    c.stroke();
+    c.lineWidth = 2;
+    c.strokeStyle = 'rgba(26,16,48,.9)';
+    c.beginPath();
+    c.arc(0, 0, R + 10, 0, TAU);
+    c.stroke();
+    c.fillStyle = o.col;
+    c.strokeStyle = shade(o.col, -0.65);
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-R * 0.82, R * 0.35);
+    c.quadraticCurveTo(-R * 0.88, -R * 0.85, 0, -R * 0.82);
+    c.quadraticCurveTo(R * 0.88, -R * 0.85, R * 0.82, R * 0.35);
+    c.quadraticCurveTo(0, R * 0.75, -R * 0.82, R * 0.35);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    for (const ex of [-0.3, 0.3]) {
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.ellipse(ex * R, -R * 0.12, R * 0.17, R * 0.22, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = '#1a1030';
+      c.beginPath();
+      c.arc(ex * R, -R * (down ? 0.02 : 0.24), R * 0.09, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+  }
   if (S.t < 3) bgTxt(c, 'Touche les Gloubis pour les faire rebondir !', BW / 2, 200, 34, '#fff');
 }
 

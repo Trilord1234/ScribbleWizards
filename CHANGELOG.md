@@ -25,6 +25,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - The ball takes the first form, the first aura and the first symbol of the circle, from the outside in: so 3 drawings at most change its look, and a drawing whose part is already taken changes nothing (it keeps its effect). That gives 12 × 13 × 9 different looks.
   - A plain ball with a symbol is a little darker, so its symbol stands out. The saw teeth still turn around the ball as before.
   - Each form (with its symbol) and each aura is painted once per look and size, then reused: the aura turns on its own, the form moves its own way (it spins, faces where it flies or wobbles). Drawing many balls costs the same as before.
+- **Each bonus game has its own building on the map** instead of the same striped tent: a red mushroom house with a Gloubi hopping on its cap (forest), an ice igloo with a curling stone and a flag (frozen mountains), a small singing volcano with its five coloured stones lighting up in turn (volcano), an observatory with its telescope and a ringed planet (void), and a golden temple on a cloud with a halo (heavens).
+- **Jongle-Gloubi: the Gloubis can fly above the screen.** The ceiling is gone. When a Gloubi is up there, a bubble with its face, under the top bar, shows where it is: it gets smaller the higher the Gloubi goes, pulses with a red and yellow ring while it falls back, and fades out as it comes back into view.
 
 ## [4.7.0]
 
