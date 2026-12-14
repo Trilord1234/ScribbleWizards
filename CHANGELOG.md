@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.7.1]
+
+### Fixed
+- **Choir (the angel's bonus game) no longer lags.** The Seraph was drawn line by line several times per frame, with blurred glows and big gradients. It is now painted into one picture (refreshed up to 31 times per second) and that picture is placed on the screen, for the Seraph and for its ghosts when it dashes. Its glows, and the cherubs' glows, come from small ready-made pictures. On a slow computer the game runs about 40 % faster in this mini-game.
+- **Curling: the charge gauge really matters now.** Before, the stone already slid to the far end of the ice with the gauge less than half full. Now the gauge gives the distance the stone slides (without sweeping): empty, it barely leaves; full, it goes well past the end. A **green band** on the gauge shows where to stop it to reach the house, with a white line and a white arrow at its centre. The gauge also moves a little slower (2.2 s instead of 1.5 s per round trip).
+- Curling: the strange big « S » next to the gauge is gone (the frame of the tall gauge was drawn with a corner radius larger than its width).
+
+### Changed
+- Curling: the penguin, who only had one eye, now wears a pirate eye patch with a tiny skull.
+- **Jongle-Gloubi**: the Gloubis are a little lighter: they fall with 20 % less gravity at the start (560 instead of 700), and it grows a little slower over the minute.
+- **Billard cosmique**: you now get one and a half comets per star: 6 comets for the first galaxy (was 4), 8 for the second and the third. Losing a life still restarts the same galaxy; losing all 3 restarts from the first one.
+
 ## [4.7.0]
 
 ### Changed

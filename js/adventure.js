@@ -1974,7 +1974,7 @@ const BONUS = [
     pos: [120, 560],
     ic: '🪐',
     n: 'Le Billard cosmique',
-    d: 'Tire ta comète comme avec un lance-pierre : les planètes courbent sa route. Attrape toutes les étoiles de chaque galaxie avec 4 comètes. 3 galaxies à vider !',
+    d: 'Tire ta comète comme avec un lance-pierre : les planètes courbent sa route. Attrape toutes les étoiles de chaque galaxie : tu as une comète et demie par étoile. 3 galaxies à vider !',
   },
   {
     id: 'b5',
@@ -3353,7 +3353,7 @@ const BG_JONGLE = {
       S.sp++;
       jgSpawn(S);
     }
-    const grav = 700 + S.t * 8,
+    const grav = 560 + S.t * 6,
       rr = S.t > 45 ? 38 : S.t > 30 ? 44 : 50;
     for (const o of S.g) {
       o.cd -= dt;
@@ -3489,6 +3489,13 @@ const cuScore = S =>
     for (const [R, p] of CU.rings) if (d <= R) return a + p;
     return a;
   }, 0);
+// the gauge gives the distance the stone slides without sweeping, in a straight line: empty = it barely leaves,
+// full = well past the end. So the target is always at the same place on the gauge, the green band.
+const CU_DMIN = 160,
+  CU_DSPAN = 1400,
+  CU_DEC = 175;
+const cuSpeed = pow => Math.sqrt(2 * CU_DEC * (CU_DMIN + pow * CU_DSPAN));
+const cuPowAt = x => (x - CU.sx - CU_DMIN) / CU_DSPAN; // the gauge level that stops the stone at x
 const BG_CURLING = {
   init(S) {
     Object.assign(S, {
@@ -3513,8 +3520,8 @@ const BG_CURLING = {
     bgFx(S, dt);
     if (S.ph === 'charge') {
       S.ch += dt;
-      S.pow = 0.5 - 0.5 * Math.cos((S.ch * TAU) / 1.5);
-    }
+      S.pow = 0.5 - 0.5 * Math.cos((S.ch * TAU) / 2.2);
+    } // a slower gauge: easier to stop where you want
     S.msgT -= dt;
     S.moodT = Math.max(0, (S.moodT || 0) - dt);
     if ((S.mood === 'joy' || S.mood === 'sad') && S.moodT <= 0 && !S.cur) S.mood = 'idle';
@@ -3525,7 +3532,7 @@ const BG_CURLING = {
     for (const s of S.stones) {
       const sp = Math.hypot(s.vx, s.vy);
       if (sp > 0) {
-        const dec = (s === S.cur && sweep ? 85 : 175) * dt,
+        const dec = (s === S.cur && sweep ? 85 : CU_DEC) * dt,
           k = Math.max(0, sp - dec) / sp;
         s.vx *= k;
         s.vy *= k;
@@ -3668,7 +3675,7 @@ const BG_CURLING = {
   },
   rel(S) {
     if (S.ph !== 'charge') return;
-    const v = 300 + S.pow * 600,
+    const v = cuSpeed(S.pow),
       s = { x: CU.sx, y: CU.sy, vx: Math.cos(S.ang) * v, vy: Math.sin(S.ang) * v, spin: 0 };
     S.stones.push(s);
     S.cur = s;
@@ -3930,9 +3937,9 @@ function biStage(S, i) {
   S.stage = i;
   S.st0 = BI_STAGES[i];
   S.stars = S.st0.s.map(([x, y]) => ({ x, y, got: 0 }));
-  S.shots = 4;
+  S.shots = Math.ceil(S.stars.length * 1.5);
   S.com = null;
-  S.msg = 'Galaxie ' + (i + 1) + ' / 3';
+  /* one and a half comets per star */ S.msg = 'Galaxie ' + (i + 1) + ' / 3';
   S.msgT = 1.5;
 }
 const BG_BILLARD = {
@@ -4000,28 +4007,30 @@ const BG_BILLARD = {
       S.trail = [];
       if (S.stars.every(s => s.got)) {
         sfx('lvl');
-        if (S.stage >= 2)
+        if (S.stage >= 2) {
           return bgEnd(
             true,
             'Les 3 galaxies sont vides : tu es un vrai pro du billard cosmique !',
             3,
             (a, b) => a > b
           );
+        }
         biStage(S, S.stage + 1);
       } else if (S.shots <= 0) {
         S.lives--;
         sfx('hurt');
-        if (S.lives <= 0)
+        if (S.lives <= 0) {
           return bgEnd(
             false,
             'Plus de comètes… Tu es arrivé à la galaxie ' + (S.stage + 1) + ' sur 3.',
             S.stage,
             (a, b) => a > b
           );
+        }
         biStage(S, S.stage);
         S.msg = 'Encore un essai !';
         S.msgT = 1.5;
-      }
+      } // a life lost: the same galaxy starts again, all its stars back; 3 lives lost: back to the first galaxy
     }
   },
   // like a slingshot: press, pull back, release
@@ -4792,10 +4801,10 @@ function bgPill(c, x, y, w, h, al = 'left') {
   c.fillStyle = 'rgba(20,12,45,.72)';
   c.strokeStyle = 'rgba(246,196,83,.9)';
   c.lineWidth = 3;
-  bgRR(c, X, y, w, h, h / 2);
+  bgRR(c, X, y, w, h, Math.min(w, h) / 2);
   c.fill();
   c.stroke();
-  c.restore();
+  c.restore(); // (a tall frame used to get a radius bigger than its width: a big « S »)
   return X;
 }
 function bgBurst(S, x, y, col, n = 14, sp = 320, ring = 1) {
@@ -5629,6 +5638,25 @@ function cuDraw(c, S, t) {
   c.beginPath();
   c.arc(-2, -28, 3.5, 0, TAU);
   c.fill();
+  // a pirate eye patch on its other eye, and its strap
+  c.strokeStyle = '#c9a26a';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(-32, -38);
+  c.quadraticCurveTo(2, -50, 30, -20);
+  c.stroke();
+  c.fillStyle = '#111';
+  c.strokeStyle = '#c9a26a';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.ellipse(13, -30, 9, 8, 0.3, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#f4f0e0';
+  c.beginPath();
+  c.arc(13, -31, 2.6, 0, TAU);
+  c.fill();
+  c.fillRect(11.4, -29.5, 3.2, 2.4); // a tiny skull on it
   c.restore();
   for (const s of S.stones || []) {
     if (s.tr) {
@@ -5709,14 +5737,26 @@ function cuDraw(c, S, t) {
     c.fillStyle = pg;
     bgRR(c, gx + 2, gy + gh - gh * k, 32, gh * k, 8);
     c.fill();
+    const lo = cuPowAt(CU.hx - CU.rings[2][0]),
+      hi = cuPowAt(CU.hx + CU.rings[2][0]),
+      mid = cuPowAt(CU.hx);
+    c.fillStyle = 'rgba(125,255,106,.3)';
+    c.fillRect(gx - 6, gy + gh - gh * hi, 48, gh * (hi - lo));
+    c.strokeStyle = '#7dff6a';
+    c.lineWidth = 4;
+    c.strokeRect(gx - 6, gy + gh - gh * hi, 48, gh * (hi - lo));
     c.strokeStyle = '#fff';
     c.lineWidth = 3;
-    for (const f of [0.6, 0.8]) {
-      c.beginPath();
-      c.moveTo(gx - 4, gy + gh - gh * f);
-      c.lineTo(gx + 40, gy + gh - gh * f);
-      c.stroke();
-    }
+    c.beginPath();
+    c.moveTo(gx - 8, gy + gh - gh * mid);
+    c.lineTo(gx + 44, gy + gh - gh * mid);
+    c.stroke();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.moveTo(gx - 10, gy + gh - gh * mid);
+    c.lineTo(gx - 22, gy + gh - gh * mid - 8);
+    c.lineTo(gx - 22, gy + gh - gh * mid + 8);
+    c.fill(); // the centre of the target
   }
   bgPill(c, 24, 18, 330, 60);
   bgTxt(c, 'Pierres :', 50, 58, 26, '#fff', 'left');
@@ -6375,30 +6415,46 @@ function chBG(c, W, H) {
     c.stroke();
   }
 }
+// a soft round glow, painted once per colour and reused (a big gradient made each frame was one of the costs of the choir)
+const CHGLOW = new Map();
+function chGlow(c, x, y, R, rgb, a) {
+  let g = CHGLOW.get(rgb);
+  if (!g) {
+    g = document.createElement('canvas');
+    g.width = g.height = 128;
+    const x2 = g.getContext('2d'),
+      gr = x2.createRadialGradient(64, 64, 2, 64, 64, 64);
+    gr.addColorStop(0, `rgba(${rgb},1)`);
+    gr.addColorStop(0.5, `rgba(${rgb},.35)`);
+    gr.addColorStop(1, `rgba(${rgb},0)`);
+    x2.fillStyle = gr;
+    x2.fillRect(0, 0, 128, 128);
+    CHGLOW.set(rgb, g);
+  }
+  if (a <= 0) return;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.globalAlpha = Math.min(1, a);
+  c.drawImage(g, x - R, y - R, R * 2, R * 2);
+  c.restore();
+}
+const hexRgb = h => {
+  const n = parseInt(h.slice(1), 16);
+  return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+};
 function chCherub(c, x, y, s, t, i, sg, beat) {
   // the cherubs of the game (the winged eyes), one per arrow: they bounce on the beat and light up in their colour when they sing
   const e =
     (chCherub.E || (chCherub.E = []))[i] ||
     (chCherub.E[i] = { kind: 'cherub', x: 0, y: 0, w: 70, h: 70, t: 0 });
   e.t = t + i * 0.7;
-  if (sg > 0) {
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    const R = 90 * s,
-      g = c.createRadialGradient(x, y, 5, x, y, R);
-    g.addColorStop(0, CH_COL[i] + 'cc');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.globalAlpha = sg;
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(x, y, R, 0, TAU);
-    c.fill();
-    c.restore();
-  }
+  if (sg > 0) chGlow(c, x, y, 90 * s, hexRgb(CH_COL[i]), sg * 0.8);
   const w = WZ[0],
     ox = w.x,
-    old = ctx;
+    old = ctx,
+    oc = G.crowd;
   ctx = c;
+  G.crowd = true; // (no shadow glow: too costly here)
   e.x = w.x + (i < 2 ? -400 : 400);
   e.y = GROUND - 80 + e.h / 2; // they look toward the Seraph
   try {
@@ -6414,6 +6470,7 @@ function chCherub(c, x, y, s, t, i, sg, beat) {
   } finally {
     ctx = old;
     w.x = ox;
+    G.crowd = oc;
   }
   if (sg > 0.6) {
     c.save();
@@ -6752,100 +6809,128 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       t: 0,
       hp: 1,
       max: 1,
+      noGlory: true,
       boss: { ph: 2, rings: [1, 1, 1] },
     });
   e.t = t;
   e.boss.ph = F > 0.5 ? 3 : 2;
   e.sS = s;
-  const one = (p, al, main) => {
+  // The Seraph is drawn into its own small canvas (at 60 % of the screen's sharpness, without the shadow glow, which cost the most),
+  // then that picture is placed on the screen: once for the Seraph, and again, faded, for its ghosts when it dashes.
+  // (Drawing the boss in full, two or three times a frame, made the choir lag badly.)
+  const BOX = 1000 * s,
+    ct = c.getTransform(),
+    q = clamp(Math.hypot(ct.a, ct.b), 0.5, 3) * 0.5;
+  const off = S.serOff || (S.serOff = document.createElement('canvas')),
+    n = Math.ceil(BOX * q);
+  if (off.width !== n) {
+    off.width = n;
+    off.height = n;
+  }
+  const paint = p => {
+    // repainted 30 times a second (its wings and rings move slowly); the pose itself (lean, squash, place) is applied when it is placed, every frame
+    if (
+      S.serPT != null &&
+      t - S.serPT < 1 / 31 &&
+      t >= S.serPT &&
+      (S.hurtT == null || (S.pre ? 0 : chNow(S)) - S.hurtT > 0.8)
+    )
+      return;
+    S.serPT = t;
+    const oc = off.getContext('2d');
+    oc.setTransform(1, 0, 0, 1, 0, 0);
+    oc.clearRect(0, 0, n, n);
+    oc.setTransform(q, 0, 0, q, (BOX / 2) * q, (BOX / 2) * q);
     // the eye follows a point placed in the direction of the pose
     const w = WZ[0],
       ox = w.x,
-      oe = { x: e.x, y: e.y };
+      oe = { x: e.x, y: e.y },
+      oldCrowd = G.crowd;
     e.x = w.x - p.gx * 1000;
     e.y = GROUND - 80 - p.gy * 1000 + e.h / 2;
     e.wing = [p.wl || 0, p.wr || 0];
     const old = ctx;
-    ctx = c;
+    ctx = oc;
+    G.crowd = true; // (no shadow glow)
     try {
-      c.save();
-      c.globalAlpha = al;
-      c.translate(x + p.dx * s, y + p.dy * s);
-      c.rotate(p.tilt);
-      c.scale(p.sx, p.sy);
-      if (main && F > 0) chFlames(c, s, t, F, false);
-      const M = c.getTransform();
-      c.save();
-      c.translate(0, e.h / 2);
+      oc.save();
+      if (F > 0) chFlames(oc, s, t, F, false);
+      const M = oc.getTransform();
+      oc.save();
+      oc.translate(0, e.h / 2);
       DRAW2.seraph(e, 1, false);
-      c.restore();
-      c.setTransform(M);
-      c.globalAlpha = al;
-      c.globalCompositeOperation = 'source-over'; // (the boss drawing can leave the transform changed)
+      oc.restore();
+      oc.setTransform(M);
+      oc.globalAlpha = 1;
+      oc.globalCompositeOperation = 'source-over';
       const hu = S.hurtT == null ? 9 : (S.pre ? 0 : chNow(S)) - S.hurtT;
-      if (main && hu < 0.7) {
+      if (hu < 0.7) {
         // ouch: a cross in its eye, and little stars turning around it
         const a = Math.min(1, (0.7 - hu) / 0.2),
           r = 34 * s * (1 + Math.max(0, 0.12 - hu) * 3);
-        c.save();
-        c.globalAlpha = al * a;
-        c.lineCap = 'round';
-        c.fillStyle = '#fff3dc';
-        c.beginPath();
-        c.arc(0, 0, r * 1.25, 0, TAU);
-        c.fill(); // the eye shut tight
+        oc.save();
+        oc.globalAlpha = a;
+        oc.lineCap = 'round';
+        oc.fillStyle = '#fff3dc';
+        oc.beginPath();
+        oc.arc(0, 0, r * 1.25, 0, TAU);
+        oc.fill(); // the eye shut tight
         for (const [lw, col] of [
           [16 * s, '#fff'],
           [10 * s, '#d0202a'],
         ]) {
-          c.strokeStyle = col;
-          c.lineWidth = lw;
-          c.beginPath();
-          c.moveTo(-r, -r);
-          c.lineTo(r, r);
-          c.moveTo(r, -r);
-          c.lineTo(-r, r);
-          c.stroke();
+          oc.strokeStyle = col;
+          oc.lineWidth = lw;
+          oc.beginPath();
+          oc.moveTo(-r, -r);
+          oc.lineTo(r, r);
+          oc.moveTo(r, -r);
+          oc.lineTo(-r, r);
+          oc.stroke();
         }
-        for (let q = 0; q < 4; q++) {
-          const an = hu * 7 + (q * TAU) / 4,
+        for (let k = 0; k < 4; k++) {
+          const an = hu * 7 + (k * TAU) / 4,
             sx2 = Math.cos(an) * 120 * s,
             sy2 = -110 * s + Math.sin(an) * 30 * s;
-          c.fillStyle = '#ffe36b';
-          c.font = '900 ' + Math.round(34 * s) + 'px Nunito, sans-serif';
-          c.textAlign = 'center';
-          c.fillText('✦', sx2, sy2);
+          oc.fillStyle = '#ffe36b';
+          oc.font = '900 ' + Math.round(34 * s) + 'px Nunito, sans-serif';
+          oc.textAlign = 'center';
+          oc.fillText('✦', sx2, sy2);
         }
-        c.restore();
+        oc.restore();
       }
-      if (main && F > 0) chFlames(c, s, t, F, true);
-      c.restore();
+      if (F > 0) chFlames(oc, s, t, F, true);
+      oc.restore();
     } catch (err) {
-      c.restore();
+      oc.restore();
     } finally {
       ctx = old;
+      G.crowd = oldCrowd;
       e.x = oe.x;
       e.y = oe.y;
       w.x = ox;
     }
   };
+  const one = (p, al) => {
+    c.save();
+    c.globalAlpha = al;
+    c.translate(x + p.dx * s, y + p.dy * s);
+    c.rotate(p.tilt);
+    c.scale(p.sx, p.sy);
+    c.drawImage(off, -BOX / 2, -BOX / 2, BOX, BOX);
+    c.restore();
+  };
+  // a soft light behind it (instead of the costly shadow glow)
+  chGlow(c, x, y, 300 * s, '255,240,200', 0.3 * alpha);
   if (F > 0) {
     // a blazing halo behind it, pulsing on the beat
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    const R = (360 + (S.beatF || 0) * 80) * s,
-      fg = c.createRadialGradient(x, y, 20, x, y, R);
-    fg.addColorStop(0, 'rgba(255,190,80,' + 0.6 * F + ')');
-    fg.addColorStop(0.5, 'rgba(255,90,20,' + 0.35 * F + ')');
-    fg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = fg;
-    c.beginPath();
-    c.arc(x, y, R, 0, TAU);
-    c.fill();
-    c.restore();
+    const R = (360 + (S.beatF || 0) * 80) * s;
+    chGlow(c, x, y, R, '255,140,50', 0.7 * F);
+    chGlow(c, x, y, R * 0.55, '255,200,90', 0.45 * F);
   }
   const P = chPoseAt(S, T, t),
     col = S.pose != null ? (F > 0.5 ? '#ff8a2a' : CH_COL[S.pose]) : '#fff';
+  paint(P);
   // speed lines and ghosts behind it while it dashes
   if (u >= CH_SW && u < CH_SW + CH_GO + 0.12) {
     const fr = S.from || CH_IDLE,
@@ -6876,9 +6961,9 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       [0.09, 0.3],
       [0.05, 0.45],
     ])
-      one(chPoseAt(S, T - lag, t - lag), al * fade * alpha, false);
+      one(chPoseAt(S, T - lag, t - lag), al * fade * alpha);
   }
-  one(P, alpha, true);
+  one(P, alpha);
   // a shockwave in the colour of the direction when it lands in the pose
   const v = u - CH_SW - CH_GO * 0.7;
   if (S.pose != null && v > 0 && v < 0.35) {
@@ -6900,21 +6985,9 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       TAU
     );
     c.stroke();
-    const fg = c.createRadialGradient(
-      x + to.dx * s,
-      y + to.dy * s,
-      10,
-      x + to.dx * s,
-      y + to.dy * s,
-      320 * s
-    );
-    fg.addColorStop(0, col + 'aa');
-    fg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = fg;
-    c.globalAlpha = (1 - k) * 0.8;
-    c.beginPath();
-    c.arc(x + to.dx * s, y + to.dy * s, 320 * s, 0, TAU);
-    c.fill();
+    c.restore();
+    chGlow(c, x + to.dx * s, y + to.dy * s, 320 * s, hexRgb(col), (1 - k) * 0.6 * alpha);
+    c.save();
     c.restore();
   }
   if ((S.fireMsg || 0) > 0) {

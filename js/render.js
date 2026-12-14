@@ -5054,28 +5054,31 @@ Object.assign(DRAW2, {
       shut = Math.max(dyF, 1 - eyeK);
     if (dyF) ctx.globalAlpha *= 1 - 0.3 * dyF;
     // glory: a huge halo of light and slow god rays
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const gl = ctx.createRadialGradient(0, 0, 30, 0, 0, 420);
-    gl.addColorStop(0, fierce ? 'rgba(255,220,160,.55)' : 'rgba(255,250,220,.55)');
-    gl.addColorStop(0.5, fierce ? 'rgba(255,120,40,.18)' : 'rgba(255,220,130,.18)');
-    gl.addColorStop(1, 'rgba(255,200,100,0)');
-    ctx.fillStyle = gl;
-    ctx.beginPath();
-    ctx.arc(0, 0, 420, 0, TAU);
-    ctx.fill();
-    ctx.rotate(t * 0.05);
-    for (let i = 0; i < 16; i++) {
-      ctx.rotate(TAU / 16);
-      ctx.fillStyle = i % 2 ? 'rgba(255,245,200,.1)' : 'rgba(255,230,160,.07)';
+    if (!e.noGlory) {
+      // (the choir draws its own, lighter one)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gl = ctx.createRadialGradient(0, 0, 30, 0, 0, 420);
+      gl.addColorStop(0, fierce ? 'rgba(255,220,160,.55)' : 'rgba(255,250,220,.55)');
+      gl.addColorStop(0.5, fierce ? 'rgba(255,120,40,.18)' : 'rgba(255,220,130,.18)');
+      gl.addColorStop(1, 'rgba(255,200,100,0)');
+      ctx.fillStyle = gl;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(620, -40);
-      ctx.lineTo(620, 40);
-      ctx.closePath();
+      ctx.arc(0, 0, 420, 0, TAU);
       ctx.fill();
+      ctx.rotate(t * 0.05);
+      for (let i = 0; i < 16; i++) {
+        ctx.rotate(TAU / 16);
+        ctx.fillStyle = i % 2 ? 'rgba(255,245,200,.1)' : 'rgba(255,230,160,.07)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(620, -40);
+        ctx.lineTo(620, 40);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
-    ctx.restore();
     // six wings: two over the face, two over the feet, two to fly. Folded in the first phase, spread wide after.
     const open =
       -0.35 +
