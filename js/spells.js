@@ -3,6 +3,21 @@
 /* ---------- spell compile ---------- */
 const BODIES = ['square', 'fish', 'coin'],
   SHAPES = ['egg', 'cushion', 'ghost', 'bite', 'star', 'note', 'bomb', 'potion'];
+const AURAS = [
+    'flame',
+    'snow',
+    'gravity',
+    'bubble',
+    'magnet',
+    'hourglass',
+    'bolt',
+    'cloud',
+    'tornado',
+    'web',
+    'shield',
+    'tree',
+  ],
+  SYMBS = ['heart', 'triangle', 'mountain', 'zigzag', 'dots', 'arrow', 'wall', 'portal'];
 function compile(ls, sw, dk) {
   const n = {};
   ls.forEach(k => (n[k] = (n[k] || 0) + 1));
@@ -13,7 +28,8 @@ function compile(ls, sw, dk) {
   for (let i = 0; i < seq.length - 1; i++)
     for (const s of SYN) if (!s.any && s.a === seq[i] && s.b === seq[i + 1]) syn.add(s.id);
   if (sw && n.fish) syn.add('sawfish');
-  // the outermost look-defining drawing gives the look; the others are shown as small orbiting symbols
+  // Since 4.7.2 each drawing plays one part in the ball's look: its FORM (the outermost form drawing), its AURA (the outermost aura
+  // drawing) or the SYMBOL drawn on it (the outermost symbol drawing). A drawing whose part is already taken adds nothing to the look.
   const looks = [];
   for (const k of ls)
     if ((BODIES.includes(k) || SHAPES.includes(k) || (dk && k === 'zigzag')) && !looks.includes(k))
@@ -24,7 +40,24 @@ function compile(ls, sw, dk) {
   let shape = 'orb';
   if (look && !BODIES.includes(look))
     shape = dk && look === 'bite' ? 'skull' : look === 'zigzag' ? 'bat' : look;
-  return { n, syn, saw: sw, body, shape, extras: looks.slice(1), layers: ls.slice(), dark: !!dk };
+  let aura = null,
+    sym = null;
+  for (const d of ls) {
+    if (!aura && AURAS.includes(d)) aura = d;
+    if (!sym && SYMBS.includes(d) && !(dk && d === 'zigzag')) sym = d;
+  }
+  return {
+    n,
+    syn,
+    saw: sw,
+    body,
+    shape,
+    aura,
+    sym,
+    extras: looks.slice(1),
+    layers: ls.slice(),
+    dark: !!dk,
+  };
 }
 const compW = w => compile(w.layers, w.saw, w.dark);
 function spellCol(k) {

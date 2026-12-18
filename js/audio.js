@@ -2370,7 +2370,7 @@ SONG.fused = auSong({
   ],
 });
 
-// THE LAST JUDGEMENT: the last stand. D minor, the whole orchestra and the choir against the angel;
+// THE LAST JUDGEMENT: the last stand (at 5 % of the fused angel's life since 4.7.1). D minor, the whole orchestra and the choir against the angel;
 // it grows with every part of the QTE, climbs for the clash, and stays at its peak while your beam wins
 const JQ_LV = {
   counter: 0,
@@ -2397,7 +2397,7 @@ const JG_MEL = `A4/4 D5/4 E5/4 F5/4  F5/6 D5/2 Bb4/8  C5/4 F5/4 A5/6 G5/2  G5/8 
   D6/4 F6/4 D6/6 Bb5/2  C6/6 G5/2 E5/8  E5/4 A5/4 C6/8  D6/12 C6/2 A5/2
   Bb5/6 A5/2 G5/4 D5/4  E5/4 A5/4 C#6/8  D6/8 F6/4 E6/4  E6/8 C#6/4 A5/4`;
 SONG.judgement = auSong({
-  bpm: () => (jgLv() === 3 ? 160 : jgLv() >= 4 ? 150 : 154),
+  bpm: () => (jgLv() === 3 ? 164 : jgLv() >= 4 ? 150 : 154),
   rev: 0.5,
   cut: 1,
   lv: jgLv,
@@ -2409,6 +2409,10 @@ SONG.judgement = auSong({
     { k: 'bass', i: 'organ', p: 'R---------------', lo: 26, v: 0.18 },
     { k: 'drum', d: 'timp', p: auPX(16, [0, 8, 12, 14], 'o'), v: 0.45, mx: 0 },
     { k: 'drum', d: 'swell', p: auPX(64, [48]), dd: 16, v: 0.5, mx: 0 },
+    // (4.7.1, the last stand) a slow heartbeat while it gathers its last strength
+    { k: 'drum', d: 'heart', p: 'x..x............', v: 0.75, mx: 0 },
+    // a high choir answering the low one
+    { k: 'choir', lo: 62, n: 3, add: [1, 13], v: 0.13, vow: 'a', lv: 1 },
     { k: 'bass', i: 'bass', p: 'R-R-R-R-R-R-R-R-', lo: 26, v: 0.46, lv: 1 },
     {
       k: 'ost',
@@ -2450,6 +2454,12 @@ SONG.judgement = auSong({
     { k: 'drum', d: 'crash', p: auPX(16, [0]), v: 0.42, lv: 3 },
     { k: 'mel', i: 'lead', mel: JG_MEL, v: 0.3, lv: 3 },
     { k: 'drum', d: 'snare', p: auPX(16, [12, 13, 14, 15], 'o'), v: 0.4, lv: 3 },
+    // the clash: a growling bass and the metal of the swords
+    { k: 'bass', i: 'dist', p: 'R.R.R.R.R.R.R.RO', lo: 26, v: 0.3, lv: 3 },
+    { k: 'drum', d: 'metal', p: '..x...x...x...x.', v: 0.26, lv: 3 },
+    // the win: the flute soars an octave above and the harp runs up and down
+    { k: 'mel', i: 'flute', mel: JG_MEL, o: 12, v: 0.2, lv: 4 },
+    { k: 'arp', i: 'harp', p: ARP8, r: 2, lo: 62, v: 0.3, lv: 4 },
     {
       k: 'fn',
       f: (I, bar, s, t, d, ch) => {

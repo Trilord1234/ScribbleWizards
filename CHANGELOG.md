@@ -3,6 +3,55 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.7.1]
+
+### Fixed
+- **Choir (the angel's bonus game) no longer lags.** The Seraph was drawn line by line several times per frame, with blurred glows and big gradients. It is now painted into one picture (refreshed up to 31 times per second) and that picture is placed on the screen, for the Seraph and for its ghosts when it dashes. Its glows, and the cherubs' glows, come from small ready-made pictures. On a slow computer the game runs about 40 % faster in this mini-game.
+- **Curling: the charge gauge really matters now.** Before, the stone already slid to the far end of the ice with the gauge less than half full. Now the gauge gives the distance the stone slides (without sweeping): empty, it barely leaves; full, it goes well past the end. A **green band** on the gauge shows where to stop it to reach the house, with a white line and a white arrow at its centre. The gauge also moves a little slower (2.2 s instead of 1.5 s per round trip).
+- Curling: the strange big « S » next to the gauge is gone (the frame of the tall gauge was drawn with a corner radius larger than its width).
+- **Monsters calmed by « Pluie d'amour » now leave the map.** They were kept inside the field and walked against its edge forever, so the wave never ended. Charmed, scared and moonwalking monsters can walk out again.
+- **Clean screen during the Seraph's QTEs.** Summons vanish in a puff, and plants, scorch marks, lights, floating words and lingering particles are cleared when a big QTE starts.
+- **The Devourer turned bright and washed out after its first QTE** (glowing white eyes, a pink mouth, light everywhere). As its super attack started, the laser's energy rings could get a negative size for an instant; drawing them failed in the middle of the frame and left the canvas stuck in "add the light" mode, so everything drawn after it burned white. The rings can't go negative any more, and if a drawing ever fails, the canvas is now put back to normal on the next frame.
+- **The 4 swords attack of the fused angel no longer lags.** Its violet swords were the gold ones recoloured by a colour filter on every frame, which is extremely slow (a frame took about 277 ms with the swords, 35 ms now, 31 without them). They are now drawn directly in violet, with a light rim around the guard so they stay visible on the dark sky.
+
+### Changed
+- Curling: the penguin, who only had one eye, now wears a pirate eye patch with a tiny skull.
+- **Jongle-Gloubi**: the Gloubis are a little lighter: they fall with 20 % less gravity at the start (560 instead of 700), and it grows a little slower over the minute.
+- **Billard cosmique**: you now get one and a half comets per star: 6 comets for the first galaxy (was 4), 8 for the second and the third. Losing a life still restarts the same galaxy; losing all 3 restarts from the first one.
+- Lightning: a monster can now be struck once every **1 second** (was 2), a boss 3 times per second.
+- **New ball looks: form, aura and symbol.** The small drawings that turned around the ball are gone. Every drawing now plays one part in the look of a ball:
+  - **Form** (the shape of the ball): square, fish, gold coin, egg, cushion, ghost, toothed moon, star, music note, bomb, potion.
+  - **Aura** (around the ball): flame (a crown of flames), snowflake (six ice arms), two lines (planets orbiting), bubble (a soap bubble around it), magnet (red and blue poles), hourglass (a clock dial), lightning (a flickering electric ring), cloud (a ring of clouds and drops), tornado (a whirlwind), spider web (a web), shield (a honeycomb shell), tree (a wreath of leaves and flowers).
+  - **Symbol** (drawn on the form, as a bold sticker with a dark rim): heart, triangle, mountain, zigzag, little dots, arrow, wall, portal.
+  - The ball takes the first form, the first aura and the first symbol of the circle, from the outside in: so 3 drawings at most change its look, and a drawing whose part is already taken changes nothing (it keeps its effect). That gives 12 × 13 × 9 different looks.
+  - A plain ball with a symbol is a little darker, so its symbol stands out. The saw teeth still turn around the ball as before.
+  - Each form (with its symbol) and each aura is painted once per look and size, then reused: the aura turns on its own, the form moves its own way (it spins, faces where it flies or wobbles). Drawing many balls costs the same as before.
+- **Each bonus game has its own building on the map** instead of the same striped tent: a red mushroom house with a Gloubi hopping on its cap (forest), an ice igloo with a curling stone and a flag (frozen mountains), a small singing volcano with its five coloured stones lighting up in turn (volcano), an observatory with its telescope and a ringed planet (void), and a golden temple on a cloud with a halo (heavens).
+- **Jongle-Gloubi: the Gloubis can fly above the screen.** The ceiling is gone. When a Gloubi is up there, a bubble with its face, under the top bar, shows where it is: it gets smaller the higher the Gloubi goes, pulses with a red and yellow ring while it falls back, and fades out as it comes back into view.
+- **Choir: the Seraph's rage (the grand finale) is a little easier, with the same music.** In its fast runs, a note squeezed between two others on an off sixteenth is now played by the band instead of falling as an arrow: about 4.9 arrows a second instead of 6.1, and never two arrows less than 0.19 s apart (it was 0.095 s). The tune and the backing are unchanged. 426 arrows in the whole song instead of 454.
+- **Choir: the arrows fall more smoothly.** They follow a clock that runs on the screen's frames and catches up with the music by running up to 6 % faster or slower, instead of jumping each time the sound card's clock moves. The speed of the arrows now varies by about 3 % instead of 14 to 18 %. Your presses are still timed at the moment you press.
+- **The Sword of Fire QTE (end of the Seraph's first form) no longer damages it:** it pushes the sword back with a big blow, and the angel stays at 5 % before its fall.
+- **The Last Judgement is now the angel's last stand: it starts at 5 % of the fused angel's life** (it was 35 %), with the banner « DERNIER SOUFFLE ». Its own hits are scaled to that 5 %, so the bar empties step by step until the end.
+- The Last Judgement's music is reworked a little: a slow heartbeat while the angel gathers its strength, a high choir answering the low one, a growling bass and the metal of the swords during the clash (a little faster, 164 BPM), and a flute an octave higher with a harp running up and down when you win.
+- **Jongle-Gloubi is much easier, above all with a mouse** (nobody could finish it on PC):
+  - each Gloubi now has its own lane around the middle of the screen (190 px apart) and comes back to it after each bounce, so they stay grouped and the mouse no longer has to cross the whole screen;
+  - every bounce sends it to the same height, with only a small push sideways (it used to fly up to 520 px a second to the side when hit off-centre);
+  - the touch zone is wider (1.5 × the Gloubi on a phone, 1.9 × with a mouse), they bump into each other and the walls more softly, they shrink less and gravity grows more slowly;
+  - with a mouse there are at most 3 Gloubis at once (4 on a phone, where you play with several fingers).
+  In a simulation of a quick mouse player, the game is won 16 times out of 16 (it was 0).
+- **Lightning no longer flashes the whole screen white**: the bolts from the sky and the storm cloud's bolts keep their light, their shake and their thunder, without the white flash.
+- **The forest bonus game is now « Le Panier à Gloubis »** (it was the Gloubi juggling, still too hard):
+  - the Gloubis fall from the trees and your wizard, a straw basket held on his head instead of his hat, runs to catch them all;
+  - run with the arrows (or A/D, Q/D) or by holding the left or right side of the screen; dash with Space or two quick taps (2 s to recharge, shown under the counter);
+  - a « ! » with an arrow shows where the next one will fall, its shadow grows as it comes down, and the last three caught sit in the basket;
+  - they come more and more often (every 1.5 s, then every 0.88 s) and fall a little faster, but always one at a time: never two falling or arriving together (at least 0.8 s apart). Each one is placed so that it can still be caught;
+  - the heap in the basket grows with the total caught: 1 to 3 Gloubis at first, then a taller heap at 5, 10, 20 and 35 (up to 12 Gloubis on five rows);
+  - the run looks natural: the wizard leans forward into his run (about 10°), bobs a little, steps with two little shoes under his robe, swings his elbows, and little clouds of dust puff at his back foot; the basket sways on his head like on a spring; the dash stretches him with speed lines behind; his face shows under the basket;
+  - the back of the basket's rim is drawn behind the Gloubis caught (it crossed over them);
+  - the wizard keeps his own hat (each robe's hat, with all its decorations), standing behind the basket and the Gloubis: its tip peeks out behind a small heap;
+  - hold 60 seconds without letting three fall to win the Moss robe; the record is the number of Gloubis caught (kept apart from the old juggling record).
+  In a simulation, a quick player wins 10 times out of 12, an average one 8 times out of 12 with the dash but only 2 without it.
+
 ## [4.7.0]
 
 ### Changed

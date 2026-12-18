@@ -1939,9 +1939,10 @@ const BONUS = [
     game: 'jongle',
     skin: 'mousse',
     pos: [560, 735],
-    ic: '🟢',
-    n: 'Le Jongle-Gloubi',
-    d: 'Les Gloubis tombent des arbres : touche-les pour les faire rebondir et ne les laisse jamais toucher le sol. Tiens 60 secondes, même quand ils sont quatre !',
+    ic: '🧺',
+    n: 'Le Panier à Gloubis',
+    rec: 'b1c',
+    d: 'Les Gloubis tombent des arbres : cours avec ton panier sur la tête pour les attraper tous (flèches ou côtés de l’écran ; Espace ou deux appuis pour foncer). Tiens 60 secondes sans en laisser tomber trois !',
   },
   {
     id: 'b2',
@@ -1974,7 +1975,7 @@ const BONUS = [
     pos: [120, 560],
     ic: '🪐',
     n: 'Le Billard cosmique',
-    d: 'Tire ta comète comme avec un lance-pierre : les planètes courbent sa route. Attrape toutes les étoiles de chaque galaxie avec 4 comètes. 3 galaxies à vider !',
+    d: 'Tire ta comète comme avec un lance-pierre : les planètes courbent sa route. Attrape toutes les étoiles de chaque galaxie : tu as une comète et demie par étoile. 3 galaxies à vider !',
   },
   {
     id: 'b5',
@@ -2743,8 +2744,11 @@ function skinAura(c, k, t) {
       c.fill();
     } else if (k === 'magma') {
       c.fillStyle = i % 2 ? `rgba(255,200,80,${fade})` : `rgba(255,110,30,${fade})`;
-      c.beginPath();
-      c.arc(bx * 0.7 + Math.sin(t * 3 + i) * 4, -4 - ph * 110, 1.6 + (i % 3) * 0.6, 0, TAU);
+      let ex = bx * 0.7 + Math.sin(t * 3 + i) * 4;
+      const ey = -4 - ph * 110;
+      if (ey < -70 && Math.abs(ex) < 36) continue;
+      /* (no embers around the face and the hat brim) */ c.beginPath();
+      c.arc(ex, ey, 1.6 + (i % 3) * 0.6, 0, TAU);
       c.fill();
     } else if (k === 'cosmos') {
       const a = t * 0.9 + (i * TAU) / N,
@@ -2759,6 +2763,431 @@ function skinAura(c, k, t) {
   }
 }
 /* --- sur la carte --- */
+// Each bonus game has its own little building on the map, in the style of its land (4.7.1):
+// a mushroom house with a Gloubi on its cap, an igloo with a curling stone, a singing mini volcano with its five
+// coloured stones, an observatory with its telescope, and a temple on a cloud. All share one outline (2.4 px, dark)
+// and about the same size (60 × 55). Returns the height of the building.
+function mapBonusProp(c, B, x, y, t) {
+  c.save();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  const LW = 2.4;
+  let h = 56;
+  if (B.game === 'jongle') {
+    const ink = '#3a2410';
+    c.fillStyle = '#3f8a3e';
+    for (const dx of [-24, -18, 17, 23]) {
+      c.beginPath();
+      c.moveTo(x + dx - 3, y + 1);
+      c.quadraticCurveTo(x + dx, y - 9, x + dx + 3, y + 1);
+      c.fill();
+    }
+    // the stem and its big round door
+    c.fillStyle = '#f4e6c8';
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.moveTo(x - 14, y);
+    c.quadraticCurveTo(x - 17, y - 13, x - 12, y - 24);
+    c.lineTo(x + 12, y - 24);
+    c.quadraticCurveTo(x + 17, y - 13, x + 14, y);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#7a4a22';
+    c.beginPath();
+    c.moveTo(x - 7, y);
+    c.lineTo(x - 7, y - 10);
+    c.arc(x, y - 10, 7, Math.PI, 0);
+    c.lineTo(x + 7, y);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffd24a';
+    c.beginPath();
+    c.arc(x + 3.5, y - 6, 1.5, 0, TAU);
+    c.fill();
+    // the cap: red with white spots
+    c.fillStyle = '#e0483e';
+    c.beginPath();
+    c.moveTo(x - 30, y - 21);
+    c.quadraticCurveTo(x - 28, y - 50, x, y - 52);
+    c.quadraticCurveTo(x + 28, y - 50, x + 30, y - 21);
+    c.quadraticCurveTo(x, y - 28, x - 30, y - 21);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.strokeStyle = 'rgba(120,20,20,.55)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x - 26, y - 24);
+    c.quadraticCurveTo(x, y - 30, x + 26, y - 24);
+    c.stroke();
+    c.fillStyle = '#fff6e8';
+    for (const [dx, dy, rx, ry] of [
+      [-16, -36, 5.5, 3.8],
+      [2, -45, 6.5, 4],
+      [16, -35, 5, 3.2],
+    ]) {
+      c.beginPath();
+      c.ellipse(x + dx, y + dy, rx, ry, 0, 0, TAU);
+      c.fill();
+    }
+    // a Gloubi hopping on the cap
+    const hop = Math.abs(Math.sin(t * 3)) * 8,
+      sq = hop < 1.5 ? 0.22 : 0;
+    c.save();
+    c.translate(x - 2, y - 50 - hop);
+    c.scale(1.6 * (1 + sq), 1.6 * (1 - sq));
+    c.fillStyle = '#7dff6a';
+    c.strokeStyle = '#1e4a16';
+    c.lineWidth = 2 / 1.6;
+    c.beginPath();
+    c.moveTo(-8, 0);
+    c.quadraticCurveTo(-8.5, -11, 0, -11);
+    c.quadraticCurveTo(8.5, -11, 8, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#fff';
+    for (const ex of [-3, 3]) {
+      c.beginPath();
+      c.arc(ex, -5.5, 2.2, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#1a1030';
+    for (const ex of [-3, 3]) {
+      c.beginPath();
+      c.arc(ex, -5, 1.2, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+    h = 72;
+  } else if (B.game === 'curling') {
+    const ink = '#1e3a5a';
+    c.fillStyle = '#f2f8ff';
+    c.beginPath();
+    c.ellipse(x, y + 1, 34, 6, 0, 0, TAU);
+    c.fill();
+    // a taller igloo of ice-blue blocks
+    const g = c.createLinearGradient(x, y - 34, x, y);
+    g.addColorStop(0, '#e8f6ff');
+    g.addColorStop(1, '#78b4e0');
+    c.fillStyle = g;
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.ellipse(x - 2, y, 27, 34, 0, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.save();
+    c.beginPath();
+    c.ellipse(x - 2, y, 26, 33, 0, Math.PI, 0);
+    c.clip();
+    c.strokeStyle = 'rgba(30,70,120,.55)';
+    c.lineWidth = 1.6;
+    for (const ry of [12, 24]) {
+      c.beginPath();
+      c.moveTo(x - 32, y - ry);
+      c.lineTo(x + 28, y - ry);
+      c.stroke();
+    }
+    for (const [ry0, ry1, off] of [
+      [0, 12, 0],
+      [12, 24, 7],
+      [24, 34, 0],
+    ])
+      for (let k = -2; k <= 2; k++) {
+        const jx = x - 2 + k * 14 + off;
+        c.beginPath();
+        c.moveTo(jx, y - ry0);
+        c.lineTo(jx, y - ry1);
+        c.stroke();
+      }
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    c.beginPath();
+    c.ellipse(x - 12, y - 25, 7, 2.6, -0.6, 0, TAU);
+    c.fill();
+    // the entrance tunnel
+    c.fillStyle = '#d6ecfa';
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.arc(x + 18, y, 11, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#12223e';
+    c.beginPath();
+    c.arc(x + 18, y, 6.5, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    // a big curling stone in front
+    c.fillStyle = '#7d8896';
+    c.strokeStyle = '#1a2430';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(x - 10, y + 1, 12, 7, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#b8c2ce';
+    c.beginPath();
+    c.ellipse(x - 10, y - 2, 8.5, 4, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#1a2430';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(x - 13, y - 3);
+    c.quadraticCurveTo(x - 10, y - 10, x - 3, y - 9);
+    c.stroke();
+    c.strokeStyle = '#ff3b3b';
+    c.lineWidth = 3;
+    c.stroke();
+    // a little flag on top
+    c.strokeStyle = ink;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x - 2, y - 34);
+    c.lineTo(x - 2, y - 47);
+    c.stroke();
+    c.fillStyle = '#ff5a5a';
+    c.beginPath();
+    c.moveTo(x - 2, y - 47);
+    c.lineTo(x + 10 + Math.sin(t * 6) * 2, y - 43);
+    c.lineTo(x - 2, y - 39);
+    c.fill();
+    h = 50;
+  } else if (B.game === 'simon') {
+    const ink = '#140806';
+    const g = c.createLinearGradient(x - 30, 0, x + 30, 0);
+    g.addColorStop(0, '#8a5848');
+    g.addColorStop(0.45, '#5a3630');
+    g.addColorStop(1, '#2e1c1a');
+    c.fillStyle = g;
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.moveTo(x - 30, y - 2);
+    c.lineTo(x - 9, y - 38);
+    c.quadraticCurveTo(x, y - 34, x + 9, y - 38);
+    c.lineTo(x + 30, y - 2);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    // the sunlit flank
+    c.strokeStyle = '#d8a080';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x - 25, y - 7);
+    c.lineTo(x - 9, y - 35);
+    c.stroke();
+    // lava running down
+    c.strokeStyle = '#ff8a2a';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(x - 3, y - 36);
+    c.quadraticCurveTo(x - 7, y - 24, x - 12, y - 17);
+    c.quadraticCurveTo(x - 14, y - 13, x - 12, y - 9);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(x + 5, y - 36);
+    c.quadraticCurveTo(x + 8, y - 27, x + 12, y - 21);
+    c.stroke();
+    // the glowing crater
+    const pulse = 0.6 + 0.4 * Math.sin(t * 4);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const cg = c.createRadialGradient(x, y - 38, 1, x, y - 38, 18);
+    cg.addColorStop(0, `rgba(255,190,60,${0.75 * pulse})`);
+    cg.addColorStop(1, 'rgba(255,90,20,0)');
+    c.fillStyle = cg;
+    c.beginPath();
+    c.arc(x, y - 38, 18, 0, TAU);
+    c.fill();
+    c.restore();
+    c.fillStyle = '#ffd24a';
+    c.strokeStyle = ink;
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.ellipse(x, y - 37, 9, 3, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+    // the five coloured stones of the melody, in an arc at its foot (one lights up in turn)
+    SI_COL.forEach((col, i) => {
+      const a = (i - 2) * 0.36,
+        sx = x + Math.sin(a) * 34,
+        sy = y + 3 - Math.cos(a) * 3,
+        lit = ((t * 2) | 0) % 5 === i;
+      c.fillStyle = lit ? '#ffffff' : col;
+      c.strokeStyle = ink;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.ellipse(sx, sy, 5.4, 3.4, 0, 0, TAU);
+      c.fill();
+      c.stroke();
+    });
+    // one big note puffing out
+    const ph = (t * 0.45) % 1;
+    c.globalAlpha = Math.min(1, (1 - ph) * 1.6);
+    c.font = '900 18px sans-serif';
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = ink;
+    const nx = x + 6 + Math.sin(ph * 5) * 4,
+      ny = y - 44 - ph * 18;
+    c.strokeText('♪', nx, ny);
+    c.fillStyle = '#ffffff';
+    c.fillText('♪', nx, ny);
+    c.globalAlpha = 1;
+    h = 68;
+  } else if (B.game === 'billard') {
+    const ink = '#140a2a';
+    // the round house
+    c.fillStyle = '#5a48a8';
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.rect(x - 21, y - 17, 42, 17);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffe28a';
+    c.beginPath();
+    c.moveTo(x - 5, y);
+    c.lineTo(x - 5, y - 8);
+    c.arc(x, y - 8, 5, Math.PI, 0);
+    c.lineTo(x + 5, y);
+    c.fill();
+    // the telescope behind the dome's slit
+    c.save();
+    c.translate(x + 3, y - 30);
+    c.rotate(-0.85);
+    c.fillStyle = '#e8ecf8';
+    c.strokeStyle = ink;
+    c.lineWidth = 2;
+    c.fillRect(0, -4, 26, 8);
+    c.strokeRect(0, -4, 26, 8);
+    c.fillStyle = '#ffd76e';
+    c.fillRect(17, -4, 3.5, 8);
+    c.restore();
+    // the dome, light with a lavender rim
+    const g = c.createLinearGradient(x, y - 40, x, y - 17);
+    g.addColorStop(0, '#eee8ff');
+    g.addColorStop(1, '#a294f2');
+    c.fillStyle = g;
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.beginPath();
+    c.arc(x, y - 17, 23, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.strokeStyle = '#c9b8ff';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.arc(x, y - 17, 19.5, Math.PI * 1.08, Math.PI * 1.45);
+    c.stroke();
+    c.fillStyle = ink;
+    c.beginPath();
+    c.moveTo(x - 1, y - 40);
+    c.lineTo(x + 7, y - 39);
+    c.lineTo(x + 5, y - 17);
+    c.lineTo(x - 2, y - 17);
+    c.closePath();
+    c.fill();
+    // a ringed planet tucked against the dome
+    const bob = Math.sin(t * 1.5) * 1.2,
+      px = x - 19,
+      py = y - 36 + bob;
+    c.strokeStyle = '#ffd24a';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.ellipse(px, py, 13, 4, -0.35, Math.PI, TAU);
+    c.stroke();
+    c.fillStyle = '#ff9a5a';
+    c.strokeStyle = ink;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(px, py, 7.5, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.strokeStyle = '#ffd24a';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.ellipse(px, py, 13, 4, -0.35, 0, Math.PI);
+    c.stroke();
+    h = 58;
+  } else {
+    const ink = '#6a4a18';
+    // the cloud
+    c.fillStyle = '#b8c4dc';
+    for (const [dx, r] of [
+      [-24, 8],
+      [-11, 10.5],
+      [5, 10.5],
+      [21, 9],
+    ]) {
+      c.beginPath();
+      c.arc(x + dx, y + 2, r, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#ffffff';
+    for (const [dx, r] of [
+      [-24, 7.5],
+      [-11, 10],
+      [5, 10],
+      [21, 8.5],
+    ]) {
+      c.beginPath();
+      c.arc(x + dx, y - 1, r, 0, TAU);
+      c.fill();
+    }
+    // a wide, chunky temple: floor, three thick columns, roof
+    c.strokeStyle = ink;
+    c.lineWidth = LW;
+    c.fillStyle = '#e8c98a';
+    c.fillRect(x - 26, y - 14, 52, 6);
+    c.strokeRect(x - 26, y - 14, 52, 6);
+    for (const dx of [-21, -3.5, 14]) {
+      c.fillStyle = '#fffaf0';
+      c.fillRect(x + dx, y - 30, 7, 16);
+      c.strokeRect(x + dx, y - 30, 7, 16);
+    }
+    c.fillStyle = '#f2b632';
+    c.fillRect(x - 28, y - 35, 56, 5);
+    c.strokeRect(x - 28, y - 35, 56, 5);
+    c.beginPath();
+    c.moveTo(x - 29, y - 35);
+    c.lineTo(x, y - 47);
+    c.lineTo(x + 29, y - 35);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#fff3c0';
+    c.beginPath();
+    c.arc(x, y - 39.5, 2.6, 0, TAU);
+    c.fill();
+    // its halo
+    const hy = y - 53 + Math.sin(t * 2) * 1.5;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,214,90,.5)';
+    c.lineWidth = 7;
+    c.beginPath();
+    c.ellipse(x, hy, 10, 3.2, 0, 0, TAU);
+    c.stroke();
+    c.restore();
+    c.strokeStyle = '#f2b632';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(x, hy, 10, 3.2, 0, 0, TAU);
+    c.stroke();
+    h = 60;
+  }
+  c.restore();
+  return h;
+}
 function mapBonusDraw(c, t) {
   for (const B of BONUS) {
     if (!bonusOpen(B)) continue;
@@ -2768,53 +3197,12 @@ function mapBonusDraw(c, t) {
       near = MAP.nearB === B.id;
     c.fillStyle = 'rgba(0,0,0,.3)';
     c.beginPath();
-    c.ellipse(x, y + 4, 26, 8, 0, 0, TAU);
+    c.ellipse(x, y + 4, 32, 8, 0, 0, TAU);
     c.fill();
-    // a little striped tent with a pennant
-    const col = WORLDS[B.w].c;
-    c.fillStyle = '#fff6e4';
-    c.strokeStyle = '#3a2410';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(x - 24, y);
-    c.lineTo(x, y - 34);
-    c.lineTo(x + 24, y);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.fillStyle = col;
-    c.beginPath();
-    c.moveTo(x - 12, y);
-    c.lineTo(x, y - 34);
-    c.lineTo(x - 4, y);
-    c.closePath();
-    c.fill();
-    c.beginPath();
-    c.moveTo(x + 4, y);
-    c.lineTo(x, y - 34);
-    c.lineTo(x + 12, y);
-    c.closePath();
-    c.fill();
-    c.fillStyle = '#3a2410';
-    c.beginPath();
-    c.moveTo(x - 5, y);
-    c.lineTo(x, y - 12);
-    c.lineTo(x + 5, y);
-    c.fill();
-    c.strokeStyle = '#3a2410';
-    c.beginPath();
-    c.moveTo(x, y - 34);
-    c.lineTo(x, y - 48);
-    c.stroke();
-    c.fillStyle = col;
-    c.beginPath();
-    c.moveTo(x, y - 48);
-    c.lineTo(x + 12 + Math.sin(t * 6) * 2, y - 44);
-    c.lineTo(x, y - 40);
-    c.fill();
+    const ph = mapBonusProp(c, B, x, y, t);
     c.font = '18px sans-serif';
     c.textAlign = 'center';
-    c.fillText(won ? SKINS[B.skin].ic : B.ic, x, y - 56 + bob);
+    c.fillText(won ? SKINS[B.skin].ic : B.ic, x, y - ph - 8 + bob);
     if (!won) {
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -2842,7 +3230,7 @@ function mapBonusDraw(c, t) {
 const mapBonusHit = (x, y) =>
   BONUS.find(B => bonusOpen(B) && Math.hypot(B.pos[0] - x, B.pos[1] - 20 - y) < 34);
 function mapBonusWalk(B) {
-  // to the level next to it along the trails (or straight to the heavens' star), then the last steps to the tent
+  // to the level next to it along the trails (or straight to the heavens' star), then the last steps to its building
   if (MAPN[B.at] && mapOpen(B.at)) {
     mapWalkTo(B.at);
     MAP.wiz.way.push(B.pos.slice());
@@ -2856,7 +3244,7 @@ function mapBonusCard(el) {
   el.innerHTML = '';
   const won = (ADV.robes || {})[B.skin],
     S = SKINS[B.skin],
-    best = (ADV.bbest || {})[B.id];
+    best = (ADV.bbest || {})[B.rec || B.id];
   const h = document.createElement('div');
   h.className = 'mc-w';
   h.style.color = WORLDS[B.w].c;
@@ -2927,17 +3315,20 @@ function bgHeart(c, x, y, s, on) {
   c.restore();
 }
 // a small wizard in your robe (and its pattern)
-function bgWiz(c, x, y, s, t, skin) {
+function bgWiz(c, x, y, s, t, skin, noHat) {
+  // noHat: (the basket game) no shadow of its own; his hat stays, behind the basket
   const w = WZ[0],
     col = skin ? SKINS[skin].c : robeCol(w),
     sk = skin || ((ADV.robes || {})[w.skin] ? w.skin : null);
   c.save();
   c.translate(x, y);
   c.scale(s, s);
-  c.fillStyle = 'rgba(0,0,0,.25)';
-  c.beginPath();
-  c.ellipse(0, 3, 40, 8, 0, 0, TAU);
-  c.fill();
+  if (!noHat) {
+    c.fillStyle = 'rgba(0,0,0,.25)';
+    c.beginPath();
+    c.ellipse(0, 3, 40, 8, 0, 0, TAU);
+    c.fill();
+  } // (the basket game draws its own shadow, on the ground)
   if (sk) skinBack(c, sk, t);
   const gr = c.createLinearGradient(-34, 0, 34, 0);
   gr.addColorStop(0, shade(col, -0.35));
@@ -2959,6 +3350,30 @@ function bgWiz(c, x, y, s, t, skin) {
     c.fillStyle = '#f6c453';
     c.fillRect(-20, -48, 40, 5);
   }
+  const drawHat = () => {
+    const hat = shade(col, -0.2);
+    c.fillStyle = hat;
+    c.beginPath();
+    c.ellipse(2, -98, 30, 7, 0, 0, TAU);
+    c.fill();
+    c.beginPath();
+    c.moveTo(-18, -100);
+    c.quadraticCurveTo(-4, -130, -22 + Math.sin(t * 2) * 3, -168);
+    c.quadraticCurveTo(6, -140, 22, -100);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    if (sk) skinHat(c, sk, t, hat);
+    else {
+      c.fillStyle = '#ffe28a';
+      c.save();
+      c.translate(0, -124);
+      starPath(c, 6, 2.6, 5);
+      c.fill();
+      c.restore();
+    }
+    if (sk) skinAura(c, sk, t);
+  };
   c.fillStyle = '#ffd9b8';
   c.beginPath();
   c.arc(2, -88, 15, 0, TAU);
@@ -2974,29 +3389,7 @@ function bgWiz(c, x, y, s, t, skin) {
   c.beginPath();
   c.arc(8, -92, 2, 0, TAU);
   c.fill();
-  const hat = shade(col, -0.2);
-  c.fillStyle = hat;
-  c.beginPath();
-  c.ellipse(2, -98, 30, 7, 0, 0, TAU);
-  c.fill();
-  c.beginPath();
-  c.moveTo(-18, -100);
-  c.quadraticCurveTo(-4, -130, -22 + Math.sin(t * 2) * 3, -168);
-  c.quadraticCurveTo(6, -140, 22, -100);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  if (sk) {
-    skinHat(c, sk, t, hat);
-    skinAura(c, sk, t);
-  } else {
-    c.fillStyle = '#ffe28a';
-    c.save();
-    c.translate(0, -124);
-    starPath(c, 6, 2.6, 5);
-    c.fill();
-    c.restore();
-  }
+  drawHat(); // (in the basket game, the basket and the Gloubis are drawn over it)
   c.restore();
 }
 function bgPt(e) {
@@ -3273,8 +3666,9 @@ function bgEnd(win, msg, score, better) {
   S.st = 'end';
   ADV.bbest = ADV.bbest || {};
   ADV.robes = ADV.robes || {};
-  if (score != null && (ADV.bbest[B.id] == null || better(score, ADV.bbest[B.id])))
-    ADV.bbest[B.id] = score;
+  const rk = B.rec || B.id; // (a game that changed keeps its new record apart from the old one)
+  if (score != null && (ADV.bbest[rk] == null || better(score, ADV.bbest[rk])))
+    ADV.bbest[rk] = score;
   let newRobe = false;
   if (win && !ADV.robes[B.skin]) {
     ADV.robes[B.skin] = 1;
@@ -3309,84 +3703,208 @@ function bgLoop(now) {
   BG_.raf = requestAnimationFrame(bgLoop);
 }
 
-/* --- 1. le Jongle-Gloubi (forêt) --- */
+/* --- 1. le Panier à Gloubis (forêt), since 4.7.1 ---
+   The Gloubis fall from the trees; the wizard runs with a straw basket on his head to catch them all.
+   Run: arrows (or A/D, Q/D), or hold a side of the screen. Dash: Space, or tap twice (2 s to recharge).
+   They come more and more often and a little faster, but each one is always placed so that it can be caught. */
 const GLOUBI_COL = ['#7dff6a', '#6fd0ff', '#ff9de2', '#ffd76e'];
-function jgSpawn(S, g) {
-  const o = g || {};
-  Object.assign(o, {
-    x: rnd(260, BW - 260),
-    y: -70,
-    vx: rnd(-90, 90),
-    vy: 0,
-    cd: 0,
-    sq: 0,
-    rot: 0,
-    warn: 1.1,
-  });
-  if (!g) {
-    o.col = GLOUBI_COL[S.g.length % 4];
-    o.r = 50;
-    S.g.push(o);
+const JG = {
+  G0: 830,
+  Y: 840,
+  run: 640,
+  dash: 1500,
+  dashT: 0.22,
+  dashCd: 2,
+  half: 58,
+  rim: 162,
+  xmin: 120,
+  xmax: BW - 120,
+  warn: 0.85,
+  r: 28,
+};
+const jgVmax = S => 320 + S.t * 2.4; // how fast they fall at most (320 → 464 px/s)
+const jgEvery = S => 1.5 - Math.min(1, S.t / 55) * 0.62; // one every 1.5 s → 0.88 s
+// when will a Gloubi that starts falling now (after its warning) reach the basket?
+function jgLandT(S) {
+  const g = 700,
+    v = jgVmax(S),
+    d = JG.Y - JG.rim + 70,
+    tv = v / g,
+    dv = (v * v) / (2 * g);
+  return JG.warn + (d <= dv ? Math.sqrt((2 * d) / g) : tv + (d - dv) / v);
+}
+function jgSpawn(S, near) {
+  const land = S.t + jgLandT(S),
+    reach = JG.run * 0.7;
+  if (S.g.some(o => !o.got && Math.abs(o.land - land) < 0.55)) return false; // two would come down together: wait a little
+  // the Gloubi that lands just before this one: this one must be reachable from it in time
+  let prev = null;
+  for (const o of S.g) if (!o.got && o.land <= land && (!prev || o.land > prev.land)) prev = o;
+  let x = rnd(JG.xmin, JG.xmax);
+  if (near != null) x = clamp(near + rnd(-200, 200), JG.xmin, JG.xmax);
+  else if (prev) {
+    const span = Math.max(60, (land - prev.land) * reach + (S.t > 20 ? 120 : 40));
+    for (let k = 0; k < 12 && Math.abs(x - prev.x) > span; k++) x = rnd(JG.xmin, JG.xmax);
+    if (Math.abs(x - prev.x) > span)
+      x = clamp(prev.x + Math.sign(x - prev.x) * span * Math.random(), JG.xmin, JG.xmax);
   }
+  S.g.push({
+    x,
+    y: -50,
+    vy: 0,
+    warn: JG.warn,
+    land,
+    col: GLOUBI_COL[S.n++ % 4],
+    r: JG.r,
+    sway: S.t > 20 ? rnd(-1, 1) : 0,
+    ph: rnd(0, TAU),
+    rot: 0,
+  });
   sfx('pop');
+  return true;
+}
+function jgDash(S, dir) {
+  if (S.dcd > 0) return;
+  S.ddir = dir || S.face || 1;
+  S.dt = JG.dashT;
+  S.dcd = JG.dashCd;
+  sfx('whoosh');
+  for (let i = 0; i < 4; i++)
+    (S.dust = S.dust || []).push({
+      x: S.px - S.ddir * rnd(20, 40),
+      y: JG.Y - rnd(4, 14),
+      vx: -S.ddir * rnd(80, 180),
+      vy: rnd(-40, -10),
+      r: rnd(9, 14),
+      l: 0.5,
+      ml: 0.5,
+    });
 }
 const BG_JONGLE = {
   init(S) {
-    Object.assign(S, { g: [], hearts: 3, sp: 0, hits: 0, goal: 60, fx: [], zap: [] });
-    jgSpawn(S);
+    Object.assign(S, {
+      g: [],
+      hearts: 3,
+      hits: 0,
+      n: 0,
+      goal: 60,
+      fx: [],
+      px: BW / 2,
+      pv: 0,
+      face: 1,
+      kl: 0,
+      kr: 0,
+      hold: 0,
+      dt: 0,
+      dcd: 0,
+      ddir: 1,
+      next: 1.2,
+      pile: [],
+      tapT: -9,
+      bob: 0,
+    });
   },
   up(S, dt) {
     if (S.t >= S.goal)
       return bgEnd(
         true,
-        'Tu as jonglé ' +
-          S.goal +
-          ' secondes avec ' +
-          S.g.length +
-          ' Gloubis (' +
-          S.hits +
-          ' rebonds) !',
+        'Tu as attrapé ' + S.hits + ' Gloubis en ' + S.goal + ' secondes !',
         S.hits,
         (a, b) => a > b
       );
-    if (S.sp < 3 && S.t >= [8, 20, 34][S.sp]) {
-      S.sp++;
-      jgSpawn(S);
+    // more and more Gloubis, always one at a time
+    S.next -= dt;
+    if (S.next <= 0) {
+      if (jgSpawn(S)) S.next = jgEvery(S) * rnd(0.9, 1.1);
+      else S.next = 0.1;
+    } // (one at a time: never two together)
+    // running and dashing
+    const dir = (S.kr || S.hold > 0 ? 1 : 0) - (S.kl || S.hold < 0 ? 1 : 0);
+    if (dir) S.face = dir;
+    S.dcd = Math.max(0, S.dcd - dt);
+    if (S.dt > 0) {
+      S.dt -= dt;
+      S.pv = S.ddir * JG.dash;
+    } else S.pv += (dir * JG.run - S.pv) * Math.min(1, dt * 14);
+    S.px = clamp(S.px + S.pv * dt, JG.xmin, JG.xmax);
+    if (S.px <= JG.xmin || S.px >= JG.xmax) S.pv = 0;
+    S.bob += Math.abs(S.pv) * dt * 0.025;
+    // the look of the run: he leans with his speed (smoothly), and the basket lags behind like on a spring
+    const acc = (S.pv - (S.pv0 || 0)) / Math.max(dt, 1e-3);
+    S.pv0 = S.pv;
+    S.lean =
+      (S.lean || 0) +
+      (clamp(S.pv / JG.run, -1.3, 1.3) * 0.18 - (S.lean || 0)) * Math.min(1, dt * 14); // a steady forward lean, about 10°
+    S.swv = (S.swv || 0) + (-(S.sway || 0) * 140 - (S.swv || 0) * 9 - acc * 0.00045) * dt;
+    S.sway = clamp((S.sway || 0) + S.swv * dt, -0.22, 0.22);
+    S.dust = (S.dust || []).filter(d => (d.l -= dt) > 0);
+    for (const d of S.dust) {
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.r += 30 * dt;
     }
-    const grav = 700 + S.t * 8,
-      rr = S.t > 45 ? 38 : S.t > 30 ? 44 : 50;
+    if (
+      Math.abs(S.pv) > 200 &&
+      S.dt <= 0 &&
+      Math.floor((S.bob * 3) / Math.PI) !==
+        Math.floor(((S.bob - Math.abs(S.pv) * dt * 0.025) * 3) / Math.PI)
+    )
+      for (let i = 0; i < 2; i++)
+        S.dust.push({
+          x: S.px - Math.sign(S.pv) * rnd(24, 34),
+          y: JG.Y - rnd(2, 10),
+          vx: -Math.sign(S.pv) * rnd(20, 60),
+          vy: rnd(-30, -10),
+          r: rnd(6, 10),
+          l: 0.45,
+          ml: 0.45,
+        }); // a puff at the back foot, every other step
+    // the Gloubis fall
+    const vmax = jgVmax(S),
+      rimY = JG.Y - JG.rim;
     for (const o of S.g) {
-      o.cd -= dt;
-      o.sq = Math.max(0, o.sq - dt * 4);
-      o.r += (rr - o.r) * Math.min(1, dt * 2);
+      if (o.got) {
+        o.got += dt;
+        continue;
+      }
       if (o.warn > 0) {
         o.warn -= dt;
         continue;
       }
-      o.vy += grav * dt;
-      o.x += o.vx * dt;
+      const py = o.y;
+      o.vy = Math.min(vmax, o.vy + 700 * dt);
       o.y += o.vy * dt;
-      o.rot += o.vx * dt * 0.01;
-      if (o.x < o.r) {
-        o.x = o.r;
-        o.vx = Math.abs(o.vx) * 0.9;
+      o.x = clamp(o.x + Math.sin(S.t * 2 + o.ph) * o.sway * 40 * dt, 40, BW - 40);
+      o.rot = Math.sin(S.t * 3 + o.ph) * 0.15;
+      // into the basket: it crosses the rim, above the basket
+      if (py < rimY && o.y >= rimY && Math.abs(o.x - S.px) < JG.half + o.r * 0.5) {
+        o.got = 0.001;
+        S.hits++;
+        S.pile.push(o.col);
+        if (S.pile.length > 12) S.pile.shift();
+        bgNote('xylo', [72, 74, 76, 79, 81, 84][S.hits % 6], 0.5, 0.3);
+        sfx('pop');
+        bgBurst(S, o.x, rimY, o.col, 10, 220, 0);
+        S.fx.push({
+          x: S.px,
+          y: rimY - 40,
+          l: 0.8,
+          ml: 0.8,
+          txt: '+1',
+          c: '#ffd84a',
+          vx: 0,
+          vy: -90,
+        });
+        continue;
       }
-      if (o.x > BW - o.r) {
-        o.x = BW - o.r;
-        o.vx = -Math.abs(o.vx) * 0.9;
-      }
-      if (o.y < o.r && o.vy < 0) {
-        o.y = o.r;
-        o.vy *= -0.4;
-      }
-      if (o.y > 830 - o.r) {
+      if (o.y > JG.G0 - o.r * 0.6) {
+        o.got = -1;
         S.hearts--;
-        G.shake = 0;
         sfx('hurt');
         for (let i = 0; i < 18; i++)
           S.fx.push({
             x: o.x,
-            y: 830,
+            y: JG.G0,
             vx: rnd(-300, 300),
             vy: rnd(-460, -120),
             l: 0.7,
@@ -3398,66 +3916,42 @@ const BG_JONGLE = {
         if (S.hearts <= 0)
           return bgEnd(
             false,
-            'Un Gloubi de trop s’est écrasé… Tu as tenu ' + Math.floor(S.t) + ' secondes.',
-            null
+            'Trois Gloubis sont tombés par terre… Tu en as attrapé ' +
+              S.hits +
+              ' en ' +
+              Math.floor(S.t) +
+              ' secondes.',
+            S.hits,
+            (a, b) => a > b
           );
-        jgSpawn(S, o);
       }
     }
-    // the Gloubis bump into each other
-    for (let i = 0; i < S.g.length; i++)
-      for (let j = i + 1; j < S.g.length; j++) {
-        const a = S.g[i],
-          b = S.g[j];
-        if (a.warn > 0 || b.warn > 0) continue;
-        const dx = b.x - a.x,
-          dy = b.y - a.y,
-          d = Math.hypot(dx, dy) || 1,
-          ov = a.r + b.r - d;
-        if (ov > 0) {
-          const nx = dx / d,
-            ny = dy / d;
-          a.x -= (nx * ov) / 2;
-          a.y -= (ny * ov) / 2;
-          b.x += (nx * ov) / 2;
-          b.y += (ny * ov) / 2;
-          const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-          if (rv < 0) {
-            a.vx += rv * nx;
-            a.vy += rv * ny;
-            b.vx -= rv * nx;
-            b.vy -= rv * ny;
-            a.sq = b.sq = 0.6;
-          }
-        }
-      }
+    S.g = S.g.filter(o => !(o.got < 0 || o.got > 0.25));
     bgFx(S, dt);
-    S.zap = (S.zap || []).filter(z => (z.l -= dt) > 0);
   },
-  down(S, x, y) {
-    let best = null,
-      bd = 1e9;
-    for (const o of S.g) {
-      if (o.warn > 0 || o.cd > 0) continue;
-      const d = Math.hypot(o.x - x, o.y - y);
-      if (d < o.r * 1.35 && d < bd) {
-        bd = d;
-        best = o;
-      }
+  // a side of the screen: run that way (as long as it is held); two quick taps: dash
+  down(S, x) {
+    const d = x < BW / 2 ? -1 : 1;
+    S.hold = d;
+    if (S.t - S.tapT < 0.3 && S.tapSide === d) {
+      jgDash(S, d);
+      S.tapT = -9;
+    } else {
+      S.tapT = S.t;
+      S.tapSide = d;
     }
-    if (!best) {
-      S.fx.push({ x, y, l: 0.3, ml: 0.3, c: '#ffffff', ring: 1, R: 40 });
-      return;
-    }
-    best.vy = -(780 + rnd(0, 90));
-    best.vx = clamp(best.vx * 0.4 + (best.x - x) * 7, -520, 520);
-    best.cd = 0.14;
-    best.sq = 1;
-    S.hits++;
-    bgNote('xylo', [72, 74, 76, 79, 81][S.hits % 5], 0.5, 0.3);
-    sfx('pop');
-    bgBurst(S, best.x, best.y + best.r * 0.5, best.col, 10, 260);
-    (S.zap = S.zap || []).push({ x: best.x, y: best.y, l: 0.18 });
+  },
+  move(S, x) {
+    if (BG_.down) S.hold = x < BW / 2 ? -1 : 1;
+  },
+  rel(S) {
+    S.hold = 0;
+  },
+  key(S, k, on) {
+    if (k === 'arrowleft' || k === 'a' || k === 'q') S.kl = on ? 1 : 0;
+    else if (k === 'arrowright' || k === 'd') S.kr = on ? 1 : 0;
+    else if (on && (k === ' ' || k === 'shift' || k === 'arrowup' || k === 'w' || k === 'z'))
+      jgDash(S, (S.kr ? 1 : 0) - (S.kl ? 1 : 0) || S.face);
   },
   draw(c, S, t) {
     jgDraw(c, S, t);
@@ -3489,6 +3983,13 @@ const cuScore = S =>
     for (const [R, p] of CU.rings) if (d <= R) return a + p;
     return a;
   }, 0);
+// the gauge gives the distance the stone slides without sweeping, in a straight line: empty = it barely leaves,
+// full = well past the end. So the target is always at the same place on the gauge, the green band.
+const CU_DMIN = 160,
+  CU_DSPAN = 1400,
+  CU_DEC = 175;
+const cuSpeed = pow => Math.sqrt(2 * CU_DEC * (CU_DMIN + pow * CU_DSPAN));
+const cuPowAt = x => (x - CU.sx - CU_DMIN) / CU_DSPAN; // the gauge level that stops the stone at x
 const BG_CURLING = {
   init(S) {
     Object.assign(S, {
@@ -3513,8 +4014,8 @@ const BG_CURLING = {
     bgFx(S, dt);
     if (S.ph === 'charge') {
       S.ch += dt;
-      S.pow = 0.5 - 0.5 * Math.cos((S.ch * TAU) / 1.5);
-    }
+      S.pow = 0.5 - 0.5 * Math.cos((S.ch * TAU) / 2.2);
+    } // a slower gauge: easier to stop where you want
     S.msgT -= dt;
     S.moodT = Math.max(0, (S.moodT || 0) - dt);
     if ((S.mood === 'joy' || S.mood === 'sad') && S.moodT <= 0 && !S.cur) S.mood = 'idle';
@@ -3525,7 +4026,7 @@ const BG_CURLING = {
     for (const s of S.stones) {
       const sp = Math.hypot(s.vx, s.vy);
       if (sp > 0) {
-        const dec = (s === S.cur && sweep ? 85 : 175) * dt,
+        const dec = (s === S.cur && sweep ? 85 : CU_DEC) * dt,
           k = Math.max(0, sp - dec) / sp;
         s.vx *= k;
         s.vy *= k;
@@ -3668,7 +4169,7 @@ const BG_CURLING = {
   },
   rel(S) {
     if (S.ph !== 'charge') return;
-    const v = 300 + S.pow * 600,
+    const v = cuSpeed(S.pow),
       s = { x: CU.sx, y: CU.sy, vx: Math.cos(S.ang) * v, vy: Math.sin(S.ang) * v, spin: 0 };
     S.stones.push(s);
     S.cur = s;
@@ -3930,9 +4431,9 @@ function biStage(S, i) {
   S.stage = i;
   S.st0 = BI_STAGES[i];
   S.stars = S.st0.s.map(([x, y]) => ({ x, y, got: 0 }));
-  S.shots = 4;
+  S.shots = Math.ceil(S.stars.length * 1.5);
   S.com = null;
-  S.msg = 'Galaxie ' + (i + 1) + ' / 3';
+  /* one and a half comets per star */ S.msg = 'Galaxie ' + (i + 1) + ' / 3';
   S.msgT = 1.5;
 }
 const BG_BILLARD = {
@@ -4000,28 +4501,30 @@ const BG_BILLARD = {
       S.trail = [];
       if (S.stars.every(s => s.got)) {
         sfx('lvl');
-        if (S.stage >= 2)
+        if (S.stage >= 2) {
           return bgEnd(
             true,
             'Les 3 galaxies sont vides : tu es un vrai pro du billard cosmique !',
             3,
             (a, b) => a > b
           );
+        }
         biStage(S, S.stage + 1);
       } else if (S.shots <= 0) {
         S.lives--;
         sfx('hurt');
-        if (S.lives <= 0)
+        if (S.lives <= 0) {
           return bgEnd(
             false,
             'Plus de comètes… Tu es arrivé à la galaxie ' + (S.stage + 1) + ' sur 3.',
             S.stage,
             (a, b) => a > b
           );
+        }
         biStage(S, S.stage);
         S.msg = 'Encore un essai !';
         S.msgT = 1.5;
-      }
+      } // a life lost: the same galaxy starts again, all its stars back; 3 lives lost: back to the first galaxy
     }
   },
   // like a slingshot: press, pull back, release
@@ -4161,7 +4664,8 @@ const CH_MEL = {
 const CH_SCALE = [61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 85]; // B minor, C#4 to C#6 (A turns to A# over F#: the harmonic minor)
 function chSong() {
   const bars = [],
-    notes = [];
+    notes = [],
+    auto = {};
   let step = 0,
     tm = 0;
   const stepT = [];
@@ -4184,6 +4688,13 @@ function chSong() {
           t = tm + i * d16,
           lane = deg % 4;
         const sharp = m => (c.r % 12 === 6 && m % 12 === 9 ? m + 1 : m); // over F#, A becomes A#
+        // the Seraph's rage (the grand finale): a note squeezed between two others, on an off sixteenth, is played by the band
+        // instead of falling as an arrow. The music stays the same, the fast runs just get half as many arrows.
+        const nb = j => mel[j] && mel[j] !== '.';
+        if (S.k === 'final' && i % 2 === 1 && (nb(i - 1) || nb(i + 1))) {
+          (auto[step + i] = auto[step + i] || []).push(sharp(CH_SCALE[deg]));
+          continue;
+        }
         notes.push({ t, m: sharp(CH_SCALE[deg]), lane });
         // two arrows at once only where the music hits hard: the first note of the big phrases, with the third below
         if (i === 0 && S.dbl && S.dbl.includes(b))
@@ -4194,7 +4705,7 @@ function chSong() {
     }
   }
   stepT.push(tm);
-  return { bars, notes, len: tm, stepT };
+  return { bars, notes, auto, len: tm, stepT };
 }
 // the backing band, one sixteenth at a time
 function chBand(song, k, t) {
@@ -4396,33 +4907,33 @@ function chArrow(c, x, y, lane, r, fill, stroke, lw) {
   }
   c.restore();
 }
-// the song's clock. The audio clock only moves in steps (every few hundredths of a second, more on phones), which made the arrows judder:
-// so between its steps we run on the screen's clock, and gently pull back toward the audio clock each time it moves
+// the song's clock. The audio clock only moves in steps (every few hundredths of a second, more on phones), which made the arrows judder.
+// So the arrows follow a clock of their own that runs on the screen's frames (the time of the frame, the same for everything drawn in it)
+// and catches up with the audio clock by running a little faster or slower (at most 6 %), never by jumping, unless it is far off (a pause).
 function chNow(S) {
   if (!(S.useAC && AC)) return S.t - S.lead;
   const ac = AC.currentTime - S.t0,
-    p = performance.now() / 1000;
-  if (S.ckA == null) {
-    S.ckA = ac;
+    p = (BG_.last || performance.now()) / 1000;
+  if (S.ckE == null) {
+    S.ckE = ac;
     S.ckP = p;
     S.ckL = ac;
-    S.ckOut = ac;
+    S.ckLP = p;
   }
-  let est = S.ckA + (p - S.ckP);
   if (ac !== S.ckL) {
-    // the audio clock just moved
     S.ckL = ac;
-    if (Math.abs(ac - est) > 0.12) {
-      est = ac;
-      S.ckOut = ac;
-    } // a pause or a hiccup: jump straight to it
-    else est += (ac - est) * 0.2;
-    S.ckA = est;
-    S.ckP = p;
+    S.ckLP = p;
+  } // the audio clock just moved
+  const target = S.ckL + (p - S.ckLP),
+    dp = Math.max(0, p - S.ckP);
+  S.ckP = p;
+  if (dp > 0) {
+    const err = target - S.ckE;
+    if (Math.abs(err) > 0.15)
+      S.ckE = target; // a pause or a hiccup: jump straight to it
+    else S.ckE += dp * (1 + clamp(err * 3, -0.06, 0.06));
   }
-  if (est < S.ckOut) est = S.ckOut; // never goes backwards
-  S.ckOut = est;
-  return est - (S.off || 0); // the player's own delay, from the rhythm setting
+  return S.ckE - (S.off || 0); // the player's own delay, from the rhythm setting
 }
 /* the rhythm setting: the player taps along with a click; the average gap between the clicks and the taps
    (the delay of the speakers or the headphones, of the screen, of the fingers) is then taken off in the choir */
@@ -4641,7 +5152,11 @@ const BG_CHORALE = {
     if (S.useAC && AC)
       while (S.k < song.stepT.length - 1 && S.t0 + song.stepT[S.k] < AC.currentTime + 0.25) {
         const tt = S.t0 + song.stepT[S.k];
-        if (tt > AC.currentTime - 0.05) chBand(song, S.k, tt);
+        if (tt > AC.currentTime - 0.05) {
+          chBand(song, S.k, tt);
+          for (const m of song.auto[S.k] || [])
+            auNote('xylo', m, tt, 0.35, 0.6, { out: AU.mw, pri: 1 });
+        }
         if (S.k % 4 === 0) S.beatAt = tt;
         S.k++;
       }
@@ -4695,8 +5210,8 @@ const BG_CHORALE = {
     }
   },
   hit(S, lane) {
-    const T = chNow(S);
-    S.press[lane] = 1;
+    const T = chNow(S) + clamp((performance.now() - (BG_.last || 0)) / 1000, 0, 0.05);
+    S.press[lane] = 1; // the press itself, not the start of the frame
     let best = null,
       bd = 0.2;
     for (const n of S.song.notes)
@@ -4792,10 +5307,10 @@ function bgPill(c, x, y, w, h, al = 'left') {
   c.fillStyle = 'rgba(20,12,45,.72)';
   c.strokeStyle = 'rgba(246,196,83,.9)';
   c.lineWidth = 3;
-  bgRR(c, X, y, w, h, h / 2);
+  bgRR(c, X, y, w, h, Math.min(w, h) / 2);
   c.fill();
   c.stroke();
-  c.restore();
+  c.restore(); // (a tall frame used to get a radius bigger than its width: a big « S »)
   return X;
 }
 function bgBurst(S, x, y, col, n = 14, sp = 320, ring = 1) {
@@ -4838,7 +5353,11 @@ function bgFxDraw(c, S) {
       c.beginPath();
       c.arc(p.x, p.y, (p.R || 60) * (1 - a) + 12, 0, TAU);
       c.stroke();
-    } else {
+    } else if (p.txt) {
+      c.globalAlpha = clamp(p.l / (p.ml * 0.4), 0, 1);
+      bgTxt(c, p.txt, p.x, p.y, 38, p.c);
+    } // (a word stays bright for most of its life)
+    else {
       c.fillStyle = p.c;
       c.beginPath();
       c.arc(p.x, p.y, p.s * (0.5 + a * 0.5), 0, TAU);
@@ -5022,54 +5541,304 @@ function jgBG(c, W, H) {
     c.fill();
   }
 }
-function jgDraw(c, S, t) {
-  c.drawImage(bgCache('jongle', BW, BH, jgBG), 0, 0, BW, BH);
-  const G0 = 830;
-  // where each Gloubi will land: its shadow grows as it comes down
-  for (const o of S.g || []) {
-    if (o.warn > 0) continue;
-    const k = clamp(1 - (G0 - o.y) / 800, 0.15, 1);
-    c.fillStyle = `rgba(20,60,20,${0.18 + 0.3 * k})`;
+// a Gloubi (r = its size), squashed by sq, looking up or down
+function jgGloubi(c, x, y, r, col, rot, up, sq = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.scale(1 + 0.2 * sq, 1 - 0.18 * sq);
+  const g = c.createRadialGradient(-r * 0.35, -r * 0.4, 2, 0, 0, r * 1.1);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.22, col);
+  g.addColorStop(1, shade(col, -0.4));
+  c.fillStyle = g;
+  c.strokeStyle = shade(col, -0.65);
+  c.lineWidth = Math.max(2, r * 0.09);
+  c.beginPath();
+  c.moveTo(-r, r * 0.5);
+  c.quadraticCurveTo(-r * 1.08, -r * 1.05, 0, -r);
+  c.quadraticCurveTo(r * 1.08, -r * 1.05, r, r * 0.5);
+  c.quadraticCurveTo(r * 0.5, r * 0.95, 0, r * 0.8);
+  c.quadraticCurveTo(-r * 0.5, r * 0.95, -r, r * 0.5);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.55)';
+  c.beginPath();
+  c.ellipse(-r * 0.4, -r * 0.55, r * 0.22, r * 0.12, -0.5, 0, TAU);
+  c.fill();
+  for (const ex of [-0.33, 0.33]) {
+    c.fillStyle = '#fff';
     c.beginPath();
-    c.ellipse(o.x, G0 + 6, o.r * (0.5 + 0.6 * k), 10 * k + 3, 0, 0, TAU);
+    c.ellipse(ex * r, -r * 0.12, r * 0.19, r * 0.25, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#1a1030';
+    c.beginPath();
+    c.arc(ex * r, -r * 0.08 + (up ? -r * 0.09 : r * 0.09), r * 0.1, 0, TAU);
     c.fill();
   }
-  // the wizard turns his wand towards the lowest Gloubi
-  let tg = null;
-  for (const o of S.g || []) if (o.warn <= 0 && (!tg || o.y > tg.y)) tg = o;
-  bgWiz(c, BW / 2, 840, 1.15, t);
-  const wx = BW / 2 + 40,
-    wy = 840 - 115,
-    ang = tg ? Math.atan2(tg.y - wy, tg.x - wx) : -1.2;
-  c.save();
-  c.translate(wx, wy);
-  c.rotate(ang);
-  c.strokeStyle = '#6a3a1a';
-  c.lineWidth = 7;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(0, 0);
-  c.lineTo(56, 0);
-  c.stroke();
-  c.fillStyle = '#ffe28a';
-  c.beginPath();
-  c.arc(58, 0, 6 + Math.sin(t * 10) * 1.5, 0, TAU);
-  c.fill();
-  c.restore();
-  if (S.pre) return;
-  for (const z of S.zap || []) {
-    const a = z.l / 0.18;
-    c.strokeStyle = `rgba(255,240,160,${a})`;
-    c.lineWidth = 6 * a + 1;
+  c.fillStyle = 'rgba(255,120,150,.45)';
+  for (const ex of [-0.55, 0.55]) {
     c.beginPath();
-    c.moveTo(wx + Math.cos(ang) * 58, wy + Math.sin(ang) * 58);
-    for (let i = 1; i <= 6; i++) {
-      const f = i / 6;
-      c.lineTo(wx + (z.x - wx) * f + rnd(-10, 10), wy + (z.y - wy) * f + rnd(-10, 10));
+    c.ellipse(ex * r, r * 0.15, r * 0.12, r * 0.07, 0, 0, TAU);
+    c.fill();
+  }
+  c.strokeStyle = '#1a1030';
+  c.lineWidth = Math.max(2, r * 0.07);
+  c.beginPath();
+  if (up) c.arc(0, r * 0.2, r * 0.2, 0.15, Math.PI - 0.15);
+  else {
+    c.fillStyle = '#5a1030';
+    c.ellipse(0, r * 0.3, r * 0.13, r * 0.16, 0, 0, TAU);
+    c.fill();
+  }
+  c.stroke();
+  c.restore();
+}
+// the straw basket worn on the head (x, y = the wizard's feet), held with both hands; the last Gloubis caught sit inside
+function jgPileRows(n) {
+  return n >= 35
+    ? [3, 3, 3, 2, 1]
+    : n >= 20
+      ? [3, 3, 2, 1]
+      : n >= 10
+        ? [3, 2, 1]
+        : n >= 5
+          ? [3, 1]
+          : [Math.min(3, n)];
+} // (never wider than the basket; each step adds a row)
+function jgBasket(c, x, y, pile, t, wob, col, total, swing = 0) {
+  const top = y - JG.rim,
+    bot = y - 113,
+    hw = 52,
+    bw = 40,
+    ink = '#3b2412';
+  c.save();
+  c.translate(x, 0);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  // the arms, from the shoulders up to the sides of the basket
+  for (const d of [-1, 1]) {
+    const sx = d * 18,
+      sy = y - 78,
+      hx = d * (bw + 9),
+      hy = bot - 10,
+      el = d * (36 + swing * d * 5); // the elbows move a little with each step
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 15;
+    c.beginPath();
+    c.moveTo(sx, sy);
+    c.quadraticCurveTo(el, sy - 6 + swing * d * 3, hx, hy + 4);
+    c.stroke();
+    c.strokeStyle = col;
+    c.lineWidth = 10;
+    c.stroke();
+    c.fillStyle = '#ffd9b8';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(hx, hy, 7.5, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
+  c.translate(0, bot);
+  c.rotate(wob);
+  c.translate(0, -bot); // it sways a little on the head
+  // the dark inside of the basket, then the Gloubis in it
+  c.fillStyle = '#5a3415';
+  c.beginPath();
+  c.ellipse(0, top, hw + 2, 10, 0, 0, TAU);
+  c.fill();
+  c.strokeStyle = ink;
+  c.lineWidth = 4;
+  c.beginPath();
+  c.ellipse(0, top, hw + 2, 10, 0, Math.PI, TAU);
+  c.stroke(); // the back of the rim, behind the Gloubis
+  c.save();
+  c.beginPath();
+  c.rect(-hw - 40, top - 200, hw * 2 + 80, 200);
+  c.ellipse(0, top, hw + 2, 10, 0, 0, Math.PI);
+  c.clip();
+  // the pile grows with the total caught: 1 to 3 at first, then a taller heap at 5, 10, 20 and 35 Gloubis (up to 12, five rows)
+  const rows = jgPileRows(total),
+    cols = pile.slice(-rows.reduce((a, b) => a + b, 0));
+  let ci = 0;
+  rows.forEach((n, row) => {
+    for (let i = 0; i < n; i++) {
+      const pc = cols[ci++] || GLOUBI_COL[(i + row) % 4],
+        dx = (i - (n - 1) / 2) * [30, 24, 22, 22, 0][row],
+        bob = Math.sin(t * 5 + i * 2 + row) * 1.5;
+      jgGloubi(c, dx, top - 9 - row * 21 + bob, 22, pc, (i - (n - 1) / 2) * 0.12, true);
+    }
+  });
+  c.restore();
+  // the body: a straw weave
+  const body = new Path2D();
+  body.moveTo(-hw, top);
+  body.ellipse(0, top, hw, 9, 0, Math.PI, 0, true);
+  body.quadraticCurveTo(hw - 3, bot - 8, bw, bot);
+  body.lineTo(-bw, bot);
+  body.quadraticCurveTo(-hw + 3, bot - 8, -hw, top);
+  body.closePath();
+  const g = c.createLinearGradient(-hw, 0, hw, 0);
+  g.addColorStop(0, '#b07a34');
+  g.addColorStop(0.45, '#e6b768');
+  g.addColorStop(1, '#a8722e');
+  c.fillStyle = g;
+  c.fill(body);
+  c.save();
+  c.clip(body);
+  c.strokeStyle = 'rgba(110,66,20,.75)';
+  c.lineWidth = 2.4;
+  for (let yy = top + 12; yy < bot; yy += 10) {
+    c.beginPath();
+    for (let xx = -hw; xx <= hw; xx += 12) {
+      const k = ((xx + hw) / 12 + (yy - top) / 10) % 2 < 1 ? -2 : 2;
+      xx === -hw ? c.moveTo(xx, yy + k) : c.quadraticCurveTo(xx - 6, yy - k, xx, yy + k);
     }
     c.stroke();
   }
+  c.strokeStyle = 'rgba(255,230,170,.55)';
+  c.lineWidth = 2;
+  for (let xx = -hw + 10; xx < hw; xx += 13) {
+    c.beginPath();
+    c.moveTo(xx, top + 6);
+    c.lineTo(xx * 0.74, bot);
+    c.stroke();
+  }
+  c.restore();
+  c.strokeStyle = ink;
+  c.lineWidth = 4;
+  c.stroke(body);
+  // the rolled lip at the front
+  c.strokeStyle = ink;
+  c.lineWidth = 11;
+  c.beginPath();
+  c.ellipse(0, top, hw + 2, 10, 0, 0, Math.PI);
+  c.stroke();
+  c.strokeStyle = '#f0cd86';
+  c.lineWidth = 6;
+  c.stroke();
+  c.strokeStyle = 'rgba(150,96,36,.8)';
+  c.lineWidth = 1.6;
+  for (let i = -4; i <= 4; i++) {
+    const a = Math.PI / 2 - i * 0.32,
+      xx = Math.cos(a) * (hw + 2),
+      yy = top + Math.sin(a) * 10;
+    c.beginPath();
+    c.moveTo(xx - 3, yy - 3);
+    c.lineTo(xx + 3, yy + 3);
+    c.stroke();
+  }
+  c.restore();
+}
+function jgDraw(c, S, t) {
+  c.drawImage(bgCache('jongle', BW, BH, jgBG), 0, 0, BW, BH);
+  const px = S.px != null ? S.px : BW / 2,
+    face = S.face || 1,
+    sp = Math.abs(S.pv || 0),
+    run = sp > 40,
+    ph = (S.bob || 0) * 6;
+  const hop = run ? Math.abs(Math.sin(ph)) * 5 * Math.min(1, sp / JG.run) : 0,
+    sq = run ? 0.04 * Math.cos(ph * 2) : 0,
+    dash = S.dt > 0;
+  // where each Gloubi will land: its shadow grows as it comes down
+  for (const o of S.g || []) {
+    if (o.got || o.warn > 0) continue;
+    const k = clamp(1 - (JG.G0 - o.y) / 800, 0.15, 1);
+    c.fillStyle = `rgba(20,60,20,${0.18 + 0.3 * k})`;
+    c.beginPath();
+    c.ellipse(o.x, JG.G0 + 6, o.r * (0.5 + 0.6 * k), 8 * k + 3, 0, 0, TAU);
+    c.fill();
+  }
+  // a dash: speed lines behind him
+  if (dash) {
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,.8)';
+    c.lineCap = 'round';
+    for (const [yy, ln, w] of [
+      [-34, 70, 4],
+      [-78, 46, 3],
+      [-120, 62, 4],
+      [-150, 36, 3],
+    ]) {
+      const o = 62 + (yy % 3) * 4;
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(px - S.ddir * o, JG.Y + yy);
+      c.lineTo(px - S.ddir * (o + ln), JG.Y + yy);
+      c.stroke();
+    }
+    c.restore();
+  }
+  for (const d of S.dust || []) {
+    const a = d.l / d.ml;
+    c.fillStyle = `rgba(214,196,150,${0.5 * a})`;
+    c.beginPath();
+    for (const [ox, oy, k] of [
+      [0, 0, 1],
+      [d.r * 0.8, -d.r * 0.35, 0.7],
+      [-d.r * 0.7, -d.r * 0.2, 0.6],
+    ]) {
+      c.moveTo(d.x + ox + d.r * k, d.y + oy);
+      c.arc(d.x + ox, d.y + oy, d.r * k, 0, TAU);
+    }
+    c.fill();
+  } // little clouds of dust
+  // the wizard, without his hat, the basket held on his head: he leans into his run and bobs a little
+  c.fillStyle = 'rgba(0,0,0,.22)';
+  c.beginPath();
+  c.ellipse(px, JG.Y + 3, 46 - hop * 2, 9, 0, 0, TAU);
+  c.fill();
+  c.save();
+  c.translate(px, JG.Y - hop);
+  c.rotate(S.lean || 0);
+  c.scale((1 + sq) * (dash ? 1.18 : 1), (1 - sq) * (dash ? 0.92 : 1));
+  // two little shoes under the robe, stepping in turn
+  for (const k of [0, 1]) {
+    const sw = run ? Math.sin(ph + k * Math.PI) : 0,
+      fx = (k ? 9 : -9) + sw * 13 * Math.sign(S.pv || 1),
+      fy = -2 - Math.max(0, sw) * 5;
+    c.fillStyle = '#3a2412';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(fx + Math.sign(S.pv || face) * 3, fy, 10, 5.5, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
+  c.save();
+  c.scale(face, 1);
+  bgWiz(c, 0, -3, 1.1, t, null, true);
+  c.restore();
+  jgBasket(
+    c,
+    0,
+    -3,
+    S.pile || [],
+    t,
+    (S.sway || 0) - (S.lean || 0) * 0.4,
+    robeCol(WZ[0]),
+    S.hits || 0,
+    run ? Math.sin(ph) * Math.min(1, sp / JG.run) : 0
+  );
+  c.restore();
+  if (S.pre) return;
   for (const o of S.g) {
+    if (o.got > 0) {
+      const k = 1 - o.got / 0.25;
+      jgGloubi(
+        c,
+        o.x + (px - o.x) * (1 - k),
+        JG.Y - JG.rim + 10 * (1 - k),
+        o.r * k,
+        o.col,
+        0,
+        true
+      );
+      continue;
+    }
+    if (o.got < 0) continue;
     if (o.warn > 0) {
       // the leaves shake where a Gloubi is about to fall
       const a = 0.5 + 0.5 * Math.sin(t * 22);
@@ -5087,72 +5856,43 @@ function jgDraw(c, S, t) {
         );
         c.fill();
       }
-      bgPill(c, o.x, 92, 56, 44, 'center');
-      bgTxt(c, '!', o.x, 126, 34, a > 0.5 ? '#ff6a6a' : '#ffd76e');
-      continue;
-    }
-    const sq = o.sq,
-      sx = 1 + 0.25 * sq,
-      sy = 1 - 0.22 * sq;
-    c.save();
-    c.translate(o.x, o.y);
-    c.rotate(o.rot * 0.15);
-    c.scale(sx, sy);
-    const g = c.createRadialGradient(-o.r * 0.35, -o.r * 0.4, 3, 0, 0, o.r * 1.1);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.22, o.col);
-    g.addColorStop(1, shade(o.col, -0.4));
-    c.fillStyle = g;
-    c.strokeStyle = shade(o.col, -0.65);
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(-o.r, o.r * 0.5);
-    c.quadraticCurveTo(-o.r * 1.08, -o.r * 1.05, 0, -o.r);
-    c.quadraticCurveTo(o.r * 1.08, -o.r * 1.05, o.r, o.r * 0.5);
-    c.quadraticCurveTo(o.r * 0.5, o.r * 0.95, 0, o.r * 0.8);
-    c.quadraticCurveTo(-o.r * 0.5, o.r * 0.95, -o.r, o.r * 0.5);
-    c.fill();
-    c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.55)';
-    c.beginPath();
-    c.ellipse(-o.r * 0.4, -o.r * 0.55, o.r * 0.22, o.r * 0.12, -0.5, 0, TAU);
-    c.fill();
-    const lk = clamp(o.vx / 400, -1, 1) * 4,
-      up = o.vy < 0;
-    for (const ex of [-0.33, 0.33]) {
-      c.fillStyle = '#fff';
+      bgPill(c, o.x, 150, 56, 44, 'center');
+      bgTxt(c, '!', o.x, 184, 34, a > 0.5 ? '#ff6a6a' : '#ffd76e');
+      c.fillStyle = a > 0.5 ? '#ff6a6a' : '#ffd76e';
+      c.strokeStyle = '#1a1030';
+      c.lineWidth = 3;
       c.beginPath();
-      c.ellipse(ex * o.r, -o.r * 0.12, o.r * 0.19, o.r * 0.25, 0, 0, TAU);
+      c.moveTo(o.x - 12, 202);
+      c.lineTo(o.x + 12, 202);
+      c.lineTo(o.x, 220 + a * 4);
+      c.closePath();
       c.fill();
-      c.fillStyle = '#1a1030';
-      c.beginPath();
-      c.arc(ex * o.r + lk, -o.r * 0.08 + (up ? -4 : 4), o.r * 0.1, 0, TAU);
-      c.fill();
-      c.fillStyle = '#fff';
-      c.beginPath();
-      c.arc(ex * o.r + lk + 2, -o.r * 0.14 + (up ? -4 : 4), o.r * 0.035, 0, TAU);
-      c.fill();
+      c.stroke();
+      continue; /* (under the top bar, so it never hides behind the clock) */
     }
-    c.fillStyle = 'rgba(255,120,150,.45)';
-    for (const ex of [-0.55, 0.55]) {
-      c.beginPath();
-      c.ellipse(ex * o.r, o.r * 0.15, o.r * 0.12, o.r * 0.07, 0, 0, TAU);
-      c.fill();
-    }
-    c.strokeStyle = '#1a1030';
-    c.lineWidth = 3.5;
-    c.beginPath();
-    if (up) c.arc(0, o.r * 0.2, o.r * 0.2, 0.15, Math.PI - 0.15);
-    else {
-      c.fillStyle = '#5a1030';
-      c.ellipse(0, o.r * 0.3, o.r * 0.13, o.r * 0.16, 0, 0, TAU);
-      c.fill();
-    }
-    c.stroke();
-    c.restore();
+    jgGloubi(c, o.x, o.y, o.r, o.col, o.rot, false);
   }
   bgFxDraw(c, S);
-  // HUD: hearts, a round clock, the bounces
+  // the sides of the screen are buttons on a phone: two big arrows
+  if (bgDevice() !== 'pc')
+    for (const d of [-1, 1]) {
+      const on = S.hold === d;
+      c.save();
+      c.globalAlpha = on ? 0.55 : 0.22;
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#1a1030';
+      c.lineWidth = 4;
+      const x = d < 0 ? 90 : BW - 90;
+      c.beginPath();
+      c.moveTo(x + d * 40, 480);
+      c.lineTo(x - d * 30, 430);
+      c.lineTo(x - d * 30, 530);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+  // HUD: hearts, a round clock, the Gloubis caught, the dash
   bgPill(c, 24, 22, 170, 56);
   for (let i = 0; i < 3; i++) bgHeart(c, 66 + i * 46, 54, 1.6, i < S.hearts);
   const k = clamp(S.t / S.goal, 0, 1);
@@ -5170,8 +5910,32 @@ function jgDraw(c, S, t) {
   c.lineCap = 'butt';
   bgTxt(c, String(Math.max(0, Math.ceil(S.goal - S.t))), BW / 2, 82, 38, '#fff');
   bgPill(c, BW - 90, 22, 210, 56, 'right');
-  bgTxt(c, '🟢 ' + S.hits + ' rebonds', BW - 195, 60, 26, '#ffd76e');
-  if (S.t < 3) bgTxt(c, 'Touche les Gloubis pour les faire rebondir !', BW / 2, 200, 34, '#fff');
+  bgTxt(c, '🧺 ' + S.hits + ' Gloubis', BW - 195, 60, 26, '#ffd76e');
+  const dk = 1 - S.dcd / JG.dashCd;
+  bgPill(c, BW - 90, 88, 210, 48, 'right');
+  c.fillStyle = 'rgba(255,255,255,.15)';
+  c.fillRect(BW - 284, 118, 170, 10);
+  c.fillStyle = dk >= 1 ? '#7dff6a' : '#ffd76e';
+  c.fillRect(BW - 284, 118, 170 * dk, 10);
+  bgTxt(
+    c,
+    dk >= 1 ? '💨 Foncer : prêt !' : '💨 Foncer…',
+    BW - 199,
+    110,
+    20,
+    dk >= 1 ? '#ffffff' : '#c8c0e0'
+  );
+  if (S.t < 4)
+    bgTxt(
+      c,
+      bgDevice() === 'pc'
+        ? '← → pour courir · Espace pour foncer · attrape-les tous !'
+        : 'Appuie sur un côté pour courir · touche deux fois pour foncer !',
+      BW / 2,
+      210,
+      32,
+      '#fff'
+    );
 }
 
 /* Curling du Yéti */
@@ -5629,6 +6393,25 @@ function cuDraw(c, S, t) {
   c.beginPath();
   c.arc(-2, -28, 3.5, 0, TAU);
   c.fill();
+  // a pirate eye patch on its other eye, and its strap
+  c.strokeStyle = '#c9a26a';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(-32, -38);
+  c.quadraticCurveTo(2, -50, 30, -20);
+  c.stroke();
+  c.fillStyle = '#111';
+  c.strokeStyle = '#c9a26a';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.ellipse(13, -30, 9, 8, 0.3, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#f4f0e0';
+  c.beginPath();
+  c.arc(13, -31, 2.6, 0, TAU);
+  c.fill();
+  c.fillRect(11.4, -29.5, 3.2, 2.4); // a tiny skull on it
   c.restore();
   for (const s of S.stones || []) {
     if (s.tr) {
@@ -5709,14 +6492,26 @@ function cuDraw(c, S, t) {
     c.fillStyle = pg;
     bgRR(c, gx + 2, gy + gh - gh * k, 32, gh * k, 8);
     c.fill();
+    const lo = cuPowAt(CU.hx - CU.rings[2][0]),
+      hi = cuPowAt(CU.hx + CU.rings[2][0]),
+      mid = cuPowAt(CU.hx);
+    c.fillStyle = 'rgba(125,255,106,.3)';
+    c.fillRect(gx - 6, gy + gh - gh * hi, 48, gh * (hi - lo));
+    c.strokeStyle = '#7dff6a';
+    c.lineWidth = 4;
+    c.strokeRect(gx - 6, gy + gh - gh * hi, 48, gh * (hi - lo));
     c.strokeStyle = '#fff';
     c.lineWidth = 3;
-    for (const f of [0.6, 0.8]) {
-      c.beginPath();
-      c.moveTo(gx - 4, gy + gh - gh * f);
-      c.lineTo(gx + 40, gy + gh - gh * f);
-      c.stroke();
-    }
+    c.beginPath();
+    c.moveTo(gx - 8, gy + gh - gh * mid);
+    c.lineTo(gx + 44, gy + gh - gh * mid);
+    c.stroke();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.moveTo(gx - 10, gy + gh - gh * mid);
+    c.lineTo(gx - 22, gy + gh - gh * mid - 8);
+    c.lineTo(gx - 22, gy + gh - gh * mid + 8);
+    c.fill(); // the centre of the target
   }
   bgPill(c, 24, 18, 330, 60);
   bgTxt(c, 'Pierres :', 50, 58, 26, '#fff', 'left');
@@ -6375,30 +7170,46 @@ function chBG(c, W, H) {
     c.stroke();
   }
 }
+// a soft round glow, painted once per colour and reused (a big gradient made each frame was one of the costs of the choir)
+const CHGLOW = new Map();
+function chGlow(c, x, y, R, rgb, a) {
+  let g = CHGLOW.get(rgb);
+  if (!g) {
+    g = document.createElement('canvas');
+    g.width = g.height = 128;
+    const x2 = g.getContext('2d'),
+      gr = x2.createRadialGradient(64, 64, 2, 64, 64, 64);
+    gr.addColorStop(0, `rgba(${rgb},1)`);
+    gr.addColorStop(0.5, `rgba(${rgb},.35)`);
+    gr.addColorStop(1, `rgba(${rgb},0)`);
+    x2.fillStyle = gr;
+    x2.fillRect(0, 0, 128, 128);
+    CHGLOW.set(rgb, g);
+  }
+  if (a <= 0) return;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.globalAlpha = Math.min(1, a);
+  c.drawImage(g, x - R, y - R, R * 2, R * 2);
+  c.restore();
+}
+const hexRgb = h => {
+  const n = parseInt(h.slice(1), 16);
+  return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+};
 function chCherub(c, x, y, s, t, i, sg, beat) {
   // the cherubs of the game (the winged eyes), one per arrow: they bounce on the beat and light up in their colour when they sing
   const e =
     (chCherub.E || (chCherub.E = []))[i] ||
     (chCherub.E[i] = { kind: 'cherub', x: 0, y: 0, w: 70, h: 70, t: 0 });
   e.t = t + i * 0.7;
-  if (sg > 0) {
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    const R = 90 * s,
-      g = c.createRadialGradient(x, y, 5, x, y, R);
-    g.addColorStop(0, CH_COL[i] + 'cc');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.globalAlpha = sg;
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(x, y, R, 0, TAU);
-    c.fill();
-    c.restore();
-  }
+  if (sg > 0) chGlow(c, x, y, 90 * s, hexRgb(CH_COL[i]), sg * 0.8);
   const w = WZ[0],
     ox = w.x,
-    old = ctx;
+    old = ctx,
+    oc = G.crowd;
   ctx = c;
+  G.crowd = true; // (no shadow glow: too costly here)
   e.x = w.x + (i < 2 ? -400 : 400);
   e.y = GROUND - 80 + e.h / 2; // they look toward the Seraph
   try {
@@ -6414,6 +7225,7 @@ function chCherub(c, x, y, s, t, i, sg, beat) {
   } finally {
     ctx = old;
     w.x = ox;
+    G.crowd = oc;
   }
   if (sg > 0.6) {
     c.save();
@@ -6752,100 +7564,128 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       t: 0,
       hp: 1,
       max: 1,
+      noGlory: true,
       boss: { ph: 2, rings: [1, 1, 1] },
     });
   e.t = t;
   e.boss.ph = F > 0.5 ? 3 : 2;
   e.sS = s;
-  const one = (p, al, main) => {
+  // The Seraph is drawn into its own small canvas (at 60 % of the screen's sharpness, without the shadow glow, which cost the most),
+  // then that picture is placed on the screen: once for the Seraph, and again, faded, for its ghosts when it dashes.
+  // (Drawing the boss in full, two or three times a frame, made the choir lag badly.)
+  const BOX = 1000 * s,
+    ct = c.getTransform(),
+    q = clamp(Math.hypot(ct.a, ct.b), 0.5, 3) * 0.5;
+  const off = S.serOff || (S.serOff = document.createElement('canvas')),
+    n = Math.ceil(BOX * q);
+  if (off.width !== n) {
+    off.width = n;
+    off.height = n;
+  }
+  const paint = p => {
+    // repainted 30 times a second (its wings and rings move slowly); the pose itself (lean, squash, place) is applied when it is placed, every frame
+    if (
+      S.serPT != null &&
+      t - S.serPT < 1 / 31 &&
+      t >= S.serPT &&
+      (S.hurtT == null || (S.pre ? 0 : chNow(S)) - S.hurtT > 0.8)
+    )
+      return;
+    S.serPT = t;
+    const oc = off.getContext('2d');
+    oc.setTransform(1, 0, 0, 1, 0, 0);
+    oc.clearRect(0, 0, n, n);
+    oc.setTransform(q, 0, 0, q, (BOX / 2) * q, (BOX / 2) * q);
     // the eye follows a point placed in the direction of the pose
     const w = WZ[0],
       ox = w.x,
-      oe = { x: e.x, y: e.y };
+      oe = { x: e.x, y: e.y },
+      oldCrowd = G.crowd;
     e.x = w.x - p.gx * 1000;
     e.y = GROUND - 80 - p.gy * 1000 + e.h / 2;
     e.wing = [p.wl || 0, p.wr || 0];
     const old = ctx;
-    ctx = c;
+    ctx = oc;
+    G.crowd = true; // (no shadow glow)
     try {
-      c.save();
-      c.globalAlpha = al;
-      c.translate(x + p.dx * s, y + p.dy * s);
-      c.rotate(p.tilt);
-      c.scale(p.sx, p.sy);
-      if (main && F > 0) chFlames(c, s, t, F, false);
-      const M = c.getTransform();
-      c.save();
-      c.translate(0, e.h / 2);
+      oc.save();
+      if (F > 0) chFlames(oc, s, t, F, false);
+      const M = oc.getTransform();
+      oc.save();
+      oc.translate(0, e.h / 2);
       DRAW2.seraph(e, 1, false);
-      c.restore();
-      c.setTransform(M);
-      c.globalAlpha = al;
-      c.globalCompositeOperation = 'source-over'; // (the boss drawing can leave the transform changed)
+      oc.restore();
+      oc.setTransform(M);
+      oc.globalAlpha = 1;
+      oc.globalCompositeOperation = 'source-over';
       const hu = S.hurtT == null ? 9 : (S.pre ? 0 : chNow(S)) - S.hurtT;
-      if (main && hu < 0.7) {
+      if (hu < 0.7) {
         // ouch: a cross in its eye, and little stars turning around it
         const a = Math.min(1, (0.7 - hu) / 0.2),
           r = 34 * s * (1 + Math.max(0, 0.12 - hu) * 3);
-        c.save();
-        c.globalAlpha = al * a;
-        c.lineCap = 'round';
-        c.fillStyle = '#fff3dc';
-        c.beginPath();
-        c.arc(0, 0, r * 1.25, 0, TAU);
-        c.fill(); // the eye shut tight
+        oc.save();
+        oc.globalAlpha = a;
+        oc.lineCap = 'round';
+        oc.fillStyle = '#fff3dc';
+        oc.beginPath();
+        oc.arc(0, 0, r * 1.25, 0, TAU);
+        oc.fill(); // the eye shut tight
         for (const [lw, col] of [
           [16 * s, '#fff'],
           [10 * s, '#d0202a'],
         ]) {
-          c.strokeStyle = col;
-          c.lineWidth = lw;
-          c.beginPath();
-          c.moveTo(-r, -r);
-          c.lineTo(r, r);
-          c.moveTo(r, -r);
-          c.lineTo(-r, r);
-          c.stroke();
+          oc.strokeStyle = col;
+          oc.lineWidth = lw;
+          oc.beginPath();
+          oc.moveTo(-r, -r);
+          oc.lineTo(r, r);
+          oc.moveTo(r, -r);
+          oc.lineTo(-r, r);
+          oc.stroke();
         }
-        for (let q = 0; q < 4; q++) {
-          const an = hu * 7 + (q * TAU) / 4,
+        for (let k = 0; k < 4; k++) {
+          const an = hu * 7 + (k * TAU) / 4,
             sx2 = Math.cos(an) * 120 * s,
             sy2 = -110 * s + Math.sin(an) * 30 * s;
-          c.fillStyle = '#ffe36b';
-          c.font = '900 ' + Math.round(34 * s) + 'px Nunito, sans-serif';
-          c.textAlign = 'center';
-          c.fillText('✦', sx2, sy2);
+          oc.fillStyle = '#ffe36b';
+          oc.font = '900 ' + Math.round(34 * s) + 'px Nunito, sans-serif';
+          oc.textAlign = 'center';
+          oc.fillText('✦', sx2, sy2);
         }
-        c.restore();
+        oc.restore();
       }
-      if (main && F > 0) chFlames(c, s, t, F, true);
-      c.restore();
+      if (F > 0) chFlames(oc, s, t, F, true);
+      oc.restore();
     } catch (err) {
-      c.restore();
+      oc.restore();
     } finally {
       ctx = old;
+      G.crowd = oldCrowd;
       e.x = oe.x;
       e.y = oe.y;
       w.x = ox;
     }
   };
+  const one = (p, al) => {
+    c.save();
+    c.globalAlpha = al;
+    c.translate(x + p.dx * s, y + p.dy * s);
+    c.rotate(p.tilt);
+    c.scale(p.sx, p.sy);
+    c.drawImage(off, -BOX / 2, -BOX / 2, BOX, BOX);
+    c.restore();
+  };
+  // a soft light behind it (instead of the costly shadow glow)
+  chGlow(c, x, y, 300 * s, '255,240,200', 0.3 * alpha);
   if (F > 0) {
     // a blazing halo behind it, pulsing on the beat
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    const R = (360 + (S.beatF || 0) * 80) * s,
-      fg = c.createRadialGradient(x, y, 20, x, y, R);
-    fg.addColorStop(0, 'rgba(255,190,80,' + 0.6 * F + ')');
-    fg.addColorStop(0.5, 'rgba(255,90,20,' + 0.35 * F + ')');
-    fg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = fg;
-    c.beginPath();
-    c.arc(x, y, R, 0, TAU);
-    c.fill();
-    c.restore();
+    const R = (360 + (S.beatF || 0) * 80) * s;
+    chGlow(c, x, y, R, '255,140,50', 0.7 * F);
+    chGlow(c, x, y, R * 0.55, '255,200,90', 0.45 * F);
   }
   const P = chPoseAt(S, T, t),
     col = S.pose != null ? (F > 0.5 ? '#ff8a2a' : CH_COL[S.pose]) : '#fff';
+  paint(P);
   // speed lines and ghosts behind it while it dashes
   if (u >= CH_SW && u < CH_SW + CH_GO + 0.12) {
     const fr = S.from || CH_IDLE,
@@ -6876,9 +7716,9 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       [0.09, 0.3],
       [0.05, 0.45],
     ])
-      one(chPoseAt(S, T - lag, t - lag), al * fade * alpha, false);
+      one(chPoseAt(S, T - lag, t - lag), al * fade * alpha);
   }
-  one(P, alpha, true);
+  one(P, alpha);
   // a shockwave in the colour of the direction when it lands in the pose
   const v = u - CH_SW - CH_GO * 0.7;
   if (S.pose != null && v > 0 && v < 0.35) {
@@ -6900,21 +7740,9 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       TAU
     );
     c.stroke();
-    const fg = c.createRadialGradient(
-      x + to.dx * s,
-      y + to.dy * s,
-      10,
-      x + to.dx * s,
-      y + to.dy * s,
-      320 * s
-    );
-    fg.addColorStop(0, col + 'aa');
-    fg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = fg;
-    c.globalAlpha = (1 - k) * 0.8;
-    c.beginPath();
-    c.arc(x + to.dx * s, y + to.dy * s, 320 * s, 0, TAU);
-    c.fill();
+    c.restore();
+    chGlow(c, x + to.dx * s, y + to.dy * s, 320 * s, hexRgb(col), (1 - k) * 0.6 * alpha);
+    c.save();
     c.restore();
   }
   if ((S.fireMsg || 0) > 0) {
@@ -8242,8 +9070,9 @@ function drawQTE() {
     ctx.lineWidth = 4;
     for (let r = 0; r < 6; r++) {
       const f = (t * 2.2 + r / 6) % 1,
-        wd = (0.4 + 0.6 * f) * W0 * 0.7;
-      ctx.globalAlpha = 1 - f * 0.6;
+        wd = Math.max(1, (0.4 + 0.6 * f) * W0 * 0.7);
+      /* (W0 can dip below 0 as the beam starts: a negative ellipse threw mid-frame) */ ctx.globalAlpha =
+        1 - f * 0.6;
       ctx.beginPath();
       ctx.ellipse(f * L, 0, 10, wd / 2, 0, 0, TAU);
       ctx.stroke();
