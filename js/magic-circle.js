@@ -496,6 +496,7 @@ function ccClear() {
     m.clear();
   }
   if (typeof PSPR !== 'undefined') PSPR = new WeakMap();
+  if (typeof ballClear !== 'undefined') ballClear();
 }
 function circleSprites(ls, sw, dk, glow, px) {
   const key = ls.join(',') + '|' + (sw | 0) + '|' + (dk ? 1 : 0) + '|' + (glow ? 1 : 0) + '|' + px;
