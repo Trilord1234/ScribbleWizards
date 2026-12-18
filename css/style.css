@@ -3703,3 +3703,38 @@ header {
 .cine .hint {
   visibility: hidden;
 }
+/* performance panel (Options), since 4.7.2 */
+#perf {
+  position: fixed;
+  left: 6px;
+  top: 26%;
+  z-index: 9999;
+  pointer-events: none;
+  background: rgba(12, 8, 30, 0.82);
+  border: 1px solid #57449f;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font:
+    700 11px/1.35 ui-monospace,
+    Consolas,
+    monospace;
+  color: #e8e2ff;
+  white-space: pre;
+  max-width: calc(100vw - 12px);
+  overflow: hidden;
+}
+#perf[hidden] {
+  display: none;
+}
+#perf .bad {
+  color: #ff7a7a;
+}
+#perf .mid {
+  color: #ffd76e;
+}
+#perf .ok {
+  color: #8dff9a;
+}
+#perf .dim {
+  color: #a99fd0;
+}

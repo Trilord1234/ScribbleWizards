@@ -38,6 +38,8 @@ The game pauses while the grimoire is open. A short tutorial opens the first tim
 
 The title screen shows « ✨ Nouvelle version … disponible ! » when a new release is out. To install it, close the game and run `Mettre-a-jour.bat` (Windows, double-click) or `sh mettre-a-jour.sh` (Mac / Linux) in the game folder: it downloads the latest release from GitHub and replaces the game files. Your progress, spells and settings are kept by the browser, so they stay as long as the game stays in the same folder. Options → 💾 Exporter / 📂 Importer saves and restores everything in a file.
 
+If the game lags, turn on Options → « Panneau de performance »: a small panel shows the images per second, the time spent computing and drawing each frame, what is on screen and the graphics card the browser uses. « 📋 Copier le rapport » copies a short report (machine, browser, graphics card, the 5 slowest moments) to paste to the developer. If the panel says « accélération graphique désactivée », turn on hardware acceleration in the browser settings (Chrome / Edge: Settings → System → « Use graphics acceleration when available ») and restart the browser.
+
 ### Modes
 
 - **Adventure**: an island map where your wizard walks freely, with a close view and an overview; 15 levels in 3 worlds hidden under fog until you reach them, each with 2 or 3 waves, obstacles, champion monsters and a boss at the end of every world. You start with 6 drawings and unlock more after most levels; some levels give a new wand instead, and every wand you own adds magic for your circle. You have 5 hearts; get hit at most once to earn 3 stars, finish a world to open its bonus challenge (a mini-game that wins a wizard robe), never to earn the « Intouchable » badge, and keep your wand from exploding to earn the « Sang-froid » badge. Progress is saved.
@@ -60,7 +62,7 @@ Press <kbd>Esc</kbd> or the ☰ button to pause.
 - **The Forbidden Codex**: a second magic circle with free magic and 2 effect drawings that every ball keeps, shot settings (balls, spread, bursts, direction, size, speed) and paths of 25 gates that each ball follows and that transform it in flight, with a guided tour, a guide and 11 ready-made spells
 - Over 20 kinds of monsters (some with immunities, weaknesses, armour, shields, guards or bows, healers and cleansers, and versions that change with the biome), champions 3 bosses with several attack patterns and a colossal 5-phase eldritch final boss
 - 6 painted backgrounds and epic effects (lights, hit-stop, combos, slow motion on bosses)
-- Options: volumes (effects, music, spells), mute, real or synthesized instruments, background, screen shake, damage numbers, quality
+- Options: volumes (effects, music, spells), mute, real or synthesized instruments, background, screen shake, damage numbers, quality, performance panel
 - Enemy shots you can shoot down: a big ball breaks several, little balls must team up
 - Breakable props that crack progressively, status effects that stack on targets (fire, ice…)
 - A soundtrack played by real recorded instruments: one theme per world, epic boss themes that grow with each phase, and mixed sound effects with reverb

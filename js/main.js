@@ -127,6 +127,259 @@ function ctxHeal() {
     if ('filter' in ctx) ctx.filter = 'none';
   } catch (e) {}
 }
+// ---- Performance panel (Options → Panneau de performance), since 4.7.2 ----
+// Measures every frame: images per second, the slowest frame, the time spent computing the game and the time spent
+// drawing it, with what is on screen (balls, particles, monsters). The panel shows it live in the corner; "Copier le
+// rapport" copies a text a player can paste to the developer, with the machine, the graphics card and the 5 slowest moments.
+const PERF = {
+  n: 0,
+  acc: 0,
+  worst: 0,
+  upd: 0,
+  drw: 0,
+  bgPrev: 0,
+  last: null,
+  secs: [],
+  slow: [],
+  gpu: null,
+  el: null,
+  t: 0,
+  peak: { balls: 0, parts: 0, foes: 0 },
+  start: Date.now(),
+};
+function perfWhere() {
+  if (BG_.on && BG_.B) return 'mini-jeu ' + (BG_.B.n || BG_.B.id);
+  if (G.sub === 'menu') return 'menu';
+  let s = G.level && G.level.i != null ? 'niveau ' + (G.level.i + 1) : G.mode || 'jeu';
+  if (G.boss) s += ' · boss ' + (G.boss.kind || G.boss.n || '');
+  return s;
+}
+function perfCounts() {
+  if (BG_.on) return null;
+  return {
+    balls: (G.projs || []).length + (G.eprojs || []).length,
+    parts: (G.parts || []).length,
+    foes: (G.enemies || []).length + (G.minions || []).length,
+  };
+}
+function perfFrame(raw, upd, drw) {
+  if (document.hidden || raw <= 0 || raw > 0.5) return;
+  const P = PERF;
+  P.n++;
+  P.acc += raw;
+  P.upd += upd;
+  P.drw += drw;
+  if (raw > P.worst) P.worst = raw;
+  if (P.acc < 1) return;
+  const c = perfCounts(),
+    s = {
+      fps: P.n / P.acc,
+      worst: P.worst * 1000,
+      upd: P.upd / P.n,
+      drw: P.drw / P.n,
+      c,
+      where: perfWhere(),
+      q: qLvl,
+      tgt: Q().fps || 60,
+      at: Math.round((Date.now() - P.start) / 1000),
+    };
+  P.n = 0;
+  P.acc = 0;
+  P.upd = 0;
+  P.drw = 0;
+  P.worst = 0;
+  P.last = s;
+  P.secs.push(s);
+  if (P.secs.length > 60) P.secs.shift();
+  if (c) {
+    for (const k in P.peak) P.peak[k] = Math.max(P.peak[k], c[k]);
+  }
+  if (s.where !== 'menu') {
+    P.slow.push(s);
+    P.slow.sort((a, b) => a.fps / a.tgt - b.fps / b.tgt);
+    if (P.slow.length > 5) P.slow.length = 5;
+  }
+  if (OPT.perf) perfDraw();
+}
+// the graphics card, as the browser reports it. "SwiftShader", "llvmpipe" or "Basic Render" = drawing done by the processor:
+// the hardware acceleration of the browser is off (the most common reason for a slow game on PC)
+function perfGpu() {
+  if (PERF.gpu) return PERF.gpu;
+  let name = 'inconnue',
+    soft = false,
+    gl = null;
+  try {
+    const cv = document.createElement('canvas');
+    gl = cv.getContext('webgl') || cv.getContext('experimental-webgl');
+    if (!gl) {
+      name = 'aucune (WebGL indisponible)';
+      soft = true;
+    } else {
+      const x = gl.getExtension('WEBGL_debug_renderer_info');
+      name = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      soft = /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic/i.test(name);
+      const l = gl.getExtension('WEBGL_lose_context');
+      if (l) l.loseContext();
+    }
+  } catch (e) {
+    name = 'erreur : ' + e.message;
+  }
+  return (PERF.gpu = { name: name.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 70), soft });
+}
+function perfShow() {
+  if (!PERF.el) {
+    PERF.el = document.createElement('div');
+    PERF.el.id = 'perf';
+    PERF.el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(PERF.el);
+  }
+  PERF.el.hidden = !OPT.perf;
+  if (OPT.perf) {
+    perfGpu();
+    perfDraw();
+  }
+}
+function perfCol(v, good, bad) {
+  return v >= good ? 'ok' : v >= bad ? 'mid' : 'bad';
+}
+function perfDraw() {
+  const el = PERF.el,
+    s = PERF.last,
+    g = perfGpu();
+  if (!el) return;
+  el.style.visibility = !BG_.on && !menuEl.hidden ? 'hidden' : ''; // (not over the menus: it would cover their text)
+  const esc = t =>
+    String(t).replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]);
+  const cw = cvs.width,
+    ch = cvs.height,
+    d = window.devicePixelRatio || 1;
+  let h = '';
+  if (!s) h = '<span class="dim">mesure en cours…</span>\n';
+  else {
+    h +=
+      '<span class="' +
+      perfCol(s.fps / s.tgt, 0.92, 0.67) +
+      '">' +
+      Math.round(s.fps) +
+      ' img/s' +
+      (s.tgt < 60 ? ' (max ' + s.tgt + ')' : '') +
+      '</span>  <span class="' +
+      perfCol(-s.worst, -25, -50) +
+      '">pire image ' +
+      Math.round(s.worst) +
+      ' ms</span>\n';
+    h +=
+      'calcul ' +
+      s.upd.toFixed(1) +
+      ' ms · dessin <span class="' +
+      perfCol(-s.drw, -10, -16) +
+      '">' +
+      s.drw.toFixed(1) +
+      ' ms</span>\n';
+    if (s.c)
+      h += 'balles ' + s.c.balls + ' · particules ' + s.c.parts + ' · monstres ' + s.c.foes + '\n';
+    h += '<span class="dim">' + esc(s.where) + '</span>\n';
+  }
+  h +=
+    'qualité ' +
+    esc(Q().n) +
+    (qMode === 'auto' ? ' (auto)' : '') +
+    ' · image ' +
+    cw +
+    '×' +
+    ch +
+    ' (écran ×' +
+    +d.toFixed(2) +
+    ')\n';
+  h += g.soft
+    ? '<span class="bad">⚠ accélération graphique désactivée ?\n  ' + esc(g.name) + '</span>'
+    : '<span class="dim">' + esc(g.name) + '</span>';
+  el.innerHTML = h;
+}
+function perfReport() {
+  const g = perfGpu(),
+    f = s =>
+      Math.round(s.fps) +
+      ' img/s, pire ' +
+      Math.round(s.worst) +
+      ' ms, calcul ' +
+      s.upd.toFixed(1) +
+      ' ms, dessin ' +
+      s.drw.toFixed(1) +
+      ' ms' +
+      (s.c
+        ? ', balles ' + s.c.balls + ', particules ' + s.c.parts + ', monstres ' + s.c.foes
+        : '') +
+      ', qualité ' +
+      s.q +
+      ' — ' +
+      s.where +
+      ' (à ' +
+      s.at +
+      ' s)';
+  const recent = PERF.secs.slice(-10),
+    avg = recent.length ? recent.reduce((a, s) => a + s.fps, 0) / recent.length : 0;
+  const L = [
+    'Scribble Wizards ' + GAME_VERSION + ' — rapport de performance',
+    'Navigateur : ' + navigator.userAgent,
+    'Carte graphique : ' +
+      g.name +
+      (g.soft ? '  ⚠ ACCÉLÉRATION MATÉRIELLE PROBABLEMENT DÉSACTIVÉE' : ''),
+    'Écran : ' +
+      screen.width +
+      '×' +
+      screen.height +
+      ' ×' +
+      (window.devicePixelRatio || 1) +
+      ' · image du jeu ' +
+      cvs.width +
+      '×' +
+      cvs.height +
+      ' · processeur ' +
+      (navigator.hardwareConcurrency || '?') +
+      ' cœurs',
+    'Qualité : ' + qMode + (qMode === 'auto' ? ' (actuellement ' + qLvl + ')' : ''),
+    'Moyenne des 10 dernières secondes : ' + Math.round(avg) + ' img/s',
+    'Maximum vu : balles ' +
+      PERF.peak.balls +
+      ', particules ' +
+      PERF.peak.parts +
+      ', monstres ' +
+      PERF.peak.foes,
+    'Les moments les plus lents :',
+  ];
+  L.splice(
+    L.length - 1,
+    0,
+    '(Si les img/s sont basses alors que calcul + dessin restent petits, le temps est perdu dans la carte graphique ou le navigateur.)'
+  );
+  for (const s of PERF.slow) L.push('  • ' + f(s));
+  if (!PERF.slow.length)
+    L.push('  (aucun pour l\u2019instant : joue un peu, puis copie à nouveau)');
+  return L.join('\n');
+}
+function perfCopy(done) {
+  const t = perfReport();
+  const old = () => {
+    try {
+      const a = document.createElement('textarea');
+      a.value = t;
+      a.style.position = 'fixed';
+      a.style.opacity = '0';
+      document.body.appendChild(a);
+      a.select();
+      const ok = document.execCommand('copy');
+      a.remove();
+      done(ok);
+    } catch (e) {
+      done(false);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(() => done(true), old);
+  else old();
+}
+perfShow();
 function loop(now) {
   if (Q().fps && now - last < 1000 / Q().fps - 3) {
     requestAnimationFrame(loop);
@@ -138,6 +391,7 @@ function loop(now) {
   const t0 = performance.now();
   // the adventure map is its own screen: the demo fight behind the menu stops while it is open
   const onMap = G.sub === 'menu' && scrCur === 'levels' && !menuEl.hidden;
+  let t1 = t0;
   try {
     if (onMap) {
     } else if (!G.paused) {
@@ -151,6 +405,7 @@ function loop(now) {
         }
       }
       G.slowmo = Math.max(0, G.slowmo - dt);
+      t1 = performance.now();
       renderBG();
       render();
     } else if (G.needDraw) {
@@ -159,7 +414,9 @@ function loop(now) {
       G.needDraw = false;
     }
     if (bookOpen) renderPreview(now / 1000);
-    fpsTick(raw, performance.now() - t0);
+    const t2 = performance.now();
+    fpsTick(raw, t2 - t0);
+    if (!BG_.on && !onMap && !G.paused) perfFrame(raw, t1 - t0, t2 - t1);
   } catch (err) {
     console.error(err);
     ctxHeal();

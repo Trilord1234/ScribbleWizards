@@ -3694,12 +3694,17 @@ function bgLoop(now) {
     cv = BG_.cv,
     S = BG_.S,
     g = BG_.g;
+  const p0 = performance.now(),
+    raw = PERF.bgPrev ? (now - PERF.bgPrev) / 1000 : 0;
+  PERF.bgPrev = now;
   if (S && S.st === 'play') {
     S.t += dt;
     g.up(S, dt);
   }
+  const p1 = performance.now();
   c.setTransform(cv.width / BG_.lw, 0, 0, cv.height / BG_.lh, 0, 0);
   g.draw(c, S || { t: now / 1000, st: 'intro', pre: 1 }, now / 1000);
+  perfFrame(raw, p1 - p0, performance.now() - p1);
   BG_.raf = requestAnimationFrame(bgLoop);
 }
 
