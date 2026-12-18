@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.7.2]
+
+### Added
+- **Performance panel (Options → « Panneau de performance »)**, to find out why the game lags on a computer. Off by default; when it is on, a small panel on the left of the screen shows, every second:
+  - the images per second (green, yellow or red) and the slowest image of that second;
+  - the time spent computing the game and the time spent drawing it, per image;
+  - how many balls, particles and monsters are on screen, and where you are (level, boss, bonus game);
+  - the quality level, the size of the game image, and the graphics card the browser uses. If the browser draws with the processor instead of the graphics card (« SwiftShader », « llvmpipe », « Basic Render Driver », or no WebGL), the panel warns in red that hardware acceleration seems to be off.
+  - It hides while a menu is open, so it never covers the menu text. The choice is saved.
+- **« 📋 Copier le rapport »** next to it copies a short text report to paste to the developer: game version, browser, graphics card, screen and image size, processor cores, quality, the average of the last 10 seconds, the most balls, particles and monsters seen, and the 5 slowest moments of the session with what was on screen at that time. It works even when the panel is off.
+
 ## [4.7.1]
 
 ### Fixed

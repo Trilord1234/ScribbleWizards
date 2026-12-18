@@ -12,7 +12,17 @@ const THEMES = {
   heaven: { n: 'Les Cieux', sun: 1, stars: 0 },
 };
 let OPT = Object.assign(
-  { sfx: 80, music: 60, bg: 'auto', shake: true, nums: true, mute: false, smp: true, spell: 80 },
+  {
+    sfx: 80,
+    music: 60,
+    bg: 'auto',
+    shake: true,
+    nums: true,
+    mute: false,
+    smp: true,
+    spell: 80,
+    perf: false,
+  },
   store.get('sw_opt', {})
 );
 const saveOpt = () => store.set('sw_opt', OPT);

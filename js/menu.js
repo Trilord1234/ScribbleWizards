@@ -5339,7 +5339,7 @@ devAsk(() => {
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
-const GAME_VERSION = '4.7.1',
+const GAME_VERSION = '4.7.2',
   GAME_REPO = 'Trilord1234/ScribbleWizards';
 const verNum = v =>
   String(v || '')
@@ -5508,6 +5508,7 @@ function renderOptions() {
     ['#o-nums', 'nums'],
     ['#o-mute', 'mute'],
     ['#o-smp', 'smp'],
+    ['#o-perf', 'perf'],
   ]) {
     const b = $(id);
     b.classList.toggle('on', !!OPT[key]);
@@ -5553,6 +5554,21 @@ $('#o-nums').addEventListener('click', () => {
   saveOpt();
   sfx('click');
   renderOptions();
+});
+$('#o-perf').addEventListener('click', () => {
+  OPT.perf = !OPT.perf;
+  saveOpt();
+  sfx('click');
+  renderOptions();
+  perfShow();
+});
+$('#o-perfcp').addEventListener('click', e => {
+  const b = e.currentTarget;
+  perfCopy(ok => {
+    b.textContent = ok ? '✅ Copié !' : '❌ Impossible';
+    setTimeout(() => (b.textContent = '📋 Copier le rapport'), 1800);
+  });
+  sfx('click');
 });
 // sound: mute everything, or play the synthesized instruments only (no download)
 $('#o-mute').addEventListener('click', () => {
