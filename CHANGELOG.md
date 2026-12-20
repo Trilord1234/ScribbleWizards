@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [4.7.3]
 
 ### Added
 - **A second song for the choir: « Le Séraphin Dévoré »**, for the angel once the Star Devourer has eaten it. A dark lullaby that turns into a storm, in A minor at 130 BPM, about 2 min 30, 369 arrows:
