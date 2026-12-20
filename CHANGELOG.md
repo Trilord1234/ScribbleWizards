@@ -3,6 +3,33 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.7.3]
+
+### Added
+- **A second song for the choir: « Le Séraphin Dévoré »**, for the angel once the Star Devourer has eaten it. A dark lullaby that turns into a storm, in A minor at 130 BPM, about 2 min 30, 369 arrows:
+  - **Berceuse**: an old, slightly out-of-tune music box, a heartbeat, the Devourer starting to growl.
+  - **Couplet**: the piano running in sixteenths over a glitchy beat.
+  - **La faim monte**: hammered chords, trembling violins and a growing roll.
+  - **Dévoration**: long chords held one bar each while the bass walks down and back up (A, B, C, C#, D, G, F, B♭7, B, E), a choir and strings in several parts, scattered cinematic impacts instead of a steady beat. Your notes are sung: a voice and a violin hold each note until the next, doubled by an organ an octave below.
+  - **Accalmie**, then **Dernier festin** (the Devouring again at 132 BPM, much busier, with grinding low brass and the Devourer's pulse), then **Silence**.
+  - Angel and demon together: under the angelic choir, a low male choir, the Devourer's growl (a distorted bass and a voice a semitone apart), a bell on the tritone, violin notes grinding a semitone above the chord, a roar every four bars, chains.
+- **Bonus level of the choir: « 👁️ Le Séraphin Dévoré »**. It opens once « La Chorale des chérubins » has been won: the temple on the cloud shows « 👁️ Niveau bonus ! » until it is won, and its card gets a « Jouer le niveau bonus ▶ » button. It plays the new song, needs 80 % precision to win, and keeps its own record.
+  - The real boss is reused: the Seraph in its fused form, recoloured violet like in the fight, with the Devourer's tentacles hanging from it and a ring of hooked teeth around its eye. In the « Dernier festin » it burns with violet fire (« Le festin commence ! »).
+  - The temple is eaten by the void: a violet sky going blood red, rifts onto deep space (kept away from the arrows and the HUD), bitten and cracked columns. The cherubs are drained of their gold.
+  - The arrows' tracks are darker there and the landing shockwave lighter, so the arrows stay easy to read.
+- **New robe as its reward: « 👁️ Robe du Séraphin dévoré »**, a variant of the celestial robe, half angel and half Devourer:
+  - the left half of the robe and of the hat still cream with golden suns and an embroidered hem; the right half violet, with wounds onto the stars and a hem chewed into fangs; a bitten seam between them with the gold band along it;
+  - the Seraph's eye ringed with teeth on the chest, and a half-shut eye on the hat;
+  - a golden feathered wing on one side, a torn wing of void with claws on the other;
+  - a halo broken in two (gold and violet), golden and violet sparks around it.
+  - Like every robe, it adds 10 % of heat for your wand.
+
+### Changed
+- The choir's songs are now data (`CH_DEF`): each song has its sections, melody, scale, how notes bend to the chords, its band, the instruments that play your notes (per section if needed) and the instrument that whispers each note before you play it. The Seraph's song is unchanged.
+- A chord in a song can name its bass note (`'E/B'`).
+- Your sung notes are kept even when many sounds play at once (they now have priority over the band).
+- The devoured Seraph is redrawn 16 times a second (30 for the normal one), so the bonus level costs about the same as the normal choir.
+
 ## [4.7.2]
 
 ### Added

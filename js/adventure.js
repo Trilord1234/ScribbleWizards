@@ -1930,6 +1930,7 @@ const SKINS = {
   magma: { n: 'Robe de magma', c: '#3a1712', ic: '🌋', cuff: '#ff8a2a' },
   cosmos: { n: 'Robe cosmique', c: '#24124a', ic: '🌌', cuff: '#ffe28a' },
   celeste: { n: 'Robe céleste', c: '#efe6cc', ic: '🪽', cuff: '#d8b04a' },
+  devore: { n: 'Robe du Séraphin dévoré', c: '#3a1a5c', ic: '👁️', cuff: '#c9a6ff' }, // (4.7.3: the choir's bonus level)
 };
 const BONUS = [
   {
@@ -1988,6 +1989,21 @@ const BONUS = [
     n: 'La Chorale des chérubins',
     d: 'Deux minutes de musique céleste : les flèches tombent sur les 4 flèches du bas. Touche la bonne au bon moment (ou les touches D F J K, réglables dans les Options) : c’est toi qui joues la mélodie ! Fais au moins 80 % de précision.',
   },
+  // the choir's bonus level (4.7.3): it opens once the choir has been won; no building of its own on the map, it is played from the temple
+  {
+    id: 'b6',
+    w: 4,
+    at: 'l17',
+    parent: 'b5',
+    game: 'chorale',
+    song: 'devore',
+    skin: 'devore',
+    pos: [1075, 860],
+    ic: '👁️',
+    n: 'Le Séraphin Dévoré',
+    rec: 'b6',
+    d: 'Niveau bonus de la Chorale : le Dévoreur d’étoiles a mangé le Séraphin, et les chérubins chantent maintenant pour lui. Deux minutes et demie d’ange et de démon : joue la mélodie sur les 4 flèches, et tiens bon dans la Dévoration ! Fais au moins 80 % de précision.',
+  },
 ];
 const robesOwned = () => Object.keys(ADV.robes || {}).filter(k => SKINS[k]).length;
 const heatCap = () => 1 + 0.1 * robesOwned();
@@ -1998,9 +2014,11 @@ const robeCol = w =>
     ? SKINS[w.skin].c
     : (w && w.robe) || '#6b4cff';
 const bonusOpen = B =>
-  B.at === 'l17'
-    ? (ADV.stars.l17 || 0) > 0 || ((ADV.hstars || {}).l17 || 0) > 0
-    : (ADV.stars[B.at] || 0) > 0 || ((ADV.hstars || {})[B.at] || 0) > 0;
+  B.parent
+    ? !!(ADV.robes || {})[BONUS.find(p => p.id === B.parent).skin]
+    : B.at === 'l17'
+      ? (ADV.stars.l17 || 0) > 0 || ((ADV.hstars || {}).l17 || 0) > 0
+      : (ADV.stars[B.at] || 0) > 0 || ((ADV.hstars || {})[B.at] || 0) > 0;
 // ---- the bonus robes: each one has its pattern and hem, its hat, something behind the wizard and a little magic in the air ----
 // (all in the wizard's own frame: the hem at y = 0, the shoulders at -74, the head at -88, the hat brim at -98, the hat tip near -168)
 const SK_ROBE = c => {
@@ -2100,6 +2118,123 @@ function skinBack(c, k, t) {
       }
       c.restore();
     }
+  } else if (k === 'devore') {
+    // half angel, half Devourer: a feathered wing on one side, a torn wing of void on the other
+    c.save();
+    c.translate(-6, -68);
+    c.scale(1.3, 1.3);
+    c.rotate(Math.sin(t * 2.4) * 0.12); // (the left one, feathered, pale lavender)
+    for (let f = 0; f < 6; f++) {
+      const a = Math.PI - 0.3 + f * 0.25,
+        L = 50 - Math.abs(f - 2.5) * 5;
+      c.save();
+      c.rotate(a);
+      c.fillStyle = f < 2 ? '#ece0fb' : f % 2 ? '#fffaf0' : '#fff4dc';
+      c.strokeStyle = '#c8962e';
+      c.lineWidth = 1.3; // (the two lowest feathers already tinged lavender)
+      c.beginPath();
+      c.moveTo(0, -3);
+      c.bezierCurveTo(L * 0.35, -13, L * 0.8, -11, L, -2);
+      c.bezierCurveTo(L * 0.8, 7, L * 0.35, 9, 0, 5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.strokeStyle = 'rgba(184,138,46,.55)';
+      c.lineWidth = 0.8;
+      c.beginPath();
+      c.moveTo(3, 1);
+      c.lineTo(L * 0.9, -1);
+      c.stroke();
+      c.restore();
+    }
+    c.fillStyle = '#fffdf6';
+    c.strokeStyle = '#c9a24a';
+    c.lineWidth = 1.2;
+    for (let f = 0; f < 4; f++) {
+      const a = Math.PI - 0.15 + f * 0.32;
+      c.beginPath();
+      c.ellipse(Math.cos(a) * 16, Math.sin(a) * 16, 12, 7, a, 0, TAU);
+      c.fill();
+      c.stroke();
+    }
+    c.restore();
+    // the right one: thin dark bones and a ragged membrane, with holes onto the stars
+    c.save();
+    c.translate(6, -68);
+    c.scale(1.3, 1.3);
+    c.rotate(-Math.sin(t * 2.4 + 0.6) * 0.12);
+    const bones = [
+      [44, -24],
+      [52, -4],
+      [46, 14],
+      [32, 26],
+    ];
+    c.fillStyle = '#1c0b2e';
+    c.strokeStyle = '#0c0416';
+    c.lineWidth = 1.2;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(0, -4);
+    c.lineTo(bones[0][0], bones[0][1]);
+    for (let i = 1; i < bones.length; i++) {
+      const [px, py] = bones[i - 1],
+        [x, y] = bones[i];
+      c.quadraticCurveTo((px + x) * 0.38, (py + y) * 0.38, x, y);
+    }
+    c.lineTo(0, 6);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.save();
+    c.clip();
+    c.strokeStyle = '#8a5ad8';
+    c.lineWidth = 3;
+    c.stroke();
+    c.restore(); // a lighter rim inside the edge: it stays visible on a dark sky
+    c.fillStyle = '#05010e';
+    for (const [x, y, r] of [
+      [26, -8, 5],
+      [34, 8, 4],
+      [18, 12, 3],
+    ]) {
+      c.beginPath();
+      c.ellipse(x, y, r, r * 0.7, 0.4, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#e8d8ff';
+    for (const [x, y] of [
+      [25, -9],
+      [27, -6],
+      [34, 9],
+      [18, 12],
+    ])
+      c.fillRect(x, y, 1.2, 1.2);
+    c.strokeStyle = '#4b2a72';
+    c.lineWidth = 2.2;
+    c.lineCap = 'round';
+    c.beginPath();
+    for (const [x, y] of bones) {
+      c.moveTo(0, 0);
+      c.lineTo(x, y);
+    }
+    c.stroke();
+    c.strokeStyle = 'rgba(201,166,255,.7)';
+    c.lineWidth = 0.9;
+    c.beginPath();
+    for (const [x, y] of bones) {
+      c.moveTo(2, -1);
+      c.lineTo(x * 0.92, y * 0.92 - 1);
+    }
+    c.stroke();
+    c.fillStyle = '#efe4d2';
+    for (const [x, y] of bones) {
+      c.beginPath();
+      c.moveTo(x - 1.6, y);
+      c.lineTo(x + 3, y - 1);
+      c.lineTo(x - 0.5, y + 1.8);
+      c.fill();
+    } // a claw at each bone's tip
+    c.restore();
   } else if (k === 'magma') {
     // the ground glows with heat under the robe
     c.save();
@@ -2459,6 +2594,155 @@ function skinDecor(c, k, t) {
       c.fill();
       c.restore();
     }
+  } else if (k === 'devore') {
+    // split down the middle: on the left (the feathered wing's side) the celestial robe is still there, cream and gold;
+    // on the right the Devourer has bitten it away, leaving violet cloth and wounds onto the stars. The seam is a row of bites.
+    const bites = [
+      [-1, -74],
+      [-5, -66],
+      [-1, -58],
+      [-6, -48],
+      [-1, -38],
+      [-6, -28],
+      [-1, -18],
+      [-6, -8],
+      [-2, 2],
+    ];
+    const seam = () => {
+      c.moveTo(bites[0][0], bites[0][1]);
+      for (let i = 1; i < bites.length; i++) {
+        const [px, py] = bites[i - 1],
+          [x, y] = bites[i];
+        c.quadraticCurveTo(Math.max(px, x) + 4, (py + y) / 2, x, y);
+      }
+    };
+    c.fillStyle = '#f3ead0';
+    c.beginPath();
+    c.moveTo(-44, -76);
+    c.lineTo(bites[0][0], bites[0][1]);
+    seam();
+    c.lineTo(-44, 4);
+    c.closePath();
+    c.fill();
+    const sh = c.createLinearGradient(-36, 0, 0, 0);
+    sh.addColorStop(0, 'rgba(120,90,40,.28)');
+    sh.addColorStop(1, 'rgba(255,255,255,.25)');
+    c.fillStyle = sh;
+    c.beginPath();
+    c.moveTo(-44, -76);
+    c.lineTo(bites[0][0], bites[0][1]);
+    seam();
+    c.lineTo(-44, 4);
+    c.closePath();
+    c.fill();
+    // its golden suns, on the angel's side only
+    for (const [x, y, r] of [
+      [-20, -22, 4],
+      [-13, -52, 3],
+    ]) {
+      c.strokeStyle = '#d8b04a';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * TAU) / 8 + t * 0.4;
+        c.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3);
+        c.lineTo(x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r * 1.9);
+      }
+      c.stroke();
+      c.fillStyle = '#f3cf63';
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    // the bitten seam: a thin violet rim, then the gold band running along it
+    c.lineJoin = 'round';
+    c.strokeStyle = '#7a4fd0';
+    c.lineWidth = 4.5;
+    c.beginPath();
+    seam();
+    c.stroke();
+    c.strokeStyle = '#d8b04a';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    seam();
+    c.stroke();
+    // wounds opening onto deep space, on the violet side
+    for (const [x, y, r, a] of [
+      [17, -16, 5.4, -0.4],
+      [15, -48, 4.4, 0.5],
+      [24, -4, 3, 0.1],
+    ]) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      c.strokeStyle = `rgba(201,140,255,${0.55 + 0.3 * Math.sin(t * 2 + x)})`;
+      c.lineWidth = 1.6;
+      c.fillStyle = '#05010e';
+      c.beginPath();
+      c.ellipse(0, 0, r, r * 0.5, 0, 0, TAU);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#e8d8ff';
+      c.fillRect(-r * 0.4, -0.6, 1.1, 1.1);
+      c.fillRect(r * 0.3, 0.4, 1, 1);
+      c.restore();
+    }
+    // the Seraph's eye on the seam, ringed with little teeth
+    c.save();
+    c.translate(-3, -30);
+    c.fillStyle = '#efe4d2';
+    for (let i = 0; i < 10; i++) {
+      const a = (i * TAU) / 10 + t * 0.3;
+      c.save();
+      c.rotate(a);
+      c.beginPath();
+      c.moveTo(7.2, -1.6);
+      c.lineTo(10.4, 0);
+      c.lineTo(7.2, 1.6);
+      c.fill();
+      c.restore();
+    }
+    c.fillStyle = '#1a0a2a';
+    c.beginPath();
+    c.arc(0, 0, 7.4, 0, TAU);
+    c.fill();
+    c.fillStyle = '#fff3dc';
+    c.beginPath();
+    c.ellipse(0, 0, 6, 4, 0, 0, TAU);
+    c.fill();
+    const lk = Math.sin(t * 0.9) * 1.6;
+    c.fillStyle = '#b06bff';
+    c.beginPath();
+    c.arc(lk, 0, 2.8, 0, TAU);
+    c.fill();
+    c.fillStyle = '#12051f';
+    c.beginPath();
+    c.ellipse(lk, 0, 0.9, 2.3, 0, 0, TAU);
+    c.fill();
+    c.restore();
+    // the hem: gold and embroidered under the angel's half, chewed into fangs under the other
+    c.fillStyle = '#d8b04a';
+    c.fillRect(-40, -9, 80, 4);
+    c.fillRect(-40, -5, 40, 6);
+    c.strokeStyle = '#fff6d8';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (let x = -40; x < -4; x += 6) {
+      c.moveTo(x, -3);
+      c.quadraticCurveTo(x + 1.5, -6, x + 3, -3);
+      c.quadraticCurveTo(x + 4.5, 0, x + 6, -3);
+    }
+    c.stroke();
+    c.fillStyle = '#1c0b2e';
+    c.fillRect(0, -5, 40, 6);
+    c.fillStyle = '#efe4d2';
+    for (let x = 3; x <= 36; x += 6) {
+      c.beginPath();
+      c.moveTo(x - 2.4, -5);
+      c.lineTo(x, (x / 6) % 2 ? 0 : 1.5);
+      c.lineTo(x + 2.4, -5);
+      c.fill();
+    }
   } else if (k === 'celeste') {
     const sh = c.createLinearGradient(-36, 0, 36, 0);
     sh.addColorStop(0, 'rgba(255,255,255,0)');
@@ -2679,6 +2963,98 @@ function skinHat(c, k, t, hat) {
     c.beginPath();
     c.arc(ox, oy, 3.2, 0, TAU);
     c.fill();
+  } else if (k === 'devore') {
+    // the cone split like the robe: cream on the left, violet on the right, the eye on the seam
+    c.save();
+    c.beginPath();
+    c.moveTo(-18, -100);
+    c.quadraticCurveTo(-4, -130, tx, ty);
+    c.quadraticCurveTo(6, -140, 22, -100);
+    c.closePath();
+    c.clip();
+    c.fillStyle = '#e8dcbc';
+    c.beginPath();
+    c.moveTo(-30, -96);
+    c.lineTo(-1, -96);
+    c.quadraticCurveTo(-5, -112, -1, -124);
+    c.quadraticCurveTo(-6, -140, tx + 2, ty - 6);
+    c.lineTo(-40, ty - 6);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#7a4fd0';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-1, -96);
+    c.quadraticCurveTo(-5, -112, -1, -124);
+    c.quadraticCurveTo(-6, -140, tx + 2, ty - 6);
+    c.stroke();
+    c.restore();
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-18, -100);
+    c.quadraticCurveTo(-4, -130, tx, ty);
+    c.quadraticCurveTo(6, -140, 22, -100);
+    c.stroke(); // (its outline again, over the cream)
+    c.fillStyle = '#d8b04a';
+    c.beginPath();
+    c.ellipse(2, -99, 30, 5, 0, Math.PI / 2, Math.PI * 1.5);
+    c.fill();
+    c.fillStyle = '#8a5ad0';
+    c.beginPath();
+    c.ellipse(2, -99, 30, 5, 0, -Math.PI / 2, Math.PI / 2);
+    c.fill();
+    c.fillStyle = hat;
+    c.beginPath();
+    c.ellipse(2, -100.5, 26, 3, 0, 0, TAU);
+    c.fill();
+    // an eye on the hat, where the sun was, half shut
+    c.save();
+    c.translate(0, -124);
+    c.fillStyle = '#fff3dc';
+    c.beginPath();
+    c.ellipse(0, 0, 7, 4.2, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#b06bff';
+    c.beginPath();
+    c.arc(Math.sin(t * 0.9) * 1.6, 0.4, 2.8, 0, TAU);
+    c.fill();
+    c.fillStyle = hat;
+    c.beginPath();
+    c.ellipse(0, -2.6, 7.4, 3, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.ellipse(0, 0, 7, 4.2, 0, 0, TAU);
+    c.stroke();
+    c.restore();
+    // a dark feather tucked in the band
+    skLeaf(c, 22, -100, -1.2, 20, '#2a1240', '#c9a6ff');
+    // the halo, broken in two: one half still gold, the other gone violet, drifting apart
+    // (split across: the back half still gold, the front half gone violet and sagging a little, with a small gap at each end)
+    const hy = ty - 12 + Math.sin(t * 2.2) * 2.5,
+      sag = 1.6 + 0.8 * Math.sin(t * 1.3),
+      gap = 0.22;
+    for (const [a0, a1, dy, rot, glow, col] of [
+      [Math.PI + gap, TAU - gap, -0.5, -0.1, 'rgba(255,215,110,.45)', '#ffd24a'],
+      [gap, Math.PI - gap, sag, -0.02, 'rgba(176,107,255,.4)', '#b06bff'],
+    ]) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = glow;
+      c.lineWidth = 7;
+      c.beginPath();
+      c.ellipse(tx + 2, hy + dy, 15, 4.5, rot, a0, a1);
+      c.stroke();
+      c.restore();
+      c.strokeStyle = col;
+      c.lineWidth = 2.6;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.ellipse(tx + 2, hy + dy, 15, 4.5, rot, a0, a1);
+      c.stroke();
+    }
   } else if (k === 'celeste') {
     c.fillStyle = '#d8b04a';
     c.beginPath();
@@ -2759,6 +3135,17 @@ function skinAura(c, k, t) {
     } else if (k === 'celeste') {
       c.fillStyle = `rgba(255,220,120,${fade})`;
       skSpark(c, bx + Math.sin(t * 1.5 + i) * 10, -160 + ph * 150, 2.6 + (i % 2));
+    } else if (k === 'devore') {
+      // golden sparks falling on one side, motes of void rising on the other
+      if (i % 2) {
+        c.fillStyle = `rgba(255,220,120,${fade})`;
+        skSpark(c, -30 + ((i * 13) % 24) + Math.sin(t * 1.5 + i) * 8, -160 + ph * 150, 2.4);
+      } else {
+        const ey = -10 - ph * 140,
+          ex = 30 + ((i * 17) % 22) + Math.sin(t * 2 + i) * 6;
+        c.fillStyle = `rgba(176,107,255,${fade})`;
+        skSpark(c, ex, ey, 2.4);
+      }
     }
   }
 }
@@ -3190,7 +3577,8 @@ function mapBonusProp(c, B, x, y, t) {
 }
 function mapBonusDraw(c, t) {
   for (const B of BONUS) {
-    if (!bonusOpen(B)) continue;
+    if (B.parent || !bonusOpen(B)) continue;
+    const kid = BONUS.find(k => k.parent === B.id && bonusOpen(k) && !(ADV.robes || {})[k.skin]); // a bonus level still to win there
     const [x, y] = B.pos,
       won = (ADV.robes || {})[B.skin],
       bob = Math.sin(t * 2 + x) * 3,
@@ -3215,20 +3603,20 @@ function mapBonusDraw(c, t) {
       c.fill();
       c.restore();
     }
-    if (near || won) {
+    if (near || won || kid) {
       c.font = '900 11px Nunito, sans-serif';
       c.lineWidth = 3;
       c.strokeStyle = 'rgba(20,10,40,.8)';
-      const s = won ? '✔ Robe gagnée' : 'Défi bonus !';
+      const s = kid ? '👁️ Niveau bonus !' : won ? '✔ Robe gagnée' : 'Défi bonus !';
       c.strokeText(s, x, y + 18);
-      c.fillStyle = won ? '#9dffb0' : '#ffd76e';
+      c.fillStyle = kid ? '#d9a6ff' : won ? '#9dffb0' : '#ffd76e';
       c.fillText(s, x, y + 18);
     }
     c.textAlign = 'left';
   }
 }
 const mapBonusHit = (x, y) =>
-  BONUS.find(B => bonusOpen(B) && Math.hypot(B.pos[0] - x, B.pos[1] - 20 - y) < 34);
+  BONUS.find(B => !B.parent && bonusOpen(B) && Math.hypot(B.pos[0] - x, B.pos[1] - 20 - y) < 34);
 function mapBonusWalk(B) {
   // to the level next to it along the trails (or straight to the heavens' star), then the last steps to its building
   if (MAPN[B.at] && mapOpen(B.at)) {
@@ -3265,6 +3653,25 @@ function mapBonusCard(el) {
   b.textContent = 'Jouer ▶';
   b.addEventListener('click', () => bonusStart(B.id));
   el.append(h, n, d, r, b);
+  // its bonus level, once the first one is won
+  for (const K of BONUS.filter(k => k.parent === B.id && bonusOpen(k))) {
+    const kw = (ADV.robes || {})[K.skin],
+      KS = SKINS[K.skin],
+      kb = (ADV.bbest || {})[K.rec || K.id];
+    const kn = document.createElement('b');
+    kn.className = 'mc-bonus';
+    kn.textContent = '✦ Niveau bonus : ' + K.ic + ' ' + K.n;
+    const kr = document.createElement('small');
+    kr.textContent = kw
+      ? '✔ ' + KS.n + ' gagnée' + (kb != null ? ' · record : ' + kb : '')
+      : 'Récompense : ' + KS.ic + ' ' + KS.n + ' (+10 % de chauffe pour ta baguette)';
+    const kbt = document.createElement('button');
+    kbt.type = 'button';
+    kbt.className = 'mbtn mbtn-dv';
+    kbt.textContent = 'Jouer le niveau bonus ▶';
+    kbt.addEventListener('click', () => bonusStart(K.id));
+    el.append(kn, kr, kbt);
+  }
   el.hidden = false;
 }
 /* --- le moteur des mini-jeux : un écran à part, avec sa propre boucle --- */
@@ -3479,7 +3886,14 @@ function bonusStart(id) {
   bgEnsure();
   MAP.stop = true;
   MAP.keys = {};
-  Object.assign(BG_, { on: true, B, g: BGAMES[B.game], S: null, down: false });
+  Object.assign(BG_, {
+    on: true,
+    B,
+    g: BGAMES[B.game],
+    S: null,
+    down: false,
+    chId: B.song || 'seraph',
+  });
   $('#bgov').hidden = false;
   $('#bgtitle').textContent = B.ic + ' ' + B.n;
   bgLayout();
@@ -4667,23 +5081,27 @@ const CH_MEL = {
   ],
 };
 const CH_SCALE = [61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 85]; // B minor, C#4 to C#6 (A turns to A# over F#: the harmonic minor)
-function chSong() {
-  const bars = [],
+function chSong(id) {
+  const D = CH_DEF[id] || CH_DEF.seraph,
+    bars = [],
     notes = [],
     auto = {};
   let step = 0,
     tm = 0;
   const stepT = [];
-  for (const S of CH_SECT) {
+  for (const S of D.sect) {
     const chs = S.ch.split(' ');
     for (let b = 0; b < S.bars; b++) {
       // the tempo of this bar: steady, or slowing down bar after bar (rit: from, to)
       const bpm = S.rit
           ? S.rit[0] + (S.rit[1] - S.rit[0]) * Math.pow(b / (S.bars - 1), 1.4)
-          : S.bpm || CH_BPM,
+          : S.bpm || D.bpm,
         d16 = 60 / bpm / 4;
-      const c = auChord(chs[b % chs.length]),
-        mel = CH_MEL[S.k][(S.from || 0) + b] || '';
+      // a chord can name its bass note: 'E/B' = E major over a B
+      const cn = chs[b % chs.length].split('/'),
+        c = auChord(cn[0]),
+        mel = D.mel[S.k][(S.from || 0) + b] || '';
+      c.b = cn[1] ? auChord(cn[1]).r : c.r;
       bars.push({ sec: S, c, step, t0: tm, d16 });
       for (let i = 0; i < 16; i++) stepT.push(tm + i * d16);
       for (let i = 0; i < 16; i++) {
@@ -4692,28 +5110,48 @@ function chSong() {
         const deg = parseInt(ch, 16),
           t = tm + i * d16,
           lane = deg % 4;
-        const sharp = m => (c.r % 12 === 6 && m % 12 === 9 ? m + 1 : m); // over F#, A becomes A#
+        const sharp = m => D.sharp(c, m);
         // the Seraph's rage (the grand finale): a note squeezed between two others, on an off sixteenth, is played by the band
         // instead of falling as an arrow. The music stays the same, the fast runs just get half as many arrows.
         const nb = j => mel[j] && mel[j] !== '.';
-        if (S.k === 'final' && i % 2 === 1 && (nb(i - 1) || nb(i + 1))) {
-          (auto[step + i] = auto[step + i] || []).push(sharp(CH_SCALE[deg]));
+        if (S.k === D.auto && i % 2 === 1 && (nb(i - 1) || nb(i + 1))) {
+          (auto[step + i] = auto[step + i] || []).push(sharp(D.scale[deg]));
           continue;
         }
-        notes.push({ t, m: sharp(CH_SCALE[deg]), lane });
+        notes.push({ t, m: sharp(D.scale[deg]), lane });
         // two arrows at once only where the music hits hard: the first note of the big phrases, with the third below
         if (i === 0 && S.dbl && S.dbl.includes(b))
-          notes.push({ t, m: sharp(CH_SCALE[Math.max(0, deg - 2)]), lane: (lane + 2) % 4, dbl: 1 });
+          notes.push({ t, m: sharp(D.scale[Math.max(0, deg - 2)]), lane: (lane + 2) % 4, dbl: 1 });
       }
       step += 16;
       tm += 16 * d16;
     }
   }
   stepT.push(tm);
-  return { bars, notes, auto, len: tm, stepT };
+  // how long each note can ring: until the next one (a sung or bowed lead holds its notes)
+  const one = notes.filter(n => !n.dbl);
+  one.forEach((n, i) => {
+    n.du = Math.min(2.2, ((one[i + 1] || { t: tm }).t - n.t) * 0.95);
+  });
+  notes.forEach(n => {
+    if (n.dbl) n.du = (one.find(o => o.t === n.t) || {}).du || 0.4;
+  });
+  return { def: D, bars, notes, auto, len: tm, stepT };
 }
-// the backing band, one sixteenth at a time
+// the backing band of the song, one sixteenth at a time, and the melody you play (each arrow hit is its note)
 function chBand(song, k, t) {
+  song.def.band(song, k, t);
+}
+function chLead(song, m, t, v, held, sec) {
+  const L = (sec && song.def.leads && song.def.leads[sec.k]) || song.def.lead;
+  for (const [i, o, g, du] of L) {
+    const len = du === 'hold' ? Math.max(0.25, held || 0.4) : du;
+    if (i === 'choir') auChoir([m + o], t, len, v * g, { out: AU.mw, vow: 'a', att: 0.05, pri: 1 });
+    else auNote(i, m + o, t, len, v * g, { out: AU.mw, pri: 1 });
+  }
+}
+// the Seraph's own song (4.6): a dark, driving church anthem
+function chBandSeraph(song, k, t) {
   const bar = song.bars[(k / 16) | 0];
   if (!bar) return;
   const s = k % 16,
@@ -4858,6 +5296,413 @@ function chBand(song, k, t) {
     }
   }
 }
+// ---- « Le Séraphin Dévoré » (4.7.3): the choir's second song, for the angel once the Star Devourer has eaten it ----
+// A dark lullaby turned into a storm, in A minor at 130 BPM: a music box and a piano alone, a glitchy beat, a slow climb,
+// then the « Dévoration »: long chords that hold while the bass climbs note by note under a wall of drums, the choir and the
+// angel's organ on top. The melody is written for this game (same rules as the Seraph's: one character per sixteenth).
+const CHD_SECT = [
+  { k: 'intro', n: 'Berceuse', bars: 8, ch: 'Am Am F E Am Am Dm E' },
+  { k: 'verse', n: 'Couplet', bars: 16, ch: 'Am F Am E Am F Dm E' },
+  { k: 'pre', n: 'La faim monte', bars: 8, ch: 'Dm Dm G C Am F Bb E' },
+  {
+    k: 'climax',
+    n: 'Dévoration',
+    bars: 16,
+    ch: 'Am Am E/B C C#dim A/C# Dm G F Bb7 G/B E Am F E E',
+    dbl: [0, 6, 11],
+  },
+  { k: 'bridge', n: 'Accalmie', bars: 8, ch: 'F E Am Am Dm E Am E' },
+  {
+    k: 'final',
+    n: 'Dernier festin',
+    bars: 16,
+    ch: 'Am Am E/B C C#dim A/C# Dm G F Bb7 G/B E Am F E E',
+    bpm: 132,
+    dbl: [0, 6, 12],
+  },
+  { k: 'outro', n: 'Silence', bars: 8, ch: 'Am F Dm E Am F E Am', rit: [134, 84] },
+];
+// '0'..'e' = a note of CHD_SCALE: 0 = E4, 3 = A4, 7 = E5, a = A5, e = E6
+const CHD_MEL = {
+  intro: [
+    '................',
+    '................',
+    '7.......5.......',
+    '4.......2.......',
+    '3...5...7...a...',
+    '9...7...5...3...',
+    '8...6...3...1...',
+    '0...2...4.6.7...',
+  ],
+  verse: [
+    '3.3.5..7..5.3...',
+    '5.5.8..7..5.3.1.',
+    '3.3.5..7..a.9.7.',
+    '6...4...2...0...',
+    '3.3.5..7..5.3...',
+    '5.5.8..a..8.7.5.',
+    '6.8.a..8..6.3.6.',
+    '7...........4...',
+    'a.a.9..7..9.a...',
+    '8.8.7..5..7.8...',
+    '7.7.5..3..5.7.a.',
+    '9...7...6...4...',
+    '3.5.7.a.9.7.5.3.',
+    '1.3.5.8.7.5.3.1.',
+    '3.6.8.a.8.6.8.a.',
+    '9.......b...e...',
+  ],
+  pre: [
+    '6.......8...a...',
+    'd...a...8...6...',
+    '6.......9...b...',
+    'c...9...7...5...',
+    '7...a...c...a...',
+    'c...a...8...5...',
+    '8...6...4...1...',
+    '0.2.4.7.9.b.e...',
+  ],
+  climax: [
+    '7.......a...c...',
+    'b.......a.....9.',
+    '9.......7...b...',
+    'c.......9...7...',
+    '9.......a...9.7.',
+    'c.......a.......',
+    'a.....d...c.a...',
+    'b.......d...b...',
+    'c.....a...8.....',
+    'd.......b...8...',
+    'b.....9...6...4.',
+    '9.......b.......',
+    'e...........c...',
+    'c.....a...c.a.8.',
+    'b...............',
+    '9...7...4...0...',
+  ],
+  bridge: [
+    '8.......7.......',
+    '6.......4.......',
+    '3...5...7...5...',
+    '3...............',
+    '6...8...a...8...',
+    '7...4...2...0...',
+    '3...7...a...c...',
+    'b.9.7.4.2.4.7.9.',
+  ],
+  final: [
+    '7.a.c.e.c.a.7.a.',
+    'b.a.9.a.b.c.d.c.',
+    '9.b.e.b.9.7.4.7.',
+    'c.9.7.9.c.ded.c.',
+    '9.a.9.7.9.a.c.a.',
+    'c.a.7.a.c.e.c.a.',
+    'a.d.a.8.6.8.a.d.',
+    'b.9.6.9.b.dcd.b.',
+    'c.a.8.a.c.a.8.5.',
+    'd.b.8.b.d.cbc.d.',
+    'b.9.6.9.b.d.b.9.',
+    'b.9.7.4.7.9.b.e.',
+    'e...c...a...c...',
+    'c.a.8.a.c.e.c.a.',
+    'b.9.7.9.b.e.b.9.',
+    'b...........4...',
+  ],
+  outro: [
+    '7.......5.......',
+    '5.......3.......',
+    '6.......3.......',
+    '4.......2.......',
+    '3...5...7.......',
+    '8...7...5.......',
+    '4...........2...',
+    '3...............',
+  ],
+};
+const CHD_SCALE = [64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88]; // A minor, E4 to E6
+// a note of the scale bends to the chord when the chord has a note just next to it that the scale lacks:
+// G → G# over E, C → C# over A, B → Bb over Bb
+const CHD_PCS = new Set(CHD_SCALE.map(m => m % 12));
+function chdSharp(c, m) {
+  const pcs = c.iv.map(i => (c.r + i) % 12),
+    has = p => pcs.includes(((p % 12) + 12) % 12);
+  if (has(m)) return m;
+  if (has(m + 1) && !CHD_PCS.has((m + 1) % 12)) return m + 1;
+  if (has(m - 1) && !CHD_PCS.has((m + 11) % 12)) return m - 1;
+  return m;
+}
+function chBandDevore(song, k, t) {
+  const bar = song.bars[(k / 16) | 0];
+  if (!bar) return;
+  const s = k % 16,
+    S = bar.sec.k,
+    c = bar.c,
+    bi = ((k / 16) | 0) - song.bars.findIndex(b => b.sec === bar.sec),
+    out = { out: AU.mw },
+    d = bar.d16;
+  const ct = (lo, i) =>
+    auIn((c.r + c.iv[i % c.iv.length]) % 12, lo) + 12 * Math.floor(i / c.iv.length);
+  const D = (kind, v, o) => auDrum(kind, t, v, o || {});
+  const P = (m, dur, v) => auNote('piano', m, t, dur, v, out);
+  const lastBar = bi === bar.sec.bars - 1,
+    B = auIn(c.b, 33); // the bass note (the chord's own bass for 'E/B')
+  // the music box: a broken chord in eighths, a little out of tune, like an old toy
+  const box = v =>
+    auNote(
+      'xylo',
+      ct(69, [0, 1, 2, 3, 1, 2, 3, 4][s >> 1]),
+      t,
+      0.5,
+      v,
+      Object.assign({ det: [1, 0.988, 1.006, 0.992][(s >> 1) % 4] }, out)
+    );
+  // the demon under the angel: a low male choir, a growl of the Devourer, a bell on the devil's interval (the tritone)
+  const men = (v, n) =>
+    auChoir(auVoice(c, 45, n || 3, true), t, d * 15.5, v, Object.assign({ vow: 'o' }, out));
+  const growl = (v, len) => {
+    auSyn('dist', B, t, d * (len || 16), v, out);
+    auChoir([B + 12, B + 13], t, d * (len || 16), v * 0.6, Object.assign({ vow: 'o' }, out));
+  };
+  const devil = v => {
+    auSyn('bell', auIn((c.r + 6) % 12, 72), t, 2.2, v, out);
+    auSyn('bell', auIn((c.r + 6) % 12, 72) - 11, t, 2.2, v * 0.6, out);
+  };
+  const choir = (lo, v, vow) =>
+    auChoir(
+      [0, 1, 2].map(i => ct(lo, i)),
+      t,
+      d * 15,
+      v,
+      Object.assign({ vow }, out)
+    );
+  if (S === 'intro') {
+    // a music box alone in the dark, a heartbeat, then the piano and the strings creep in
+    if (s % 2 === 0) box(bi < 2 ? 0.26 : 0.2);
+    if (bi >= 1 && (s === 0 || s === 6)) D('heart', bi < 6 ? 0.55 : 0.75);
+    if (bi >= 2 && s === 0) {
+      P(B + 12, d * 16, 0.42);
+      P(B + 24, d * 16, 0.3);
+    }
+    if (bi >= 4 && s === 0) {
+      auNote('cello', B + 12, t, d * 16, 0.32, out);
+      auNote('violin', ct(64, 1), t, d * 16, 0.14, out);
+    }
+    if (bi >= 6 && s === 0) choir(57, 0.16, 'o');
+    if (bi >= 4 && s === 0) growl(0.12);
+    if ((bi === 3 || bi === 7) && s === 8) devil(0.35);
+    if (lastBar && s === 0) D('swell', 0.9, { d: d * 16 });
+    if (lastBar && s >= 8) D('snare', 0.2 + (s - 8) * 0.07);
+  } else if (S === 'verse') {
+    // the piano runs in sixteenths over a glitchy, off-balance beat
+    const idx = [0, 2, 4, 2, 1, 2, 4, 2, 0, 2, 4, 2, 1, 3, 4, 3][s];
+    P(ct(57, idx), d * 1.5, s % 4 === 0 ? 0.36 : 0.22);
+    if (s === 0 || s === 10) {
+      P(B + 12, d * 6, 0.36);
+      P(B + 24, d * 6, 0.3);
+    }
+    if (s === 0 || s === 7 || s === 10 || (s === 14 && bi % 2)) D('kick', 0.72);
+    if (s === 4 || s === 12) {
+      D('snare', 0.62);
+      D('rim', 0.35);
+    }
+    if ([2, 6, 7, 10, 11, 13, 14].includes(s)) D('hat', s % 4 === 2 ? 0.4 : 0.24);
+    if (s === 15 && bi % 2) D('metal', 0.12); // a little glitch
+    if (s === 0 || s === 8) auNote('cello', B + 12, t, d * 7, 0.2, out);
+    if (bi >= 8 && s === 0) auNote('violin', ct(76, 0), t, d * 16, 0.13, out);
+    if (s === 0 && bi % 2 === 0) growl(0.1, 8);
+    if (bi >= 8 && s === 0) men(0.22);
+    if (bi % 4 === 3 && s === 12) devil(0.3);
+    if (bi >= 8 && s === 8) auNote('violin', ct(76, 1), t, d * 8, 0.11, out);
+    if (lastBar && s >= 12) D('tom', 0.6, { f: 220 - (s - 12) * 26 });
+    if (lastBar && s === 0) D('swell', 0.55, { d: d * 16 });
+  } else if (S === 'pre') {
+    // the hunger grows: hammered piano chords, trembling violins, the beat doubling, a long roll
+    if (s % 2 === 0) for (let i = 0; i < 3; i++) P(ct(57, i), d * 1.6, s % 8 === 0 ? 0.3 : 0.18);
+    if (s === 0) {
+      P(B + 12, d * 16, 0.5);
+      auNote('bass', B, t, d * 16, 0.5, out);
+      auNote('cello', B + 12, t, d * 16, 0.3, out);
+    }
+    auNote('violin', ct(72, 0), t, d * 0.9, 0.05 + bi * 0.012, out); // tremolo
+    if (bi >= 4 && s === 0) choir(57, 0.22 + (bi - 4) * 0.04, 'a');
+    if (s === 0) men(0.2 + bi * 0.025);
+    if (bi >= 4 && s % 2 === 0) auSyn('dist', B, t, d * 1.6, 0.12, out);
+    if (bi % 2 === 1 && s === 8) devil(0.28);
+    if (bi < 4) {
+      if (s === 0 || s === 8) D('kick', 0.85);
+      if (s === 8) D('snare', 0.6);
+      if (s % 4 === 2) D('hat', 0.25);
+    } else if (bi < 6) {
+      if (s % 4 === 0) D('kick', 0.9);
+      if (s === 4 || s === 12) D('snare', 0.7);
+      if (s % 2 === 0) D('hat', 0.28);
+    } else {
+      if (s % 4 === 0) D('kick', 0.95);
+      D('snare', 0.18 + (((bi - 6) * 16 + s) / 32) * 0.6);
+    }
+    if (lastBar && s === 0) D('swell', 1, { d: d * 16 });
+  } else if (S === 'climax' || S === 'final') {
+    // the Devouring: no beat, a cinematic wall of held voices. One chord a bar while the bass walks down and up
+    // (A, B, C, C#, D, G, F, Bb, B, E), a choir and strings in several parts that move by small steps from chord to chord,
+    // a high shimmer, and big scattered impacts instead of a groove. The final adds a pulse of eighths in the strings.
+    const F = S === 'final',
+      cyc = bi % 4;
+    const Vw = (lo, n) => auVoice(c, lo, n, true); // the chord's notes inside one octave: the voices barely move
+    if (s === 0) {
+      auNote('bass', B, t, d * 16, 0.3, out);
+      auNote('cello', B + 12, t, d * 16, 0.36, out);
+      P(B + 12, d * 16, 0.34);
+      P(B + 24, d * 16, 0.28);
+      auChoir(Vw(57, 4), t, d * 15.5, F ? 0.55 : 0.5, Object.assign({ vow: 'a' }, out));
+      auChoir(Vw(72, 3), t, d * 15.5, F ? 0.42 : 0.38, Object.assign({ vow: 'o' }, out));
+      for (const m of Vw(64, 3)) auNote('violin', m, t, d * 16, 0.24, out);
+      for (const m of Vw(76, 2)) auNote('violin', m, t, d * 16, 0.19, out);
+      auNote('violin', auIn((c.r + c.iv[1]) % 12, 88), t, d * 16, 0.22, out); // the shimmer, high above
+      for (const m of Vw(50, 3)) auNote('organ', m, t, d * 16, 0.1, out); // the angel's organ, far behind
+      if (cyc === 0) {
+        D('timp', 0.45, { m: auIn(c.b, 33) });
+        D('crash', F ? 0.6 : 0.5);
+      }
+      // the demon: men singing low, the Devourer growling under them, and on every other chord a note that grinds
+      // a semitone above the root, high in the violins
+      men(F ? 0.4 : 0.34, 4);
+      growl(F ? 0.16 : 0.13);
+      if (cyc % 2 === 1) auNote('violin', auIn((c.r + 1) % 12, 77), t, d * 16, 0.12, out);
+    }
+    if (cyc === 3 && s === 8) {
+      auChoir([B + 12, B + 13, B + 18], t, d * 8, 0.3, Object.assign({ vow: 'o' }, out));
+      D('swell', 0.5, { d: d * 8 });
+    } // a roar
+    if (cyc === 1 && s === 12) devil(0.3);
+    // the impacts: a four-bar cycle of booms (taiko and kick), claps and ticks, never the same twice in a row
+    const LOW = ['#.+.....+...#.+.', '.+..#.+...#.....', '#+..+.....+....#', '.+.......+.+..#.'][
+      cyc
+    ];
+    const MID = ['#.......#...#...', '....+...#...#...', '....+......#....', '.........#...#..'][
+      cyc
+    ];
+    const HI = ['..+...+.#...+.+.', '#.#.#.+.#.#...+.', '..#...#.#.+.....', '...+...+...+....'][
+      cyc
+    ];
+    const l = LOW[s],
+      m = MID[s],
+      h = HI[s];
+    if (l === '#') {
+      D('taiko', F ? 0.6 : 0.5);
+      D('kick', 0.22);
+    } else if (l === '+') D('taiko', 0.24);
+    if (m === '#') {
+      D('snare', 0.5);
+      D('rim', 0.25);
+    } else if (m === '+') D('frame', 0.45);
+    if (h === '#') D('ohat', 0.3);
+    else if (h === '+') D('hat', 0.22);
+    else if (s % 2) D('hat', 0.07); // a little air
+    if ((s === 10 && cyc === 2) || (s === 3 && cyc % 2)) D('metal', 0.16); // the chains
+    // a soft piano arpeggio inside the voices
+    if (s % 2 === 0 && !F) {
+      const v = Vw(60, 9),
+        i = [0, 1, 2, 3, 2, 1, 2, 3][s >> 1];
+      P(v[i % v.length] + 12 * Math.floor(i / v.length), d * 3, 0.13);
+    }
+    if (F) {
+      // the last feast: the strings pulse in eighths and the booms come every beat in the second half of each phrase
+      if (s % 4 === 2) auNote('violin', Vw(57, 3)[(s >> 2) % 3], t, d * 1.4, 0.15, out);
+      if (cyc >= 2 && s % 4 === 0) D('taiko', 0.34);
+      if (s % 4 === 0) auSyn('dist', B, t, d * 3, s % 8 === 0 ? 0.2 : 0.14, out); // the Devourer's pulse
+      if (s === 0 || s === 10) {
+        const r = ct(45, 0);
+        for (const m of [r, r + 1]) auNote('trombone', m, t, d * 2.5, 0.3, out);
+      } // low brass, grinding
+      if (s === 0 && bi % 2 === 0) D('crash', 0.4);
+    }
+    if (lastBar && s === 0) D('swell', 0.8, { d: d * 16 });
+  } else if (S === 'bridge') {
+    // the calm: the piano alone with the choir and the heartbeat; the beat comes back in the last two bars
+    if (s === 0) {
+      P(B + 12, d * 16, 0.45);
+      P(B + 24, d * 16, 0.3);
+      choir(57, 0.22, 'o');
+      auNote('cello', B + 12, t, d * 16, 0.22, out);
+    }
+    if (s % 2 === 0) P(ct(64, [0, 1, 2, 3, 2, 1, 2, 3][s >> 1]), d * 3, 0.2);
+    if (bi === 0 && s === 0) D('timp', 0.7, { m: 33 });
+    if (s === 0) growl(0.1);
+    if (bi % 2 === 1 && s === 8) devil(0.32);
+    if (bi >= 4 && s === 0) men(0.24);
+    if (bi < 6 && (s === 0 || s === 6)) D('heart', 0.6);
+    if (bi >= 4 && s % 4 === 0) box(0.12);
+    if (bi >= 6) {
+      if (s % 4 === 0) D('kick', 0.8);
+      D('snare', 0.15 + (((bi - 6) * 16 + s) / 32) * 0.65);
+    }
+    if (lastBar && s === 0) D('swell', 1, { d: d * 16 });
+  } else if (S === 'outro') {
+    // only the piano and the music box are left, slower and softer, then silence
+    const fade = 1 - bi / bar.sec.bars;
+    if (s === 0) {
+      P(B + 12, d * 16, 0.4 * fade + 0.1);
+      P(B + 24, d * 16, 0.25 * fade + 0.05);
+    }
+    if (s % 4 === 0 && bi < 6) P(ct(64, [0, 1, 2, 1][s >> 2]), d * 4, 0.2 * fade + 0.05);
+    if (bi >= 2 && s % 2 === 0 && bi < 7) box(0.16 * fade + 0.04);
+    if (bi < 2 && s === 0) {
+      D('kick', 0.6 * fade);
+      choir(57, 0.3 * fade, 'o');
+    }
+    if (bi < 3 && (s === 0 || s === 6)) D('heart', 0.5 * fade);
+    if (lastBar && s === 0) {
+      choir(57, 0.2, 'o');
+      auNote('organ', B + 12, t, d * 40, 0.18, out);
+      auNote('xylo', 81, t, 2, 0.25, out);
+      D('swell', 0.25, { d: d * 16 });
+    }
+  }
+}
+// the choir's songs: which tune, which band and which instrument plays your notes
+const CH_DEF = {
+  seraph: {
+    bpm: CH_BPM,
+    sect: CH_SECT,
+    mel: CH_MEL,
+    scale: CH_SCALE,
+    auto: 'final',
+    band: chBandSeraph,
+    lead: [['xylo', 0, 1, 0.35]],
+    cue: ['harp', -12, 0.32, 0.35],
+    sharp: (c, m) => (c.r % 12 === 6 && m % 12 === 9 ? m + 1 : m),
+  }, // over F#, A becomes A#
+  devore: {
+    fused: true,
+    bpm: 130,
+    sect: CHD_SECT,
+    mel: CHD_MEL,
+    scale: CHD_SCALE,
+    auto: 'final',
+    band: chBandDevore,
+    sharp: chdSharp,
+    lead: [
+      ['piano', 0, 0.9, 0.5],
+      ['violin', 0, 0.22, 0.3],
+    ],
+    cue: ['cello', -12, 0.26, 0.18], // it murmurs each note, low, a moment before you play it
+    // in the Devouring your notes are sung: a voice and a violin that hold each note until the next, over a soft piano touch
+    leads: {
+      climax: [
+        ['choir', 0, 0.85, 'hold'],
+        ['violin', 0, 0.65, 'hold'],
+        ['organ', -12, 0.35, 'hold'],
+        ['piano', 0, 0.35, 0.4],
+      ],
+      final: [
+        ['choir', 0, 0.7, 'hold'],
+        ['violin', 0, 0.6, 'hold'],
+        ['organ', -12, 0.35, 'hold'],
+        ['piano', 0, 0.5, 0.35],
+      ],
+    },
+  },
+};
 // your keys for the four arrows (Options): D F J K by default; the arrow keys always work too
 const CH_DIR = ['←', '↓', '↑', '→'],
   CH_COL = ['#c27bff', '#4ad0ff', '#5ff59a', '#ff7ad9'];
@@ -5109,7 +5954,7 @@ function calibOpen(done) {
 const BG_CHORALE = {
   portrait: () => bgDevice() === 'phone',
   init(S) {
-    const song = chSong();
+    const song = chSong(BG_.chId);
     ensureAudio();
     Object.assign(S, {
       song,
@@ -5160,7 +6005,7 @@ const BG_CHORALE = {
         if (tt > AC.currentTime - 0.05) {
           chBand(song, S.k, tt);
           for (const m of song.auto[S.k] || [])
-            auNote('xylo', m, tt, 0.35, 0.6, { out: AU.mw, pri: 1 });
+            chLead(song, m, tt, 0.6, 0.15, song.bars[(S.k / 16) | 0].sec);
         }
         if (S.k % 4 === 0) S.beatAt = tt;
         S.k++;
@@ -5242,10 +6087,14 @@ const BG_CHORALE = {
     }
     // you play the melody: each arrow hit is its note
     if (AC)
-      auNote('xylo', best.m, AC.currentTime + 0.005, 0.35, best.dbl ? 0.45 : 0.75, {
-        out: AU.mw,
-        pri: 1,
-      });
+      chLead(
+        S.song,
+        best.m,
+        AC.currentTime + 0.005,
+        best.dbl ? 0.45 : 0.75,
+        best.du,
+        S.bar && S.bar.sec
+      );
     S.judge.push({
       lane,
       s: p === 1 ? 'Parfait !' : p > 0.8 ? 'Super !' : 'Bien !',
@@ -7103,6 +7952,87 @@ function biDraw(c, S, t) {
 }
 
 /* Chorale des chérubins */
+const chDv = () => !!(BG_.B && BG_.B.song && CH_DEF[BG_.B.song] && CH_DEF[BG_.B.song].fused); // the choir of the Devoured Seraph (4.7.3)
+// its sky: the same temple, eaten by the void: a dark violet sky, a blood-red horizon, rifts onto the stars, broken columns
+function chBGDv(c, W, H) {
+  chBG(c, W, H);
+  const P = H > W,
+    R = mapRng(77);
+  c.save();
+  c.globalCompositeOperation = 'multiply';
+  const dk = c.createLinearGradient(0, 0, 0, H);
+  dk.addColorStop(0, '#2a1446');
+  dk.addColorStop(0.5, '#5a2a7a');
+  dk.addColorStop(0.85, '#a0406a');
+  dk.addColorStop(1, '#c05a5a');
+  c.fillStyle = dk;
+  c.fillRect(0, 0, W, H);
+  c.restore();
+  // rifts onto deep space, with their violet rims and a few stars inside
+  const g = chGeo({ P }),
+    L0 = g.lx[0] - g.half - 40,
+    L1 = g.lx[3] + g.half + 40; // (none over the arrows' tracks)
+  for (let i = 0; i < 7; i++) {
+    const rx = 30 + R() * (P ? 40 : 70),
+      side = i % 2,
+      x = side
+        ? L1 + rx + R() * Math.max(0, W - L1 - 2 * rx)
+        : L0 - rx - R() * Math.max(0, L0 - 2 * rx),
+      y = H * (0.17 + R() * 0.42),
+      ry = rx * (0.22 + R() * 0.15),
+      a = (R() - 0.5) * 0.9;
+    c.save();
+    c.translate(x, y);
+    c.rotate(a);
+    if (P) c.globalAlpha = 0.6;
+    c.fillStyle = 'rgba(176,107,255,.25)';
+    c.beginPath();
+    c.ellipse(0, 0, rx * 1.25, ry * 1.6, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#05010e';
+    c.beginPath();
+    c.ellipse(0, 0, rx, ry, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#b06bff';
+    c.lineWidth = 3;
+    c.stroke();
+    for (let k = 0; k < 8; k++) {
+      c.fillStyle = k % 2 ? '#e8d8ff' : '#ffd0f0';
+      c.fillRect((R() - 0.5) * rx * 1.4, (R() - 0.5) * ry, 2, 2);
+    }
+    c.restore();
+  }
+  // violet motes drifting in the dark
+  for (let i = 0; i < 90; i++) {
+    c.fillStyle = `rgba(${R() < 0.5 ? '201,166,255' : '255,140,200'},${0.25 + R() * 0.5})`;
+    c.fillRect(R() * W, R() * H * 0.7, 2, 2);
+  }
+  // the columns cracked and their tops bitten off
+  if (!P)
+    for (const x of [40, W - 40]) {
+      c.fillStyle = '#1c0b2e';
+      c.beginPath();
+      c.moveTo(x - 40, 50);
+      for (let k = 0; k <= 8; k++) c.lineTo(x - 40 + k * 10, 50 + (k % 2 ? 34 : 6) + R() * 18);
+      c.lineTo(x + 40, 40);
+      c.lineTo(x + 40, 0);
+      c.lineTo(x - 40, 0);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(28,11,46,.75)';
+      c.lineWidth = 3;
+      c.beginPath();
+      let cy = 110,
+        cx = x - 8;
+      c.moveTo(cx, cy);
+      for (let k = 0; k < 6; k++) {
+        cx += (R() - 0.5) * 26;
+        cy += 40 + R() * 50;
+        c.lineTo(cx, cy);
+      }
+      c.stroke();
+    }
+}
 function chBG(c, W, H) {
   const P = H > W,
     sky = c.createLinearGradient(0, 0, 0, H);
@@ -7202,6 +8132,8 @@ const hexRgb = h => {
   const n = parseInt(h.slice(1), 16);
   return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
 };
+// in the devoured choir the cherubs are drained of their gold: dark violet wings and ring, a sickly green eye
+const CH_DVF = 'hue-rotate(230deg) saturate(1.3) brightness(.4) contrast(1.25)';
 function chCherub(c, x, y, s, t, i, sg, beat) {
   // the cherubs of the game (the winged eyes), one per arrow: they bounce on the beat and light up in their colour when they sing
   const e =
@@ -7213,7 +8145,7 @@ function chCherub(c, x, y, s, t, i, sg, beat) {
     ox = w.x,
     old = ctx,
     oc = G.crowd;
-  ctx = c;
+  ctx = chDv() ? tintCtx(c, CH_DVF) : c;
   G.crowd = true; // (no shadow glow: too costly here)
   e.x = w.x + (i < 2 ? -400 : 400);
   e.y = GROUND - 80 + e.h / 2; // they look toward the Seraph
@@ -7378,7 +8310,10 @@ function chPoseUp(S, T) {
     if (n.t - T < -0.05 || n.dbl) continue;
     // (the Seraph now moves when you press the arrow: see chPoseGo)
     // it sings the note a moment before you play it
-    if (AC) auNote('harp', n.m - 12, AC.currentTime + 0.005, 0.35, 0.32, { out: AU.mw });
+    if (AC) {
+      const q = S.song.def.cue;
+      auNote(q[0], n.m + q[1], AC.currentTime + 0.005, q[3], q[2], { out: AU.mw });
+    }
   }
   S.poseFx = Math.max(0, (S.poseFx || 0) - (1 / 60) * 4);
 }
@@ -7488,7 +8423,7 @@ function chPoseAt(S, T, t) {
   return p;
 }
 // the flames of its fire phase: tongues of fire all around its body and along its wings, flickering and swaying
-function chFlames(c, s, t, F, front) {
+function chFlames(c, s, t, F, front, dv) {
   c.save();
   const N = front ? 8 : 24;
   for (let i = 0; i < N; i++) {
@@ -7517,11 +8452,17 @@ function chFlames(c, s, t, F, front) {
     const h = (150 + 55 * Math.sin(t * 13 + sd) + 30 * Math.sin(t * 23 + sd * 3)) * s * sz * F,
       w = 36 * s * sz * (0.85 + 0.15 * Math.sin(t * 9 + sd)),
       sw = Math.sin(t * 7 + sd) * w * 0.9;
-    for (const [m, c0, c1] of [
-      [1, 'rgba(230,50,10,0.9)', 'rgba(255,40,0,0)'],
-      [0.75, 'rgba(255,140,20,0.95)', 'rgba(255,90,10,0)'],
-      [0.45, 'rgba(255,240,150,1)', 'rgba(255,200,60,0)'],
-    ]) {
+    for (const [m, c0, c1] of dv
+      ? [
+          [1, 'rgba(40,6,80,0.95)', 'rgba(30,0,60,0)'],
+          [0.75, 'rgba(140,50,240,0.95)', 'rgba(110,30,220,0)'],
+          [0.45, 'rgba(240,205,255,1)', 'rgba(200,140,255,0)'],
+        ]
+      : [
+          [1, 'rgba(230,50,10,0.9)', 'rgba(255,40,0,0)'],
+          [0.75, 'rgba(255,140,20,0.95)', 'rgba(255,90,10,0)'],
+          [0.45, 'rgba(255,240,150,1)', 'rgba(255,200,60,0)'],
+        ]) {
       const g = c.createLinearGradient(fx, fy, fx, fy - h * m);
       g.addColorStop(0, c0);
       g.addColorStop(1, c1);
@@ -7542,7 +8483,11 @@ function chFlames(c, s, t, F, front) {
       const r = (190 + k * 22) * s,
         a0 = t * (1.6 + k * 0.5) * (k % 2 ? -1 : 1);
       c.strokeStyle =
-        ['rgba(255,120,30,', 'rgba(255,200,80,', 'rgba(255,70,20,'][k] + 0.5 * F + ')';
+        (dv
+          ? ['rgba(150,70,255,', 'rgba(220,170,255,', 'rgba(110,30,220,']
+          : ['rgba(255,120,30,', 'rgba(255,200,80,', 'rgba(255,70,20,'])[k] +
+        0.5 * F +
+        ')';
       c.lineWidth = (10 - k * 2) * s;
       for (let q = 0; q < 4; q++) {
         c.beginPath();
@@ -7552,6 +8497,48 @@ function chFlames(c, s, t, F, front) {
     }
   }
   c.restore();
+}
+// the Devourer in the Seraph, drawn in its own small picture (its eye at 0,0): tentacles hanging out of the bottom of the
+// picture behind it; over it, a ring of hooked teeth around the eye
+function chFusedFx(c, s, t, front) {
+  const k = s / 1.9;
+  if (!front) {
+    for (let i = 3; i >= 0; i--) {
+      const sd = i % 2 ? 1 : -1,
+        lay = i >> 1,
+        sx = sd * (60 + lay * 70) * k,
+        sy = 120 * k,
+        ex = sd * (260 + lay * 200 + Math.sin(t * 0.6 + i) * 40) * k,
+        ey = (270 + lay * 30) * s; // (they stop well above the arrows' targets, whatever its pose)
+      const mx = (sx + ex) / 2 + sd * 90 * k + Math.sin(t * 0.9 + i * 2) * 50 * k,
+        my = (sy + ey) / 2 + Math.cos(t * 0.7 + i) * 30 * k;
+      dvTentacle(c, sx, sy, mx, my, ex, ey, (70 - lay * 16) * k, sd, t, i, lay === 1);
+    }
+    return;
+  }
+  const R = 120 * k;
+  c.strokeStyle = '#3a0c22';
+  c.lineWidth = 22 * k;
+  c.beginPath();
+  c.arc(0, 0, R, 0, TAU);
+  c.stroke();
+  c.fillStyle = '#efe4d2';
+  c.strokeStyle = '#2a0610';
+  c.lineWidth = 1.5;
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * TAU + t * 0.3;
+    c.save();
+    c.rotate(a);
+    c.translate(R - 4 * s, 0);
+    c.beginPath();
+    c.moveTo(0, -7 * s);
+    c.quadraticCurveTo(-15.5 * s, -2 * s, -24.4 * s, 4 * s);
+    c.lineTo(0, 7 * s);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
 }
 function chSeraph(c, x, y, s, t, S, alpha) {
   // the real Seraph of the boss fight; it dashes into the pose of each direction, and in the grand finale it is on fire (its third phase)
@@ -7572,9 +8559,11 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       noGlory: true,
       boss: { ph: 2, rings: [1, 1, 1] },
     });
+  const DV = chDv(); // the Devoured Seraph: the same boss, fused with the Star Devourer (its colours, tentacles, wounds and the maw around its eye)
   e.t = t;
   e.boss.ph = F > 0.5 ? 3 : 2;
   e.sS = s;
+  e.boss.fused = DV ? 1 : 0;
   // The Seraph is drawn into its own small canvas (at 60 % of the screen's sharpness, without the shadow glow, which cost the most),
   // then that picture is placed on the screen: once for the Seraph, and again, faded, for its ghosts when it dashes.
   // (Drawing the boss in full, two or three times a frame, made the choir lag badly.)
@@ -7589,9 +8578,10 @@ function chSeraph(c, x, y, s, t, S, alpha) {
   }
   const paint = p => {
     // repainted 30 times a second (its wings and rings move slowly); the pose itself (lean, squash, place) is applied when it is placed, every frame
+    // (the Devoured Seraph 16 times a second: recolouring it costs, and its tentacles move slowly too)
     if (
       S.serPT != null &&
-      t - S.serPT < 1 / 31 &&
+      t - S.serPT < (DV ? 1 / 17 : 1 / 31) &&
       t >= S.serPT &&
       (S.hurtT == null || (S.pre ? 0 : chNow(S)) - S.hurtT > 0.8)
     )
@@ -7614,7 +8604,9 @@ function chSeraph(c, x, y, s, t, S, alpha) {
     G.crowd = true; // (no shadow glow)
     try {
       oc.save();
-      if (F > 0) chFlames(oc, s, t, F, false);
+      if (F > 0) chFlames(oc, s, t, F, false, DV); // (its fire burns violet)
+      if (DV) chFusedFx(oc, s, t, false);
+      if (DV) ctx = tintCtx(oc, SER_FUSE.f);
       const M = oc.getTransform();
       oc.save();
       oc.translate(0, e.h / 2);
@@ -7623,6 +8615,8 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       oc.setTransform(M);
       oc.globalAlpha = 1;
       oc.globalCompositeOperation = 'source-over';
+      ctx = oc;
+      if (DV) chFusedFx(oc, s, t, true);
       const hu = S.hurtT == null ? 9 : (S.pre ? 0 : chNow(S)) - S.hurtT;
       if (hu < 0.7) {
         // ouch: a cross in its eye, and little stars turning around it
@@ -7659,7 +8653,7 @@ function chSeraph(c, x, y, s, t, S, alpha) {
         }
         oc.restore();
       }
-      if (F > 0) chFlames(oc, s, t, F, true);
+      if (F > 0) chFlames(oc, s, t, F, true, DV);
       oc.restore();
     } catch (err) {
       oc.restore();
@@ -7681,15 +8675,15 @@ function chSeraph(c, x, y, s, t, S, alpha) {
     c.restore();
   };
   // a soft light behind it (instead of the costly shadow glow)
-  chGlow(c, x, y, 300 * s, '255,240,200', 0.3 * alpha);
+  chGlow(c, x, y, 300 * s, DV ? '170,90,255' : '255,240,200', (DV ? 0.4 : 0.3) * alpha);
   if (F > 0) {
     // a blazing halo behind it, pulsing on the beat
     const R = (360 + (S.beatF || 0) * 80) * s;
-    chGlow(c, x, y, R, '255,140,50', 0.7 * F);
-    chGlow(c, x, y, R * 0.55, '255,200,90', 0.45 * F);
+    chGlow(c, x, y, R, DV ? '150,60,255' : '255,140,50', 0.7 * F);
+    chGlow(c, x, y, R * 0.55, DV ? '230,150,255' : '255,200,90', 0.45 * F);
   }
   const P = chPoseAt(S, T, t),
-    col = S.pose != null ? (F > 0.5 ? '#ff8a2a' : CH_COL[S.pose]) : '#fff';
+    col = S.pose != null ? (F > 0.5 ? (DV ? '#c98aff' : '#ff8a2a') : CH_COL[S.pose]) : '#fff';
   paint(P);
   // speed lines and ghosts behind it while it dashes
   if (u >= CH_SW && u < CH_SW + CH_GO + 0.12) {
@@ -7731,9 +8725,9 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       to = CH_POSES[S.pose];
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = (1 - k) * alpha;
+    c.globalAlpha = (1 - k) * alpha * (DV ? 0.4 : 1);
     c.strokeStyle = col;
-    c.lineWidth = 14 * (1 - k) * s + 2;
+    c.lineWidth = (DV ? 6 : 14) * (1 - k) * s + 2;
     c.beginPath();
     c.ellipse(
       x + to.dx * s,
@@ -7755,7 +8749,15 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       al = Math.min(1, m * 2, (2 - m) * 4);
     c.save();
     c.globalAlpha = al;
-    bgTxt(c, 'Ça s’accélère !', x, y + 190 * s, 54 + (2 - m) * 6, '#ffb347');
+    bgTxt(
+      c,
+      DV ? 'Le festin commence !' : 'Ça s’accélère !',
+      x,
+      y + (DV ? (BG_.lw < BG_.lh ? 250 : -170) : 190) * s,
+      /* (the devoured one: above it, away from the combo; in portrait below it, away from the HUD) */ 54 +
+        (2 - m) * 6,
+      DV ? '#d9a6ff' : '#ffb347'
+    );
     c.restore();
   }
   // on fire: sparks and embers flying up from it
@@ -7770,7 +8772,7 @@ function chSeraph(c, x, y, s, t, S, alpha) {
         vy: rnd(-260, -110),
         l: rnd(0.4, 0.9),
         ml: 0.9,
-        c: ['#ff8a2a', '#ffd36b', '#ff4a1a'][q % 3],
+        c: (DV ? ['#b06bff', '#f0d0ff', '#6a2ad0'] : ['#ff8a2a', '#ffd36b', '#ff4a1a'])[q % 3],
         s: rnd(3, 8),
         g: -80,
       });
@@ -7781,7 +8783,8 @@ function chDraw(c, S, t) {
     g = chGeo({ P }),
     W = g.W,
     H = g.H;
-  c.drawImage(bgCache('chorale', W, H, chBG), 0, 0, W, H);
+  const DV = chDv();
+  c.drawImage(DV ? bgCache('choraleDv', W, H, chBGDv) : bgCache('chorale', W, H, chBG), 0, 0, W, H);
   const T = S.pre ? 0 : chNow(S),
     beatF = S.pre ? 0 : S.beatF || 0,
     K = chKeys();
@@ -7789,8 +8792,11 @@ function chDraw(c, S, t) {
     c.save();
     c.globalCompositeOperation = 'lighter';
     const lg = c.createRadialGradient(W / 2, g.ry, 10, W / 2, g.ry, W * 0.6);
-    lg.addColorStop(0, `rgba(255,220,150,${0.18 * beatF})`);
-    lg.addColorStop(1, 'rgba(255,220,150,0)');
+    lg.addColorStop(
+      0,
+      DV ? `rgba(190,110,255,${0.22 * beatF})` : `rgba(255,220,150,${0.18 * beatF})`
+    );
+    lg.addColorStop(1, DV ? 'rgba(190,110,255,0)' : 'rgba(255,220,150,0)');
     c.fillStyle = lg;
     c.fillRect(0, 0, W, H);
     c.restore();
@@ -7804,9 +8810,9 @@ function chDraw(c, S, t) {
     tw = g.half * 8;
   {
     const tg2 = c.createLinearGradient(0, 0, 0, H);
-    tg2.addColorStop(0, 'rgba(20,10,50,.08)');
-    tg2.addColorStop(0.45, 'rgba(20,10,50,.38)');
-    tg2.addColorStop(1, 'rgba(20,10,50,.55)');
+    tg2.addColorStop(0, DV ? 'rgba(8,2,18,.2)' : 'rgba(20,10,50,.08)');
+    tg2.addColorStop(0.45, DV ? 'rgba(8,2,18,.5)' : 'rgba(20,10,50,.38)');
+    tg2.addColorStop(1, DV ? 'rgba(8,2,18,.62)' : 'rgba(20,10,50,.55)');
     c.fillStyle = tg2;
   }
   bgRR(c, tx0, -20, tw, H + 40, 24);
@@ -7938,7 +8944,7 @@ function chDraw(c, S, t) {
   c.fillRect(0, H - 8, W, 8);
   c.fillStyle = '#ffd76e';
   c.fillRect(0, H - 8, W * prog, 8);
-  if (S.combo > 3) {
+  if (S.combo > 3 && !(DV && (S.fireMsg || 0) > 0)) {
     const pop = 1 + Math.max(0, S.comboT || 0) * 0.6;
     c.save();
     c.translate(W / 2, P ? 700 : 470);
