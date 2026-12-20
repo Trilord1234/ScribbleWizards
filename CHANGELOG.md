@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **A second song for the choir: « Le Séraphin Dévoré »**, for the angel once the Star Devourer has eaten it. A dark lullaby that turns into a storm, in A minor at 130 BPM, about 2 min 30, 369 arrows:
+  - **Berceuse**: an old, slightly out-of-tune music box, a heartbeat, the Devourer starting to growl.
+  - **Couplet**: the piano running in sixteenths over a glitchy beat.
+  - **La faim monte**: hammered chords, trembling violins and a growing roll.
+  - **Dévoration**: long chords held one bar each while the bass walks down and back up (A, B, C, C#, D, G, F, B♭7, B, E), a choir and strings in several parts, scattered cinematic impacts instead of a steady beat. Your notes are sung: a voice and a violin hold each note until the next, doubled by an organ an octave below.
+  - **Accalmie**, then **Dernier festin** (the Devouring again at 132 BPM, much busier, with grinding low brass and the Devourer's pulse), then **Silence**.
+  - Angel and demon together: under the angelic choir, a low male choir, the Devourer's growl (a distorted bass and a voice a semitone apart), a bell on the tritone, violin notes grinding a semitone above the chord, a roar every four bars, chains.
+  - It is not playable yet: the next commit adds the level that uses it.
+
+### Changed
+- The choir's songs are now data (`CH_DEF`): each song has its sections, melody, scale, how notes bend to the chords, its band, the instruments that play your notes (per section if needed) and the instrument that whispers each note before you play it. The Seraph's song is unchanged.
+- A chord in a song can name its bass note (`'E/B'`).
+- Your sung notes are kept even when many sounds play at once (they now have priority over the band).
+
 ## [4.7.2]
 
 ### Added

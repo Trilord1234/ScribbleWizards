@@ -655,7 +655,7 @@ const VOW = {
   ],
 };
 function auChoir(ms, t, dur, v = 1, o = {}) {
-  if (!AC || AU.vo > AU.max - 6) return;
+  if (!AC || AU.vo > AU.max - 6 + (o.pri ? 30 : 0)) return;
   const out = o.out || AU.mw,
     inG = AC.createGain(),
     sum = AC.createGain(),

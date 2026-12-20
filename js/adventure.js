@@ -4667,23 +4667,27 @@ const CH_MEL = {
   ],
 };
 const CH_SCALE = [61, 62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81, 83, 85]; // B minor, C#4 to C#6 (A turns to A# over F#: the harmonic minor)
-function chSong() {
-  const bars = [],
+function chSong(id) {
+  const D = CH_DEF[id] || CH_DEF.seraph,
+    bars = [],
     notes = [],
     auto = {};
   let step = 0,
     tm = 0;
   const stepT = [];
-  for (const S of CH_SECT) {
+  for (const S of D.sect) {
     const chs = S.ch.split(' ');
     for (let b = 0; b < S.bars; b++) {
       // the tempo of this bar: steady, or slowing down bar after bar (rit: from, to)
       const bpm = S.rit
           ? S.rit[0] + (S.rit[1] - S.rit[0]) * Math.pow(b / (S.bars - 1), 1.4)
-          : S.bpm || CH_BPM,
+          : S.bpm || D.bpm,
         d16 = 60 / bpm / 4;
-      const c = auChord(chs[b % chs.length]),
-        mel = CH_MEL[S.k][(S.from || 0) + b] || '';
+      // a chord can name its bass note: 'E/B' = E major over a B
+      const cn = chs[b % chs.length].split('/'),
+        c = auChord(cn[0]),
+        mel = D.mel[S.k][(S.from || 0) + b] || '';
+      c.b = cn[1] ? auChord(cn[1]).r : c.r;
       bars.push({ sec: S, c, step, t0: tm, d16 });
       for (let i = 0; i < 16; i++) stepT.push(tm + i * d16);
       for (let i = 0; i < 16; i++) {
@@ -4692,28 +4696,48 @@ function chSong() {
         const deg = parseInt(ch, 16),
           t = tm + i * d16,
           lane = deg % 4;
-        const sharp = m => (c.r % 12 === 6 && m % 12 === 9 ? m + 1 : m); // over F#, A becomes A#
+        const sharp = m => D.sharp(c, m);
         // the Seraph's rage (the grand finale): a note squeezed between two others, on an off sixteenth, is played by the band
         // instead of falling as an arrow. The music stays the same, the fast runs just get half as many arrows.
         const nb = j => mel[j] && mel[j] !== '.';
-        if (S.k === 'final' && i % 2 === 1 && (nb(i - 1) || nb(i + 1))) {
-          (auto[step + i] = auto[step + i] || []).push(sharp(CH_SCALE[deg]));
+        if (S.k === D.auto && i % 2 === 1 && (nb(i - 1) || nb(i + 1))) {
+          (auto[step + i] = auto[step + i] || []).push(sharp(D.scale[deg]));
           continue;
         }
-        notes.push({ t, m: sharp(CH_SCALE[deg]), lane });
+        notes.push({ t, m: sharp(D.scale[deg]), lane });
         // two arrows at once only where the music hits hard: the first note of the big phrases, with the third below
         if (i === 0 && S.dbl && S.dbl.includes(b))
-          notes.push({ t, m: sharp(CH_SCALE[Math.max(0, deg - 2)]), lane: (lane + 2) % 4, dbl: 1 });
+          notes.push({ t, m: sharp(D.scale[Math.max(0, deg - 2)]), lane: (lane + 2) % 4, dbl: 1 });
       }
       step += 16;
       tm += 16 * d16;
     }
   }
   stepT.push(tm);
-  return { bars, notes, auto, len: tm, stepT };
+  // how long each note can ring: until the next one (a sung or bowed lead holds its notes)
+  const one = notes.filter(n => !n.dbl);
+  one.forEach((n, i) => {
+    n.du = Math.min(2.2, ((one[i + 1] || { t: tm }).t - n.t) * 0.95);
+  });
+  notes.forEach(n => {
+    if (n.dbl) n.du = (one.find(o => o.t === n.t) || {}).du || 0.4;
+  });
+  return { def: D, bars, notes, auto, len: tm, stepT };
 }
-// the backing band, one sixteenth at a time
+// the backing band of the song, one sixteenth at a time, and the melody you play (each arrow hit is its note)
 function chBand(song, k, t) {
+  song.def.band(song, k, t);
+}
+function chLead(song, m, t, v, held, sec) {
+  const L = (sec && song.def.leads && song.def.leads[sec.k]) || song.def.lead;
+  for (const [i, o, g, du] of L) {
+    const len = du === 'hold' ? Math.max(0.25, held || 0.4) : du;
+    if (i === 'choir') auChoir([m + o], t, len, v * g, { out: AU.mw, vow: 'a', att: 0.05, pri: 1 });
+    else auNote(i, m + o, t, len, v * g, { out: AU.mw, pri: 1 });
+  }
+}
+// the Seraph's own song (4.6): a dark, driving church anthem
+function chBandSeraph(song, k, t) {
   const bar = song.bars[(k / 16) | 0];
   if (!bar) return;
   const s = k % 16,
@@ -4858,6 +4882,412 @@ function chBand(song, k, t) {
     }
   }
 }
+// ---- « Le Séraphin Dévoré » (4.7.3): the choir's second song, for the angel once the Star Devourer has eaten it ----
+// A dark lullaby turned into a storm, in A minor at 130 BPM: a music box and a piano alone, a glitchy beat, a slow climb,
+// then the « Dévoration »: long chords that hold while the bass climbs note by note under a wall of drums, the choir and the
+// angel's organ on top. The melody is written for this game (same rules as the Seraph's: one character per sixteenth).
+const CHD_SECT = [
+  { k: 'intro', n: 'Berceuse', bars: 8, ch: 'Am Am F E Am Am Dm E' },
+  { k: 'verse', n: 'Couplet', bars: 16, ch: 'Am F Am E Am F Dm E' },
+  { k: 'pre', n: 'La faim monte', bars: 8, ch: 'Dm Dm G C Am F Bb E' },
+  {
+    k: 'climax',
+    n: 'Dévoration',
+    bars: 16,
+    ch: 'Am Am E/B C C#dim A/C# Dm G F Bb7 G/B E Am F E E',
+    dbl: [0, 6, 11],
+  },
+  { k: 'bridge', n: 'Accalmie', bars: 8, ch: 'F E Am Am Dm E Am E' },
+  {
+    k: 'final',
+    n: 'Dernier festin',
+    bars: 16,
+    ch: 'Am Am E/B C C#dim A/C# Dm G F Bb7 G/B E Am F E E',
+    bpm: 132,
+    dbl: [0, 6, 12],
+  },
+  { k: 'outro', n: 'Silence', bars: 8, ch: 'Am F Dm E Am F E Am', rit: [134, 84] },
+];
+// '0'..'e' = a note of CHD_SCALE: 0 = E4, 3 = A4, 7 = E5, a = A5, e = E6
+const CHD_MEL = {
+  intro: [
+    '................',
+    '................',
+    '7.......5.......',
+    '4.......2.......',
+    '3...5...7...a...',
+    '9...7...5...3...',
+    '8...6...3...1...',
+    '0...2...4.6.7...',
+  ],
+  verse: [
+    '3.3.5..7..5.3...',
+    '5.5.8..7..5.3.1.',
+    '3.3.5..7..a.9.7.',
+    '6...4...2...0...',
+    '3.3.5..7..5.3...',
+    '5.5.8..a..8.7.5.',
+    '6.8.a..8..6.3.6.',
+    '7...........4...',
+    'a.a.9..7..9.a...',
+    '8.8.7..5..7.8...',
+    '7.7.5..3..5.7.a.',
+    '9...7...6...4...',
+    '3.5.7.a.9.7.5.3.',
+    '1.3.5.8.7.5.3.1.',
+    '3.6.8.a.8.6.8.a.',
+    '9.......b...e...',
+  ],
+  pre: [
+    '6.......8...a...',
+    'd...a...8...6...',
+    '6.......9...b...',
+    'c...9...7...5...',
+    '7...a...c...a...',
+    'c...a...8...5...',
+    '8...6...4...1...',
+    '0.2.4.7.9.b.e...',
+  ],
+  climax: [
+    '7.......a...c...',
+    'b.......a.....9.',
+    '9.......7...b...',
+    'c.......9...7...',
+    '9.......a...9.7.',
+    'c.......a.......',
+    'a.....d...c.a...',
+    'b.......d...b...',
+    'c.....a...8.....',
+    'd.......b...8...',
+    'b.....9...6...4.',
+    '9.......b.......',
+    'e...........c...',
+    'c.....a...c.a.8.',
+    'b...............',
+    '9...7...4...0...',
+  ],
+  bridge: [
+    '8.......7.......',
+    '6.......4.......',
+    '3...5...7...5...',
+    '3...............',
+    '6...8...a...8...',
+    '7...4...2...0...',
+    '3...7...a...c...',
+    'b.9.7.4.2.4.7.9.',
+  ],
+  final: [
+    '7.a.c.e.c.a.7.a.',
+    'b.a.9.a.b.c.d.c.',
+    '9.b.e.b.9.7.4.7.',
+    'c.9.7.9.c.ded.c.',
+    '9.a.9.7.9.a.c.a.',
+    'c.a.7.a.c.e.c.a.',
+    'a.d.a.8.6.8.a.d.',
+    'b.9.6.9.b.dcd.b.',
+    'c.a.8.a.c.a.8.5.',
+    'd.b.8.b.d.cbc.d.',
+    'b.9.6.9.b.d.b.9.',
+    'b.9.7.4.7.9.b.e.',
+    'e...c...a...c...',
+    'c.a.8.a.c.e.c.a.',
+    'b.9.7.9.b.e.b.9.',
+    'b...........4...',
+  ],
+  outro: [
+    '7.......5.......',
+    '5.......3.......',
+    '6.......3.......',
+    '4.......2.......',
+    '3...5...7.......',
+    '8...7...5.......',
+    '4...........2...',
+    '3...............',
+  ],
+};
+const CHD_SCALE = [64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88]; // A minor, E4 to E6
+// a note of the scale bends to the chord when the chord has a note just next to it that the scale lacks:
+// G → G# over E, C → C# over A, B → Bb over Bb
+const CHD_PCS = new Set(CHD_SCALE.map(m => m % 12));
+function chdSharp(c, m) {
+  const pcs = c.iv.map(i => (c.r + i) % 12),
+    has = p => pcs.includes(((p % 12) + 12) % 12);
+  if (has(m)) return m;
+  if (has(m + 1) && !CHD_PCS.has((m + 1) % 12)) return m + 1;
+  if (has(m - 1) && !CHD_PCS.has((m + 11) % 12)) return m - 1;
+  return m;
+}
+function chBandDevore(song, k, t) {
+  const bar = song.bars[(k / 16) | 0];
+  if (!bar) return;
+  const s = k % 16,
+    S = bar.sec.k,
+    c = bar.c,
+    bi = ((k / 16) | 0) - song.bars.findIndex(b => b.sec === bar.sec),
+    out = { out: AU.mw },
+    d = bar.d16;
+  const ct = (lo, i) =>
+    auIn((c.r + c.iv[i % c.iv.length]) % 12, lo) + 12 * Math.floor(i / c.iv.length);
+  const D = (kind, v, o) => auDrum(kind, t, v, o || {});
+  const P = (m, dur, v) => auNote('piano', m, t, dur, v, out);
+  const lastBar = bi === bar.sec.bars - 1,
+    B = auIn(c.b, 33); // the bass note (the chord's own bass for 'E/B')
+  // the music box: a broken chord in eighths, a little out of tune, like an old toy
+  const box = v =>
+    auNote(
+      'xylo',
+      ct(69, [0, 1, 2, 3, 1, 2, 3, 4][s >> 1]),
+      t,
+      0.5,
+      v,
+      Object.assign({ det: [1, 0.988, 1.006, 0.992][(s >> 1) % 4] }, out)
+    );
+  // the demon under the angel: a low male choir, a growl of the Devourer, a bell on the devil's interval (the tritone)
+  const men = (v, n) =>
+    auChoir(auVoice(c, 45, n || 3, true), t, d * 15.5, v, Object.assign({ vow: 'o' }, out));
+  const growl = (v, len) => {
+    auSyn('dist', B, t, d * (len || 16), v, out);
+    auChoir([B + 12, B + 13], t, d * (len || 16), v * 0.6, Object.assign({ vow: 'o' }, out));
+  };
+  const devil = v => {
+    auSyn('bell', auIn((c.r + 6) % 12, 72), t, 2.2, v, out);
+    auSyn('bell', auIn((c.r + 6) % 12, 72) - 11, t, 2.2, v * 0.6, out);
+  };
+  const choir = (lo, v, vow) =>
+    auChoir(
+      [0, 1, 2].map(i => ct(lo, i)),
+      t,
+      d * 15,
+      v,
+      Object.assign({ vow }, out)
+    );
+  if (S === 'intro') {
+    // a music box alone in the dark, a heartbeat, then the piano and the strings creep in
+    if (s % 2 === 0) box(bi < 2 ? 0.26 : 0.2);
+    if (bi >= 1 && (s === 0 || s === 6)) D('heart', bi < 6 ? 0.55 : 0.75);
+    if (bi >= 2 && s === 0) {
+      P(B + 12, d * 16, 0.42);
+      P(B + 24, d * 16, 0.3);
+    }
+    if (bi >= 4 && s === 0) {
+      auNote('cello', B + 12, t, d * 16, 0.32, out);
+      auNote('violin', ct(64, 1), t, d * 16, 0.14, out);
+    }
+    if (bi >= 6 && s === 0) choir(57, 0.16, 'o');
+    if (bi >= 4 && s === 0) growl(0.12);
+    if ((bi === 3 || bi === 7) && s === 8) devil(0.35);
+    if (lastBar && s === 0) D('swell', 0.9, { d: d * 16 });
+    if (lastBar && s >= 8) D('snare', 0.2 + (s - 8) * 0.07);
+  } else if (S === 'verse') {
+    // the piano runs in sixteenths over a glitchy, off-balance beat
+    const idx = [0, 2, 4, 2, 1, 2, 4, 2, 0, 2, 4, 2, 1, 3, 4, 3][s];
+    P(ct(57, idx), d * 1.5, s % 4 === 0 ? 0.36 : 0.22);
+    if (s === 0 || s === 10) {
+      P(B + 12, d * 6, 0.36);
+      P(B + 24, d * 6, 0.3);
+    }
+    if (s === 0 || s === 7 || s === 10 || (s === 14 && bi % 2)) D('kick', 0.72);
+    if (s === 4 || s === 12) {
+      D('snare', 0.62);
+      D('rim', 0.35);
+    }
+    if ([2, 6, 7, 10, 11, 13, 14].includes(s)) D('hat', s % 4 === 2 ? 0.4 : 0.24);
+    if (s === 15 && bi % 2) D('metal', 0.12); // a little glitch
+    if (s === 0 || s === 8) auNote('cello', B + 12, t, d * 7, 0.2, out);
+    if (bi >= 8 && s === 0) auNote('violin', ct(76, 0), t, d * 16, 0.13, out);
+    if (s === 0 && bi % 2 === 0) growl(0.1, 8);
+    if (bi >= 8 && s === 0) men(0.22);
+    if (bi % 4 === 3 && s === 12) devil(0.3);
+    if (bi >= 8 && s === 8) auNote('violin', ct(76, 1), t, d * 8, 0.11, out);
+    if (lastBar && s >= 12) D('tom', 0.6, { f: 220 - (s - 12) * 26 });
+    if (lastBar && s === 0) D('swell', 0.55, { d: d * 16 });
+  } else if (S === 'pre') {
+    // the hunger grows: hammered piano chords, trembling violins, the beat doubling, a long roll
+    if (s % 2 === 0) for (let i = 0; i < 3; i++) P(ct(57, i), d * 1.6, s % 8 === 0 ? 0.3 : 0.18);
+    if (s === 0) {
+      P(B + 12, d * 16, 0.5);
+      auNote('bass', B, t, d * 16, 0.5, out);
+      auNote('cello', B + 12, t, d * 16, 0.3, out);
+    }
+    auNote('violin', ct(72, 0), t, d * 0.9, 0.05 + bi * 0.012, out); // tremolo
+    if (bi >= 4 && s === 0) choir(57, 0.22 + (bi - 4) * 0.04, 'a');
+    if (s === 0) men(0.2 + bi * 0.025);
+    if (bi >= 4 && s % 2 === 0) auSyn('dist', B, t, d * 1.6, 0.12, out);
+    if (bi % 2 === 1 && s === 8) devil(0.28);
+    if (bi < 4) {
+      if (s === 0 || s === 8) D('kick', 0.85);
+      if (s === 8) D('snare', 0.6);
+      if (s % 4 === 2) D('hat', 0.25);
+    } else if (bi < 6) {
+      if (s % 4 === 0) D('kick', 0.9);
+      if (s === 4 || s === 12) D('snare', 0.7);
+      if (s % 2 === 0) D('hat', 0.28);
+    } else {
+      if (s % 4 === 0) D('kick', 0.95);
+      D('snare', 0.18 + (((bi - 6) * 16 + s) / 32) * 0.6);
+    }
+    if (lastBar && s === 0) D('swell', 1, { d: d * 16 });
+  } else if (S === 'climax' || S === 'final') {
+    // the Devouring: no beat, a cinematic wall of held voices. One chord a bar while the bass walks down and up
+    // (A, B, C, C#, D, G, F, Bb, B, E), a choir and strings in several parts that move by small steps from chord to chord,
+    // a high shimmer, and big scattered impacts instead of a groove. The final adds a pulse of eighths in the strings.
+    const F = S === 'final',
+      cyc = bi % 4;
+    const Vw = (lo, n) => auVoice(c, lo, n, true); // the chord's notes inside one octave: the voices barely move
+    if (s === 0) {
+      auNote('bass', B, t, d * 16, 0.3, out);
+      auNote('cello', B + 12, t, d * 16, 0.36, out);
+      P(B + 12, d * 16, 0.34);
+      P(B + 24, d * 16, 0.28);
+      auChoir(Vw(57, 4), t, d * 15.5, F ? 0.55 : 0.5, Object.assign({ vow: 'a' }, out));
+      auChoir(Vw(72, 3), t, d * 15.5, F ? 0.42 : 0.38, Object.assign({ vow: 'o' }, out));
+      for (const m of Vw(64, 3)) auNote('violin', m, t, d * 16, 0.24, out);
+      for (const m of Vw(76, 2)) auNote('violin', m, t, d * 16, 0.19, out);
+      auNote('violin', auIn((c.r + c.iv[1]) % 12, 88), t, d * 16, 0.22, out); // the shimmer, high above
+      for (const m of Vw(50, 3)) auNote('organ', m, t, d * 16, 0.1, out); // the angel's organ, far behind
+      if (cyc === 0) {
+        D('timp', 0.45, { m: auIn(c.b, 33) });
+        D('crash', F ? 0.6 : 0.5);
+      }
+      // the demon: men singing low, the Devourer growling under them, and on every other chord a note that grinds
+      // a semitone above the root, high in the violins
+      men(F ? 0.4 : 0.34, 4);
+      growl(F ? 0.16 : 0.13);
+      if (cyc % 2 === 1) auNote('violin', auIn((c.r + 1) % 12, 77), t, d * 16, 0.12, out);
+    }
+    if (cyc === 3 && s === 8) {
+      auChoir([B + 12, B + 13, B + 18], t, d * 8, 0.3, Object.assign({ vow: 'o' }, out));
+      D('swell', 0.5, { d: d * 8 });
+    } // a roar
+    if (cyc === 1 && s === 12) devil(0.3);
+    // the impacts: a four-bar cycle of booms (taiko and kick), claps and ticks, never the same twice in a row
+    const LOW = ['#.+.....+...#.+.', '.+..#.+...#.....', '#+..+.....+....#', '.+.......+.+..#.'][
+      cyc
+    ];
+    const MID = ['#.......#...#...', '....+...#...#...', '....+......#....', '.........#...#..'][
+      cyc
+    ];
+    const HI = ['..+...+.#...+.+.', '#.#.#.+.#.#...+.', '..#...#.#.+.....', '...+...+...+....'][
+      cyc
+    ];
+    const l = LOW[s],
+      m = MID[s],
+      h = HI[s];
+    if (l === '#') {
+      D('taiko', F ? 0.6 : 0.5);
+      D('kick', 0.22);
+    } else if (l === '+') D('taiko', 0.24);
+    if (m === '#') {
+      D('snare', 0.5);
+      D('rim', 0.25);
+    } else if (m === '+') D('frame', 0.45);
+    if (h === '#') D('ohat', 0.3);
+    else if (h === '+') D('hat', 0.22);
+    else if (s % 2) D('hat', 0.07); // a little air
+    if ((s === 10 && cyc === 2) || (s === 3 && cyc % 2)) D('metal', 0.16); // the chains
+    // a soft piano arpeggio inside the voices
+    if (s % 2 === 0 && !F) {
+      const v = Vw(60, 9),
+        i = [0, 1, 2, 3, 2, 1, 2, 3][s >> 1];
+      P(v[i % v.length] + 12 * Math.floor(i / v.length), d * 3, 0.13);
+    }
+    if (F) {
+      // the last feast: the strings pulse in eighths and the booms come every beat in the second half of each phrase
+      if (s % 4 === 2) auNote('violin', Vw(57, 3)[(s >> 2) % 3], t, d * 1.4, 0.15, out);
+      if (cyc >= 2 && s % 4 === 0) D('taiko', 0.34);
+      if (s % 4 === 0) auSyn('dist', B, t, d * 3, s % 8 === 0 ? 0.2 : 0.14, out); // the Devourer's pulse
+      if (s === 0 || s === 10) {
+        const r = ct(45, 0);
+        for (const m of [r, r + 1]) auNote('trombone', m, t, d * 2.5, 0.3, out);
+      } // low brass, grinding
+      if (s === 0 && bi % 2 === 0) D('crash', 0.4);
+    }
+    if (lastBar && s === 0) D('swell', 0.8, { d: d * 16 });
+  } else if (S === 'bridge') {
+    // the calm: the piano alone with the choir and the heartbeat; the beat comes back in the last two bars
+    if (s === 0) {
+      P(B + 12, d * 16, 0.45);
+      P(B + 24, d * 16, 0.3);
+      choir(57, 0.22, 'o');
+      auNote('cello', B + 12, t, d * 16, 0.22, out);
+    }
+    if (s % 2 === 0) P(ct(64, [0, 1, 2, 3, 2, 1, 2, 3][s >> 1]), d * 3, 0.2);
+    if (bi === 0 && s === 0) D('timp', 0.7, { m: 33 });
+    if (s === 0) growl(0.1);
+    if (bi % 2 === 1 && s === 8) devil(0.32);
+    if (bi >= 4 && s === 0) men(0.24);
+    if (bi < 6 && (s === 0 || s === 6)) D('heart', 0.6);
+    if (bi >= 4 && s % 4 === 0) box(0.12);
+    if (bi >= 6) {
+      if (s % 4 === 0) D('kick', 0.8);
+      D('snare', 0.15 + (((bi - 6) * 16 + s) / 32) * 0.65);
+    }
+    if (lastBar && s === 0) D('swell', 1, { d: d * 16 });
+  } else if (S === 'outro') {
+    // only the piano and the music box are left, slower and softer, then silence
+    const fade = 1 - bi / bar.sec.bars;
+    if (s === 0) {
+      P(B + 12, d * 16, 0.4 * fade + 0.1);
+      P(B + 24, d * 16, 0.25 * fade + 0.05);
+    }
+    if (s % 4 === 0 && bi < 6) P(ct(64, [0, 1, 2, 1][s >> 2]), d * 4, 0.2 * fade + 0.05);
+    if (bi >= 2 && s % 2 === 0 && bi < 7) box(0.16 * fade + 0.04);
+    if (bi < 2 && s === 0) {
+      D('kick', 0.6 * fade);
+      choir(57, 0.3 * fade, 'o');
+    }
+    if (bi < 3 && (s === 0 || s === 6)) D('heart', 0.5 * fade);
+    if (lastBar && s === 0) {
+      choir(57, 0.2, 'o');
+      auNote('organ', B + 12, t, d * 40, 0.18, out);
+      auNote('xylo', 81, t, 2, 0.25, out);
+      D('swell', 0.25, { d: d * 16 });
+    }
+  }
+}
+// the choir's songs: which tune, which band and which instrument plays your notes
+const CH_DEF = {
+  seraph: {
+    bpm: CH_BPM,
+    sect: CH_SECT,
+    mel: CH_MEL,
+    scale: CH_SCALE,
+    auto: 'final',
+    band: chBandSeraph,
+    lead: [['xylo', 0, 1, 0.35]],
+    cue: ['harp', -12, 0.32, 0.35],
+    sharp: (c, m) => (c.r % 12 === 6 && m % 12 === 9 ? m + 1 : m),
+  }, // over F#, A becomes A#
+  devore: {
+    bpm: 130,
+    sect: CHD_SECT,
+    mel: CHD_MEL,
+    scale: CHD_SCALE,
+    auto: 'final',
+    band: chBandDevore,
+    sharp: chdSharp,
+    lead: [
+      ['piano', 0, 0.9, 0.5],
+      ['violin', 0, 0.22, 0.3],
+    ],
+    cue: ['cello', -12, 0.26, 0.18], // it murmurs each note, low, a moment before you play it
+    // in the Devouring your notes are sung: a voice and a violin that hold each note until the next, over a soft piano touch
+    leads: {
+      climax: [
+        ['choir', 0, 0.85, 'hold'],
+        ['violin', 0, 0.65, 'hold'],
+        ['organ', -12, 0.35, 'hold'],
+        ['piano', 0, 0.35, 0.4],
+      ],
+      final: [
+        ['choir', 0, 0.7, 'hold'],
+        ['violin', 0, 0.6, 'hold'],
+        ['organ', -12, 0.35, 'hold'],
+        ['piano', 0, 0.5, 0.35],
+      ],
+    },
+  },
+};
 // your keys for the four arrows (Options): D F J K by default; the arrow keys always work too
 const CH_DIR = ['←', '↓', '↑', '→'],
   CH_COL = ['#c27bff', '#4ad0ff', '#5ff59a', '#ff7ad9'];
@@ -5109,7 +5539,7 @@ function calibOpen(done) {
 const BG_CHORALE = {
   portrait: () => bgDevice() === 'phone',
   init(S) {
-    const song = chSong();
+    const song = chSong(BG_.chId);
     ensureAudio();
     Object.assign(S, {
       song,
@@ -5160,7 +5590,7 @@ const BG_CHORALE = {
         if (tt > AC.currentTime - 0.05) {
           chBand(song, S.k, tt);
           for (const m of song.auto[S.k] || [])
-            auNote('xylo', m, tt, 0.35, 0.6, { out: AU.mw, pri: 1 });
+            chLead(song, m, tt, 0.6, 0.15, song.bars[(S.k / 16) | 0].sec);
         }
         if (S.k % 4 === 0) S.beatAt = tt;
         S.k++;
@@ -5242,10 +5672,14 @@ const BG_CHORALE = {
     }
     // you play the melody: each arrow hit is its note
     if (AC)
-      auNote('xylo', best.m, AC.currentTime + 0.005, 0.35, best.dbl ? 0.45 : 0.75, {
-        out: AU.mw,
-        pri: 1,
-      });
+      chLead(
+        S.song,
+        best.m,
+        AC.currentTime + 0.005,
+        best.dbl ? 0.45 : 0.75,
+        best.du,
+        S.bar && S.bar.sec
+      );
     S.judge.push({
       lane,
       s: p === 1 ? 'Parfait !' : p > 0.8 ? 'Super !' : 'Bien !',
@@ -7378,7 +7812,10 @@ function chPoseUp(S, T) {
     if (n.t - T < -0.05 || n.dbl) continue;
     // (the Seraph now moves when you press the arrow: see chPoseGo)
     // it sings the note a moment before you play it
-    if (AC) auNote('harp', n.m - 12, AC.currentTime + 0.005, 0.35, 0.32, { out: AU.mw });
+    if (AC) {
+      const q = S.song.def.cue;
+      auNote(q[0], n.m + q[1], AC.currentTime + 0.005, q[3], q[2], { out: AU.mw });
+    }
   }
   S.poseFx = Math.max(0, (S.poseFx || 0) - (1 / 60) * 4);
 }
