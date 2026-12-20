@@ -1930,6 +1930,7 @@ const SKINS = {
   magma: { n: 'Robe de magma', c: '#3a1712', ic: '🌋', cuff: '#ff8a2a' },
   cosmos: { n: 'Robe cosmique', c: '#24124a', ic: '🌌', cuff: '#ffe28a' },
   celeste: { n: 'Robe céleste', c: '#efe6cc', ic: '🪽', cuff: '#d8b04a' },
+  devore: { n: 'Robe du Séraphin dévoré', c: '#3a1a5c', ic: '👁️', cuff: '#c9a6ff' }, // (4.7.3: the choir's bonus level)
 };
 const BONUS = [
   {
@@ -1988,6 +1989,21 @@ const BONUS = [
     n: 'La Chorale des chérubins',
     d: 'Deux minutes de musique céleste : les flèches tombent sur les 4 flèches du bas. Touche la bonne au bon moment (ou les touches D F J K, réglables dans les Options) : c’est toi qui joues la mélodie ! Fais au moins 80 % de précision.',
   },
+  // the choir's bonus level (4.7.3): it opens once the choir has been won; no building of its own on the map, it is played from the temple
+  {
+    id: 'b6',
+    w: 4,
+    at: 'l17',
+    parent: 'b5',
+    game: 'chorale',
+    song: 'devore',
+    skin: 'devore',
+    pos: [1075, 860],
+    ic: '👁️',
+    n: 'Le Séraphin Dévoré',
+    rec: 'b6',
+    d: 'Niveau bonus de la Chorale : le Dévoreur d’étoiles a mangé le Séraphin, et les chérubins chantent maintenant pour lui. Deux minutes et demie d’ange et de démon : joue la mélodie sur les 4 flèches, et tiens bon dans la Dévoration ! Fais au moins 80 % de précision.',
+  },
 ];
 const robesOwned = () => Object.keys(ADV.robes || {}).filter(k => SKINS[k]).length;
 const heatCap = () => 1 + 0.1 * robesOwned();
@@ -1998,9 +2014,11 @@ const robeCol = w =>
     ? SKINS[w.skin].c
     : (w && w.robe) || '#6b4cff';
 const bonusOpen = B =>
-  B.at === 'l17'
-    ? (ADV.stars.l17 || 0) > 0 || ((ADV.hstars || {}).l17 || 0) > 0
-    : (ADV.stars[B.at] || 0) > 0 || ((ADV.hstars || {})[B.at] || 0) > 0;
+  B.parent
+    ? !!(ADV.robes || {})[BONUS.find(p => p.id === B.parent).skin]
+    : B.at === 'l17'
+      ? (ADV.stars.l17 || 0) > 0 || ((ADV.hstars || {}).l17 || 0) > 0
+      : (ADV.stars[B.at] || 0) > 0 || ((ADV.hstars || {})[B.at] || 0) > 0;
 // ---- the bonus robes: each one has its pattern and hem, its hat, something behind the wizard and a little magic in the air ----
 // (all in the wizard's own frame: the hem at y = 0, the shoulders at -74, the head at -88, the hat brim at -98, the hat tip near -168)
 const SK_ROBE = c => {
@@ -2100,6 +2118,123 @@ function skinBack(c, k, t) {
       }
       c.restore();
     }
+  } else if (k === 'devore') {
+    // half angel, half Devourer: a feathered wing on one side, a torn wing of void on the other
+    c.save();
+    c.translate(-6, -68);
+    c.scale(1.3, 1.3);
+    c.rotate(Math.sin(t * 2.4) * 0.12); // (the left one, feathered, pale lavender)
+    for (let f = 0; f < 6; f++) {
+      const a = Math.PI - 0.3 + f * 0.25,
+        L = 50 - Math.abs(f - 2.5) * 5;
+      c.save();
+      c.rotate(a);
+      c.fillStyle = f < 2 ? '#ece0fb' : f % 2 ? '#fffaf0' : '#fff4dc';
+      c.strokeStyle = '#c8962e';
+      c.lineWidth = 1.3; // (the two lowest feathers already tinged lavender)
+      c.beginPath();
+      c.moveTo(0, -3);
+      c.bezierCurveTo(L * 0.35, -13, L * 0.8, -11, L, -2);
+      c.bezierCurveTo(L * 0.8, 7, L * 0.35, 9, 0, 5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.strokeStyle = 'rgba(184,138,46,.55)';
+      c.lineWidth = 0.8;
+      c.beginPath();
+      c.moveTo(3, 1);
+      c.lineTo(L * 0.9, -1);
+      c.stroke();
+      c.restore();
+    }
+    c.fillStyle = '#fffdf6';
+    c.strokeStyle = '#c9a24a';
+    c.lineWidth = 1.2;
+    for (let f = 0; f < 4; f++) {
+      const a = Math.PI - 0.15 + f * 0.32;
+      c.beginPath();
+      c.ellipse(Math.cos(a) * 16, Math.sin(a) * 16, 12, 7, a, 0, TAU);
+      c.fill();
+      c.stroke();
+    }
+    c.restore();
+    // the right one: thin dark bones and a ragged membrane, with holes onto the stars
+    c.save();
+    c.translate(6, -68);
+    c.scale(1.3, 1.3);
+    c.rotate(-Math.sin(t * 2.4 + 0.6) * 0.12);
+    const bones = [
+      [44, -24],
+      [52, -4],
+      [46, 14],
+      [32, 26],
+    ];
+    c.fillStyle = '#1c0b2e';
+    c.strokeStyle = '#0c0416';
+    c.lineWidth = 1.2;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(0, -4);
+    c.lineTo(bones[0][0], bones[0][1]);
+    for (let i = 1; i < bones.length; i++) {
+      const [px, py] = bones[i - 1],
+        [x, y] = bones[i];
+      c.quadraticCurveTo((px + x) * 0.38, (py + y) * 0.38, x, y);
+    }
+    c.lineTo(0, 6);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.save();
+    c.clip();
+    c.strokeStyle = '#8a5ad8';
+    c.lineWidth = 3;
+    c.stroke();
+    c.restore(); // a lighter rim inside the edge: it stays visible on a dark sky
+    c.fillStyle = '#05010e';
+    for (const [x, y, r] of [
+      [26, -8, 5],
+      [34, 8, 4],
+      [18, 12, 3],
+    ]) {
+      c.beginPath();
+      c.ellipse(x, y, r, r * 0.7, 0.4, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#e8d8ff';
+    for (const [x, y] of [
+      [25, -9],
+      [27, -6],
+      [34, 9],
+      [18, 12],
+    ])
+      c.fillRect(x, y, 1.2, 1.2);
+    c.strokeStyle = '#4b2a72';
+    c.lineWidth = 2.2;
+    c.lineCap = 'round';
+    c.beginPath();
+    for (const [x, y] of bones) {
+      c.moveTo(0, 0);
+      c.lineTo(x, y);
+    }
+    c.stroke();
+    c.strokeStyle = 'rgba(201,166,255,.7)';
+    c.lineWidth = 0.9;
+    c.beginPath();
+    for (const [x, y] of bones) {
+      c.moveTo(2, -1);
+      c.lineTo(x * 0.92, y * 0.92 - 1);
+    }
+    c.stroke();
+    c.fillStyle = '#efe4d2';
+    for (const [x, y] of bones) {
+      c.beginPath();
+      c.moveTo(x - 1.6, y);
+      c.lineTo(x + 3, y - 1);
+      c.lineTo(x - 0.5, y + 1.8);
+      c.fill();
+    } // a claw at each bone's tip
+    c.restore();
   } else if (k === 'magma') {
     // the ground glows with heat under the robe
     c.save();
@@ -2459,6 +2594,155 @@ function skinDecor(c, k, t) {
       c.fill();
       c.restore();
     }
+  } else if (k === 'devore') {
+    // split down the middle: on the left (the feathered wing's side) the celestial robe is still there, cream and gold;
+    // on the right the Devourer has bitten it away, leaving violet cloth and wounds onto the stars. The seam is a row of bites.
+    const bites = [
+      [-1, -74],
+      [-5, -66],
+      [-1, -58],
+      [-6, -48],
+      [-1, -38],
+      [-6, -28],
+      [-1, -18],
+      [-6, -8],
+      [-2, 2],
+    ];
+    const seam = () => {
+      c.moveTo(bites[0][0], bites[0][1]);
+      for (let i = 1; i < bites.length; i++) {
+        const [px, py] = bites[i - 1],
+          [x, y] = bites[i];
+        c.quadraticCurveTo(Math.max(px, x) + 4, (py + y) / 2, x, y);
+      }
+    };
+    c.fillStyle = '#f3ead0';
+    c.beginPath();
+    c.moveTo(-44, -76);
+    c.lineTo(bites[0][0], bites[0][1]);
+    seam();
+    c.lineTo(-44, 4);
+    c.closePath();
+    c.fill();
+    const sh = c.createLinearGradient(-36, 0, 0, 0);
+    sh.addColorStop(0, 'rgba(120,90,40,.28)');
+    sh.addColorStop(1, 'rgba(255,255,255,.25)');
+    c.fillStyle = sh;
+    c.beginPath();
+    c.moveTo(-44, -76);
+    c.lineTo(bites[0][0], bites[0][1]);
+    seam();
+    c.lineTo(-44, 4);
+    c.closePath();
+    c.fill();
+    // its golden suns, on the angel's side only
+    for (const [x, y, r] of [
+      [-20, -22, 4],
+      [-13, -52, 3],
+    ]) {
+      c.strokeStyle = '#d8b04a';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * TAU) / 8 + t * 0.4;
+        c.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3);
+        c.lineTo(x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r * 1.9);
+      }
+      c.stroke();
+      c.fillStyle = '#f3cf63';
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    // the bitten seam: a thin violet rim, then the gold band running along it
+    c.lineJoin = 'round';
+    c.strokeStyle = '#7a4fd0';
+    c.lineWidth = 4.5;
+    c.beginPath();
+    seam();
+    c.stroke();
+    c.strokeStyle = '#d8b04a';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    seam();
+    c.stroke();
+    // wounds opening onto deep space, on the violet side
+    for (const [x, y, r, a] of [
+      [17, -16, 5.4, -0.4],
+      [15, -48, 4.4, 0.5],
+      [24, -4, 3, 0.1],
+    ]) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      c.strokeStyle = `rgba(201,140,255,${0.55 + 0.3 * Math.sin(t * 2 + x)})`;
+      c.lineWidth = 1.6;
+      c.fillStyle = '#05010e';
+      c.beginPath();
+      c.ellipse(0, 0, r, r * 0.5, 0, 0, TAU);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#e8d8ff';
+      c.fillRect(-r * 0.4, -0.6, 1.1, 1.1);
+      c.fillRect(r * 0.3, 0.4, 1, 1);
+      c.restore();
+    }
+    // the Seraph's eye on the seam, ringed with little teeth
+    c.save();
+    c.translate(-3, -30);
+    c.fillStyle = '#efe4d2';
+    for (let i = 0; i < 10; i++) {
+      const a = (i * TAU) / 10 + t * 0.3;
+      c.save();
+      c.rotate(a);
+      c.beginPath();
+      c.moveTo(7.2, -1.6);
+      c.lineTo(10.4, 0);
+      c.lineTo(7.2, 1.6);
+      c.fill();
+      c.restore();
+    }
+    c.fillStyle = '#1a0a2a';
+    c.beginPath();
+    c.arc(0, 0, 7.4, 0, TAU);
+    c.fill();
+    c.fillStyle = '#fff3dc';
+    c.beginPath();
+    c.ellipse(0, 0, 6, 4, 0, 0, TAU);
+    c.fill();
+    const lk = Math.sin(t * 0.9) * 1.6;
+    c.fillStyle = '#b06bff';
+    c.beginPath();
+    c.arc(lk, 0, 2.8, 0, TAU);
+    c.fill();
+    c.fillStyle = '#12051f';
+    c.beginPath();
+    c.ellipse(lk, 0, 0.9, 2.3, 0, 0, TAU);
+    c.fill();
+    c.restore();
+    // the hem: gold and embroidered under the angel's half, chewed into fangs under the other
+    c.fillStyle = '#d8b04a';
+    c.fillRect(-40, -9, 80, 4);
+    c.fillRect(-40, -5, 40, 6);
+    c.strokeStyle = '#fff6d8';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (let x = -40; x < -4; x += 6) {
+      c.moveTo(x, -3);
+      c.quadraticCurveTo(x + 1.5, -6, x + 3, -3);
+      c.quadraticCurveTo(x + 4.5, 0, x + 6, -3);
+    }
+    c.stroke();
+    c.fillStyle = '#1c0b2e';
+    c.fillRect(0, -5, 40, 6);
+    c.fillStyle = '#efe4d2';
+    for (let x = 3; x <= 36; x += 6) {
+      c.beginPath();
+      c.moveTo(x - 2.4, -5);
+      c.lineTo(x, (x / 6) % 2 ? 0 : 1.5);
+      c.lineTo(x + 2.4, -5);
+      c.fill();
+    }
   } else if (k === 'celeste') {
     const sh = c.createLinearGradient(-36, 0, 36, 0);
     sh.addColorStop(0, 'rgba(255,255,255,0)');
@@ -2679,6 +2963,98 @@ function skinHat(c, k, t, hat) {
     c.beginPath();
     c.arc(ox, oy, 3.2, 0, TAU);
     c.fill();
+  } else if (k === 'devore') {
+    // the cone split like the robe: cream on the left, violet on the right, the eye on the seam
+    c.save();
+    c.beginPath();
+    c.moveTo(-18, -100);
+    c.quadraticCurveTo(-4, -130, tx, ty);
+    c.quadraticCurveTo(6, -140, 22, -100);
+    c.closePath();
+    c.clip();
+    c.fillStyle = '#e8dcbc';
+    c.beginPath();
+    c.moveTo(-30, -96);
+    c.lineTo(-1, -96);
+    c.quadraticCurveTo(-5, -112, -1, -124);
+    c.quadraticCurveTo(-6, -140, tx + 2, ty - 6);
+    c.lineTo(-40, ty - 6);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#7a4fd0';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-1, -96);
+    c.quadraticCurveTo(-5, -112, -1, -124);
+    c.quadraticCurveTo(-6, -140, tx + 2, ty - 6);
+    c.stroke();
+    c.restore();
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-18, -100);
+    c.quadraticCurveTo(-4, -130, tx, ty);
+    c.quadraticCurveTo(6, -140, 22, -100);
+    c.stroke(); // (its outline again, over the cream)
+    c.fillStyle = '#d8b04a';
+    c.beginPath();
+    c.ellipse(2, -99, 30, 5, 0, Math.PI / 2, Math.PI * 1.5);
+    c.fill();
+    c.fillStyle = '#8a5ad0';
+    c.beginPath();
+    c.ellipse(2, -99, 30, 5, 0, -Math.PI / 2, Math.PI / 2);
+    c.fill();
+    c.fillStyle = hat;
+    c.beginPath();
+    c.ellipse(2, -100.5, 26, 3, 0, 0, TAU);
+    c.fill();
+    // an eye on the hat, where the sun was, half shut
+    c.save();
+    c.translate(0, -124);
+    c.fillStyle = '#fff3dc';
+    c.beginPath();
+    c.ellipse(0, 0, 7, 4.2, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#b06bff';
+    c.beginPath();
+    c.arc(Math.sin(t * 0.9) * 1.6, 0.4, 2.8, 0, TAU);
+    c.fill();
+    c.fillStyle = hat;
+    c.beginPath();
+    c.ellipse(0, -2.6, 7.4, 3, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.ellipse(0, 0, 7, 4.2, 0, 0, TAU);
+    c.stroke();
+    c.restore();
+    // a dark feather tucked in the band
+    skLeaf(c, 22, -100, -1.2, 20, '#2a1240', '#c9a6ff');
+    // the halo, broken in two: one half still gold, the other gone violet, drifting apart
+    // (split across: the back half still gold, the front half gone violet and sagging a little, with a small gap at each end)
+    const hy = ty - 12 + Math.sin(t * 2.2) * 2.5,
+      sag = 1.6 + 0.8 * Math.sin(t * 1.3),
+      gap = 0.22;
+    for (const [a0, a1, dy, rot, glow, col] of [
+      [Math.PI + gap, TAU - gap, -0.5, -0.1, 'rgba(255,215,110,.45)', '#ffd24a'],
+      [gap, Math.PI - gap, sag, -0.02, 'rgba(176,107,255,.4)', '#b06bff'],
+    ]) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = glow;
+      c.lineWidth = 7;
+      c.beginPath();
+      c.ellipse(tx + 2, hy + dy, 15, 4.5, rot, a0, a1);
+      c.stroke();
+      c.restore();
+      c.strokeStyle = col;
+      c.lineWidth = 2.6;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.ellipse(tx + 2, hy + dy, 15, 4.5, rot, a0, a1);
+      c.stroke();
+    }
   } else if (k === 'celeste') {
     c.fillStyle = '#d8b04a';
     c.beginPath();
@@ -2759,6 +3135,17 @@ function skinAura(c, k, t) {
     } else if (k === 'celeste') {
       c.fillStyle = `rgba(255,220,120,${fade})`;
       skSpark(c, bx + Math.sin(t * 1.5 + i) * 10, -160 + ph * 150, 2.6 + (i % 2));
+    } else if (k === 'devore') {
+      // golden sparks falling on one side, motes of void rising on the other
+      if (i % 2) {
+        c.fillStyle = `rgba(255,220,120,${fade})`;
+        skSpark(c, -30 + ((i * 13) % 24) + Math.sin(t * 1.5 + i) * 8, -160 + ph * 150, 2.4);
+      } else {
+        const ey = -10 - ph * 140,
+          ex = 30 + ((i * 17) % 22) + Math.sin(t * 2 + i) * 6;
+        c.fillStyle = `rgba(176,107,255,${fade})`;
+        skSpark(c, ex, ey, 2.4);
+      }
     }
   }
 }
@@ -3190,7 +3577,8 @@ function mapBonusProp(c, B, x, y, t) {
 }
 function mapBonusDraw(c, t) {
   for (const B of BONUS) {
-    if (!bonusOpen(B)) continue;
+    if (B.parent || !bonusOpen(B)) continue;
+    const kid = BONUS.find(k => k.parent === B.id && bonusOpen(k) && !(ADV.robes || {})[k.skin]); // a bonus level still to win there
     const [x, y] = B.pos,
       won = (ADV.robes || {})[B.skin],
       bob = Math.sin(t * 2 + x) * 3,
@@ -3215,20 +3603,20 @@ function mapBonusDraw(c, t) {
       c.fill();
       c.restore();
     }
-    if (near || won) {
+    if (near || won || kid) {
       c.font = '900 11px Nunito, sans-serif';
       c.lineWidth = 3;
       c.strokeStyle = 'rgba(20,10,40,.8)';
-      const s = won ? '✔ Robe gagnée' : 'Défi bonus !';
+      const s = kid ? '👁️ Niveau bonus !' : won ? '✔ Robe gagnée' : 'Défi bonus !';
       c.strokeText(s, x, y + 18);
-      c.fillStyle = won ? '#9dffb0' : '#ffd76e';
+      c.fillStyle = kid ? '#d9a6ff' : won ? '#9dffb0' : '#ffd76e';
       c.fillText(s, x, y + 18);
     }
     c.textAlign = 'left';
   }
 }
 const mapBonusHit = (x, y) =>
-  BONUS.find(B => bonusOpen(B) && Math.hypot(B.pos[0] - x, B.pos[1] - 20 - y) < 34);
+  BONUS.find(B => !B.parent && bonusOpen(B) && Math.hypot(B.pos[0] - x, B.pos[1] - 20 - y) < 34);
 function mapBonusWalk(B) {
   // to the level next to it along the trails (or straight to the heavens' star), then the last steps to its building
   if (MAPN[B.at] && mapOpen(B.at)) {
@@ -3265,6 +3653,25 @@ function mapBonusCard(el) {
   b.textContent = 'Jouer ▶';
   b.addEventListener('click', () => bonusStart(B.id));
   el.append(h, n, d, r, b);
+  // its bonus level, once the first one is won
+  for (const K of BONUS.filter(k => k.parent === B.id && bonusOpen(k))) {
+    const kw = (ADV.robes || {})[K.skin],
+      KS = SKINS[K.skin],
+      kb = (ADV.bbest || {})[K.rec || K.id];
+    const kn = document.createElement('b');
+    kn.className = 'mc-bonus';
+    kn.textContent = '✦ Niveau bonus : ' + K.ic + ' ' + K.n;
+    const kr = document.createElement('small');
+    kr.textContent = kw
+      ? '✔ ' + KS.n + ' gagnée' + (kb != null ? ' · record : ' + kb : '')
+      : 'Récompense : ' + KS.ic + ' ' + KS.n + ' (+10 % de chauffe pour ta baguette)';
+    const kbt = document.createElement('button');
+    kbt.type = 'button';
+    kbt.className = 'mbtn mbtn-dv';
+    kbt.textContent = 'Jouer le niveau bonus ▶';
+    kbt.addEventListener('click', () => bonusStart(K.id));
+    el.append(kn, kr, kbt);
+  }
   el.hidden = false;
 }
 /* --- le moteur des mini-jeux : un écran à part, avec sa propre boucle --- */
@@ -3479,7 +3886,14 @@ function bonusStart(id) {
   bgEnsure();
   MAP.stop = true;
   MAP.keys = {};
-  Object.assign(BG_, { on: true, B, g: BGAMES[B.game], S: null, down: false });
+  Object.assign(BG_, {
+    on: true,
+    B,
+    g: BGAMES[B.game],
+    S: null,
+    down: false,
+    chId: B.song || 'seraph',
+  });
   $('#bgov').hidden = false;
   $('#bgtitle').textContent = B.ic + ' ' + B.n;
   bgLayout();
@@ -5259,6 +5673,7 @@ const CH_DEF = {
     sharp: (c, m) => (c.r % 12 === 6 && m % 12 === 9 ? m + 1 : m),
   }, // over F#, A becomes A#
   devore: {
+    fused: true,
     bpm: 130,
     sect: CHD_SECT,
     mel: CHD_MEL,
@@ -7537,6 +7952,87 @@ function biDraw(c, S, t) {
 }
 
 /* Chorale des chérubins */
+const chDv = () => !!(BG_.B && BG_.B.song && CH_DEF[BG_.B.song] && CH_DEF[BG_.B.song].fused); // the choir of the Devoured Seraph (4.7.3)
+// its sky: the same temple, eaten by the void: a dark violet sky, a blood-red horizon, rifts onto the stars, broken columns
+function chBGDv(c, W, H) {
+  chBG(c, W, H);
+  const P = H > W,
+    R = mapRng(77);
+  c.save();
+  c.globalCompositeOperation = 'multiply';
+  const dk = c.createLinearGradient(0, 0, 0, H);
+  dk.addColorStop(0, '#2a1446');
+  dk.addColorStop(0.5, '#5a2a7a');
+  dk.addColorStop(0.85, '#a0406a');
+  dk.addColorStop(1, '#c05a5a');
+  c.fillStyle = dk;
+  c.fillRect(0, 0, W, H);
+  c.restore();
+  // rifts onto deep space, with their violet rims and a few stars inside
+  const g = chGeo({ P }),
+    L0 = g.lx[0] - g.half - 40,
+    L1 = g.lx[3] + g.half + 40; // (none over the arrows' tracks)
+  for (let i = 0; i < 7; i++) {
+    const rx = 30 + R() * (P ? 40 : 70),
+      side = i % 2,
+      x = side
+        ? L1 + rx + R() * Math.max(0, W - L1 - 2 * rx)
+        : L0 - rx - R() * Math.max(0, L0 - 2 * rx),
+      y = H * (0.17 + R() * 0.42),
+      ry = rx * (0.22 + R() * 0.15),
+      a = (R() - 0.5) * 0.9;
+    c.save();
+    c.translate(x, y);
+    c.rotate(a);
+    if (P) c.globalAlpha = 0.6;
+    c.fillStyle = 'rgba(176,107,255,.25)';
+    c.beginPath();
+    c.ellipse(0, 0, rx * 1.25, ry * 1.6, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#05010e';
+    c.beginPath();
+    c.ellipse(0, 0, rx, ry, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#b06bff';
+    c.lineWidth = 3;
+    c.stroke();
+    for (let k = 0; k < 8; k++) {
+      c.fillStyle = k % 2 ? '#e8d8ff' : '#ffd0f0';
+      c.fillRect((R() - 0.5) * rx * 1.4, (R() - 0.5) * ry, 2, 2);
+    }
+    c.restore();
+  }
+  // violet motes drifting in the dark
+  for (let i = 0; i < 90; i++) {
+    c.fillStyle = `rgba(${R() < 0.5 ? '201,166,255' : '255,140,200'},${0.25 + R() * 0.5})`;
+    c.fillRect(R() * W, R() * H * 0.7, 2, 2);
+  }
+  // the columns cracked and their tops bitten off
+  if (!P)
+    for (const x of [40, W - 40]) {
+      c.fillStyle = '#1c0b2e';
+      c.beginPath();
+      c.moveTo(x - 40, 50);
+      for (let k = 0; k <= 8; k++) c.lineTo(x - 40 + k * 10, 50 + (k % 2 ? 34 : 6) + R() * 18);
+      c.lineTo(x + 40, 40);
+      c.lineTo(x + 40, 0);
+      c.lineTo(x - 40, 0);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(28,11,46,.75)';
+      c.lineWidth = 3;
+      c.beginPath();
+      let cy = 110,
+        cx = x - 8;
+      c.moveTo(cx, cy);
+      for (let k = 0; k < 6; k++) {
+        cx += (R() - 0.5) * 26;
+        cy += 40 + R() * 50;
+        c.lineTo(cx, cy);
+      }
+      c.stroke();
+    }
+}
 function chBG(c, W, H) {
   const P = H > W,
     sky = c.createLinearGradient(0, 0, 0, H);
@@ -7636,6 +8132,8 @@ const hexRgb = h => {
   const n = parseInt(h.slice(1), 16);
   return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
 };
+// in the devoured choir the cherubs are drained of their gold: dark violet wings and ring, a sickly green eye
+const CH_DVF = 'hue-rotate(230deg) saturate(1.3) brightness(.4) contrast(1.25)';
 function chCherub(c, x, y, s, t, i, sg, beat) {
   // the cherubs of the game (the winged eyes), one per arrow: they bounce on the beat and light up in their colour when they sing
   const e =
@@ -7647,7 +8145,7 @@ function chCherub(c, x, y, s, t, i, sg, beat) {
     ox = w.x,
     old = ctx,
     oc = G.crowd;
-  ctx = c;
+  ctx = chDv() ? tintCtx(c, CH_DVF) : c;
   G.crowd = true; // (no shadow glow: too costly here)
   e.x = w.x + (i < 2 ? -400 : 400);
   e.y = GROUND - 80 + e.h / 2; // they look toward the Seraph
@@ -7925,7 +8423,7 @@ function chPoseAt(S, T, t) {
   return p;
 }
 // the flames of its fire phase: tongues of fire all around its body and along its wings, flickering and swaying
-function chFlames(c, s, t, F, front) {
+function chFlames(c, s, t, F, front, dv) {
   c.save();
   const N = front ? 8 : 24;
   for (let i = 0; i < N; i++) {
@@ -7954,11 +8452,17 @@ function chFlames(c, s, t, F, front) {
     const h = (150 + 55 * Math.sin(t * 13 + sd) + 30 * Math.sin(t * 23 + sd * 3)) * s * sz * F,
       w = 36 * s * sz * (0.85 + 0.15 * Math.sin(t * 9 + sd)),
       sw = Math.sin(t * 7 + sd) * w * 0.9;
-    for (const [m, c0, c1] of [
-      [1, 'rgba(230,50,10,0.9)', 'rgba(255,40,0,0)'],
-      [0.75, 'rgba(255,140,20,0.95)', 'rgba(255,90,10,0)'],
-      [0.45, 'rgba(255,240,150,1)', 'rgba(255,200,60,0)'],
-    ]) {
+    for (const [m, c0, c1] of dv
+      ? [
+          [1, 'rgba(40,6,80,0.95)', 'rgba(30,0,60,0)'],
+          [0.75, 'rgba(140,50,240,0.95)', 'rgba(110,30,220,0)'],
+          [0.45, 'rgba(240,205,255,1)', 'rgba(200,140,255,0)'],
+        ]
+      : [
+          [1, 'rgba(230,50,10,0.9)', 'rgba(255,40,0,0)'],
+          [0.75, 'rgba(255,140,20,0.95)', 'rgba(255,90,10,0)'],
+          [0.45, 'rgba(255,240,150,1)', 'rgba(255,200,60,0)'],
+        ]) {
       const g = c.createLinearGradient(fx, fy, fx, fy - h * m);
       g.addColorStop(0, c0);
       g.addColorStop(1, c1);
@@ -7979,7 +8483,11 @@ function chFlames(c, s, t, F, front) {
       const r = (190 + k * 22) * s,
         a0 = t * (1.6 + k * 0.5) * (k % 2 ? -1 : 1);
       c.strokeStyle =
-        ['rgba(255,120,30,', 'rgba(255,200,80,', 'rgba(255,70,20,'][k] + 0.5 * F + ')';
+        (dv
+          ? ['rgba(150,70,255,', 'rgba(220,170,255,', 'rgba(110,30,220,']
+          : ['rgba(255,120,30,', 'rgba(255,200,80,', 'rgba(255,70,20,'])[k] +
+        0.5 * F +
+        ')';
       c.lineWidth = (10 - k * 2) * s;
       for (let q = 0; q < 4; q++) {
         c.beginPath();
@@ -7989,6 +8497,48 @@ function chFlames(c, s, t, F, front) {
     }
   }
   c.restore();
+}
+// the Devourer in the Seraph, drawn in its own small picture (its eye at 0,0): tentacles hanging out of the bottom of the
+// picture behind it; over it, a ring of hooked teeth around the eye
+function chFusedFx(c, s, t, front) {
+  const k = s / 1.9;
+  if (!front) {
+    for (let i = 3; i >= 0; i--) {
+      const sd = i % 2 ? 1 : -1,
+        lay = i >> 1,
+        sx = sd * (60 + lay * 70) * k,
+        sy = 120 * k,
+        ex = sd * (260 + lay * 200 + Math.sin(t * 0.6 + i) * 40) * k,
+        ey = (270 + lay * 30) * s; // (they stop well above the arrows' targets, whatever its pose)
+      const mx = (sx + ex) / 2 + sd * 90 * k + Math.sin(t * 0.9 + i * 2) * 50 * k,
+        my = (sy + ey) / 2 + Math.cos(t * 0.7 + i) * 30 * k;
+      dvTentacle(c, sx, sy, mx, my, ex, ey, (70 - lay * 16) * k, sd, t, i, lay === 1);
+    }
+    return;
+  }
+  const R = 120 * k;
+  c.strokeStyle = '#3a0c22';
+  c.lineWidth = 22 * k;
+  c.beginPath();
+  c.arc(0, 0, R, 0, TAU);
+  c.stroke();
+  c.fillStyle = '#efe4d2';
+  c.strokeStyle = '#2a0610';
+  c.lineWidth = 1.5;
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * TAU + t * 0.3;
+    c.save();
+    c.rotate(a);
+    c.translate(R - 4 * s, 0);
+    c.beginPath();
+    c.moveTo(0, -7 * s);
+    c.quadraticCurveTo(-15.5 * s, -2 * s, -24.4 * s, 4 * s);
+    c.lineTo(0, 7 * s);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
 }
 function chSeraph(c, x, y, s, t, S, alpha) {
   // the real Seraph of the boss fight; it dashes into the pose of each direction, and in the grand finale it is on fire (its third phase)
@@ -8009,9 +8559,11 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       noGlory: true,
       boss: { ph: 2, rings: [1, 1, 1] },
     });
+  const DV = chDv(); // the Devoured Seraph: the same boss, fused with the Star Devourer (its colours, tentacles, wounds and the maw around its eye)
   e.t = t;
   e.boss.ph = F > 0.5 ? 3 : 2;
   e.sS = s;
+  e.boss.fused = DV ? 1 : 0;
   // The Seraph is drawn into its own small canvas (at 60 % of the screen's sharpness, without the shadow glow, which cost the most),
   // then that picture is placed on the screen: once for the Seraph, and again, faded, for its ghosts when it dashes.
   // (Drawing the boss in full, two or three times a frame, made the choir lag badly.)
@@ -8026,9 +8578,10 @@ function chSeraph(c, x, y, s, t, S, alpha) {
   }
   const paint = p => {
     // repainted 30 times a second (its wings and rings move slowly); the pose itself (lean, squash, place) is applied when it is placed, every frame
+    // (the Devoured Seraph 16 times a second: recolouring it costs, and its tentacles move slowly too)
     if (
       S.serPT != null &&
-      t - S.serPT < 1 / 31 &&
+      t - S.serPT < (DV ? 1 / 17 : 1 / 31) &&
       t >= S.serPT &&
       (S.hurtT == null || (S.pre ? 0 : chNow(S)) - S.hurtT > 0.8)
     )
@@ -8051,7 +8604,9 @@ function chSeraph(c, x, y, s, t, S, alpha) {
     G.crowd = true; // (no shadow glow)
     try {
       oc.save();
-      if (F > 0) chFlames(oc, s, t, F, false);
+      if (F > 0) chFlames(oc, s, t, F, false, DV); // (its fire burns violet)
+      if (DV) chFusedFx(oc, s, t, false);
+      if (DV) ctx = tintCtx(oc, SER_FUSE.f);
       const M = oc.getTransform();
       oc.save();
       oc.translate(0, e.h / 2);
@@ -8060,6 +8615,8 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       oc.setTransform(M);
       oc.globalAlpha = 1;
       oc.globalCompositeOperation = 'source-over';
+      ctx = oc;
+      if (DV) chFusedFx(oc, s, t, true);
       const hu = S.hurtT == null ? 9 : (S.pre ? 0 : chNow(S)) - S.hurtT;
       if (hu < 0.7) {
         // ouch: a cross in its eye, and little stars turning around it
@@ -8096,7 +8653,7 @@ function chSeraph(c, x, y, s, t, S, alpha) {
         }
         oc.restore();
       }
-      if (F > 0) chFlames(oc, s, t, F, true);
+      if (F > 0) chFlames(oc, s, t, F, true, DV);
       oc.restore();
     } catch (err) {
       oc.restore();
@@ -8118,15 +8675,15 @@ function chSeraph(c, x, y, s, t, S, alpha) {
     c.restore();
   };
   // a soft light behind it (instead of the costly shadow glow)
-  chGlow(c, x, y, 300 * s, '255,240,200', 0.3 * alpha);
+  chGlow(c, x, y, 300 * s, DV ? '170,90,255' : '255,240,200', (DV ? 0.4 : 0.3) * alpha);
   if (F > 0) {
     // a blazing halo behind it, pulsing on the beat
     const R = (360 + (S.beatF || 0) * 80) * s;
-    chGlow(c, x, y, R, '255,140,50', 0.7 * F);
-    chGlow(c, x, y, R * 0.55, '255,200,90', 0.45 * F);
+    chGlow(c, x, y, R, DV ? '150,60,255' : '255,140,50', 0.7 * F);
+    chGlow(c, x, y, R * 0.55, DV ? '230,150,255' : '255,200,90', 0.45 * F);
   }
   const P = chPoseAt(S, T, t),
-    col = S.pose != null ? (F > 0.5 ? '#ff8a2a' : CH_COL[S.pose]) : '#fff';
+    col = S.pose != null ? (F > 0.5 ? (DV ? '#c98aff' : '#ff8a2a') : CH_COL[S.pose]) : '#fff';
   paint(P);
   // speed lines and ghosts behind it while it dashes
   if (u >= CH_SW && u < CH_SW + CH_GO + 0.12) {
@@ -8168,9 +8725,9 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       to = CH_POSES[S.pose];
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = (1 - k) * alpha;
+    c.globalAlpha = (1 - k) * alpha * (DV ? 0.4 : 1);
     c.strokeStyle = col;
-    c.lineWidth = 14 * (1 - k) * s + 2;
+    c.lineWidth = (DV ? 6 : 14) * (1 - k) * s + 2;
     c.beginPath();
     c.ellipse(
       x + to.dx * s,
@@ -8192,7 +8749,15 @@ function chSeraph(c, x, y, s, t, S, alpha) {
       al = Math.min(1, m * 2, (2 - m) * 4);
     c.save();
     c.globalAlpha = al;
-    bgTxt(c, 'Ça s’accélère !', x, y + 190 * s, 54 + (2 - m) * 6, '#ffb347');
+    bgTxt(
+      c,
+      DV ? 'Le festin commence !' : 'Ça s’accélère !',
+      x,
+      y + (DV ? (BG_.lw < BG_.lh ? 250 : -170) : 190) * s,
+      /* (the devoured one: above it, away from the combo; in portrait below it, away from the HUD) */ 54 +
+        (2 - m) * 6,
+      DV ? '#d9a6ff' : '#ffb347'
+    );
     c.restore();
   }
   // on fire: sparks and embers flying up from it
@@ -8207,7 +8772,7 @@ function chSeraph(c, x, y, s, t, S, alpha) {
         vy: rnd(-260, -110),
         l: rnd(0.4, 0.9),
         ml: 0.9,
-        c: ['#ff8a2a', '#ffd36b', '#ff4a1a'][q % 3],
+        c: (DV ? ['#b06bff', '#f0d0ff', '#6a2ad0'] : ['#ff8a2a', '#ffd36b', '#ff4a1a'])[q % 3],
         s: rnd(3, 8),
         g: -80,
       });
@@ -8218,7 +8783,8 @@ function chDraw(c, S, t) {
     g = chGeo({ P }),
     W = g.W,
     H = g.H;
-  c.drawImage(bgCache('chorale', W, H, chBG), 0, 0, W, H);
+  const DV = chDv();
+  c.drawImage(DV ? bgCache('choraleDv', W, H, chBGDv) : bgCache('chorale', W, H, chBG), 0, 0, W, H);
   const T = S.pre ? 0 : chNow(S),
     beatF = S.pre ? 0 : S.beatF || 0,
     K = chKeys();
@@ -8226,8 +8792,11 @@ function chDraw(c, S, t) {
     c.save();
     c.globalCompositeOperation = 'lighter';
     const lg = c.createRadialGradient(W / 2, g.ry, 10, W / 2, g.ry, W * 0.6);
-    lg.addColorStop(0, `rgba(255,220,150,${0.18 * beatF})`);
-    lg.addColorStop(1, 'rgba(255,220,150,0)');
+    lg.addColorStop(
+      0,
+      DV ? `rgba(190,110,255,${0.22 * beatF})` : `rgba(255,220,150,${0.18 * beatF})`
+    );
+    lg.addColorStop(1, DV ? 'rgba(190,110,255,0)' : 'rgba(255,220,150,0)');
     c.fillStyle = lg;
     c.fillRect(0, 0, W, H);
     c.restore();
@@ -8241,9 +8810,9 @@ function chDraw(c, S, t) {
     tw = g.half * 8;
   {
     const tg2 = c.createLinearGradient(0, 0, 0, H);
-    tg2.addColorStop(0, 'rgba(20,10,50,.08)');
-    tg2.addColorStop(0.45, 'rgba(20,10,50,.38)');
-    tg2.addColorStop(1, 'rgba(20,10,50,.55)');
+    tg2.addColorStop(0, DV ? 'rgba(8,2,18,.2)' : 'rgba(20,10,50,.08)');
+    tg2.addColorStop(0.45, DV ? 'rgba(8,2,18,.5)' : 'rgba(20,10,50,.38)');
+    tg2.addColorStop(1, DV ? 'rgba(8,2,18,.62)' : 'rgba(20,10,50,.55)');
     c.fillStyle = tg2;
   }
   bgRR(c, tx0, -20, tw, H + 40, 24);
@@ -8375,7 +8944,7 @@ function chDraw(c, S, t) {
   c.fillRect(0, H - 8, W, 8);
   c.fillStyle = '#ffd76e';
   c.fillRect(0, H - 8, W * prog, 8);
-  if (S.combo > 3) {
+  if (S.combo > 3 && !(DV && (S.fireMsg || 0) > 0)) {
     const pop = 1 + Math.max(0, S.comboT || 0) * 0.6;
     c.save();
     c.translate(W / 2, P ? 700 : 470);
