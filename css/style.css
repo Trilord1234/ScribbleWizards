@@ -2259,6 +2259,10 @@ header {
   padding: 0 0.8cqw;
   font-size: max(16px, 1.6cqw);
 }
+.bghbtns {
+  display: flex;
+  gap: 0.6cqw;
+}
 .bgpanel {
   position: absolute;
   left: 50%;

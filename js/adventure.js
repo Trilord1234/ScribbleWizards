@@ -3853,6 +3853,18 @@ function bgEnsure() {
     sfx('click');
     bonusQuit();
   });
+  $('#bgpause').addEventListener('click', () => {
+    sfx('click');
+    bgPanelPause();
+  });
+  // leaving the game (another tab, another window, the phone's home screen) pauses it
+  const away = () => {
+    if (BG_.on && BG_.S && (BG_.S.st === 'play' || BG_.S.st === 'count')) bgPanelPause();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) away();
+  });
+  window.addEventListener('blur', away);
   // keys go to the mini-game, never to the map or the menu behind it
   addEventListener(
     'keydown',
@@ -3957,10 +3969,50 @@ function bgPlay() {
   setTimeout(() => BG_.cv.focus({ preventScroll: true }), 20);
 }
 function bgPanelPause() {
-  if (!BG_.S || BG_.S.st !== 'play') return;
-  BG_.S.st = 'pause';
-  if (BG_.g.pause) BG_.g.pause(BG_.S);
+  const S = BG_.S;
+  if (!S || (S.st !== 'play' && S.st !== 'count')) return;
+  if (S.st === 'play' && BG_.g.pause) BG_.g.pause(S); // (from the countdown the game is still paused)
+  S.st = 'pause';
+  BG_.down = false;
   bgPanel('pause');
+}
+// « Reprendre »: a countdown of 3 over the frozen game, then it goes on exactly where it stopped
+function bgResume() {
+  const S = BG_.S;
+  if (!S) return;
+  $('#bgpanel').hidden = true;
+  S.st = 'count';
+  S.cd = 3;
+  S.cdN = 4;
+  setTimeout(() => BG_.cv.focus({ preventScroll: true }), 20);
+}
+function bgCount(S, dt) {
+  S.cd -= dt;
+  const n = Math.ceil(S.cd);
+  if (n !== S.cdN && n > 0) {
+    S.cdN = n;
+    sfx('click');
+  }
+  if (S.cd <= 0) {
+    S.st = 'play';
+    if (BG_.g.resume) BG_.g.resume(S);
+    sfx('magic');
+  }
+}
+function bgCountDraw(c, S) {
+  const W = BG_.lw,
+    H = BG_.lh,
+    n = Math.max(1, Math.ceil(S.cd)),
+    f = S.cd - Math.floor(S.cd); // (f: 1 → 0 during each second)
+  c.save();
+  c.setTransform(BG_.cv.width / W, 0, 0, BG_.cv.height / H, 0, 0);
+  c.fillStyle = 'rgba(10,6,30,.35)';
+  c.fillRect(0, 0, W, H);
+  c.globalAlpha = clamp(f * 2.2, 0, 1);
+  bgTxt(c, String(n), W / 2, H / 2 + 40, Math.round(130 + (1 - f) * 70), '#fff');
+  c.globalAlpha = 1;
+  bgTxt(c, 'Prêt ?', W / 2, H / 2 - 110, 40, '#ffd76e');
+  c.restore();
 }
 // the panel over the mini-game: rules before, pause, and the result
 function bgPanel(kind, res) {
@@ -4034,15 +4086,7 @@ function bgPanel(kind, res) {
     h.textContent = 'Pause';
     tx.textContent = B.d;
     p.append(h, tx);
-    btn(
-      '▶ Reprendre',
-      () => {
-        BG_.S.st = 'play';
-        if (BG_.g.resume) BG_.g.resume(BG_.S);
-        p.hidden = true;
-      },
-      'primary'
-    );
+    btn('▶ Reprendre', bgResume, 'primary');
     btn('Recommencer', bgPlay);
     btn('Retour à la carte', bonusQuit);
   } else {
@@ -4144,10 +4188,12 @@ function bgLoop(now) {
   if (S && S.st === 'play') {
     S.t += dt;
     g.up(S, dt);
-  }
+  } else if (S && S.st === 'count') bgCount(S, dt);
+  else if (S && S.st === 'end' && S.fx && S.fx.length) bgFx(S, dt); // (at the end, the sparks still there burn out instead of staying frozen)
   const p1 = performance.now();
   c.setTransform(cv.width / BG_.lw, 0, 0, cv.height / BG_.lh, 0, 0);
   g.draw(c, S || { t: now / 1000, st: 'intro', pre: 1 }, now / 1000);
+  if (S && S.st === 'count') bgCountDraw(c, S);
   const p2 = performance.now();
   perfFrame(raw, p1 - p0, p2 - p1);
   fpsTick(raw, p2 - p0); // (the automatic quality works in the bonus games too)
@@ -5793,6 +5839,7 @@ function chArrow(c, x, y, lane, r, fill, stroke, lw) {
 // So the arrows follow a clock of their own that runs on the screen's frames (the time of the frame, the same for everything drawn in it)
 // and catches up with the audio clock by running a little faster or slower (at most 6 %), never by jumping, unless it is far off (a pause).
 function chNow(S) {
+  if (S.pz != null && S.pzT != null) return S.pzT; // paused: the notes stay where they are (the audio clock itself goes on)
   if (!(S.useAC && AC)) return S.t - S.lead;
   const ac = AC.currentTime - S.t0,
     p = (BG_.last || performance.now()) / 1000;
@@ -6155,6 +6202,7 @@ const BG_CHORALE = {
   },
   pause(S) {
     if (S.useAC && AC) {
+      S.pzT = chNow(S);
       S.pz = AC.currentTime;
       chMixStop(S);
     }
@@ -6163,6 +6211,8 @@ const BG_CHORALE = {
     if (S.useAC && AC && S.pz != null) {
       S.t0 += AC.currentTime - S.pz;
       S.pz = null;
+      S.pzT = null;
+      S.ckE = null;
       chMixResume(S);
     }
   },
@@ -7472,7 +7522,7 @@ function cuDraw(c, S, t) {
     c.fillStyle = '#d0302a';
     bgRR(c, cur.x + 38 + sw, cur.y - 2, 30, 26, 6);
     c.fill();
-    if (sweep && Math.random() < 0.7)
+    if (sweep && S.st === 'play' && Math.random() < 0.7)
       S.fx.push({
         x: cur.x + 54 + sw,
         y: cur.y + 22,
@@ -7773,7 +7823,7 @@ function siDraw(c, S, t) {
     c.stroke();
     bgTxt(c, String(v.slot + 1), 0, 56, 32, col);
     c.restore();
-    if (gl > 0.9 && Math.random() < 0.6)
+    if (gl > 0.9 && S.st === 'play' && Math.random() < 0.6)
       S.fx &&
         S.fx.push({
           x: x + rnd(-30, 30),
@@ -8938,9 +8988,10 @@ function chSeraph(c, x, y, s, t, S, alpha) {
     c.restore();
   }
   // on fire: sparks and embers flying up from it
-  if (F > 0 && !S.pre)
+  if (F > 0 && !S.pre && S.st === 'play')
     for (let q = 0; q < 4; q++) {
-      const a = Math.random() * TAU,
+      /* (only while the game runs: they fade in its update, which stops in a pause or at the end) */ const a =
+          Math.random() * TAU,
         r = rnd(60, 260) * s;
       S.fx.push({
         x: x + P.dx * s + Math.cos(a) * r,

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **A pause button ⏸ in the bonus games**, next to ✕ (until now only the Escape key paused them, so there was no pause on a phone).
+- **A countdown when you resume**: « Prêt ? » 3, 2, 1 over the frozen game, then it goes on exactly where it stopped (Escape or ⏸ during the countdown pauses again).
+- **Leaving the game pauses it**: switching to another tab or window, or to the phone's home screen, during a bonus game opens its pause.
+
 ### Changed
 - **The choir's band is now prepared in advance by the engine instead of being played voice by voice.** A choir song's band never depends on the player (the same notes every game), so the engine records it off-line, faster than real time (on the browser's audio thread, with an OfflineAudioContext), in slices of 8 bars, and the game plays those recordings as a few simple tracks. Only your notes (the arrows you hit) are still played live.
   - The first slice is ready in a few seconds: the start button shows « 🎼 Préparation de la musique… » until then. The preparation even starts as soon as the temple's card opens on the map. The other slices are recorded while you play, well ahead of the music.
@@ -16,6 +21,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Performance panel**: it now also shows the time each image spends outside the game's code (« carte graphique / navigateur »: the graphics card and the browser painting the picture), the size of the picture being drawn (the bonus game's when one is open), and the advice « Qualité → Auto » when the game is slow with a fixed quality. The copied report has the same, for each slow moment.
 
 ### Fixed
+- **The pause of the choir now really stops it.** The arrows kept falling during the pause (the choir follows the sound's clock, which never stops) and jumped back when the game resumed; they now stay where they are, and the music starts again exactly where it was.
+- **The boss's fire no longer fills the screen during a pause or at the end.** In the « Dernier festin » / « Ça s'accélère ! » part, the burning Seraph kept throwing sparks while the game was paused or over, but they only fade while it runs, so hundreds of them piled up. Sparks are now thrown only while it plays, and at the end the ones still there burn out. Same fix for the curling's sweeping and the singing volcano's smoke.
 - **The bonus games were drawn at up to four times too many pixels.** Their picture multiplied the screen's sharpness by the quality's instead of taking the smaller of the two: on a laptop screen set to 125 % with the quality on « Haute », they were drawn in 3840×2160 while the rest of the game used 1920×1080, and they crawled on small graphics chips (5 to 14 images per second in the choir on a beta tester's PC). They now use the same resolution as the rest of the game.
 - **The automatic quality now works in the bonus games too**: when one runs slowly, the quality steps down there as well (it only watched the fights before).
 - **The Devoured Seraph's song no longer crackles or cuts out in its middle.** From the « Dévoration » on, it played up to about 200 synthesized voices at once and reached the game's limit of sounds, so the sound crackled and some notes were dropped. Played from its recordings, it now uses at most about 27 live voices (95 before), keeps every note of the full arrangement, and the game has more time left for the picture.
