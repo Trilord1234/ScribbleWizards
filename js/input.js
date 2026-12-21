@@ -14,9 +14,18 @@ const bgc = $('#bgc'),
   bctx = bgc.getContext('2d', { alpha: false });
 let bgBlood = -1,
   bgW = 0;
+// The resolution of a canvas: the screen's own sharpness, but never above what the quality allows, and never more than
+// about 3.7 million pixels (2560×1440): beyond that a weak graphics chip spends its time filling pixels nobody can tell apart
+function cvDpr(w, h) {
+  let d = Math.min(window.devicePixelRatio || 1, Q().dpr);
+  const px = w * h * d * d,
+    MAX = 2560 * 1440;
+  if (px > MAX) d *= Math.sqrt(MAX / px);
+  return d;
+}
 function resize() {
   const r = cvs.getBoundingClientRect(),
-    d = Math.min(window.devicePixelRatio || 1, Q().dpr);
+    d = cvDpr(r.width, r.height);
   for (const c of [cvs, bgc]) {
     c.width = Math.max(1, Math.round(r.width * d));
     c.height = Math.max(1, Math.round(r.height * d));

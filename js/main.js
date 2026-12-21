@@ -103,6 +103,7 @@ function fpsAuto() {
     FPS.good = -3;
     ccClear();
     resize();
+    if (BG_.on) bgSize();
     qLabel();
   } else if (Q().fps ? FPS.busy / Math.max(1, FPS.bn) < 9 : FPS.fps > 58.5) {
     FPS.good++;
@@ -111,6 +112,7 @@ function fpsAuto() {
       FPS.good = -6;
       ccClear();
       resize();
+      if (BG_.on) bgSize();
       qLabel();
     }
   } else FPS.good = Math.min(FPS.good, 0);
@@ -172,6 +174,7 @@ function perfFrame(raw, upd, drw) {
   if (raw > P.worst) P.worst = raw;
   if (P.acc < 1) return;
   const c = perfCounts(),
+    cv = BG_.on && BG_.cv ? BG_.cv : cvs,
     s = {
       fps: P.n / P.acc,
       worst: P.worst * 1000,
@@ -180,9 +183,11 @@ function perfFrame(raw, upd, drw) {
       c,
       where: perfWhere(),
       q: qLvl,
+      img: cv.width + '×' + cv.height,
       tgt: Q().fps || 60,
       at: Math.round((Date.now() - P.start) / 1000),
     };
+  s.wait = Math.max(0, 1000 / s.fps - s.upd - s.drw); // (the rest of each image's time: the graphics card and the browser painting what the code asked for)
   P.n = 0;
   P.acc = 0;
   P.upd = 0;
@@ -250,8 +255,9 @@ function perfDraw() {
   el.style.visibility = !BG_.on && !menuEl.hidden ? 'hidden' : ''; // (not over the menus: it would cover their text)
   const esc = t =>
     String(t).replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]);
-  const cw = cvs.width,
-    ch = cvs.height,
+  const cv = BG_.on && BG_.cv ? BG_.cv : cvs,
+    cw = cv.width,
+    ch = cv.height,
     d = window.devicePixelRatio || 1;
   let h = '';
   if (!s) h = '<span class="dim">mesure en cours…</span>\n';
@@ -276,6 +282,12 @@ function perfDraw() {
       '">' +
       s.drw.toFixed(1) +
       ' ms</span>\n';
+    h +=
+      'carte graphique / navigateur <span class="' +
+      perfCol(-s.wait, -12, -30) +
+      '">' +
+      Math.round(s.wait) +
+      ' ms</span>\n';
     if (s.c)
       h += 'balles ' + s.c.balls + ' · particules ' + s.c.parts + ' · monstres ' + s.c.foes + '\n';
     h += '<span class="dim">' + esc(s.where) + '</span>\n';
@@ -291,6 +303,8 @@ function perfDraw() {
     ' (écran ×' +
     +d.toFixed(2) +
     ')\n';
+  if (s && s.fps < 45 && qMode !== 'auto' && qMode !== 'eco')
+    h += '<span class="mid">conseil : Options → Qualité → Auto</span>\n';
   h += g.soft
     ? '<span class="bad">⚠ accélération graphique désactivée ?\n  ' + esc(g.name) + '</span>'
     : '<span class="dim">' + esc(g.name) + '</span>';
@@ -306,7 +320,10 @@ function perfReport() {
       s.upd.toFixed(1) +
       ' ms, dessin ' +
       s.drw.toFixed(1) +
-      ' ms' +
+      ' ms, carte graphique/navigateur ' +
+      Math.round(s.wait || 0) +
+      ' ms, image ' +
+      (s.img || '?') +
       (s.c
         ? ', balles ' + s.c.balls + ', particules ' + s.c.parts + ', monstres ' + s.c.foes
         : '') +

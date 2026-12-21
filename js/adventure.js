@@ -3807,10 +3807,12 @@ function bgPt(e) {
   const r = BG_.cv.getBoundingClientRect();
   return [((e.clientX - r.left) / r.width) * BG_.lw, ((e.clientY - r.top) / r.height) * BG_.lh];
 }
+// (until 4.7.4 the mini-games multiplied the screen's sharpness by the quality's: 1.25 × 2 on a laptop screen at 125 %
+// in « Haute », so they were drawn in 3840×2160, four times the pixels of the rest of the game, and crawled on small GPUs)
 function bgSize() {
   const cv = BG_.cv,
     r = cv.getBoundingClientRect(),
-    d = Math.min(2, window.devicePixelRatio || 1) * (Q().dpr || 1);
+    d = cvDpr(r.width, r.height);
   cv.width = Math.max(320, Math.round(r.width * d));
   cv.height = Math.max(180, Math.round(r.height * d));
 }
@@ -4146,7 +4148,9 @@ function bgLoop(now) {
   const p1 = performance.now();
   c.setTransform(cv.width / BG_.lw, 0, 0, cv.height / BG_.lh, 0, 0);
   g.draw(c, S || { t: now / 1000, st: 'intro', pre: 1 }, now / 1000);
-  perfFrame(raw, p1 - p0, performance.now() - p1);
+  const p2 = performance.now();
+  perfFrame(raw, p1 - p0, p2 - p1);
+  fpsTick(raw, p2 - p0); // (the automatic quality works in the bonus games too)
   BG_.raf = requestAnimationFrame(bgLoop);
 }
 

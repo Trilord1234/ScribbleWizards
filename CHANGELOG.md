@@ -12,8 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - It works everywhere (also with the game opened straight from the disk) and nothing new is downloaded. Only the song being played is kept in memory (32 kHz stereo, about 38 MB for 2 min 30).
   - Pause, resume, restart and quit stop and restart the recordings in time with the music.
   - Both choir songs use it: the Seraph's and the Devoured Seraph's.
+- **No picture is drawn with more than about 3.7 million pixels (2560×1440)** any more, in the fights as in the bonus games: on a 4K screen the game was filling four times the pixels for no visible difference.
+- **Performance panel**: it now also shows the time each image spends outside the game's code (« carte graphique / navigateur »: the graphics card and the browser painting the picture), the size of the picture being drawn (the bonus game's when one is open), and the advice « Qualité → Auto » when the game is slow with a fixed quality. The copied report has the same, for each slow moment.
 
 ### Fixed
+- **The bonus games were drawn at up to four times too many pixels.** Their picture multiplied the screen's sharpness by the quality's instead of taking the smaller of the two: on a laptop screen set to 125 % with the quality on « Haute », they were drawn in 3840×2160 while the rest of the game used 1920×1080, and they crawled on small graphics chips (5 to 14 images per second in the choir on a beta tester's PC). They now use the same resolution as the rest of the game.
+- **The automatic quality now works in the bonus games too**: when one runs slowly, the quality steps down there as well (it only watched the fights before).
 - **The Devoured Seraph's song no longer crackles or cuts out in its middle.** From the « Dévoration » on, it played up to about 200 synthesized voices at once and reached the game's limit of sounds, so the sound crackled and some notes were dropped. Played from its recordings, it now uses at most about 27 live voices (95 before), keeps every note of the full arrangement, and the game has more time left for the picture.
 
 ## [4.7.3]
