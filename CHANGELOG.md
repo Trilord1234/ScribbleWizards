@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **The choir's band is now prepared in advance by the engine instead of being played voice by voice.** A choir song's band never depends on the player (the same notes every game), so the engine records it off-line, faster than real time (on the browser's audio thread, with an OfflineAudioContext), in slices of 8 bars, and the game plays those recordings as a few simple tracks. Only your notes (the arrows you hit) are still played live.
+  - The first slice is ready in a few seconds: the start button shows « 🎼 Préparation de la musique… » until then. The preparation even starts as soon as the temple's card opens on the map. The other slices are recorded while you play, well ahead of the music.
+  - A slice that is not ready in time is played live, like before; if the preparation cannot run at all, the whole band is played live.
+  - It works everywhere (also with the game opened straight from the disk) and nothing new is downloaded. Only the song being played is kept in memory (32 kHz stereo, about 38 MB for 2 min 30).
+  - Pause, resume, restart and quit stop and restart the recordings in time with the music.
+  - Both choir songs use it: the Seraph's and the Devoured Seraph's.
+
+### Fixed
+- **The Devoured Seraph's song no longer crackles or cuts out in its middle.** From the « Dévoration » on, it played up to about 200 synthesized voices at once and reached the game's limit of sounds, so the sound crackled and some notes were dropped. Played from its recordings, it now uses at most about 27 live voices (95 before), keeps every note of the full arrangement, and the game has more time left for the picture.
+
 ## [4.7.3]
 
 ### Added
