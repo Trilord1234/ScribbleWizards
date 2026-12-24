@@ -624,7 +624,12 @@
         <canvas id="bgcv" tabindex="0" aria-label="Mini-jeu bonus"></canvas>
         <div class="bghud">
           <b id="bgtitle"></b
-          ><button class="btn" id="bgquit" type="button" aria-label="Quitter le mini-jeu">✕</button>
+          ><span class="bghbtns"
+            ><button class="btn" id="bgpause" type="button" aria-label="Pause">⏸</button
+            ><button class="btn" id="bgquit" type="button" aria-label="Quitter le mini-jeu">
+              ✕
+            </button></span
+          >
         </div>
         <div class="bgpanel" id="bgpanel" hidden role="dialog" aria-modal="true"></div>
       </div>
