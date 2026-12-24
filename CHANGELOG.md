@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [4.7.4]
 
 ### Added
 - **A pause button ⏸ in the bonus games**, next to ✕ (until now only the Escape key paused them, so there was no pause on a phone).
