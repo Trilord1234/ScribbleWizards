@@ -5339,7 +5339,7 @@ devAsk(() => {
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
-const GAME_VERSION = '4.7.3',
+const GAME_VERSION = '4.7.4',
   GAME_REPO = 'Trilord1234/ScribbleWizards';
 const verNum = v =>
   String(v || '')

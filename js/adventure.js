@@ -3653,6 +3653,10 @@ function mapBonusCard(el) {
   b.textContent = 'Jouer ▶';
   b.addEventListener('click', () => bonusStart(B.id));
   el.append(h, n, d, r, b);
+  if (B.game === 'chorale' && AC) {
+    const K = BONUS.find(k => k.parent === B.id && bonusOpen(k) && !(ADV.robes || {})[k.skin]);
+    chPrepare((K && K.song) || B.song || 'seraph');
+  } // (its music starts being prepared already)
   // its bonus level, once the first one is won
   for (const K of BONUS.filter(k => k.parent === B.id && bonusOpen(k))) {
     const kw = (ADV.robes || {})[K.skin],
@@ -3803,10 +3807,12 @@ function bgPt(e) {
   const r = BG_.cv.getBoundingClientRect();
   return [((e.clientX - r.left) / r.width) * BG_.lw, ((e.clientY - r.top) / r.height) * BG_.lh];
 }
+// (until 4.7.4 the mini-games multiplied the screen's sharpness by the quality's: 1.25 × 2 on a laptop screen at 125 %
+// in « Haute », so they were drawn in 3840×2160, four times the pixels of the rest of the game, and crawled on small GPUs)
 function bgSize() {
   const cv = BG_.cv,
     r = cv.getBoundingClientRect(),
-    d = Math.min(2, window.devicePixelRatio || 1) * (Q().dpr || 1);
+    d = cvDpr(r.width, r.height);
   cv.width = Math.max(320, Math.round(r.width * d));
   cv.height = Math.max(180, Math.round(r.height * d));
 }
@@ -3847,6 +3853,18 @@ function bgEnsure() {
     sfx('click');
     bonusQuit();
   });
+  $('#bgpause').addEventListener('click', () => {
+    sfx('click');
+    bgPanelPause();
+  });
+  // leaving the game (another tab, another window, the phone's home screen) pauses it
+  const away = () => {
+    if (BG_.on && BG_.S && (BG_.S.st === 'play' || BG_.S.st === 'count')) bgPanelPause();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) away();
+  });
+  window.addEventListener('blur', away);
   // keys go to the mini-game, never to the map or the menu behind it
   addEventListener(
     'keydown',
@@ -3904,6 +3922,8 @@ function bonusStart(id) {
   }
 }
 function bonusQuit() {
+  chMixStop(BG_.chLast);
+  BG_.chLast = null; // (the choir's prepared band stops with the game)
   BG_.on = false;
   BG_.S = null;
   if (document.fullscreenElement === $('#bgov')) document.exitFullscreen().catch(() => {});
@@ -3949,10 +3969,50 @@ function bgPlay() {
   setTimeout(() => BG_.cv.focus({ preventScroll: true }), 20);
 }
 function bgPanelPause() {
-  if (!BG_.S || BG_.S.st !== 'play') return;
-  BG_.S.st = 'pause';
-  if (BG_.g.pause) BG_.g.pause(BG_.S);
+  const S = BG_.S;
+  if (!S || (S.st !== 'play' && S.st !== 'count')) return;
+  if (S.st === 'play' && BG_.g.pause) BG_.g.pause(S); // (from the countdown the game is still paused)
+  S.st = 'pause';
+  BG_.down = false;
   bgPanel('pause');
+}
+// « Reprendre »: a countdown of 3 over the frozen game, then it goes on exactly where it stopped
+function bgResume() {
+  const S = BG_.S;
+  if (!S) return;
+  $('#bgpanel').hidden = true;
+  S.st = 'count';
+  S.cd = 3;
+  S.cdN = 4;
+  setTimeout(() => BG_.cv.focus({ preventScroll: true }), 20);
+}
+function bgCount(S, dt) {
+  S.cd -= dt;
+  const n = Math.ceil(S.cd);
+  if (n !== S.cdN && n > 0) {
+    S.cdN = n;
+    sfx('click');
+  }
+  if (S.cd <= 0) {
+    S.st = 'play';
+    if (BG_.g.resume) BG_.g.resume(S);
+    sfx('magic');
+  }
+}
+function bgCountDraw(c, S) {
+  const W = BG_.lw,
+    H = BG_.lh,
+    n = Math.max(1, Math.ceil(S.cd)),
+    f = S.cd - Math.floor(S.cd); // (f: 1 → 0 during each second)
+  c.save();
+  c.setTransform(BG_.cv.width / W, 0, 0, BG_.cv.height / H, 0, 0);
+  c.fillStyle = 'rgba(10,6,30,.35)';
+  c.fillRect(0, 0, W, H);
+  c.globalAlpha = clamp(f * 2.2, 0, 1);
+  bgTxt(c, String(n), W / 2, H / 2 + 40, Math.round(130 + (1 - f) * 70), '#fff');
+  c.globalAlpha = 1;
+  bgTxt(c, 'Prêt ?', W / 2, H / 2 - 110, 40, '#ffd76e');
+  c.restore();
 }
 // the panel over the mini-game: rules before, pause, and the result
 function bgPanel(kind, res) {
@@ -4019,21 +4079,14 @@ function bgPanel(kind, res) {
         calibOpen(() => bgPanel('intro'));
       });
     }
-    btn('▶ Commencer', bgPlay, 'primary');
+    const go = btn('▶ Commencer', bgPlay, 'primary');
     btn('Retour à la carte', bonusQuit);
+    if (BG_.g === BG_CHORALE) chPrepGate(go, BG_.chId);
   } else if (kind === 'pause') {
     h.textContent = 'Pause';
     tx.textContent = B.d;
     p.append(h, tx);
-    btn(
-      '▶ Reprendre',
-      () => {
-        BG_.S.st = 'play';
-        if (BG_.g.resume) BG_.g.resume(BG_.S);
-        p.hidden = true;
-      },
-      'primary'
-    );
+    btn('▶ Reprendre', bgResume, 'primary');
     btn('Recommencer', bgPlay);
     btn('Retour à la carte', bonusQuit);
   } else {
@@ -4072,6 +4125,27 @@ function bgPanel(kind, res) {
     const b = p.querySelector('.btn.primary') || p.querySelector('.btn');
     if (b) b.focus();
   }, 30);
+}
+// the choir's start button waits for the first slice of its band (a few seconds);
+// after 20 s it lets you play anyway, with the band played live
+function chPrepGate(b, id) {
+  const job = chPrepare(id);
+  if (!job || chMixReady(id)) return;
+  const t0 = performance.now();
+  b.disabled = true;
+  const tick = () => {
+    if (!b.isConnected) return; // (the panel was replaced)
+    if (chMixReady(id) || !CH_MIX.job || performance.now() - t0 > 20000) {
+      b.disabled = false;
+      b.textContent = '▶ Commencer';
+      b.focus();
+      return;
+    }
+    b.textContent = '🎼 Préparation de la musique…';
+    setTimeout(tick, 150);
+  };
+  b.textContent = '🎼 Préparation de la musique…';
+  setTimeout(tick, 150); // (the button is not in the page yet: the panel adds its row of buttons last)
 }
 function bgEnd(win, msg, score, better) {
   const S = BG_.S,
@@ -4114,11 +4188,15 @@ function bgLoop(now) {
   if (S && S.st === 'play') {
     S.t += dt;
     g.up(S, dt);
-  }
+  } else if (S && S.st === 'count') bgCount(S, dt);
+  else if (S && S.st === 'end' && S.fx && S.fx.length) bgFx(S, dt); // (at the end, the sparks still there burn out instead of staying frozen)
   const p1 = performance.now();
   c.setTransform(cv.width / BG_.lw, 0, 0, cv.height / BG_.lh, 0, 0);
   g.draw(c, S || { t: now / 1000, st: 'intro', pre: 1 }, now / 1000);
-  perfFrame(raw, p1 - p0, performance.now() - p1);
+  if (S && S.st === 'count') bgCountDraw(c, S);
+  const p2 = performance.now();
+  perfFrame(raw, p1 - p0, p2 - p1);
+  fpsTick(raw, p2 - p0); // (the automatic quality works in the bonus games too)
   BG_.raf = requestAnimationFrame(bgLoop);
 }
 
@@ -5761,6 +5839,7 @@ function chArrow(c, x, y, lane, r, fill, stroke, lw) {
 // So the arrows follow a clock of their own that runs on the screen's frames (the time of the frame, the same for everything drawn in it)
 // and catches up with the audio clock by running a little faster or slower (at most 6 %), never by jumping, unless it is far off (a pause).
 function chNow(S) {
+  if (S.pz != null && S.pzT != null) return S.pzT; // paused: the notes stay where they are (the audio clock itself goes on)
   if (!(S.useAC && AC)) return S.t - S.lead;
   const ac = AC.currentTime - S.t0,
     p = (BG_.last || performance.now()) / 1000;
@@ -5951,6 +6030,142 @@ function calibOpen(done) {
   o.hidden = false;
   setTimeout(() => go.focus(), 30);
 }
+// ---- The choir's band, prepared in advance (4.7.4) ----
+// The band of a choir song never depends on the player: the same notes every time. So instead of playing its hundreds of
+// voices live (which made the Devoured Seraph's song crackle and drop notes), the engine records it off-line, faster than
+// real time (OfflineAudioContext, on the browser's audio thread), in slices of 8 bars, and the game plays those recordings
+// as a few simple tracks. Only your notes (the arrows you hit) are still played live.
+// The first slice is ready in a few seconds (while the rules are on screen, or even earlier: it starts when the temple's
+// card opens on the map); the others are recorded while you play, well ahead of the music. A slice that is not ready in
+// time is simply played live, like before. It works everywhere, even with the game opened straight from the disk, and
+// nothing new is downloaded.
+const CH_MIX = { id: null, segs: null, job: null };
+const CH_T0 = 0.05,
+  CH_TAIL = 4,
+  CH_SR = 32000; // (a slice keeps 4 s after its end for the notes still ringing; 32 kHz)
+function chSamplesReady() {
+  if (!AU.smpOn || OPT.smp === false) return true;
+  return Object.values(INST).every(I => !I.st || I.s.length + (I.fail || 0) >= I.n.length);
+}
+const chMixReady = id => CH_MIX.id === id && CH_MIX.segs && !!CH_MIX.segs[0].buf;
+function chPrepare(id) {
+  if (!AC || typeof OfflineAudioContext === 'undefined') return null;
+  if (CH_MIX.id === id && CH_MIX.job) return CH_MIX.job;
+  const song = chSong(id),
+    N = song.stepT.length,
+    segs = [];
+  for (let k = 0; k < N - 1; k += 128) {
+    const k1 = Math.min(N - 1, k + 128);
+    segs.push({ k0: k, k1, a: song.stepT[k], b: song.stepT[k1], buf: null });
+  }
+  Object.assign(CH_MIX, { id, segs }); // (only one song kept: a phone does not have room for two)
+  const job = (CH_MIX.job = (async () => {
+    await null; // (the rest runs once this job is registered)
+    Object.keys(INST).forEach(auLoad); // the recorded instruments first (from the game's folder, or the CDN)
+    for (let w = 0; w < 100 && !chSamplesReady(); w++) await new Promise(r => setTimeout(r, 100));
+    for (const g of segs) {
+      if (CH_MIX.job !== job) return;
+      g.buf = await chRecord(song, g);
+    }
+  })().catch(err => {
+    console.warn('choir: band not prepared, it is played live', err);
+    if (CH_MIX.job === job) CH_MIX.job = null;
+  }));
+  return job;
+}
+// record one slice: its sixteenths, placed on an off-line copy of the music buses
+function chRecord(song, g) {
+  const tail = g.k1 >= song.stepT.length - 1 ? 8 : CH_TAIL; // (the last one lets the final chord ring out)
+  const off = new OfflineAudioContext(2, Math.ceil((g.b - g.a + tail) * CH_SR), CH_SR);
+  const rv = AU.mb.gain.value > 0 ? AU.mws.gain.value / AU.mb.gain.value : 0.35;
+  // the engine draws on the globals AC, AU, noiseBuf and SB: they point to the off-line ones only while the notes are placed
+  const live = Object.assign({}, AU),
+    lAC = AC,
+    lN = noiseBuf,
+    lSB = SB;
+  AC = off;
+  try {
+    auGraph(); // its own mixer, reverb and buses, at full music volume and without the final compressor (the live one does it)
+    AU.mix.disconnect();
+    AU.mix.gain.value = 1;
+    AU.mix.connect(off.destination);
+    AU.mb.gain.cancelScheduledValues(0);
+    AU.mb.gain.value = 1;
+    AU.mws.gain.cancelScheduledValues(0);
+    AU.mws.gain.value = rv;
+    AU.offline = 1;
+    AU.max = 1e9;
+    for (let k = g.k0; k < g.k1; k++) {
+      const t = CH_T0 + song.stepT[k] - g.a;
+      chBand(song, k, t);
+      for (const m of song.auto[k] || [])
+        chLead(song, m, t, 0.6, 0.15, song.bars[(k / 16) | 0].sec);
+    }
+  } finally {
+    for (const q in AU) if (!(q in live)) delete AU[q];
+    Object.assign(AU, live);
+    AC = lAC;
+    noiseBuf = lN;
+    SB = lSB;
+  }
+  return off.startRendering().then(buf => {
+    // a soft fade over its last half second (whatever still rings there is cut without a click)
+    const n = Math.min(buf.length, Math.floor(0.5 * CH_SR));
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < n; i++) d[buf.length - 1 - i] *= i / n;
+    }
+    return buf;
+  });
+}
+// during the song: each slice starts on the audio clock when its time comes (or plays live if it is not ready)
+function chMixUp(S) {
+  if (!S.mixOn || !AC) return;
+  const now = AC.currentTime;
+  for (const g of CH_MIX.segs) {
+    if (g.st) continue;
+    const at = S.t0 + g.a - CH_T0;
+    if (at > now + 0.6) break;
+    if (!g.buf) {
+      g.st = 'live';
+      continue;
+    } // (late: this slice is played live by the band)
+    chMixStart(S, g, at, now);
+    g.st = 'rec';
+  }
+}
+function chMixStart(S, g, at, now) {
+  const src = AC.createBufferSource(),
+    gn = AC.createGain();
+  src.buffer = g.buf;
+  gn.gain.value = auMv();
+  src.connect(gn);
+  gn.connect(AU.lp);
+  if (at >= now) src.start(at);
+  else if (now - at < g.buf.duration) src.start(now, now - at);
+  else return;
+  (S.mixSrc = S.mixSrc || []).push({ src, gn });
+}
+function chMixStop(S) {
+  if (!S || !S.mixSrc) return;
+  for (const { src, gn } of S.mixSrc) {
+    try {
+      src.stop();
+    } catch (e) {}
+    src.disconnect();
+    gn.disconnect();
+  }
+  S.mixSrc = [];
+}
+// after a pause: the slices that were playing start again where the music is
+function chMixResume(S) {
+  if (!S.mixOn || !AC) return;
+  const now = AC.currentTime;
+  for (const g of CH_MIX.segs) if (g.st === 'rec') chMixStart(S, g, S.t0 + g.a - CH_T0, now);
+}
+// is this sixteenth inside a slice that plays as a recording? (then the band does not play it live)
+const chRecStep = (S, k) =>
+  S.mixOn && CH_MIX.segs.some(g => g.st === 'rec' && k >= g.k0 && k < g.k1);
 const BG_CHORALE = {
   portrait: () => bgDevice() === 'phone',
   init(S) {
@@ -5980,14 +6195,25 @@ const BG_CHORALE = {
     S.useAC = !!(AC && AC.state === 'running');
     S.t0 = S.useAC ? AC.currentTime + S.lead : 0;
     S.off = S.useAC ? chOff() : 0;
+    chMixStop(BG_.chLast);
+    BG_.chLast = S; // (a restart: the old recordings stop)
+    S.mixOn = S.useAC && CH_MIX.id === BG_.chId && !!CH_MIX.segs; // the band prepared in advance (else it is played live)
+    if (S.mixOn) for (const g of CH_MIX.segs) g.st = null;
   },
   pause(S) {
-    if (S.useAC && AC) S.pz = AC.currentTime;
+    if (S.useAC && AC) {
+      S.pzT = chNow(S);
+      S.pz = AC.currentTime;
+      chMixStop(S);
+    }
   },
   resume(S) {
     if (S.useAC && AC && S.pz != null) {
       S.t0 += AC.currentTime - S.pz;
       S.pz = null;
+      S.pzT = null;
+      S.ckE = null;
+      chMixResume(S);
     }
   },
   up(S, dt) {
@@ -5998,11 +6224,12 @@ const BG_CHORALE = {
     S.flash = Math.max(0, S.flash - dt * 3);
     S.comboT = Math.max(0, (S.comboT || 0) - dt);
     bgFx(S, dt);
-    // the band plays a little ahead, on the audio clock
+    // the band plays a little ahead, on the audio clock (as recordings prepared in advance, or live)
+    chMixUp(S);
     if (S.useAC && AC)
       while (S.k < song.stepT.length - 1 && S.t0 + song.stepT[S.k] < AC.currentTime + 0.25) {
         const tt = S.t0 + song.stepT[S.k];
-        if (tt > AC.currentTime - 0.05) {
+        if (!chRecStep(S, S.k) && tt > AC.currentTime - 0.05) {
           chBand(song, S.k, tt);
           for (const m of song.auto[S.k] || [])
             chLead(song, m, tt, 0.6, 0.15, song.bars[(S.k / 16) | 0].sec);
@@ -7295,7 +7522,7 @@ function cuDraw(c, S, t) {
     c.fillStyle = '#d0302a';
     bgRR(c, cur.x + 38 + sw, cur.y - 2, 30, 26, 6);
     c.fill();
-    if (sweep && Math.random() < 0.7)
+    if (sweep && S.st === 'play' && Math.random() < 0.7)
       S.fx.push({
         x: cur.x + 54 + sw,
         y: cur.y + 22,
@@ -7596,7 +7823,7 @@ function siDraw(c, S, t) {
     c.stroke();
     bgTxt(c, String(v.slot + 1), 0, 56, 32, col);
     c.restore();
-    if (gl > 0.9 && Math.random() < 0.6)
+    if (gl > 0.9 && S.st === 'play' && Math.random() < 0.6)
       S.fx &&
         S.fx.push({
           x: x + rnd(-30, 30),
@@ -8761,9 +8988,10 @@ function chSeraph(c, x, y, s, t, S, alpha) {
     c.restore();
   }
   // on fire: sparks and embers flying up from it
-  if (F > 0 && !S.pre)
+  if (F > 0 && !S.pre && S.st === 'play')
     for (let q = 0; q < 4; q++) {
-      const a = Math.random() * TAU,
+      /* (only while the game runs: they fade in its update, which stops in a pause or at the end) */ const a =
+          Math.random() * TAU,
         r = rnd(60, 260) * s;
       S.fx.push({
         x: x + P.dx * s + Math.cos(a) * r,

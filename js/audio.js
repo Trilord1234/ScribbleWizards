@@ -431,12 +431,19 @@ function auNote(name, m, t, dur, v = 1, o = {}) {
   g.connect(out);
   src.start(t, S.o);
   src.stop(hold + r * 1.7 + 0.05);
-  AU.vo++;
-  src.onended = () => {
-    AU.vo--;
-    g.disconnect();
-    if (out !== (o.out || AU.mw)) out.disconnect();
-  };
+  if (AU.offline)
+    src.onended = () => {
+      g.disconnect();
+      if (out !== (o.out || AU.mw)) out.disconnect();
+    };
+  else {
+    AU.vo++;
+    src.onended = () => {
+      AU.vo--;
+      g.disconnect();
+      if (out !== (o.out || AU.mw)) out.disconnect();
+    };
+  }
 }
 // small helpers for raw voices
 function auOsc(type, f, t) {
@@ -452,12 +459,16 @@ function auEnv(g, t, a, pk, hold, r) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(a, hold) + r);
 }
 function auDone(src, nodes) {
+  if (AU.offline) {
+    src.onended = () => nodes.forEach(n => n.disconnect());
+    return;
+  }
   AU.vo++;
   src.onended = () => {
     AU.vo--;
     nodes.forEach(n => n.disconnect());
   };
-}
+} // (a song being prepared off-line: its voices are not live ones)
 // synthesized instruments (stand-ins and pure synths)
 function auSyn(kind, m, t, dur, v = 1, o = {}) {
   if (!AC || AU.vo > AU.max + (o.pri ? 30 : 0)) return;

@@ -2481,6 +2481,7 @@ qb.addEventListener('click', () => {
   store.set('sw_q', qMode);
   ccClear();
   resize();
+  if (BG_.on && BG_.cv) bgSize();
   qLabel();
 });
 qLabel();
