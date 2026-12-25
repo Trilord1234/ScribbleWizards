@@ -1,7 +1,8 @@
 /* Scribble Wizards — finale3d.js
    5.0.0: the four 3D cinematics of the finale (offering of the stars, first explosion, final blow, lost clash): hooks, drawings and sounds for js/intro.js. */
 /* ---------- finale 3d ---------- */
-// The four 3D cinematics of the finale (scenes of js/intro.js, SWIntro.scene(name, opts)):
+// The 3D cinematics of the finale (scenes of js/intro.js, SWIntro.scene(name, opts)); codex3d, after the end credits, is
+// at the end of this section:
 //   offer3d()       the offering of the stars: the full star of the map is clicked (mapShrineClick, menu.js); once in
 //                   full (cm_offer3d), then the 2D climb as before
 //   jqWake3d(Q)     the Last Judgement's first explosion: the 'black' + 'wake' of the final judgement (upJQ, render.js);
@@ -256,7 +257,13 @@ function cinEndAll(t, rel) {
 }
 // the music under the cinematics: the song of the moment goes on (no stop, no restart), lower and muffled ([level,
 // low-pass Hz] per scene); the big hits duck it a little more (cinDuck); at the hand-back it comes back up in ~1.5 s
-const CIN_MUS = { offer: [0.4, 2600], ko: [0.6, 1100], blast: [0.65, 3500], qtefail: [0.6, 2000] };
+const CIN_MUS = {
+  offer: [0.4, 2600],
+  ko: [0.6, 1100],
+  blast: [0.65, 3500],
+  qtefail: [0.6, 2000],
+  codex: [0.3, 1400],
+};
 function cinBase(k, tc = 0.3) {
   CIN.base = k;
   if (!AC || !AU.dk) return;
@@ -833,8 +840,123 @@ const CINSFX = {
       cinEndAll(t, 0.2);
     } else if (ev === 'end') cinEndAll(t, 0.3);
   },
+  // ---- the Forbidden Codex, after the end credits (quiet: the cousins are asleep) ----
+  codex(ev, d) {
+    const pent = (b, i) => b + [0, 2, 4, 7, 9][((i % 5) + 5) % 5] + 12 * Math.floor(i / 5); // (a pentatonic step above b)
+    if (!cinOn()) return;
+    const t = AC.currentTime + 0.005,
+      o = { out: AU.cx };
+    d = d || {};
+    if (ev === 'start') {
+      cinTrim(t, 0.55);
+      auSyn('pad', 50, t, 4.5, 0.12, Object.assign({ att: 1.5, rel: 2 }, o)); // (a night: a soft low pad, crickets-like ticks)
+      auSyn('pad', 57, t + 0.4, 4, 0.08, Object.assign({ att: 1.5, rel: 2 }, o));
+      cinN(t, 5, 'bandpass', 4200, 5200, 0.012, { a: 1.5, q: 9, hold: 3 });
+    } else if (ev === 'shh') {
+      cinN(t, 0.9, 'highpass', 3200, 2400, 0.07, { a: 0.18 }); // « chhhh »
+    } else if (ev === 'step') {
+      // a tiptoe on the old planks: a soft knock, sometimes a tiny squeak
+      cinT(t, 140 + Math.random() * 30, 80, 0.09, 0.09, { w: 'triangle' });
+      cinN(t, 0.05, 'bandpass', 900, 600, 0.03, { q: 2 });
+      if (d.i === 3) cinG(t + 0.02, 820, 760, 0.18, 0.02, { a: 0.03 });
+    } else if (ev === 'creak') {
+      // the wardrobe creaks (« l'armoire grince »): a slow rubbed tone gliding down, with grain
+      cinG(t, 260, 170, 0.75, 0.05, { a: 0.08, w: 'sawtooth' });
+      cinG(t + 0.05, 395, 300, 0.6, 0.025, { a: 0.1, w: 'square' });
+      cinN(t, 0.8, 'bandpass', 420, 220, 0.08, { a: 0.1, q: 5 });
+      auSyn('str', 40, t, 0.9, 0.08, o);
+    } else if (ev === 'stir') {
+      cinN(t, 0.6, 'lowpass', 700, 300, 0.05, { a: 0.15 }); // (the blanket rustles)
+      cinG(t + 0.25, 330, 290, 0.45, 0.03, { a: 0.12, w: 'triangle' }); // « mmh… »
+      cinHeart(t + 0.1, 0.5);
+    } else if (ev === 'phew') {
+      cinN(t, 0.7, 'bandpass', 900, 500, 0.04, { a: 0.2 });
+    } else if (ev === 'door') {
+      cinN(t, 1.1, 'bandpass', 300, 180, 0.04, { a: 0.3, q: 3 });
+    } else if (ev === 'glow') {
+      cinLoop(
+        'cxhum',
+        t,
+        [
+          { k: 'sine', f: 110, v: 0.05, trem: [0.7, 0.4] },
+          { k: 'triangle', f: 165, v: 0.025, det: 6 },
+          { k: 'noise', v: 0.012, bp: 1200, q: 3 },
+        ],
+        { a: 1.2, v: 1, max: 30 }
+      );
+      auChoir([62, 69], t + 0.6, 2.2, 0.07, Object.assign({ vow: 'o', att: 1, rel: 1 }, o));
+    } else if (ev === 'take') {
+      cinN(t, 0.3, 'bandpass', 1400, 700, 0.05, { a: 0.05 });
+    } else if (ev === 'chains') {
+      // the chains rattle: little metal clinks
+      for (let i = 0; i < 7; i++)
+        cinN(
+          t + i * 0.05 + Math.random() * 0.03,
+          0.04,
+          'bandpass',
+          3000 + Math.random() * 3000,
+          0,
+          0.05,
+          { q: 9, pan: Math.random() - 0.5 }
+        );
+    } else if (ev === 'qte') {
+      cinB(74, t, 1.2, 0.08);
+      cinBump('cxhum', t, 1.6, 2);
+    } else if (ev === 'tap') {
+      // each tap: a clink of chain and a bell that climbs with the seal (rising pitch)
+      const k = d.k || 0;
+      cinN(t, 0.035, 'bandpass', 3500 + Math.random() * 2000, 0, d.hold ? 0.02 : 0.05, {
+        q: 8,
+        pan: Math.random() - 0.5,
+      });
+      cinB(pent(62, Math.floor(k * 12)), t, 0.35, d.hold ? 0.03 : 0.06);
+    } else if (ev === 'rune') {
+      const i = d.i || 0;
+      cinB(pent(74, i * 2), t, 1.4, 0.14);
+      cinB(pent(74, i * 2 + 2), t + 0.08, 1.2, 0.08);
+      cinG(t, 600 + i * 200, 1400 + i * 300, 0.25, 0.03, { a: 0.01 });
+    } else if (ev === 'chain') {
+      cinGlass(t, 0.35, 6, { k: 0.5, ring: 0.5, spread: 0.2 });
+      for (let i = 0; i < 6; i++)
+        cinN(t + 0.08 + i * 0.06, 0.05, 'bandpass', 2000 + Math.random() * 2500, 0, 0.04, { q: 8 });
+    } else if (ev === 'seal') {
+      // the seal breaks: a bright snap, a soft boom (not too loud: the cousins!), a rush of air
+      cinEnd('cxhum', t, 0.3);
+      cinGlass(t, 0.6, 10, { k: 0.7 });
+      cinSub(t, 90, 40, 0.9, 0.22);
+      cinRev(t - 0.02, 0.02, 0.01);
+      cinN(t, 1.4, 'bandpass', 600, 4000, 0.08, { a: 0.02 });
+    } else if (ev === 'open') {
+      cinN(t, 0.4, 'lowpass', 900, 300, 0.07, { a: 0.03 }); // (the heavy cover)
+      cinT(t + 0.35, 110, 70, 0.2, 0.08, { w: 'triangle' });
+    } else if (ev === 'flutter') {
+      cinN(t, 0.14, 'highpass', 2400, 5200, 0.05, { a: 0.02, pan: d.i % 2 ? 0.3 : -0.3 }); // (pages: paper whooshes)
+    } else if (ev === 'circle') {
+      auChoir([62, 66, 69, 74], t, 2.8, 0.16, Object.assign({ vow: 'a', att: 0.4, rel: 1.6 }, o)); // the choir sting
+      [74, 78, 81, 86].forEach((m, i) => cinB(m, t + 0.1 + i * 0.1, 1.6, 0.07));
+    } else if (ev === 'title') {
+      auSyn('bell', 86, t, 2, 0.08, o);
+    } else if (ev === 'pouic') {
+      cinG(t, 900, 1500, 0.12, 0.05, { a: 0.005, w: 'triangle' });
+      cinG(t + 0.1, 1300, 800, 0.14, 0.04, { a: 0.005, w: 'triangle' });
+    } else if (ev === 'bonk') {
+      cinT(t, 420, 160, 0.16, 0.22, { w: 'triangle' }); // (a cartoon « bonk » on wood)
+      cinN(t, 0.06, 'bandpass', 1200, 600, 0.12, { q: 3 });
+      [88, 91, 95].forEach((m, i) => cinB(m, t + 0.12 + i * 0.09, 0.4, 0.04)); // (the little stars)
+    } else if (ev === 'doro') {
+      cinG(t, 1100, 1350, 0.09, 0.03, { a: 0.005, w: 'triangle' });
+      cinG(t + 0.35, 1150, 1400, 0.09, 0.025, { a: 0.005, w: 'triangle' });
+    } else if (ev === 'go') {
+      cinB(81, t, 0.8, 0.06);
+    } else if (ev === 'retry') {
+      cinB(69, t, 0.6, 0.05);
+    } else if (ev === 'skip') {
+      cinWhoosh(t, 0.3, 0.08, { f0: 500, fp: 2500, f1: 900 });
+      cinEndAll(t, 0.2);
+    } else if (ev === 'end') cinEndAll(t, 0.4);
+  },
 };
-let offer3d, jqWake3d, blast3d, qteFail3d;
+let offer3d, jqWake3d, blast3d, qteFail3d; // (codex3d: at the end of this section)
 (function () {
   'use strict';
   const shrine2D = () => mapShrineClick2D(); // (the 2D way, kept for the fallback)
@@ -1982,5 +2104,89 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
   // upJQ (render.js): the clash was just lost
   qteFail3d = function (Q) {
     if (!QF.on && G.sub === 'adv') play(Q);
+  };
+})();
+
+// ---- the Forbidden Codex (5.0.0), after the end credits: codex3d(after, fallback) ----
+// showCodexUnlock (menu.js) plays it once (cxGot), after the halo relic. The bedroom at night, the old wardrobe, the
+// chained Codex, a QTE to break its seal, « Le Codex Interdit est à toi ! »; three small easter eggs (TetoPear, Leaf,
+// Doro). It REPLACES the 2D Codex relic (it has its own seal and the same help text); then after(). fallback() (the 2D
+// relic with its « back home » line) runs when js/intro.js is not there in 3 s, without WebGL, on a failure or a lost
+// context, and when a scene is already playing. The scene is marked seen in cm_codex3d.
+let codex3d;
+(function () {
+  'use strict';
+  const CX = { on: false };
+  function colors() {
+    try {
+      const w = WZ[0],
+        k = typeof wSkin === 'function' ? wSkin(w) : null;
+      return { robe: robeCol(w), cuff: k ? SKINS[k].cuff : '#f6c453', hand: '#ffd9b8', stars: !k };
+    } catch (e) {
+      return null;
+    }
+  }
+  const reduced = () => {
+    try {
+      return reduceMo.matches;
+    } catch (e) {
+      return false;
+    }
+  };
+  const build = () => ({
+    low: qLvl === 'eco' || qLvl === 'rapide',
+    mute: !!OPT.mute,
+    reduce: reduced(),
+    colors: colors(),
+    event: (ev, d) => {
+      try {
+        CINSFX.codex(ev, d);
+      } catch (e) {}
+    },
+  });
+  codex3d = function (after, fallback) {
+    if (CX.on) return fallback();
+    CX.on = true;
+    let settled = false;
+    const fb = () => {
+      CX.on = false;
+      fallback();
+    };
+    const late = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      fb(); // (js/intro.js not there in 3 s: the 2D relic; a late load is ignored)
+    }, 3000);
+    introLoad(ok => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(late);
+      if (!ok || !window.SWIntro || !window.SWIntro.scene) return fb();
+      try {
+        ensureAudio();
+        if (AC && AC.state !== 'running') AC.resume();
+      } catch (e) {}
+      if (typeof cinMusStart === 'function') cinMusStart('codex');
+      INTRO.on = true;
+      if (typeof musicTick === 'function') musicTick();
+      let p;
+      try {
+        p = window.SWIntro.scene('codex', build());
+      } catch (e) {
+        p = Promise.resolve('nogl');
+      }
+      p.then(how => {
+        INTRO.on = false;
+        if (typeof cinMusEnd === 'function') cinMusEnd();
+        if (typeof musicTick === 'function') musicTick();
+        if (how === 'nogl' || how === 'busy') return fb();
+        CX.on = false;
+        try {
+          store.set('sw_codex3d', 1);
+          if (typeof sfx === 'function') sfx('lvl');
+        } catch (e) {}
+        after();
+      });
+    });
   };
 })();

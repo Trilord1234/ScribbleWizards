@@ -2,7 +2,8 @@
    5.0.0 art: the reward scenes (scroll, wand chest, codex, dark mage, halo, blood seal). */
 /* ---------- art: relics ---------- */
 /* The reward ("relic") scenes, redrawn for 5.0.0. drawRelicWand, drawRelicHalo, drawRelicHard and drawDarkMage are
-   defined here; drawRelicScroll and drawRelicCodex are wrapped (new closed scroll, new open codex). The closed halo
+   defined here; drawRelicScroll and drawRelicCodex are wrapped (new closed scroll, new open codex, and the
+   « back home » line of the Codex after the end credits). The closed halo
    scene is the game's own (drawRelicHaloClosed, menu.js). */
 let drawRelicWand, drawRelicHalo, drawRelicHard, drawDarkMage;
 (function () {
@@ -483,7 +484,25 @@ let drawRelicWand, drawRelicHalo, drawRelicHard, drawDarkMage;
 
   /* ----- codex: open pages with a magic circle and coloured rules ----- */
   const _codex = drawRelicCodex;
+  // after the end credits (showCodexUnlock, menu.js): one more line, « back home »
   drawRelicCodex = function (c, R) {
+    codexPages(c, R);
+    if (!RL.lore) return;
+    c.save();
+    c.globalAlpha = Math.min(1, R.t * 1.5);
+    rlWrap(
+      c,
+      'De retour à la maison, Titi retrouve enfin son vrai grimoire : le Codex Interdit !',
+      500,
+      110,
+      980,
+      24,
+      19,
+      '#ffe7a8'
+    );
+    c.restore();
+  };
+  function codexPages(c, R) {
     const t = R.t,
       open = R.st >= 1 ? Math.min(1, R.t2 / 1 + (R.st > 1 ? 1 : 0)) : 0,
       fl = Math.sin(t * 1.6) * 8;
@@ -705,7 +724,7 @@ let drawRelicWand, drawRelicHalo, drawRelicHard, drawDarkMage;
         '900 24px Nunito, sans-serif'
       );
     }
-  };
+  }
 
   /* ----- dark: the black mage is Titi's own dark form ----- */
   // same scene, with the old triangle mage swapped for Titi's dark form (drawWizard0, w.dark)

@@ -7,12 +7,14 @@ import { offer } from './scene_offer.js';
 import { ko } from './scene_ko.js';
 import { blast } from './scene_blast.js';
 import { qtefail } from './scene_qtefail.js';
+import { codex } from './scene_codex.js';
 
 const REG = {
   offer,
   ko,
   blast,
   qtefail,
+  codex,
 };
 export function scene(name, opts = {}) {
   const f = REG[name];

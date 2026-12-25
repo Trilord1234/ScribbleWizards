@@ -11,7 +11,10 @@ function showScr(id) {
   menuEl.classList.toggle('mapmode', id === 'levels');
   document.querySelectorAll('.scr').forEach(s => (s.hidden = s.id !== 'scr-' + id));
   if (id === 'solo') $('#advstars').textContent = '★ ' + totalStars() + ' / ' + MAINLV().length * 3;
-  if (id === 'levels') renderLevels();
+  if (id === 'levels') {
+    renderLevels();
+    darkSceneOnce();
+  }
   if (id === 'options') renderOptions();
   if (G.sub !== 'menu') G.paused = true;
   G.firing = false;
@@ -1025,13 +1028,15 @@ function mapCard() {
     ? ''
     : L.id === 'l16'
       ? ADV.hard
-        ? '🌑 Le pouvoir du mage noir'
-        : '📕 Le Codex Interdit + 💀 le mode Difficile'
-      : wr
-        ? '🎁 ' + wr.n
-        : (UNLOCKS[L.id] || []).length
-          ? '📜 ' + UNLOCKS[L.id].length + ' nouveaux dessins'
-          : '';
+        ? '🏆 la gloire du plus grand des sorciers'
+        : '🌑 le pouvoir du mage noir + 💀 le mode Difficile'
+      : L.secret && !ADV.cxGot
+        ? '📕 un vrai grimoire… après la fin de l’histoire !'
+        : wr
+          ? '🎁 ' + wr.n
+          : (UNLOCKS[L.id] || []).length
+            ? '📜 ' + UNLOCKS[L.id].length + ' nouveaux dessins'
+            : '';
   el.innerHTML = '';
   const h = document.createElement('div');
   h.className = 'mc-w';
@@ -2372,8 +2377,62 @@ function mapRift(c, t) {
 
 /* ----- reliques : baguettes, Codex Interdit et mode Difficile (chacun sa cérémonie) ----- */
 const RL = { q: [], cur: null, cv: null, c: null, raf: 0, parts: [], last: 0, done: null };
+// The Codex earned after the end credits: finEnd sets RL.cxNew only the first time (cxGot is saved at once), and relicPlay
+// hands its 'codex:' to showCodexUnlock(done): the 3D scene (codex3d, finale3d.js), or the 2D relic with the « back home »
+// line when the 3D cannot play. done() runs exactly once.
+function showCodexUnlock(done) {
+  let once = false;
+  const fin = () => {
+    if (once) return;
+    once = true;
+    if (done) done();
+  };
+  codex3d(fin, () => showCodexUnlock2D(fin));
+}
+function showCodexUnlock2D(done) {
+  RL.lore = true;
+  relicPlay0(['codex:'], () => {
+    RL.lore = false;
+    done();
+  });
+}
 function relicPlay(list, done) {
-  // list: tokens 'wand:id', 'codex:', 'hard:'; done() runs when every relic has been taken
+  const i = list.indexOf('codex:');
+  if (i >= 0 && !RL.cxNew && ADV.finSeen) list = list.filter(k => k !== 'codex:'); // (the Codex scene plays once, after the first credits)
+  if (i < 0 || !RL.cxNew) return relicPlay0(list, done);
+  RL.cxNew = false;
+  const before = list.slice(0, i),
+    after = list.slice(i + 1);
+  let once = false;
+  const tail = () => {
+    if (once) return;
+    once = true;
+    if (after.length) relicPlay0(after, done);
+    else if (done) done();
+  };
+  const cx = () => showCodexUnlock(tail);
+  if (before.length) relicPlay0(before, cx);
+  else cx();
+}
+// an old save that beat l16 in normal mode only: its Mage noir scene once, back on the map (showScr)
+let darkSceneWait = false;
+function darkSceneOnce() {
+  if (!darkUnlocked() || ADV.dkScene || darkSceneWait) return;
+  darkSceneWait = true;
+  setTimeout(() => {
+    darkSceneWait = false;
+    if (ADV.dkScene || scrCur !== 'levels' || (RL.el && !RL.el.hidden)) return;
+    ADV.dkScene = 1;
+    store.set('sw_adv', ADV);
+    MAP.stop = true;
+    relicPlay(['dark:'], () => {
+      MAP.stop = false;
+      renderWizard();
+    });
+  }, 700);
+}
+function relicPlay0(list, done) {
+  // list: tokens 'wand:id', 'codex:', 'hard:', 'dark:', 'halo:'; done() runs when every relic has been taken
   RL.q = list.slice();
   RL.done = done;
   if (!RL.cv) {
@@ -2428,6 +2487,7 @@ function relicNext() {
     cancelAnimationFrame(RL.raf);
     RL.raf = 0;
     RL.cur = null;
+    RL.lore = false;
     if (RL.done) RL.done();
     return;
   }
@@ -3453,11 +3513,14 @@ function showResult(win, stars, better) {
         : '') +
       (better ? ' Nouveau record !' : '') +
       (L.secret
-        ? ' Le Séraphin s’incline devant toi. Les Cieux te saluent !'
+        ? ' Le Séraphin s’incline devant toi. Les Cieux te saluent !' +
+          ((G.newSyms || []).includes('codex:')
+            ? ' Et à la maison, un vieux grimoire t’attend…'
+            : '')
         : L.center
           ? G.hard
             ? ' Le Dévoreur est vaincu… même en mode Difficile !'
-            : ' Le Dévoreur est vaincu ! Le Codex Interdit et le mode Difficile sont à toi.'
+            : ' Le Dévoreur est vaincu ! Le pouvoir du mage noir et le mode Difficile sont à toi.'
           : next && next.world !== L.world && WORLDS[next.world].bonus && L.boss
             ? " Tu as fini l'aventure ! Un passage vers le Néant s'est ouvert…"
             : !next && L.boss
@@ -4262,7 +4325,7 @@ $('#o-reset').addEventListener('click', e => {
     sfx('remove');
     return;
   }
-  ADV = { stars: {} };
+  ADV = { stars: {}, hstars: {}, unl5: 1 };
   store.set('sw_adv', ADV);
   b.dataset.sure = '';
   b.textContent = 'Progression effacée';

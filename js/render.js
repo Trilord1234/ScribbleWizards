@@ -34,6 +34,7 @@ function drawWizard(w, gy, e) {
     ctx.stroke();
     ctx.restore();
   }
+  DKM.pips(w, gy, e);
 }
 function drawWizard0(w, gy, e) {
   const x = w.x,
@@ -947,7 +948,11 @@ function sprPart(key, x0, y0, x1, y1, fn, solo, rq) {
   if (E.ga !== 1) base.globalAlpha = E.ga;
   if (E.go !== 'source-over') base.globalCompositeOperation = E.go;
 }
+// a monster: SYN3.drawFoe draws a frog instead, or sinks it into the sand, and adds the water of the aquarium
 function drawEnemy(e) {
+  SYN3.drawFoe(e, drawEnemyBody);
+}
+function drawEnemyBody(e) {
   const HS = hardSkin(e);
   if (!HS) drawEnemy0(e);
   else {
@@ -9416,6 +9421,19 @@ function finEnd() {
   G.waveActive = false;
   G.advWave = G.level.waves.length;
   levelWin();
+  // the end credits are over: back home, the real grimoire (the Codex), the first time (scene: showCodexUnlock, menu.js)
+  ADV.finSeen = 1;
+  if (!ADV.cxGot) {
+    ADV.cxGot = 1;
+    RL.cxNew = true;
+    if (!G.newSyms.includes('codex:')) G.newSyms.push('codex:');
+    renderCodex();
+  } else {
+    RL.cxNew = false;
+    const i = G.newSyms.indexOf('codex:');
+    if (i >= 0) G.newSyms.splice(i, 1);
+  } // (seen once: never again)
+  store.set('sw_adv', ADV);
 }
 
 /* ---------- drawing: projectiles ---------- */
@@ -9987,7 +10005,7 @@ function drawHelixRungs() {
     }
   }
 }
-// drawMinion: art-creatures.js
+// drawMinion: dark-army.js (drawMinionArt: art-creatures.js)
 // a drawing on its little dark disc, painted once and kept (sizes rounded to 3 px, at the screen's sharpness)
 const SYMSPR = new Map();
 function symSpr(k, col, r) {
@@ -11106,6 +11124,7 @@ const FRONTZ = new Set([
   'fwr',
   'fwb',
   'pcorn',
+  'qsand',
 ]);
 function drawZone(z) {
   const f = Math.min(1, z.l / 0.5, (z.ml - z.l) / 0.3);
@@ -11422,6 +11441,7 @@ function drawParticles() {
   partFlush();
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
+  SYNFX2.draw(); // the effects of the synergies, over the particles
 }
 // a short outlined word painted once and reused (the « z z z », « +1 »… that float up from monsters)
 const TXTSPR = new Map();
@@ -11745,8 +11765,9 @@ function render() {
       part('spark', c.x, c.y - 8, rnd(-30, 30), rnd(-60, -20), 0.3, 3, '#b8ff3c');
   }
   drawDevDeath();
+  for (const m of G.minions) if (DKM.onGround(m)) drawMinion(m); // (ground creatures behind the monsters: they stay visible)
   for (const e of G.enemies) if (e.kind !== 'seraph') drawEnemy(e);
-  for (const m of G.minions) drawMinion(m);
+  for (const m of G.minions) if (!DKM.onGround(m)) drawMinion(m);
   if (G.mode === 'arena') {
     const lie = (G.sq && G.sq.lie) || 0;
     if (lie) {

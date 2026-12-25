@@ -853,7 +853,7 @@ function drawSynBridges(c, R, ls, sw, t, hl) {
       c.lineWidth = Math.max(1, band * 0.025);
       c.setLineDash([2, band * 0.25]);
       c.beginPath();
-      c.arc(0, 0, rb, 0, TAU);
+      c.arc(0, 0, Math.max(0, rb), 0, TAU);
       c.stroke();
       c.setLineDash([]);
       c.globalCompositeOperation = 'lighter';

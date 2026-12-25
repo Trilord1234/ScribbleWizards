@@ -57,10 +57,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - **Pop-corn** (Petits ronds › Flamme): each kernel splashes the monsters next to the one it hits.
   - **Lance-filet** (Toile › Flèche): a net that brings flying monsters down to the ground (in a duel it stuns a wizard only briefly, and a shield blocks it).
 - **Every synergy in the grimoire shows its recipe** as two little drawings.
+- **A medallion for every synergy** (40 in all): each synergy has its own little picture in the grimoire, in the game's style (dark outline, flat colours, faces), grey until it is found. Discovering any synergy now brings the gold medal over « Synergie découverte ! », with turning rays, two sparkles and a chime.
+- **Three new synergies** for the three drawings that had none:
+  - **Aquarium** (Bulle › Poisson): the bubble fills with water, a goldfish nibbles the monster inside, then « PLOUF ! » the water splashes the monsters below.
+  - **Sables mouvants** (Sablier › Deux traits): sand pours from the sky and makes a pit; ground monsters sink to the waist, crawl very slowly and get hurt. At most 2 pits per player.
+  - **Potion crapaud** (Potion › Coussin): « Coâ ! » the monsters hit turn into frogs for about a second and hop backwards; flying ones fall to the ground. Bosses and heavy monsters are not changed.
+  - None of them works on bosses or heavy monsters in a way that makes them easy (measured: +3 % to +11 % on bosses).
+- **The dark mage is a real summoner.** His spells raise and power up a little army:
+  - at most 6 creatures, plus one **Bone Giant** (« Géant d'os », from the Mountain), shown as 6 little skulls under his feet (and a crowned one for the giant); the skulls pop when they light up and flash when the army is full;
+  - a new creature, the **Zombie** (from the dead tree, now « Arbre zombie »), which grabs each new monster for half a second;
+  - creatures rise out of a violet circle on the ground; skeletons march and guard the wizard, bats dive, spiders poison and web, ghosts haunt their monster and slow it, the giant stamps the ground;
+  - « Armée des morts »: a monster beaten by dark magic or by a creature can stand up again as a skeleton (a bat if it flew); with the Crâne mordeur it always does;
+  - dark spells power the army up: Cœur noir gives them time, Feu maudit sets their blows on fire, Givre maudit makes them freeze, Sablier maudit makes them last, the Vortex and the Danse macabre send them all to the attack (« À l'attaque ! »), faster with the dance;
+  - creatures ignore what they cannot hurt (a sealed Seraph, a shielded monster, an intangible spectre) and go for the Seraph's guardian eyes first; in a duel they only deal 8 % of their damage to a wizard;
+  - the grimoire's dark page and the wardrobe explain it, with a new « Armée des morts » entry first.
+- **The Forbidden Codex, in 3D, after the end credits.** Back home at night, seen through Titi's eyes: « Chuuut… les cousins dorment. » We tiptoe to the old wardrobe, its door creaks, a cousin stirs (« mmh… »), then the doors open on the chained Codex glowing violet. A quick-time event breaks its seal: tap anywhere (or Space / Enter, or keep the finger down) to fill the ring, light the 3 runes, snap the chains and burst the padlock. The book opens, its pages fly, the magic circle rises: « Le Codex Interdit est à toi ! ».
+  - Three discreet easter eggs: TetoPear sits on a shelf and turns to look at us (« pouic »), Leaf flies in to listen at the wardrobe and gets bonked by the door, and Doro waddles once between the beds.
+  - Quiet sounds made with the game's synths (the cousins are asleep): footsteps on the planks, the creak, a violet hum, a bell for each tap, breaking chains, a choir when the seal breaks.
+  - It plays once. Escape or « Passer » skips it (taps go to the quick-time event, so a child tapping does not skip it); with reduced motion, holding the finger is enough. Without 3D, or if it loads too slowly, the 2D Codex scene plays instead, with the line « De retour à la maison, Titi retrouve enfin son vrai grimoire : le Codex Interdit ! ».
+  - The scene is in `intro/src/scene_codex.js`; the pictures of the easter eggs are in `intro/src/eggs/`.
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
   - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
-  - A voice begins the story: « Laissez-moi vous raconter une histoire… celle d’un sorcier du nom de Titi, et de ses deux petits cousins. » Its words appear as subtitles as they are said, and the left page writes them by hand. On the right page, a night scene appears with Titi and his two little cousins, painted by the game's own drawing of the wizards.
+  - A voice begins the story: « Laissez-moi vous raconter une histoire… celle d’un sorcier du nom de Tit, et de ses deux petits cousins. » Its words appear as subtitles as they are said, and the left page writes them by hand. On the right page, a night scene appears with Tit and his two little cousins, painted by the game's own drawing of the wizards.
   - The camera then dives into the drawing and the game begins.
   - A little music-box tune plays under it, with sounds for the circle, the book and the pages.
   - It starts with « ▶ Écouter l’histoire » (browsers allow sound and voice only after a click or a tap), and « Passer ⏭ » or Escape skips it at any time.
@@ -106,6 +125,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Breaking the Devourer's eyes no longer gives hearts back.**
 - **The sounds and the 3D scenes are fetched ahead of time**: a few seconds after the title shows, the instrument samples and then the 3D bundle download quietly in the background, and the samples are decoded at idle moments, so the music no longer starts on stand-in instruments and nothing is downloaded during a level or the finale. The title stays playable within a couple of seconds.
 - **The game works offline from the zip**: js/sounds.js carries every instrument sample, so opening index.html from the files plays the real instruments.
+- **Where things unlock.** The dark mage now comes with the Star Devourer (beating it in normal mode, together with hard mode), and the Forbidden Codex comes after the end credits. The map's level cards, the result screen, the grimoire and the wardrobe say so. Old saves keep what they had: the Codex if the Devourer or the credits were already done, the dark mage if hard mode was finished; a save that beat the Devourer only gets the dark mage at once, with its scene the next time the map opens.
+- **Twelve synergies look and sound like their names**: the Feu glacé ball licks blue flames and shatters into ice, the Caviar splashes with pearls and little fish, the Bélier wears ram horns and says « BAM ! », the Glouton spectral is a ghost with big teeth that crunches walls (« CROC ! »), the Fusée folle is a real rocket with a whistle, the Poisson-scie has a spinning saw, the storm cloud's lightning glows, the Jardin enchanté bursts into leaves and petals, three sharks circle in the shark tornado, the Moonwalk dances with music notes, the bouncing shield says « BOING ! » and the Igloo says « GELÉ ! ». Only the look and the sound change, not the numbers.
+- **The resistance rule, for every control effect** (freeze, stun, bubble, dance, frog, net, sand, vortex…): you can use them often, but the same monster resists more each time. After an effect ends, it cannot be applied again for 3 s (« Résiste ! » shows); the next one lasts 70 %, then 50 %, and it is back to full after 6 s without it. An effect that started can no longer be stretched by more hits, and a monster held 1.3 s in a row shrugs everything off for 3 s (was 5 s). Bosses and the duel keep their own rules.
+- **The dark mage's creatures**: skeletons, bats, spiders and ghosts are a little faster, live a little longer, and bats hit harder; at most 2 creatures of a kind come from one impact; a full army refreshes the oldest creature of the same kind instead of replacing it.
 
 ### Fixed
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
@@ -122,6 +145,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A tap before the scripts finished loading on a slow connection no longer leaves the whole session without music.
 - A sound download cut short by leaving or reloading the page no longer falls back to the CDN.
 - Texts drawn before the web fonts arrived are redrawn in the right font.
+- **The Lance-filet** no longer keeps a flying monster pinned down forever: a new hit no longer refreshes a net already on it.
+- **The synergy bridges of the magic circle** no longer throw an error when a circle opens with some synergies (a tiny negative radius).
 
 ## [4.7.4]
 

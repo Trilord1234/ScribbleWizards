@@ -8,7 +8,10 @@ To change the opening:
 1. Edit `src/intro.js` or `src/pages.js`.
 2. In this folder, once: `npm install`
 3. Then, after each change: `npm run build` (it rewrites `../js/intro.js`).
+   It runs `esbuild src/intro.js --bundle --format=iife --minify --target=es2019 --legal-comments=none --loader:.woff2=dataurl --loader:.webp=dataurl --outfile=../js/intro.js`: the fonts (`.woff2`) and the little easter-egg pictures of the Codex scene (`src/eggs/*.webp`) are packed inside the script.
 4. Open the game and use Options → « 🎬 Revoir l’introduction ».
+
+The bundle also holds the 3D cinematics of the finale and the Codex scene after the end credits (`src/scene_*.js`, listed in `src/scenes.js`; the game calls `SWIntro.scene(name, opts)`). The PNGs in `src/eggs/` are the original drawings; only their small `.webp` copies are bundled.
 
 The game calls `window.SWIntro.play({ gate, drawWiz, low, mute, start, event })`:
 

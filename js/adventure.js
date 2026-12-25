@@ -2430,7 +2430,20 @@ LEVELS.forEach((L, i) => {
 let ADV = store.get('sw_adv', { stars: {} });
 if (!ADV || !ADV.stars) ADV = { stars: {} };
 if (!ADV.hstars) ADV.hstars = {};
-const codexUnlocked = () => (ADV.stars.l16 || 0) > 0;
+// 5.0.0 unlocks (flag unl5 in the save): the Mage noir comes with the Devourer of stars (l16) in normal mode, the Codex
+// after the end credits (cxGot, set by finEnd). An old save keeps what it had: l16 beaten in normal or the credits seen
+// (halo) → the Codex; l16 beaten in hard → the Mage noir, its scene already seen (dkScene). l16 beaten in normal only:
+// the Mage noir now, and its reward scene once, back on the map (darkSceneOnce, menu.js).
+function unlocks5(A) {
+  if (A.unl5) return;
+  A.cxGot = (A.stars.l16 || 0) > 0 || !!A.halo;
+  A.finSeen = !!A.halo;
+  A.dkScene = ((A.hstars || {}).l16 || 0) > 0;
+  A.unl5 = 1;
+  store.set('sw_adv', A);
+}
+unlocks5(ADV);
+const codexUnlocked = () => !!ADV.cxGot;
 const hardUnlocked = () => (ADV.stars.l16 || 0) > 0;
 const curStars = () => (ADV.hard && hardUnlocked() ? ADV.hstars : ADV.stars);
 /* ----- défis bonus et robes (v4.6) ----- */
@@ -10363,7 +10376,7 @@ const unlockAt = k => {
 const unlocked = k =>
   START_SYMS.includes(k) ||
   Object.keys(UNLOCKS).some(id => UNLOCKS[id].includes(k) && (progStars()[id] || 0) > 0);
-const darkUnlocked = () => ((ADV.hstars || {}).l16 || 0) > 0;
+const darkUnlocked = () => (ADV.stars.l16 || 0) > 0 || ((ADV.hstars || {}).l16 || 0) > 0;
 function dropLocked(w) {
   if (!darkUnlocked()) w.dark = false;
   const n = w.layers.length;
@@ -10490,8 +10503,14 @@ function levelWin() {
   G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;
   S[L.id] = Math.max(old, stars);
   store.set('sw_adv', ADV);
-  if (!old && !G.hard && L.id === 'l16') G.newSyms.push('codex:', 'hard:');
-  if (!old && G.hard && L.id === 'l16') G.newSyms.push('dark:');
+  // the Devourer gives the Mage noir (its scene once, before the hard mode's) and, in normal mode, the hard mode
+  if (L.id === 'l16' && !ADV.dkScene && darkUnlocked()) {
+    ADV.dkScene = 1;
+    store.set('sw_adv', ADV);
+    G.newSyms.push('dark:');
+    setTimeout(renderWizard, 0);
+  }
+  if (!old && !G.hard && L.id === 'l16') G.newSyms.push('hard:');
   if (L.secret && !ADV.halo) {
     ADV.halo = true;
     store.set('sw_adv', ADV);

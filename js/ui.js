@@ -411,6 +411,21 @@ function renderBook() {
 function renderDarkBook() {
   const el = $('#darkbook');
   el.textContent = '';
+  // the rule of the summoner first (5.0.0)
+  {
+    const d = document.createElement('div');
+    d.className = 'entry dk';
+    const b = document.createElement('b');
+    b.textContent = 'Armée des morts';
+    const r = document.createElement('div');
+    r.className = 'rec';
+    r.textContent = 'règle du mage noir';
+    const p = document.createElement('p');
+    p.textContent =
+      "Un monstre battu par ta magie noire (ou par tes créatures) peut se relever en squelette pour t'aider — en chauve-souris s'il volait. 6 créatures au plus : les petits crânes sous tes pieds.";
+    d.append(b, r, p);
+    el.append(d);
+  }
   for (const k in DARK) {
     const d = document.createElement('div');
     d.className = 'entry dk';
@@ -2066,7 +2081,7 @@ $('#darkbtn').addEventListener('click', () => {
   const w = CW();
   if (!darkUnlocked()) {
     $('#hint').textContent =
-      "Le pouvoir du mage noir se débloque en finissant le mode Difficile de l'aventure.";
+      'Le pouvoir du mage noir se débloque en battant le Dévoreur d’Étoiles.';
     sfx('shield');
     return;
   }

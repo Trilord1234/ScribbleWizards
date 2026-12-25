@@ -3,7 +3,7 @@
   "private": true,
   "description": "The opening of Scribble Wizards: a three.js scene bundled into js/intro.js",
   "scripts": {
-    "build": "esbuild src/intro.js --bundle --format=iife --minify --target=es2019 --legal-comments=none --loader:.woff2=dataurl --outfile=../js/intro.js"
+    "build": "esbuild src/intro.js --bundle --format=iife --minify --target=es2019 --legal-comments=none --loader:.woff2=dataurl --loader:.webp=dataurl --outfile=../js/intro.js"
   },
   "devDependencies": {
     "@fontsource/cinzel-decorative": "^5.3.1",

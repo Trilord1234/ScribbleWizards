@@ -1045,6 +1045,7 @@ function startLatch(p, t, type) {
   sfx('croc');
 }
 function chew(p, dt) {
+  DKM.chew(p); // (a dark bite keeps its « bite » tag fresh: the beaten monster stands up)
   const t = p.latch,
     k = p.spec,
     isE = p.latchType === 'e',
@@ -1179,7 +1180,14 @@ function steal(p, amt, x, y) {
   }
 }
 
+// a ball hits a monster: the hooks of the dark army (tag), of the synergy effects and of the three newer synergies
 function hitEnemy(e, p, x, y) {
+  DKM.tag(e, p);
+  hitEnemy0(e, p, x, y);
+  SYNFX2.hit(e, p, x, y);
+  SYN3.hit(e, p);
+}
+function hitEnemy0(e, p, x, y) {
   const k = p.spec,
     S = k.syn,
     c = n => k.n[n] || 0,
@@ -1424,7 +1432,13 @@ function poison(x, y, own, n = 1) {
     );
   sfx('pop');
 }
+// damage: a monster beaten by dark magic may stand up again for the dark mage (DKM.died)
 function dmgEnemy(e, d, x, silent) {
+  const alive = !e.dead && !e.ko && e.hp > 0;
+  dmgEnemy0(e, d, x, silent);
+  if (alive && e.hp <= 0) DKM.died(e);
+}
+function dmgEnemy0(e, d, x, silent) {
   if (e.kind === 'mage' && G.duel && G.duel.state === 'end') return;
   if (e.dead || e.ko) return;
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
@@ -1646,7 +1660,15 @@ function aoe(x, y, R, d, kb, own, props = true) {
     }
 }
 
+// a ball ends: endBall, then the hooks of the synergy effects and of the dark army (its creatures, its buffs)
 function end(p, x, y, why) {
+  const dk = DKM.goes(p);
+  const r = endBall(p, x, y, why);
+  SYNFX2.end(p, x, y);
+  if (dk) DKM.impact(p, x, y);
+  return r;
+}
+function endBall(p, x, y, why) {
   if (!p.eggFrag) return end0(p, x, y, why);
   // what an egg fragment leaves on the ground is halved too
   const z0 = G.zones.length,
@@ -1884,7 +1906,10 @@ function end0(p, x, y, why) {
   extraEnd(p, x, y, why);
   if (c('snow')) burst(x, y, dk ? '#9dffd6' : '#e6fbff', 12, 200, 'snow', 5);
   if (why !== 'air' && !c('egg')) sfx('hit');
-  if (S.size) SYNX.end(p, x, y, z0); // plant, firework, vacuum, popcorn (synergies)
+  if (S.size) {
+    SYNX.end(p, x, y, z0);
+    SYN3.end(p, x, y);
+  } // plant, firework, vacuum, popcorn (synergies), quicksand, frog
 }
 function applyStackLevels(p, x, y, why) {
   const k = p.spec,
@@ -2278,93 +2303,21 @@ function unshrink(e) {
     e.rad = e.brad;
   }
 }
+// the creatures of the dark mage (5.0.0: a summoner; dark-army.js). zombie: Arbre zombie, giant: Géant d'os (Montagne)
 const MK = {
-  skeleton: { spd: 70, dmg: 8, rate: 0.7, life: 8, fly: 0 },
-  bat: { spd: 160, dmg: 5, rate: 0.5, life: 6, fly: 1 },
-  spider: { spd: 120, dmg: 4, rate: 0.5, life: 6, fly: 0 },
-  ghost: { spd: 95, dmg: 4, rate: 0.6, life: 6, fly: 1 },
+  skeleton: { spd: 75, dmg: 8, rate: 0.7, life: 9, fly: 0 },
+  bat: { spd: 200, dmg: 9, rate: 0.7, life: 7, fly: 1 },
+  spider: { spd: 130, dmg: 5, rate: 0.5, life: 7, fly: 0 },
+  ghost: { spd: 110, dmg: 4, rate: 0.6, life: 7, fly: 1 },
+  zombie: { spd: 45, dmg: 9, rate: 1, life: 10, fly: 0 },
+  giant: { spd: 55, dmg: 15, rate: 1.25, life: 8, fly: 0 },
 };
-function summon(kind, x, y, own) {
-  if (!own) return;
-  const mine = G.minions.filter(m => m.own === own && m.life > 0);
-  if (mine.length >= 6) mine[0].life = 0;
-  G.minions.push({
-    kind,
-    x: clamp(x, 20, W - 20),
-    y: MK[kind].fly ? Math.min(y, GROUND - 110) : GROUND,
-    own,
-    life: MK[kind].life,
-    atk: 0,
-    t: Math.random() * 5,
-    dir: own.side || 1,
-    swing: 0,
-  });
-  for (let i = 0; i < 12; i++)
-    part(
-      'smoke',
-      x + rnd(-20, 20),
-      (MK[kind].fly ? y : GROUND - 20) + rnd(-15, 15),
-      rnd(-60, 60),
-      rnd(-80, -10),
-      0.8,
-      rnd(10, 18),
-      'rgba(120,60,180,.5)'
-    );
-  sfx('evil');
+// summoning and the AI of the creatures: the dark army (dark-army.js)
+function summon(kind, x, y, own, opt) {
+  return DKM.summon(kind, x, y, own, opt);
 }
 function upMinion(m, dt) {
-  const D = MK[m.kind];
-  m.t += dt;
-  m.life -= dt;
-  m.swing = Math.max(0, m.swing - dt * 4);
-  if (m.life <= 0) {
-    for (let i = 0; i < 10; i++)
-      part(
-        'smoke',
-        m.x,
-        m.y - 15,
-        rnd(-50, 50),
-        rnd(-70, -10),
-        0.7,
-        rnd(8, 14),
-        'rgba(150,120,200,.45)'
-      );
-    return;
-  }
-  const e = nearestEnemy(m.x, m.y - 20, 2000, m.own);
-  if (!e) {
-    if (D.fly) m.y += Math.sin(m.t * 3) * 20 * dt;
-    return;
-  }
-  const tx = e.x,
-    ty = e.y - e.h / 2,
-    dx = tx - m.x,
-    reach = e.rad + 16;
-  m.dir = Math.sign(dx) || m.dir;
-  let close = false;
-  if (D.fly) {
-    const dy = ty - m.y,
-      d = Math.hypot(dx, dy) || 1;
-    if (d > reach) {
-      m.x += (dx / d) * D.spd * dt;
-      m.y += (dy / d) * D.spd * dt + Math.sin(m.t * 9) * 30 * dt;
-    } else close = true;
-  } else {
-    if (Math.abs(dx) > reach) m.x += Math.sign(dx) * D.spd * dt;
-    else close = e.y > GROUND - e.h - 40 || !EK[e.kind]?.fly;
-  }
-  m.x = clamp(m.x, 10, W - 10);
-  if (close) {
-    m.atk -= dt;
-    if (m.atk <= 0) {
-      m.atk = D.rate;
-      m.swing = 1;
-      dmgEnemy(e, D.dmg, e.x, true);
-      part('spark', tx - m.dir * e.rad * 0.5, ty, rnd(-60, 60), rnd(-60, 60), 0.3, 4, '#c27bff');
-      if (m.kind === 'ghost') e.slowT = 1.2;
-      if (m.kind === 'spider') e.pois = Math.max(e.pois || 0, 1.5);
-    }
-  }
+  DKM.upMinion(m, dt);
 }
 function explodeBomb(z) {
   const big = z.lv >= 3,

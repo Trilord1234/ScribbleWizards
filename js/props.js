@@ -89,6 +89,11 @@ function spawnPyramid(x) {
   sfx('wall');
 }
 function hitProp(q, d, p, x, y) {
+  const r = hitProp0(q, d, p, x, y);
+  SYNFX2.prop(p, x, y);
+  return r;
+}
+function hitProp0(q, d, p, x, y) {
   if (q.dead || q.kind === 'tramp') return;
   q.hp -= d;
   q.flash = 0.15;
@@ -202,6 +207,11 @@ function explodeCoin(c, e) {
 }
 const LEAF = ['#4fbf5a', '#3aa85a', '#6fd36a', '#ffb3d1', '#f29a3a'];
 function addPlant(x, type, big) {
+  const r = addPlant0(x, type, big);
+  SYNFX2.plant(x);
+  return r;
+}
+function addPlant0(x, type, big) {
   const pl = {
     x,
     type,

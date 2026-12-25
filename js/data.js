@@ -218,6 +218,7 @@ const DSTK = {
   shield: 'bouclier plus long',
   note: 'chant maudit plus long',
   potion: 'poison plus fort',
+  mountain: 'géant plus fort',
 };
 const STACK_LEVELS = {
   heart: [
@@ -399,48 +400,48 @@ const DARK = {
   heart: {
     n: 'Cœur noir',
     c: '#d1337a',
-    d: 'Deux balles rouge sombre qui tournent ensemble et volent un peu de vie.',
+    d: 'Deux balles rouge sombre qui volent de la vie… et redonnent du temps à tes créatures tout près.',
   },
   flame: {
     n: 'Feu maudit',
     c: '#c34dff',
-    d: 'Feu violet : brûle comme le feu normal, et saute une fois sur un monstre voisin.',
+    d: 'Feu violet qui saute sur un voisin. Tes créatures tout près prennent feu : leurs coups brûlent !',
   },
   snow: {
     n: 'Givre maudit',
     c: '#5fe3b0',
-    d: 'Glace verte : gèle comme le flocon, et les monstres gelés prennent un peu plus de dégâts.',
+    d: 'Glace verte qui gèle. Tes créatures tout près deviennent glacées : leurs coups ralentissent.',
   },
   bite: {
     n: 'Crâne mordeur',
     c: '#e8e2d0',
-    d: 'Un crâne qui grignote les monstres et vole un peu de vie à chaque bouchée.',
+    d: 'Un crâne qui grignote et vole de la vie. Le monstre qu’il bat se relève en squelette pour toi !',
   },
   ghost: {
     n: 'Esprit',
     c: '#9dff9d',
-    d: 'Traverse les murs, et invoque un petit fantôme qui hante le monstre touché.',
+    d: 'Traverse les murs, et invoque un petit fantôme qui hante le monstre touché et le ralentit.',
   },
   zigzag: {
     n: 'Chauve-souris',
     c: '#b07cff',
-    d: "Une chauve-souris qui vole n'importe comment, et en libère 2 autres à l'impact.",
+    d: 'Une chauve-souris folle qui en libère d’autres : elles plongent en piqué sur les monstres.',
   },
   gravity: {
     n: 'Vortex',
     c: '#7a3cff',
-    d: 'Tombe lourdement et aspire un instant les monstres autour.',
+    d: 'Tombe lourdement et aspire les monstres. Toutes tes créatures foncent sur eux !',
   },
   fish: { n: 'Piranha', c: '#ff5a5a', d: 'Un piranha qui mord un monstre de plus en passant.' },
   egg: {
     n: "Œuf d'araignée",
     c: '#d9d2ff',
-    d: 'Éclate en morceaux et libère des petites araignées qui attaquent les monstres.',
+    d: 'Éclate en petites araignées qui mordent, empoisonnent et collent les monstres avec leur toile.',
   },
   tree: {
-    n: 'Arbre mort',
+    n: 'Arbre zombie',
     c: '#9a8f7a',
-    d: 'Fait pousser un arbre mort entouré de ronces qui piquent.',
+    d: 'Un arbre mort et ses ronces… et un zombie sort de terre : il attrape les monstres.',
   },
   coin: {
     n: 'Pièce maudite',
@@ -450,7 +451,7 @@ const DARK = {
   wall: {
     n: 'Pierre tombale',
     c: '#a9a3b8',
-    d: 'Une tombe sort du sol avec un squelette, et une main de zombie attrape les monstres.',
+    d: 'Une tombe sort du sol avec un squelette qui garde ta place.',
   },
   star: { n: 'Étoile noire', c: '#c39bff', d: 'Des étoiles filantes violettes qui empoisonnent.' },
   bubble: {
@@ -461,7 +462,7 @@ const DARK = {
   hourglass: {
     n: 'Sablier maudit',
     c: '#ff6b6b',
-    d: "Zone où le temps ralentit et où les monstres s'abîment.",
+    d: 'Zone où le temps ralentit. Tes créatures restent plus longtemps sur le terrain.',
   },
   shield: {
     n: "Bouclier d'épines",
@@ -471,12 +472,17 @@ const DARK = {
   note: {
     n: 'Danse macabre',
     c: '#c34dff',
-    d: 'Les monstres dansent et perdent de la vie en dansant.',
+    d: 'Les monstres dansent… et tes créatures foncent sur eux en frappant plus vite !',
   },
   potion: {
     n: 'Potion noire',
     c: '#8dff6a',
     d: 'Rétrécit les monstres et les empoisonne, mais ne soigne pas.',
+  },
+  mountain: {
+    n: "Géant d'os",
+    c: '#e8dfc6',
+    d: "Rend la balle géante. Là où elle tombe, un Géant d'os sort de terre et écrase les monstres (un seul à la fois).",
   },
 };
 function mix(a, b, t) {
@@ -791,6 +797,27 @@ const SYN = [
     b: 'arrow',
     n: 'Lance-filet',
     d: 'Un filet qui attrape les monstres volants et les fait tomber par terre.',
+  },
+  {
+    id: 'aquarium',
+    a: 'bubble',
+    b: 'fish',
+    n: 'Aquarium',
+    d: "La bulle se remplit d'eau : un poisson rouge grignote le monstre, puis PLOUF ! ça éclabousse autour.",
+  },
+  {
+    id: 'quicksand',
+    a: 'hourglass',
+    b: 'gravity',
+    n: 'Sables mouvants',
+    d: "Le sable tombe par terre : les monstres s'enfoncent, avancent tout doucement et ont mal.",
+  },
+  {
+    id: 'frog',
+    a: 'potion',
+    b: 'cushion',
+    n: 'Potion crapaud',
+    d: 'Coâ ! Les monstres deviennent des grenouilles qui sautent en arrière. Ceux qui volent tombent !',
   },
 ];
 const SYNM = {};

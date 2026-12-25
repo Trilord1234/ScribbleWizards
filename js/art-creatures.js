@@ -3,9 +3,10 @@
 /* ---------- art: creatures ---------- */
 /* Monsters, minions and plants, redrawn for 5.0.0. Bosses are not here (art-bosses.js), nor the yetis
    (art-yetis.js). drawEnemy0 is wrapped: it draws the kinds listed in MINE with their own hand-picked colours
-   (no CSS tint) and passes every other kind to the game's drawing. drawMinion and drawPlant are defined here.
+   (no CSS tint) and passes every other kind to the game's drawing. drawMinionArt (the creatures, used by drawMinion of
+   dark-army.js) and drawPlant are defined here.
    Style: dark outline #241c33, flat cute colours, soft light-top-left shading, big eyes with a highlight. */
-let drawMinion, drawPlant;
+let drawMinion, drawMinionArt, drawPlant;
 (function () {
   'use strict';
   const OL = '#241c33';
@@ -2645,7 +2646,7 @@ let drawMinion, drawPlant;
     spider: drawSpiderMinion,
     ghost: drawGhostMinion,
   };
-  drawMinion = function (m) {
+  drawMinionArt = function (m) {
     const fn = MINION[m.kind];
     if (!fn) return;
     const f = Math.min(1, m.life * 1.5, m.t * 4);

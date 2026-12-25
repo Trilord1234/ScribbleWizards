@@ -226,9 +226,9 @@
         n: 'Mage noir',
         own: darkUnlocked(),
         on: !!w.dark,
-        lock: "Le pouvoir du mage noir se débloque en finissant le mode Difficile de l'aventure.",
-        lockS: 'Mode Difficile',
-        d: 'Le mage noir fait 25 % de dégâts en moins, mais il invoque des créatures qui se battent pour lui.',
+        lock: 'Le pouvoir du mage noir se débloque en battant le Dévoreur d’Étoiles.',
+        lockS: 'Bats le Dévoreur',
+        d: "Le mage noir est un invocateur : ses sorts font sortir de terre une petite armée (squelettes, chauves-souris, araignées, fantômes, zombies, géant d'os) qui se bat pour lui. Sa magie fait 25 % de dégâts en moins.",
         look: { dark: true },
         equip: () => {
           if (!w.dark) clickGame('#darkbtn');

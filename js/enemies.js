@@ -347,30 +347,103 @@ const CCS = [
   'poss',
   'hug',
   'shrink',
+  'frogT',
+  'netT',
 ];
+/* ======================= resistance: the game's shared rule (enemies.js ccLock), changed for the WHOLE game =======
+   Before (5.0 base): once a control effect (freeze, stun, bubble, dance, cocoon, moonwalk, fear, happy, poss, hug,
+   shrink) ENDS, the same effect is blocked on that monster for 6 s.
+   Now (Trilord): the lock is 3 s, and each new application of the same effect lasts less: 100 % → 70 % → 50 %
+   (floor 50 %) of its normal (capped) duration; back to 100 % once the monster stayed free of that effect for 3 s
+   after the lock (6 s after it ended). A shortened or blocked application shows a small « Résiste ! » puff.
+   ccDR keeps its hard caps; its anti-lock (controlled 1.3 s in a row, ccAcc / ccImm) now frees the monster for 3 s. Bosses / dummies never go through
+   ccLock (they keep their own immunities), wizards neither (duel: their cooldowns stay).
+   The frog (frogT) and the net (netT) are in CCS, so the same rule handles them. The sand and the vortex hold a monster
+   by position, not by a status: they follow the same numbers with their own counters (ccHoldF / ccHoldEnd). */
+const CC_LOCK = 3,
+  CC_RESET = 3,
+  CC_STEP = [1, 0.7, 0.5];
+// the hard caps of ccDR (enemies.js), so that the 70 % / 50 % apply to the duration the monster really gets
+const CC_CAPS = {
+  freeze: 1,
+  stun: 0.6,
+  cocoon: 1,
+  bubble: 1.2,
+  dance: 1.2,
+  happy: 1.2,
+  moonwalk: 1.2,
+  fear: 1.2,
+  hug: 1.2,
+};
+const ccLocked = (e, k) => !!(e.ccL && e.ccL[k] > G.time);
 function ccLock(e) {
   const L = e.ccL || (e.ccL = {}),
-    A = e.ccA || (e.ccA = {});
-  let blocked = false;
+    A = e.ccA || (e.ccA = {}),
+    N = e.ccN || (e.ccN = {}),
+    E = e.ccE || (e.ccE = {}),
+    M = e.ccM || (e.ccM = {});
+  let blocked = false,
+    short = false;
   for (const k of CCS) {
     const v = e[k] > 0;
-    if (v && L[k] > G.time && !A[k]) {
-      if (k === 'shrink') unshrink(e);
-      if (k === 'bubble') {
-        e.bubble = 0.01;
+    if (v && !A[k]) {
+      if (L[k] > G.time) {
+        // still locked (3 s after the last one ended): as before, it does not land
+        if (k === 'shrink') unshrink(e);
+        if (k === 'bubble') {
+          if (e.bubble > 0.02) blocked = true;
+          e.bubble = 0.01;
+          continue;
+        }
+        e[k] = 0;
+        if (k === 'freeze') e.brittle = false;
+        blocked = true;
         continue;
       }
-      e[k] = 0;
-      if (k === 'freeze') e.brittle = false;
-      blocked = true;
-    } else if (v) A[k] = 1;
-    else if (A[k]) {
+      if (!(G.time - (E[k] == null ? -1e9 : E[k]) <= CC_LOCK + CC_RESET)) N[k] = 0;
+      const f = CC_STEP[Math.min(N[k] || 0, CC_STEP.length - 1)];
+      N[k] = (N[k] || 0) + 1;
+      A[k] = 1;
+      // this application ends at M[k] at the latest: new hits while it lasts do not stretch it any more
+      const d = Math.min(e[k], CC_CAPS[k] || 1e9) * f;
+      M[k] = G.time + d;
+      e[k] = d;
+      if (f < 1) short = true;
+    } else if (v) {
+      const rem = M[k] - G.time;
+      if (e[k] > rem) e[k] = Math.max(rem, 0.001); // (its own timer ends it next frame: the bubble still pops)
+    } else if (A[k]) {
       A[k] = 0;
-      L[k] = G.time + 6;
+      L[k] = G.time + CC_LOCK;
+      E[k] = G.time;
     }
   }
-  if (blocked && !(e.immT > 0)) {
-    e.immT = 1;
+  if (blocked && !(e.immT > 0)) e.immT = 1;
+  if (blocked || short) ccResist(e);
+}
+// same numbers for the sand and the vortex: how long this monster can be held now, and the end of a hold
+function ccHoldF(e, k, base) {
+  const N = e.ccN || (e.ccN = {}),
+    E = e.ccE || (e.ccE = {});
+  if (!(G.time - (E[k] == null ? -1e9 : E[k]) <= CC_LOCK + CC_RESET)) N[k] = 0;
+  return base * CC_STEP[Math.min(N[k] || 0, CC_STEP.length - 1)];
+}
+function ccHoldEnd(e, k) {
+  const N = e.ccN || (e.ccN = {}),
+    E = e.ccE || (e.ccE = {}),
+    L = e.ccL || (e.ccL = {});
+  N[k] = (N[k] || 0) + 1;
+  E[k] = G.time;
+  L[k] = G.time + CC_LOCK;
+}
+let ccResTxtT = -1;
+function ccResist(e, word) {
+  if (e.resT > G.time && e.resT <= G.time + 1.5) return;
+  e.resT = G.time + 1.5;
+  burst(e.x, e.y - (e.h || 60) / 2, '#ffe7a8', 8, 160, 'spark', 4);
+  if (!(ccResTxtT > G.time - 0.3 && ccResTxtT <= G.time)) {
+    ccResTxtT = G.time;
+    txt(e.x, e.y - (e.h || 60) - 24, word || 'Résiste !', '#ffe7a8', 18);
   }
 }
 function ccDR(e, dt) {
@@ -417,12 +490,18 @@ function ccDR(e, dt) {
     e.ccAcc = (e.ccAcc || 0) + dt;
     if (e.ccAcc > 1.3) {
       e.ccAcc = 0;
-      e.ccImm = 5;
+      e.ccImm = CC_LOCK;
       burst(e.x, e.y - e.h / 2, '#ffe7a8', 12, 200);
+      ccResist(e);
     }
-  } else e.ccAcc = Math.max(0, (e.ccAcc || 0) - dt * 0.5);
+  } // (frees it for 3 s, the same as the lock)
+  else e.ccAcc = Math.max(0, (e.ccAcc || 0) - dt * 0.5);
 }
+// the zones around a monster: the speed factor of the game zones, then the quicksand pit (synergies: three more)
 function zoneFx(e, dt, isMage) {
+  return SYN3.sand(e, dt, isMage, zoneFx0(e, dt, isMage));
+}
+function zoneFx0(e, dt, isMage) {
   let sf = 1;
   for (const z of G.zones) {
     if (isMage && z.own === e.wz) continue;
@@ -631,6 +710,7 @@ function keepIn(e) {
 function upEnemy(e, dt) {
   stepEnemy(e, dt);
   if (e.netT > 0) SYNX.netHold(e, dt);
+  SYN3.step(e, dt);
 }
 function stepEnemy(e, dt) {
   if (e.kind === 'mage') {
@@ -1009,6 +1089,7 @@ function stepEnemy(e, dt) {
         e.vx = sd * (w.shieldBounce ? 950 : 380);
       }
       sfx(w.shieldBounce ? 'boing' : 'shield');
+      SYNFX2.shield(w, e);
       if (w.shieldLv >= 3) dmgEnemy(e, 30, e.x);
       else if (w.shieldDark) dmgEnemy(e, 12, e.x);
       if (w.shieldIce) e.freeze = Math.max(e.freeze || 0, 2);
