@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [5.0.0]
 
 ### Added
 - **The whole story, in the opening's book.** After « Laissez-moi vous raconter une histoire… », the pages now turn (a real page turns over, in 3D) and the story goes on, spread by spread, each with its chapter title, an illuminated initial, its words written as they are said, and a picture that plays along:
@@ -30,7 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
   - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
-  - A voice begins the story: « Laissez-moi vous raconter une histoire… celle d’un sorcier du nom de Tit, et de ses deux petits cousins. » Its words appear as subtitles as they are said, and the left page writes them by hand. On the right page, a night scene appears with Tit and his two little cousins, painted by the game's own drawing of the wizards.
+  - A voice begins the story: « Laissez-moi vous raconter une histoire… celle d’un sorcier du nom de Titi, et de ses deux petits cousins. » Its words appear as subtitles as they are said, and the left page writes them by hand. On the right page, a night scene appears with Titi and his two little cousins, painted by the game's own drawing of the wizards.
   - The camera then dives into the drawing and the game begins.
   - A little music-box tune plays under it, with sounds for the circle, the book and the pages.
   - It starts with « ▶ Écouter l’histoire » (browsers allow sound and voice only after a click or a tap), and « Passer ⏭ » or Escape skips it at any time.
