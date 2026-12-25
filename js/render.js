@@ -949,16 +949,21 @@ function sprPart(key, x0, y0, x1, y1, fn, solo, rq) {
 }
 function drawEnemy(e) {
   const HS = hardSkin(e);
-  if (!HS) return drawEnemy0(e);
-  hardAura(e, HS);
-  if (!HS.f) return drawEnemy0(e);
-  // recoloured shape by shape through the colour-remapping context (no full-screen filter pass)
-  const T = tintBegin(e, HS.f);
-  try {
-    drawEnemy0(e);
-  } finally {
-    tintEnd(T);
+  if (!HS) drawEnemy0(e);
+  else {
+    hardAura(e, HS);
+    if (!HS.f) drawEnemy0(e);
+    // recoloured shape by shape through the colour-remapping context (no full-screen filter pass)
+    else {
+      const T = tintBegin(e, HS.f);
+      try {
+        drawEnemy0(e);
+      } finally {
+        tintEnd(T);
+      }
+    }
   }
+  if (e.netT > 0 && !e.dead) SYNX.netDraw(e); // the net of the Lance-filet (synergies)
 }
 function drawEnemy0(e) {
   const D = EK[e.kind],
@@ -11088,7 +11093,20 @@ function drawProj(p) {
 
 /* ---------- drawing: misc ---------- */
 // drawPlant: art-creatures.js
-const FRONTZ = new Set(['seek', 'thorns', 'tornado', 'cloud', 'bomb', 'pfx', 'firewall', 'dozer']);
+const FRONTZ = new Set([
+  'seek',
+  'thorns',
+  'tornado',
+  'cloud',
+  'bomb',
+  'pfx',
+  'firewall',
+  'dozer',
+  'chomp',
+  'fwr',
+  'fwb',
+  'pcorn',
+]);
 function drawZone(z) {
   const f = Math.min(1, z.l / 0.5, (z.ml - z.l) / 0.3);
   ctx.save();

@@ -1341,6 +1341,66 @@ const SFX = {};
     },
   });
 }
+// the sounds of the six newer synergies (Plante carnivore … Lance-filet) and of their discovery medal
+{
+  const P = () => ({ out: AU.o || AU.sw }),
+    nz = (t, d, ty, f0, f1, v, o) => auNz(t, d, ty, f0, f1, v, Object.assign(P(), o)),
+    th = (t, f0, f1, d, v, o) => auThump(t, f0, f1, d, v, Object.assign(P(), o)),
+    tn = (t, f0, f1, d, v, o) => auTone(t, f0, f1, d, v, Object.assign(P(), o)),
+    bell = (m, t, d, v) => auSyn('bell', m, t, d, v, P()),
+    vr = () => 0.9 + Math.random() * 0.2;
+  Object.assign(SFX, {
+    // a big wet « CHOMP »: two jaw clacks + a gulp drop
+    chomp: t => {
+      const k = vr();
+      nz(t, 0.06, 'bandpass', 2400 * k, 900, 0.32, { q: 2.2 });
+      th(t, 240 * k, 70, 0.16, 0.42);
+      nz(t + 0.09, 0.05, 'bandpass', 1900 * k, 700, 0.26, { q: 2.5 });
+      tn(t + 0.05, 380 * k, 140, 0.16, 0.08, { w: 'triangle' });
+    },
+    // eel spark: a short crackle and a buzzing saw
+    eelzap: t => {
+      nz(t, 0.09, 'highpass', 5200, 2600, 0.2, { q: 0.7 });
+      tn(t, 1150 * vr(), 320, 0.11, 0.05, { w: 'sawtooth', lp: 3600 });
+      nz(t + 0.04, 0.05, 'bandpass', 3400, 0, 0.12, { q: 4 });
+    },
+    // firework launch: a rising whistle and a hiss
+    fwlaunch: t => {
+      tn(t, 700 * vr(), 2300, 0.55, 0.05, { w: 'sine', vib: 14, vd: 30 });
+      nz(t, 0.5, 'highpass', 2600, 6000, 0.1, { a: 0.05 });
+    },
+    // firework burst: a soft boom, crackles, a sparkle bell
+    fwburst: t => {
+      th(t, 130 * vr(), 45, 0.45, 0.42);
+      nz(t, 0.35, 'lowpass', 1800, 300, 0.25);
+      for (let i = 0; i < 6; i++)
+        nz(t + 0.08 + i * 0.045 + Math.random() * 0.03, 0.03, 'highpass', 4500, 0, 0.12);
+      bell(PENT[(Math.random() * PENT.length) | 0] + 12, t + 0.03, 0.6, 0.18);
+    },
+    // vacuum: a long rising whoosh with a wobble
+    vacuum: t => {
+      nz(t, 1.5, 'bandpass', 300, 2400, 0.3, { q: 1.6, a: 0.15, hold: 1.0 });
+      tn(t, 110, 260, 1.4, 0.07, { w: 'triangle', vib: 7, vd: 25, lp: 900 });
+      bell(84, t + 1.2, 0.5, 0.12);
+    },
+    // a popcorn « pok »
+    popcorn: t => {
+      const k = vr();
+      th(t, 1100 * k, 320, 0.05, 0.3);
+      nz(t, 0.035, 'bandpass', 2800 * k, 0, 0.2, { q: 3 });
+    },
+    // the net: a swish and a soft rope thump
+    net: t => {
+      nz(t, 0.22, 'bandpass', 900, 2600, 0.22, { q: 1.2, a: 0.02 });
+      th(t + 0.12, 150, 60, 0.18, 0.32);
+      tn(t + 0.12, 420, 300, 0.2, 0.05, { w: 'triangle', vib: 10, vd: 25 });
+    },
+    // discovery sting for a new synergy (played after the game's « win »)
+    synnew: t => {
+      [79, 83, 86, 91].forEach((m, i) => bell(m, t + 0.18 + i * 0.07, 0.7, 0.16));
+    },
+  });
+}
 const lastS = {};
 // sounds made by the spells: they have their own volume slider ("Sorts")
 const SPELL_SFX = new Set([
@@ -1369,6 +1429,13 @@ const SPELL_SFX = new Set([
   'clash',
   'break',
   'sring',
+  'chomp',
+  'eelzap',
+  'fwlaunch',
+  'fwburst',
+  'vacuum',
+  'popcorn',
+  'net',
 ]);
 function sfx(type, arg = 1) {
   // behind the menus only the buttons make sounds: the demo fight in the background stays silent

@@ -229,7 +229,12 @@ function makeProj(spec, x, y, a, o = {}) {
   if (fish === WHALE) r = Math.min(r * 1.6, 110);
   if (fish === PIRANHA && c('fish') >= 3) r = Math.min(r * 1.4, 100);
   if (LV(spec, 'arrow') >= 3) pierce = 99;
-  return {
+  // Anguille électrique (synergies): more pierce, and the eel body for a fish ball
+  if (S.has('eel')) {
+    pierce += SYNX.pierce;
+    if (spec.body === 'fish') fish = SYNX.EEL;
+  }
+  const p = {
     spec,
     owner: o.owner || null,
     x,
@@ -261,6 +266,8 @@ function makeProj(spec, x, y, a, o = {}) {
     zoned: false,
     emit: 0,
   };
+  if (S.has('eel') && !p.pellet && !p.frag) p.eelT = 0.12; // the eel zaps (not its pellets or pieces)
+  return p;
 }
 const TRI = [
   [0, -1],
@@ -364,6 +371,7 @@ function fire(w, ang) {
         discovered.add(s);
         store.set('sw_disc', [...discovered]);
         banner('Synergie découverte !', SYNM[s].n);
+        SYNX.found(s);
         sfx('win');
         G.flash = Math.max(G.flash, 0.25);
         for (let i = 0; i < 50; i++)
@@ -596,7 +604,12 @@ function trail(p, dt) {
   }
 }
 
+// a ball's step: it moves, then an Anguille électrique zaps (synergies)
 function upProj(p, dt) {
+  moveProj(p, dt);
+  if (p.eelT != null) SYNX.eelZap(p, dt);
+}
+function moveProj(p, dt) {
   const k = p.spec,
     c = n => k.n[n] || 0,
     S = k.syn;
@@ -1214,6 +1227,7 @@ function hitEnemy(e, p, x, y) {
   dmgEnemy(e, d, x);
   // egg fragments: half damage, and their effects only land half of the time
   if (p.eggFrag && Math.random() < 0.5) return;
+  if (S.has('net')) SYNX.netHit(e, p); // Lance-filet (synergies)
   if (dk && c('heart')) steal(p, d * 0.25, x, y);
   if (k.shape === 'hail') e.stun = Math.max(e.stun || 0, 0.3);
   if (dk && c('ghost') && !p.summoned) {
@@ -1653,6 +1667,7 @@ function end(p, x, y, why) {
 }
 function end0(p, x, y, why) {
   if (p.dead) return;
+  const z0 = G.zones.length;
   if (p.vm && why !== 'bounce') cxBye(p, why);
   p.dead = true;
   const k = p.spec,
@@ -1869,6 +1884,7 @@ function end0(p, x, y, why) {
   extraEnd(p, x, y, why);
   if (c('snow')) burst(x, y, dk ? '#9dffd6' : '#e6fbff', 12, 200, 'snow', 5);
   if (why !== 'air' && !c('egg')) sfx('hit');
+  if (S.size) SYNX.end(p, x, y, z0); // plant, firework, vacuum, popcorn (synergies)
 }
 function applyStackLevels(p, x, y, why) {
   const k = p.spec,
@@ -2411,6 +2427,8 @@ function explodeBomb(z) {
         love: z.love,
         tick: 0,
       });
+  // Feu d'artifice (synergies): the rockets
+  if (z.fw) SYNX.rockets(z);
 }
 // v4.4: two shooting stars that touch merge into a bigger one that hits as hard as both (far fewer stars to draw)
 function mergeStars() {
@@ -2445,6 +2463,8 @@ function mergeStars() {
   }
 }
 function upZone(z, dt) {
+  const zu = SYNX.zup[z.t];
+  if (zu) return zu(z, dt); // chomp, fwr, vac (synergies)
   if (z.t === 'seek') {
     if (z.gone) return;
     z.wait -= dt;

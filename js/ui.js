@@ -384,7 +384,8 @@ function renderReading() {
   }
 }
 function renderBook() {
-  const el = $('#synbook');
+  const el = $('#synbook'),
+    dk = !!CW().dark;
   el.textContent = '';
   $('#syncount').textContent = '(' + discovered.size + '/' + SYN.length + ')';
   SYN.forEach(s => {
@@ -403,6 +404,7 @@ function renderBook() {
     const p = document.createElement('p');
     p.textContent = on ? s.d : 'Pas encore découverte.';
     d.append(b, r, p);
+    SYNX.bookEntry(d, s, on, dk);
     el.append(d);
   });
 }

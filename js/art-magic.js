@@ -1654,6 +1654,7 @@ const ZONE_ART = (function () {
 
   paintForm = function (p, k, r, dk, col) {
     SKIP = null;
+    if (k.body === 'fish' && p.fish && p.fish.eel) return SYNX.drawEel(ctx, r * 1.5, dk); // Anguille électrique
     if (k.body === 'square') return F.square(r, dk);
     if (k.body === 'orb') {
       const sh = p.love ? 'heart' : k.shape;

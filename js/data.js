@@ -750,6 +750,48 @@ const SYN = [
     n: 'Igloo',
     d: "Un bouclier de glace qui gèle ceux qui l'attaquent.",
   },
+  {
+    id: 'chomp',
+    a: 'tree',
+    b: 'bite',
+    n: 'Plante carnivore',
+    d: 'Fait pousser une plante carnivore qui croque les monstres qui passent devant elle.',
+  },
+  {
+    id: 'eel',
+    a: 'fish',
+    b: 'bolt',
+    n: 'Anguille électrique',
+    d: 'Le poisson devient une anguille qui traverse les monstres et électrise ceux d’à côté (même les spectres !).',
+  },
+  {
+    id: 'fwork',
+    a: 'bomb',
+    b: 'star',
+    n: "Feu d'artifice",
+    d: 'La bombe lance des fusées qui éclatent en étoiles sur les monstres, surtout ceux qui volent.',
+  },
+  {
+    id: 'vacuum',
+    a: 'ghost',
+    b: 'magnet',
+    n: 'Aspirateur à fantômes',
+    d: 'Un tourbillon qui aspire les spectres et les monstres volants, et les secoue très fort.',
+  },
+  {
+    id: 'popcorn',
+    a: 'dots',
+    b: 'flame',
+    n: 'Pop-corn',
+    d: 'Chaque petite balle éclate en pop-corn brûlant qui touche aussi les monstres d’à côté.',
+  },
+  {
+    id: 'net',
+    a: 'web',
+    b: 'arrow',
+    n: 'Lance-filet',
+    d: 'Un filet qui attrape les monstres volants et les fait tomber par terre.',
+  },
 ];
 const SYNM = {};
 SYN.forEach(s => (SYNM[s.id] = s));

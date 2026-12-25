@@ -5833,3 +5833,107 @@ body {
     animation: none;
   }
 }
+/* the grimoire: recipes in pictures and the medals of the newer synergies (synergies) */
+.entry {
+  position: relative;
+}
+.entry .synr {
+  float: right;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -2px -4px 2px 6px;
+}
+.entry .synr img,
+.entry .synr i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(10, 6, 30, 0.55);
+  display: block;
+}
+.entry .synr i {
+  font-style: normal;
+  font:
+    900 15px/26px Nunito,
+    sans-serif;
+  color: #f6c453;
+  text-align: center;
+}
+.entry .synr em {
+  font-style: normal;
+  font-weight: 900;
+  color: #8a3a12;
+  font-size: 14px;
+  margin: 0 1px;
+}
+.entry.hasv {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: 'v b r' 'v c c' 'p p p';
+  column-gap: 8px;
+  align-items: start;
+}
+.entry.hasv .synv {
+  grid-area: v;
+  float: none;
+  margin: 0;
+}
+.entry.hasv .synr {
+  grid-area: r;
+  float: none;
+  margin: -2px -4px 0 0;
+}
+.entry.hasv b {
+  grid-area: b;
+}
+.entry.hasv .rec {
+  grid-area: c;
+}
+.entry.hasv p {
+  grid-area: p;
+  margin-top: 4px;
+}
+.entry .synv {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #f6c453;
+}
+.entry.lock .synv {
+  filter: grayscale(1) brightness(0.55);
+  box-shadow: 0 0 0 2px #c9a86a;
+}
+.entry .synnew {
+  position: absolute;
+  top: -8px;
+  left: 8px;
+  background: #ff5a6e;
+  color: #fff;
+  font:
+    900 11px/16px Nunito,
+    sans-serif;
+  padding: 0 7px;
+  border-radius: 8px;
+  border: 2px solid #1d1530;
+  letter-spacing: 0.3px;
+}
+.is-dark .entry .synr em {
+  color: #f6c453;
+}
+@media (max-height: 500px) {
+  .entry .synv {
+    width: 46px;
+    height: 46px;
+  }
+  .entry.hasv {
+    grid-template-columns: 46px 1fr auto;
+  }
+  .entry .synr img,
+  .entry .synr i {
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+  }
+}

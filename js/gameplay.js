@@ -1174,6 +1174,7 @@ const GP = {};
         drawPoufs();
         drawCoolDial();
         drawHeatWarn();
+        SYNX.medal(); // the medal of a newly found synergy (synergies)
       } catch (e) {}
       return r;
     };

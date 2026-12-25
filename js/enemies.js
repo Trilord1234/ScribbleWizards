@@ -627,7 +627,12 @@ function keepIn(e) {
     e.y = e.h - 10;
   }
 }
+// a monster's step, then the hold of the Lance-filet (synergies)
 function upEnemy(e, dt) {
+  stepEnemy(e, dt);
+  if (e.netT > 0) SYNX.netHold(e, dt);
+}
+function stepEnemy(e, dt) {
   if (e.kind === 'mage') {
     upMage(e, dt);
     return;

@@ -49,6 +49,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - **Losing the beam clash**: the violet beam pushes ours back to the wand, Titi flashes into a cute X-ray skeleton, then burns away into ash like the Seraph, and « Perdu… » comes up.
 - **Sound for the 3D finale.** Each cinematic has its own layered sounds, made with the game's synths: warm chimes rising with each star, a choir when the star ignites, glassy notes as the stairs build and a page for the grimoire; a heartbeat, a swish of eyelids and the swords' shimmer and rush; for the final clash, the beams' crackling hum, the blow, the violet beam's roar as it comes back, a muffled bullet-time with a slow heartbeat, a huge release with a choir, the ride through the rings and the Seraph shattering; for the defeat, the strain, a comic X-ray « bzzt » with rattling bones and a crumble of ash. They follow the Effects volume and the mute.
 - **The music carries through the cinematics**: it drops under the sounds and is filtered during the scenes (muffled in the bullet-time), dips under the big hits, and comes back with a fade when the game resumes, without cutting off or starting over.
+- **Six new synergies** (37 in all), each with its own drawings, sounds and a discovery medal:
+  - **Plante carnivore** (Arbre › Lune à dents): a plant that bites the monsters on the ground for a few seconds.
+  - **Anguille électrique** (Poisson › Éclair): the fish goes through more monsters and zaps those around, spectres included.
+  - **Feu d'artifice** (Bombe › Étoile): the bomb fires rockets that go for the flying monsters first.
+  - **Aspirateur à fantômes** (Fantôme › Aimant): a whirlwind that sucks in spectres and flyers.
+  - **Pop-corn** (Petits ronds › Flamme): each kernel splashes the monsters next to the one it hits.
+  - **Lance-filet** (Toile › Flèche): a net that brings flying monsters down to the ground (in a duel it stuns a wizard only briefly, and a shield blocks it).
+- **Every synergy in the grimoire shows its recipe** as two little drawings.
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
   - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
