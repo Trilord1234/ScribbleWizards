@@ -96,6 +96,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The defeat message** says « Presque ! Les monstres ont gagné cette fois. » with a short tip naming the monster of the level, then « Change ton cercle et réessaie ! ».
 - **Bonus games**: ⏸ and ✕ sit at the edge, away from the score, and quitting asks « Quitter le jeu ? » (« Non, je continue » by default), with the mouse, a finger or Escape.
 - **Breaking the Devourer's eyes no longer gives hearts back.**
+- **The sounds and the 3D scenes are fetched ahead of time**: a few seconds after the title shows, the instrument samples and then the 3D bundle download quietly in the background, and the samples are decoded at idle moments, so the music no longer starts on stand-in instruments and nothing is downloaded during a level or the finale. The title stays playable within a couple of seconds.
+- **The game works offline from the zip**: js/sounds.js carries every instrument sample, so opening index.html from the files plays the real instruments.
 
 ### Fixed
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
@@ -109,6 +111,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A black frame at the start of levels**, caused by the automatic quality switch clearing the canvas right after a frame was drawn.
 - **« Plus vite ! 0.0 s »** no longer shows at the start of a level.
 - **Long presses, double-tap zoom and pull-to-refresh** no longer get in the way on phones.
+- A tap before the scripts finished loading on a slow connection no longer leaves the whole session without music.
+- A sound download cut short by leaving or reloading the page no longer falls back to the CDN.
+- Texts drawn before the web fonts arrived are redrawn in the right font.
 
 ## [4.7.4]
 

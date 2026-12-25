@@ -3743,15 +3743,56 @@ const INTRO = { on: false, tick: 0 };
 // its way waits for that same load (a second 1 MB script tag would be added otherwise); a failed load can be tried
 // again later; cb is optional (a preload)
 const INTRO_LOAD = { st: 'idle', cbs: [] };
+// INTRO_PRE: its bytes fetched ahead at a calm moment (introPrefetch, online only: from the disk it is read at once), kept
+// as a blob, so the scene that needs it later only has to run it instead of waiting for 1 MB of network
+let INTRO_PRE = null;
+function introPrefetch() {
+  if (
+    window.SWIntro ||
+    INTRO_LOAD.st !== 'idle' ||
+    INTRO_PRE ||
+    AU_FILE ||
+    typeof fetch !== 'function' ||
+    !window.URL ||
+    !URL.createObjectURL
+  )
+    return;
+  const P = (INTRO_PRE = { done: false, blob: null });
+  P.p = fetch('js/intro.js', { priority: 'low' })
+    .then(r => {
+      if (!r.ok) throw new Error(r.status);
+      return r.blob();
+    })
+    .then(b => {
+      P.blob = new Blob([b], { type: 'text/javascript' });
+    })
+    .catch(() => {})
+    .then(() => {
+      P.done = true;
+    });
+}
 function introLoad(cb) {
   if (window.SWIntro) return cb && cb(true);
   if (cb) INTRO_LOAD.cbs.push(cb);
   if (INTRO_LOAD.st === 'loading') return;
   INTRO_LOAD.st = 'loading';
-  const s = document.createElement('script');
-  s.src = 'js/intro.js';
+  const P = INTRO_PRE;
+  if (P && !P.done) {
+    P.p.then(() => {
+      INTRO_LOAD.st = 'idle';
+      introLoad();
+    });
+    return;
+  } // (its bytes are on their way: no second download)
+  const s = document.createElement('script'),
+    url = P && P.blob ? URL.createObjectURL(P.blob) : null;
+  s.src = url || 'js/intro.js';
   const done = ok => {
     INTRO_LOAD.st = ok ? 'ok' : 'idle';
+    if (url) {
+      URL.revokeObjectURL(url);
+      INTRO_PRE = null;
+    } // (a failed blob is not tried again: the next call loads the file)
     if (!ok) s.remove();
     for (const f of INTRO_LOAD.cbs.splice(0)) {
       try {
@@ -3947,6 +3988,21 @@ const afterIntro = () =>
   });
 if (introFirst) introPlay(false, afterIntro);
 else afterIntro();
+// the web fonts (Nunito, Cinzel Decorative) can arrive after the first words were painted into the text caches with the
+// fallback font (a slow connection): when they arrive, those caches are emptied so the words are painted again
+if (document.fonts && document.fonts.addEventListener)
+  document.fonts.addEventListener('loadingdone', () => {
+    for (const m of [TXTSPR, CXTXT]) {
+      for (const c of m.values()) cvFree(c);
+      m.clear();
+    }
+  });
+// calm-moment preloads, a few seconds after the title is up (lowest priority, nothing waits for them): the recordings
+// of the music, then (online) the script of the 3D scenes
+setTimeout(() => {
+  const go = () => auPreload(introPrefetch);
+  window.requestIdleCallback ? requestIdleCallback(go, { timeout: 3000 }) : go();
+}, 2500);
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.

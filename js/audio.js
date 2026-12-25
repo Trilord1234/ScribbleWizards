@@ -6,20 +6,22 @@
 //              ├─► glue compressor ─► limiter ─► speakers
 //   sfx bus  ──┘        ▲
 //   reverb (a generated concert-hall echo) ─┘
-// Instruments are real recordings (tonejs-instruments by Nicholaus Brosowsky, CC BY 3.0), loaded the first time a song
-// needs them: from the game's sounds/ folder (trimmed mono copies, 2.4 MB in all), or from the jsDelivr CDN when that
-// folder cannot be read (page opened straight from the disk). Until they arrive (or offline, or with "Vrais instruments"
+// Instruments are real recordings (tonejs-instruments by Nicholaus Brosowsky, CC BY 3.0), fetched ahead while the title is
+// up (auPreload): from the game's sounds/ folder (trimmed mono copies, 2.4 MB in all), from js/sounds.js when the page
+// is opened straight from the disk, or from the jsDelivr CDN when neither can be read. Until they arrive (or offline, or with "Vrais instruments"
 // off) each instrument is played by a soft synthesized stand-in, so the game is never silent.
 let AC = null,
   noiseBuf = null,
   SB = null;
-const AU = { vo: 0, max: 90, smpOn: true };
+const AU = { vo: 0, max: 90, smpOn: true },
+  AU_PL = { st: 0 }; // (AU_PL: the preload of the recordings, below auLoad)
 const auHas = () => !!AC;
 function ensureAudio() {
   try {
     if (!AC) {
       AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       auGraph();
+      if (AU_PL.st) auWarm();
     }
     if (AC.state === 'suspended' && !document.hidden) AC.resume();
   } catch (e) {}
@@ -389,19 +391,138 @@ function auTrim(b, cut) {
   if (k < 0) k = 0;
   return { o: Math.max(0, k * 0.01 - (cut ? 0.012 : 0.004)), n: 0.75 / Math.max(pk, 0.05) };
 }
+// The bytes of every recording are fetched ahead, at a calm moment (auPreload, a few seconds after the title is up,
+// lowest network priority, a few at a time): no AudioContext is needed for that, so they are there before the first tap.
+// They are decoded once the sound is on, one instrument at a time between frames (auWarm). A page opened straight from
+// the disk cannot fetch files: it reads js/sounds.js instead (every recording in one script tag, which a disk page can
+// load), and only if that file is missing goes to the jsDelivr CDN.
+const AU_PRE = new Map(),
+  AU_FILE = location.protocol === 'file:';
+let AU_PACK = null;
+function auPack() {
+  return (
+    AU_PACK ||
+    (AU_PACK = new Promise((ok, ko) => {
+      const s = document.createElement('script');
+      s.src = 'js/sounds.js';
+      s.onload = () => (window.SW_SOUNDS ? ok(window.SW_SOUNDS) : ko(new Error('pack')));
+      s.onerror = () => {
+        s.remove();
+        ko(new Error('pack'));
+      };
+      document.head.appendChild(s);
+    }))
+  );
+}
+function auGet(name, nn, low) {
+  const I = INST[name],
+    cdn = () =>
+      fetch(`${AU_CDN}${I.pk}-mp3@${I.v}/${nn}.mp3`).then(r => {
+        if (!r.ok) throw new Error(r.status);
+        return r.arrayBuffer();
+      });
+  if (AU_FILE)
+    return auPack()
+      .then(P => {
+        const k = name + '/' + nn,
+          b64 = P[k];
+        if (!b64) throw new Error('pack ' + k);
+        delete P[k];
+        const bin = atob(b64),
+          u = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        return u.buffer;
+      })
+      .catch(cdn);
+  return fetch(`${AU_DIR}${name}/${nn}.mp3`, low ? { priority: 'low' } : undefined)
+    .then(r => {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    })
+    .catch(e => {
+      if (e && e.name === 'AbortError') throw e;
+      return cdn();
+    }); // (a fetch cut by leaving the page does not go to the CDN)
+}
+// the bytes of one recording: the prefetched ones if they are there (taken once: decoding detaches them), else fetched now
+function auBytes(name, nn, low) {
+  const k = name + '/' + nn;
+  let p = AU_PRE.get(k);
+  if (p && !low) AU_PRE.delete(k);
+  if (!p) {
+    p = auGet(name, nn, low);
+    if (low) AU_PRE.set(k, p);
+  }
+  p.catch(() => AU_PRE.delete(k));
+  return p;
+}
+// the order of need: the title song, the map song, then the rest (the music of the levels and of the finale)
+function auOrder() {
+  const o = [];
+  for (const n of ['title', 'map'])
+    if (SONG[n]) for (const i of SONG[n].inst) if (!o.includes(i)) o.push(i);
+  for (const i in INST) if (!o.includes(i)) o.push(i);
+  return o;
+}
+function auPreload(then) {
+  if (AU_PL.st || !AU.smpOn || OPT.smp === false || typeof fetch !== 'function')
+    return then && then();
+  AU_PL.st = 1;
+  const q = [];
+  for (const name of auOrder()) for (const nn of INST[name].n) q.push([name, nn]);
+  let run = 0,
+    left = q.length;
+  const next = () => {
+    while (run < 3 && q.length) {
+      const [name, nn] = q.shift();
+      run++;
+      const I = INST[name];
+      (I.st ? Promise.resolve() : auBytes(name, nn, true))
+        .catch(() => {})
+        .then(() => {
+          run--;
+          left--;
+          if (!left) {
+            AU_PL.st = 2;
+            then && then();
+          } else next();
+        });
+    }
+  };
+  next();
+  auWarm();
+}
+// decode ahead, one instrument at a time, at idle moments, once the sound is on (the AudioContext exists)
+function auWarm() {
+  if (AU_PL.w || !AC) return;
+  const o = auOrder().filter(n => !INST[n].st);
+  if (!o.length || !AU.smpOn || OPT.smp === false) return;
+  AU_PL.w = 1;
+  const idle = window.requestIdleCallback
+    ? f => requestIdleCallback(f, { timeout: 1500 })
+    : f => setTimeout(f, 200);
+  const step = () => {
+    const n = o.find(k => !INST[k].st);
+    if (!n || !AC || OPT.smp === false) {
+      AU_PL.w = 0;
+      return;
+    }
+    auLoad(n);
+    const I = INST[n];
+    let w = 0;
+    const wait = () =>
+      I.s.length + (I.fail || 0) >= I.n.length || ++w > 150 ? idle(step) : setTimeout(wait, 100);
+    wait();
+  };
+  idle(step);
+}
 function auLoad(name) {
   const I = INST[name];
   if (!I || I.st || !AC || !AU.smpOn || OPT.smp === false || typeof fetch !== 'function') return;
   I.st = 1;
   I.s = [];
-  const get = url =>
-    fetch(url).then(r => {
-      if (!r.ok) throw new Error(r.status);
-      return r.arrayBuffer();
-    });
   for (const nn of I.n)
-    get(`${AU_DIR}${name}/${nn}.mp3`)
-      .catch(() => get(`${AU_CDN}${I.pk}-mp3@${I.v}/${nn}.mp3`))
+    auBytes(name, nn)
       .then(ab => new Promise((ok, ko) => AC.decodeAudioData(ab, ok, ko)))
       .then(b => {
         const tr = auTrim(b, I.cut);
@@ -1748,8 +1869,20 @@ function startMusic() {
   auVol();
   if (!MUS.timer) MUS.timer = setInterval(sched, 25);
 }
-document.addEventListener('pointerdown', startMusic, { once: true });
-document.addEventListener('keydown', startMusic, { once: true });
+// the first tap or key starts the sound. On a slow connection the page can be tapped before its last scripts are there
+// (the settings, OPT, come later than this file): such a tap is let go (it used to throw, and the music never started
+// for the whole session), and the sound starts on the next one, or as soon as the page is loaded if it was tapped.
+function musicGesture() {
+  if (typeof OPT === 'undefined' || document.readyState === 'loading') return;
+  document.removeEventListener('pointerdown', musicGesture);
+  document.removeEventListener('keydown', musicGesture);
+  startMusic();
+}
+document.addEventListener('pointerdown', musicGesture);
+document.addEventListener('keydown', musicGesture);
+addEventListener('load', () => {
+  if (navigator.userActivation && navigator.userActivation.hasBeenActive) musicGesture();
+});
 // stop the sound when the game is in the background (saves the battery on phones)
 document.addEventListener('visibilitychange', () => {
   if (!AC) return;
