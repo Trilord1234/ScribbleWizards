@@ -3,34 +3,40 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [5.1.2]
+## [5.2.0]
 
 ### Added
+
 - **The Mage noir has his own wardrobe.** His horned robe comes in every colour, and he gets eight costumes of his own: the skeleton and Count Vampire come with his power, and each robe won in a bonus challenge also gives him its dark version (pumpkin scarecrow, king of cursed ice, ember demon, lord of the black hole, fallen angel, eye of the Devourer). Each has its own hood, staff, cape and little magic in the air. The white mage's robes stay his. On the map too, the wizard now walks in the look of the Mage noir when he is one.
 - **Eight new creatures for the Mage noir**, called by drawings that did not summon anything: the imp (Feu maudit), the frost wolf (Givre maudit), a school of flying piranhas (Piranha), the dark eye (Étoile noire), the toxic Gloubi (Bulle de poison), the greedy chest (Pièce maudite), the carnivorous plant (Potion noire) and the haunted armour (Bouclier d'épines).
 - **Every creature has its own attack**: the skeleton throws a bone that comes back, the bat dives and drinks life, the ghost shouts « BOUH ! », the zombie grabs, the wolf leaps and freezes, the eye fires a ray through everybody, the chest swallows the little ones, the armour spins its sword and stops the enemy shots…
 
 ### Changed
+
 - **The spiders come in families of four that count as one**, and shoot their webs from afar: four webs wrap a monster in a cocoon.
 - **The limit of 6 creatures is gone**: each kind has its own, according to its strength (6 families of spiders, 4 bats, 3 skeletons, 3 ghosts, 2 zombies, 1 giant…).
 - **New army badges** under the wizard instead of the skulls: the portrait of each kind, how many there are, and a ring that turns gold when it is full.
 
 ### Fixed
+
 - « Quitter » in the pause menu of a level goes back to the map (« Quitter vers la carte ») instead of the title screen.
 - The help bubble at the bottom of the grimoire goes away as soon as the mouse leaves the drawing.
 
 ## [5.1.1]
 
 ### Added
+
 - **What hurts the spectres**, in every level where some appear: the five drawings (Fantôme, Éclair, Étoile, Note de musique, Bombe) show on the level's card on the map, under the hearts before the first wave and in the « Des spectres arrivent ! » window. Those not won yet have a padlock, those in the circle shine, and a small ghost marks them in the grimoire.
 - **The homing spells also chase the enemy's shots**: the Aimant ball goes for the closest target, monster or shot (in a duel, the other wizard's balls), and the shooting stars of the Étoile break the shots that pass near them.
 - **Every mini-game has its own gamepad controls**, without the cursor. Curling: the left stick turns the arrow, hold Ⓐ for the strength, let go to throw, hold it again to sweep. Volcanoes: left / right choose one, Ⓐ makes it sing. Billiards: the left stick aims, the right stick or up / down give the strength, Ⓐ shoots. The choir shows the buttons under its arrows, and its rhythm setting is tapped with Ⓐ. The cursor waits on the main button of each panel, and Ⓑ or ☰ goes back to a paused game.
 - **The cosmic billiards are a little easier**: no star hides right behind a planet any more, a comet catches a star from further away, and the dotted line shows more of its way. **The black hole has a new look**: a tilted disc of burning gas, its light bent around it, and dust falling in.
 
 ### Changed
+
 - **The reminder about the spectres comes once**, before the first wave. The bubble that offered to equip the Fantôme in the middle of the fight is gone, since the circle cannot change during a wave.
 
 ### Fixed
+
 - **« Le Panier à Gloubis » with a gamepad**: the left stick runs left and right, Ⓐ (or a right trigger) dashes, and the cursor is hidden while playing.
 - **The spells that pull no longer bring the monsters closer to the wizard** in the adventure: Aimant ×2 and ×3, Deux traits, Trou noir and Aspirateur à fantômes gather them on the far side, or only slow them down. The blasts (Bombe, Deux traits…) throw them away from the wizard, even those hit from behind.
 - **The wave tab shows the monsters of the world you are in**: fire yetis and ember bats in the lava, ice bats in the snow… Every monster now fits whole in its picture.
@@ -39,23 +45,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [5.1.0]
 
 ### Added
+
 - **The gold ring with its eight gems**, around the spell in a fight, now also frames the magic circle of the grimoire.
 - **Play with a gamepad**: in a fight the left stick turns the wizard's arm (the cross moves it finely), the right triggers shoot, Ⓐ starts the wave, Ⓧ raises the shield, Ⓨ opens the grimoire. On the map the left stick walks and Ⓐ plays the level. In the menus Ⓐ chooses and Ⓑ goes back. It also works in the mini-games, in the choir (the cross or the four buttons) and in the 3D scenes, with a little rumble. The buttons are listed in the Options.
 - **Cursors of the game's own**: a little wand, brighter on what can be clicked, and a ring to aim.
 - **A real tutorial, played in the first fight**, instead of the pages of text at the start: shooting at targets, aiming higher because the balls fall (the curve is drawn), the wand that heats up, then a guided tour of the grimoire (magic, drawings, circle, « Ton sort », synergies, « Mes sorts », wardrobe), the pause menu and the first wave. After the first win, a short tour of the map. It can be skipped, and played again from Options → « Rejouer le tuto ».
 
 ### Changed
+
 - **The story is told without the synthetic voice**, in the opening, on the pages after the bosses and in the ending: the words still appear one by one, at the same pace, with the music and the sounds.
 - **The wizard is called Titi** by default (he was Merlin), and **Dark Titi** as the dark mage. A save that kept the name Merlin becomes Titi, once; a name chosen by the player never changes.
 - **« Mes sorts » starts empty**: the five ready-made spells are gone, from the existing saves too (the player's own spells stay).
 - **The wand can blow up again**: it no longer shoots slower when it is hot. It still warns with « Ça chauffe ! ».
 
 ### Fixed
+
 - **The wizard's name in the wardrobe**: the label under the mirror kept the old name while a new one was typed. It now changes letter by letter, and touching it lets you write the name.
 
 ## [5.0.0]
 
 ### Added
+
 - **The whole story, in the opening's book.** After « Laissez-moi vous raconter une histoire… », the pages now turn (a real page turns over, in 3D) and the story goes on, spread by spread, each with its chapter title, an illuminated initial, its words written as they are said, and a picture that plays along:
   - **La veilleuse** : one night, *pop !*, the cousins' little mushroom night light burns out. In the dark the wardrobe creaks, two yellow eyes look out of it, shadows of monsters and branches move on the wall, and the cousins hide under their blankets (only their eyes shine).
   - **La promesse** : Titi promises them a new night light, the softest in the world, grabs his grimoire and runs off.
@@ -151,7 +161,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - The renders were reviewed in three rounds by a separate critic.
 
 ### Changed
+
 - **The pages of the grimoire, in the opening**, are redone as a real storybook, and everything on them draws itself while the story is told.
+
   - Left page: « Chapitre premier » and the text in a storybook font (IM Fell English, italic). The big L is an illuminated letter: a violet panel with a gold vine, a double gold border, a gilded L (Cinzel Decorative) with a gleam running across it. A real quill writes each word as the voice says it, the name « Titi » in violet ink. A little crescent and stars close the text.
   - Right page: the picture of Titi and his two little cousins, with its caption written under it.
     - The girl, the bigger one, wears a unicorn pyjama: a golden horn, pink ears, a rainbow mane and tail, and an « A » on a heart.
@@ -161,12 +173,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - The fonts are packed inside `js/intro.js`, so they work offline (SIL Open Font License). The pages are painted in the new `intro/src/pages.js`.
   - The renders were reviewed in two rounds by a separate critic.
 - **The big L and the cousins, redrawn** in the opening's book.
+
   - The L is now a medieval illuminated letter: a raised, burnished gold L on a blue ground patterned with little white quatrefoils, an arched crimson panel with a gold lattice in its bend, blue lozenges down its stem, a studded gold frame, and an ivy tendril running out under it. It makes itself as if by hand: the frame, the ground, the gold, the pattern, the ivy, then a gleam passes over the gold.
   - The two cousins are drawn like the game's wizards (simple shapes, the same dark outline): the girl, taller, in her unicorn pyjama (golden horn, ears, rainbow mane and tail, a heart with an « A »), the boy, smaller, in his blue monster pyjama (one big eye on the hood, horns, teeth, spines, a tail, clawed paws, an « R »). Like Titi, they appear as a pencil sketch, then in colour.
   - The drawings are in the new `intro/src/art.js`.
-
 - **The night light in the bedroom ending** glows softly: the halo is a dim warm night light, not a lamp, and the room stays dark, lit only by the moon and that little glow.
 - **The game's drawings, redrawn.** Every drawing of the game was rendered on its own, reviewed by critics against Titi and the cousins, redrawn where it did not hold up, and checked again by a fresh reviewer. Trilord chose, drawing by drawing, which new versions go in. All of them now share Titi's dark outline, flat colours with one soft shade, and faces with big eyes.
+
   - Bosses: the Roi Gloubi gets a real angry phase (frowning brows, steam, a crooked crown) and a crimson nightmare form with a black crown; the dragon gets lava cracks in its angry phase and a violet and magenta nightmare form. The Grand Yéti keeps its side-on, leaning pose with ram horns in front, now with a frost-warrior face, ice growing out of its back, red eyes and frost breath when angry.
   - Monsters: the golem (and its damage stages), the yeti and fire yeti (a grumpy beast's face and ram horns in front), the archer (who now holds his bow), the goblins (the elite's crown sits on its head), the bats, the imp, the specter, the soul, the shaman, the mushrooms, the Devourer's tentacle; the frost and ember variants get their own colours instead of a colour shift (the frost bat was olive green, the ember bat bright blue).
   - Minions and plants: skeleton, bat, spider, ghost; flower, trees, money tree, dead tree, Christmas tree and pines.
@@ -191,6 +204,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The resistance rule, for every control effect** (freeze, stun, bubble, dance, frog, net, sand, vortex…): you can use them often, but the same monster resists more each time. After an effect ends, it cannot be applied again for 3 s (« Résiste ! » shows); the next one lasts 70 %, then 50 %, and it is back to full after 6 s without it. An effect that started can no longer be stretched by more hits, and a monster held 1.3 s in a row shrugs everything off for 3 s (was 5 s). Bosses keep their own rules.
 - **The dark mage's creatures**: skeletons, bats, spiders and ghosts are a little faster, live a little longer, and bats hit harder; at most 2 creatures of a kind come from one impact; a full army refreshes the oldest creature of the same kind instead of replacing it.
 - **The duelling wizards play much better.** They read their own spell, look for a spot from which they can hit without being hit, climb to it, shoot only when the way is clear (or break the other one's shelter on purpose: « Je casse ta cachette ! »), aim ahead of a moving target, take cover when hurt or reloading, and dodge. Each has a style, drawn at random and shown under the health bar: l'escalade, la prudence, la charge or la ruse.
+
   - Measured over 280 duels: 2.4 % of the shots wasted into the scenery (14 % before), no wizard ever stuck, and every kind of spell wins between 40 % and 60 % of its duels (from 1 % to 76 % before). A duel lasts about 35 seconds.
 - **A fairer duel**: the damage of each drawing is evened out for wizard against wizard only (the saw and the little dots a bit less, the ghost, the zigzag, the snowflake and the heavy balls a bit more). A wizard clearly higher than the other hits 15 % harder (« ▲ En hauteur +15 % »). The adventure is not changed.
 - **The resistance rule also protects the wizards in a duel**: no control lasts more than 2 s, the same one comes back shorter, and a wizard held too long shakes everything off for 3 s (« Résiste ! »). Before, a snowflake circle could freeze a wizard for more than 30 seconds.
@@ -204,6 +218,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **« Effacer toutes les données »** (was « Effacer la progression ») erases everything, progress, spells, synergies and settings, after a second click, and the game starts again as on its very first launch.
 
 ### Fixed
+
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
 - **The cloud** no longer has a hard rectangle across its bottom.
 - **The map**: the east coast of the island is no longer cut off in the overview; the sea around the map has its waves and its red tint in hard mode; the robe icons over the bonus buildings are visible again; « La forêt enchantée » no longer sits on the rift of the Void; the cloud shadows are soft; on a phone held upright, the level card fits.
@@ -226,11 +241,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [4.7.4]
 
 ### Added
+
 - **A pause button ⏸ in the bonus games**, next to ✕ (until now only the Escape key paused them, so there was no pause on a phone).
 - **A countdown when you resume**: « Prêt ? » 3, 2, 1 over the frozen game, then it goes on exactly where it stopped (Escape or ⏸ during the countdown pauses again).
 - **Leaving the game pauses it**: switching to another tab or window, or to the phone's home screen, during a bonus game opens its pause.
 
 ### Changed
+
 - **The choir's band is now prepared in advance by the engine instead of being played voice by voice.** A choir song's band never depends on the player (the same notes every game), so the engine records it off-line, faster than real time (on the browser's audio thread, with an OfflineAudioContext), in slices of 8 bars, and the game plays those recordings as a few simple tracks. Only your notes (the arrows you hit) are still played live.
   - The first slice is ready in a few seconds: the start button shows « 🎼 Préparation de la musique… » until then. The preparation even starts as soon as the temple's card opens on the map. The other slices are recorded while you play, well ahead of the music.
   - A slice that is not ready in time is played live, like before; if the preparation cannot run at all, the whole band is played live.
@@ -241,6 +258,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Performance panel**: it now also shows the time each image spends outside the game's code (« carte graphique / navigateur »: the graphics card and the browser painting the picture), the size of the picture being drawn (the bonus game's when one is open), and the advice « Qualité → Auto » when the game is slow with a fixed quality. The copied report has the same, for each slow moment.
 
 ### Fixed
+
 - **The pause of the choir now really stops it.** The arrows kept falling during the pause (the choir follows the sound's clock, which never stops) and jumped back when the game resumed; they now stay where they are, and the music starts again exactly where it was.
 - **The boss's fire no longer fills the screen during a pause or at the end.** In the « Dernier festin » / « Ça s'accélère ! » part, the burning Seraph kept throwing sparks while the game was paused or over, but they only fade while it runs, so hundreds of them piled up. Sparks are now thrown only while it plays, and at the end the ones still there burn out. Same fix for the curling's sweeping and the singing volcano's smoke.
 - **The bonus games were drawn at up to four times too many pixels.** Their picture multiplied the screen's sharpness by the quality's instead of taking the smaller of the two: on a laptop screen set to 125 % with the quality on « Haute », they were drawn in 3840×2160 while the rest of the game used 1920×1080, and they crawled on small graphics chips (5 to 14 images per second in the choir on a beta tester's PC). They now use the same resolution as the rest of the game.
@@ -250,6 +268,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [4.7.3]
 
 ### Added
+
 - **A second song for the choir: « Le Séraphin Dévoré »**, for the angel once the Star Devourer has eaten it. A dark lullaby that turns into a storm, in A minor at 130 BPM, about 2 min 30, 369 arrows:
   - **Berceuse**: an old, slightly out-of-tune music box, a heartbeat, the Devourer starting to growl.
   - **Couplet**: the piano running in sixteenths over a glitchy beat.
@@ -269,6 +288,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Like every robe, it adds 10 % of heat for your wand.
 
 ### Changed
+
 - The choir's songs are now data (`CH_DEF`): each song has its sections, melody, scale, how notes bend to the chords, its band, the instruments that play your notes (per section if needed) and the instrument that whispers each note before you play it. The Seraph's song is unchanged.
 - A chord in a song can name its bass note (`'E/B'`).
 - Your sung notes are kept even when many sounds play at once (they now have priority over the band).
@@ -277,6 +297,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [4.7.2]
 
 ### Added
+
 - **Performance panel (Options → « Panneau de performance »)**, to find out why the game lags on a computer. Off by default; when it is on, a small panel on the left of the screen shows, every second:
   - the images per second (green, yellow or red) and the slowest image of that second;
   - the time spent computing the game and the time spent drawing it, per image;
@@ -288,6 +309,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [4.7.1]
 
 ### Fixed
+
 - **Choir (the angel's bonus game) no longer lags.** The Seraph was drawn line by line several times per frame, with blurred glows and big gradients. It is now painted into one picture (refreshed up to 31 times per second) and that picture is placed on the screen, for the Seraph and for its ghosts when it dashes. Its glows, and the cherubs' glows, come from small ready-made pictures. On a slow computer the game runs about 40 % faster in this mini-game.
 - **Curling: the charge gauge really matters now.** Before, the stone already slid to the far end of the ice with the gauge less than half full. Now the gauge gives the distance the stone slides (without sweeping): empty, it barely leaves; full, it goes well past the end. A **green band** on the gauge shows where to stop it to reach the house, with a white line and a white arrow at its centre. The gauge also moves a little slower (2.2 s instead of 1.5 s per round trip).
 - Curling: the strange big « S » next to the gauge is gone (the frame of the tall gauge was drawn with a corner radius larger than its width).
@@ -297,6 +319,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The 4 swords attack of the fused angel no longer lags.** Its violet swords were the gold ones recoloured by a colour filter on every frame, which is extremely slow (a frame took about 277 ms with the swords, 35 ms now, 31 without them). They are now drawn directly in violet, with a light rim around the guard so they stay visible on the dark sky.
 
 ### Changed
+
 - Curling: the penguin, who only had one eye, now wears a pirate eye patch with a tiny skull.
 - **Jongle-Gloubi**: the Gloubis are a little lighter: they fall with 20 % less gravity at the start (560 instead of 700), and it grows a little slower over the minute.
 - **Billard cosmique**: you now get one and a half comets per star: 6 comets for the first galaxy (was 4), 8 for the second and the third. Losing a life still restarts the same galaxy; losing all 3 restarts from the first one.
@@ -320,7 +343,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - every bounce sends it to the same height, with only a small push sideways (it used to fly up to 520 px a second to the side when hit off-centre);
   - the touch zone is wider (1.5 × the Gloubi on a phone, 1.9 × with a mouse), they bump into each other and the walls more softly, they shrink less and gravity grows more slowly;
   - with a mouse there are at most 3 Gloubis at once (4 on a phone, where you play with several fingers).
-  In a simulation of a quick mouse player, the game is won 16 times out of 16 (it was 0).
+    In a simulation of a quick mouse player, the game is won 16 times out of 16 (it was 0).
 - **Lightning no longer flashes the whole screen white**: the bolts from the sky and the storm cloud's bolts keep their light, their shake and their thunder, without the white flash.
 - **The forest bonus game is now « Le Panier à Gloubis »** (it was the Gloubi juggling, still too hard):
   - the Gloubis fall from the trees and your wizard, a straw basket held on his head instead of his hat, runs to catch them all;
@@ -332,22 +355,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - the back of the basket's rim is drawn behind the Gloubis caught (it crossed over them);
   - the wizard keeps his own hat (each robe's hat, with all its decorations), standing behind the basket and the Gloubis: its tip peeks out behind a small heap;
   - hold 60 seconds without letting three fall to win the Moss robe; the record is the number of Gloubis caught (kept apart from the old juggling record).
-  In a simulation, a quick player wins 10 times out of 12, an average one 8 times out of 12 with the dash but only 2 without it.
+    In a simulation, a quick player wins 10 times out of 12, an average one 8 times out of 12 with the dash but only 2 without it.
 
 ## [4.7.0]
 
 ### Changed
+
 - **Faster particles.** Sparks, fire, smoke, drops, snowflakes, little stars and straws are now drawn together: all those of one colour and one transparency go into a single drawing, instead of one drawing each. With 600 particles on screen, that is a few dozen drawings instead of 600. The floating « z z z » and other little words are painted once and reused.
 - **Crowd mode.** Past 50 balls on screen (and until they drop under 36), each ball is drawn from a picture of itself, made once per look by the normal drawing code and turned toward where the ball flies. The balls look the same; only the small animations inside each ball stop while the crowd lasts.
 - The turning arcs around the Codex balls are drawn together in two strokes, and a spider web is drawn in one stroke instead of eleven.
 - With these changes, drawing a big Codex spell (100 balls full of drawings) takes about 40 % less work for the processor.
 
 ### Added
+
 - **The Codex ball limit follows your machine.** It starts at 100. When the game still runs at full speed with the limit reached, it grows by 25, up to 300. When the game slows down, it shrinks again, never under 100, and a few of the oldest balls vanish at each shot until you are back under it. The tour and the Guide explain it.
 
 ## [4.6.2]
 
 ### Changed
+
 - **New look for the five bonus robes.** Each one now has its own pattern and hem, its own hat, something behind the wizard, a coloured cuff on the sleeve and a little magic in the air:
   - **Robe de mousse**: a flowering vine climbing the robe, a mossy hem with two red mushrooms, a crown of leaves on the hat with a mushroom and a flower on its tip, and spores floating up.
   - **Robe de givre**: ice facets and real six-branched snowflakes, a thick fur hem, a fur-trimmed hat brim with icicles at the sides and a pompom on the tip, cold mist at the feet and falling snow.
@@ -359,18 +385,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [4.6.1]
 
 ### Fixed
+
 - Codex: with the Codex circle chosen, the game still checked the magic of the sleeping normal circle. If that circle cost more than your wands' magic, every shot was blocked with « Sort trop cher ! » and the grimoire opened, even though the Codex's magic is free. Only the circle you shoot with is checked now (in adventure, at the start of a level and in duels).
 - Missing or transparent pictures after big spells (the ground of the island map not drawn, see-through drawings): on phones the browser has a small memory budget for all the pictures of the page together, and past it, it leaves new ones empty or wipes old ones. The game now gives that memory back as soon as a picture is dropped, keeps its magic-circle pictures to a fixed budget, draws the map backdrop only as sharp as the screen needs (it was 4000×2500 everywhere), and checks every 2 seconds (and when you come back to the game) whether the browser wiped its pictures: if so, it paints them all again.
 - The flash of the magic circle when you shoot, and the duel's circle in the corner, showed the normal circle even when shooting with the Codex.
 - Codex: a wizard could have at most 40 Codex balls in the air. Spells whose balls circle and wait (around the wizard, until a monster or an enemy spell comes near) reached that limit after a while, and from then on every new ball was shot as a plain ball, ignoring the gates. The limit is now 100 balls, to pile up lots of them; past it, the oldest ball vanishes with a puff to make room, so every new ball still follows the spell.
 
 ### Changed
+
 - Codex: the limits are now explained. The tour has a new « Les limites » step, and the Guide's 💡 page tells that a ball keeps at most 12 drawings (the 2 of the circle included, each drawing once, so more « Ajouter un dessin » change nothing), and that you have at most 100 Codex balls at once and 48 per shot: past 100, the oldest ball vanishes and splitting makes no more copies.
 - Big Codex spells run more smoothly: the little drawings turning around each ball, and the rune and the gate icon above each ball, are now painted once and reused, instead of being redrawn line by line for every ball on every frame. With 100 balls carrying many drawings, drawing the balls takes about half the time.
 
 ## [4.6.0]
 
 ### Added
+
 - **Bonus challenges**: once a world is finished, a little striped tent appears on the map next to its last level. Walk to it (or click it) to play its mini-game:
   - 🟢 **Le Jongle-Gloubi** (forest): Gloubis fall from the trees; tap them to bounce them back up and never let one touch the ground. Hold on for 60 seconds while up to four of them bump into each other and get smaller and faster.
   - 🥌 **Le Curling du Yéti** (frozen mountains): slide 6 stones to the target. Hold to pick the strength on a swinging gauge, then hold while the stone slides so the Yeti sweeps it further. A penguin wanders across the ice. Score at least 14 points.
@@ -389,6 +418,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Keys of the choir** in Options: D F J K by default, each one can be changed (press the button, then the new key); the arrow keys always work too.
 
 ### Fixed
+
 - Choir: the arrows scroll smoothly. The audio clock only moves in small steps (bigger on phones), which made them judder; the game now runs on the screen's clock between those steps and gently follows the music. Arrows also fade and grow in softly at the top instead of popping in.
 - Choir: pressing an arrow when none is there no longer counts as a miss: the Seraph just dances to it, silently, and your combo is kept.
 - The Seraph's drawing restored the canvas state once too often, which could shift what was drawn after it.
@@ -396,9 +426,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [4.5.0]
 
 ### Added
+
 - **A tutorial at the first launch**: seven short pages explain the grimoire, aiming and casting, the heat of the wand, the waves, hearts, enemy shots and the ✦ shield, the adventure and the options. Options → 🎓 Revoir le tuto shows it again.
 
 ### Changed
+
 - **The Last Judgement's side beams pour out of magic portals** (rings of void and gold that open with the beam and close with it).
 - **The Seraph and the Star Devourer no longer shoot straight at you**: their feathers, the guardian eyes' shots, the Devourer's eye shots and its spit fly out to the side of the screen first, then come back at you like a boomerang.
 - **The Seraph's pillars of light are easy to see coming**: each one is announced by a red column with a « ! » at the top, a red target on the ground and a light falling down the column that lands when the pillar strikes. They strike a little later (1.5 s instead of 1.1 s), with a tick for each new column.
@@ -408,11 +440,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Breaking enemy shots depends on your ball**: every enemy shot has a toughness and every ball a power, from its damage (with the drawings' bonuses and maluses) and its size. Little balls need to work together (two Little dots pellets for a feather, three or four for a void orb), while a big ball breaks several shots on its own and flies on. Single big shots are now as useful as spells that cover the screen. The Seraph's swords work the same way.
 
 ### Fixed
+
 - **The Last Judgement's beams** really disappear once you have parried them: a thin flickering line could stay on screen.
 
 ## [4.4.0]
 
 ### Added
+
 - **The « Sang-froid » badge**: finish a level without your wand exploding even once and a ❄️ Sang-froid badge appears on its card on the map, next to 🛡️ Intouchable (separately in normal and hard mode). The result screen tells you when you earn it.
 - **The Forbidden Codex is now a second magic circle**, all on its own. In the grimoire (or in the Codex), choose « Je joue avec : ⭕ Cercle normal / 📕 Cercle du Codex »: you play with one or the other, never both, so their effects can no longer mix. The ✦ button (E or right-click) is the Codex's special call.
 - **A tome of its own**: the 📕 Codex tab opens a dark book that flies in, glows and opens its cover, with four pages: ⭕ Cercle, 🚪 Portes, 📖 Guide and ✨ Exemples.
@@ -432,6 +466,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **« Économie » quality for small machines**: Options → Qualité now goes Auto, Haute, Normale, Rapide and Économie. Économie draws at a lower resolution with few particles and no glow, at 30 images per second, which roughly halves the work for slow computers and old phones. Auto can also drop down to it on its own when the game is too slow, and climb back up when there is room.
 
 ### Changed
+
 - **Softer damage maluses, and every drawing now counts a little**: no drawing is neutral any more, and the changes stay small (from −12 % to +12 %):
   - Less damage: Heart and Magnet −12 %, Little dots, Egg, Portal and Saw teeth −10 %, Star, Bolt, Arrow, Ghost, Music note and Hourglass −6 %, Cushion, Bubble, Web and Potion −5 %, Cloud, Tornado and Snowflake −4 %, Shield −3 %.
   - More damage: Tree and Wall +3 %, Gold coin and Fish +4 %, Triangle, Flame and Square +5 %, Biting moon, Bomb and Mountain +8 %, Zigzag and Two lines (gravity) +12 %.
@@ -442,12 +477,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [4.3.1]
 
 ### Fixed
+
 - The ▶ wave tab, the ☰ menu button and the training and duel buttons did nothing when clicked with a mouse (the screen caught the click to cast a spell).
 - The menu buttons, the map buttons and the Grimoire button now grow and shrink with the game screen instead of stopping at a fixed size (too small on big screens, too big on phones).
 
 ## [4.3.0]
 
 ### Added
+
 - **The Wand of the Void**, the Star Devourer's reward: a shard of the Devourer with a tiny black hole spinning at its tip. It adds 2 magic, so all the wands together give 22.
 - **A magic gauge in the grimoire** instead of the row of dots: a glass vial on one line that fills with shimmering blue-violet magic, one notch per point, with « 10 / 22 » beside it. It turns red and shakes when the spell costs too much.
 - **Your drawings change the damage of your spell**. Spells that make more balls, aim for you, pass through things or control the monsters hit a little less; heavy, big or risky ones hit harder (per drawing, from −20 % to +15 %):
@@ -456,6 +493,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - The grimoire shows it on each drawing and the total under the spell reading ("⚔ Spell damage").
 
 ### Changed
+
 - **The game fills the screen**: no more frame, title bar, buttons or help text around it; the arena is as big as the window allows (great on phones). The ☰ menu button is inside the screen, in the top corner (at the bottom in a duel), the training and duel controls sit at the bottom of the screen, and the « Ouvrir le grimoire » button is gone (the Grimoire button in the screen does the same).
 - **The adventure map is a screen of its own**: it fills the whole game instead of sitting in a frame over the menu's demo fight (which now pauses while the map is open). The title floats at the top, « ← Retour » sits in the top corner, the mini-map in the corner is gone and the overview button no longer shows its key (M still works). Once hard mode is unlocked, its switch is a rounded button in the bottom-right corner: 🛡️ Mode Normal in purple, 💀 Mode Difficile in glowing red.
 - **The next wave is a ▶ tab on the right edge** that shows the monsters coming (small drawings with their number, a crown for a boss) and the countdown between waves. Click it to start the wave.
@@ -469,12 +507,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Boss fights that feel like boss fights.
 
 ### Added
+
 - **Boss themes of their own**: the **Great Yeti** gets an avalanche in B minor (stomping horns and trombones, timpani and taiko, an icy glockenspiel ostinato, a cold choir) and the **Dragon** a fire theme in D phrygian (trumpet fanfare, a riff of trombones and tuba, war drums). The battle theme stays for King Slime. Both themes add trumpets, violins, hi-hats and metal hits below half health.
 - **The Last Judgement has its own music**, a last stand in D minor: choir, organ and church bells, then the whole orchestra in the hymn's style. It grows with every part of the QTE, climbs for the spell clash, stays at its peak while your beam burns the angel and crosses the sky, falls silent for the halo, and the ending theme starts when the wizard comes home.
 - **The « Intouchable » badge**: finish a level without being hit once and a 🛡️ Intouchable badge appears on its card on the map (separately in normal and hard mode).
 - Credits at the end of the game, while the wizard naps; he now sleeps with his eyes shut and a nose bubble, without his heat gauge and shield.
 
 ### Changed
+
 - **The Star Devourer's music** was rewritten as a real battle against a monster: low brass, driving strings with tritones, war drums, timpani and a choir from the void, with its music-box lullaby still floating above at first. The horns carry its theme from phase 1, then violins and snare, trumpets and dense drums, a distorted bass, a dissonant choir and trembling strings; at the last phase a lead joins, the tempo reaches 150 and the whole song climbs a semitone. Its heartbeat still makes the boss's veins pulse.
 - **The Dragon's mega breath** (when you fail to interrupt it) is now a real flood of fire: about 110 fireballs in under two seconds instead of 33, spread in a wide cone, and each one takes 3 hits to destroy. Shooting into it no longer saves you: raise your shield.
 - **The Seraph's Judgement and the Devouring** (when you fail to interrupt its song or its open maw) are now really dangerous: **four swords** appear around you (golden, or violet for the Devoured Seraph), big as greatswords, take aim for 2.6 seconds with red warning lines, then all rush at you at once. Each takes 2 hits to break while they aim; every sword left pierces any shield and costs 1 heart.
@@ -487,6 +527,7 @@ Boss fights that feel like boss fights.
 A complete overhaul of the sound: real instruments, a new soundtrack and new sound effects.
 
 ### Added
+
 - **A new sound engine** with real recorded instruments: piano, harp, xylophone, flute, clarinet, violin, cello, double bass, French horn, trumpet, trombone, tuba and organ (samples from [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholaus Brosowsky, CC BY 3.0). They live in the new `sounds/` folder (62 notes trimmed to a few seconds and mixed to mono: 2.4 MB in all) and are loaded the first time a song needs them; when the game is opened straight from the disk, they come from the jsDelivr CDN instead. Until they arrive, or without internet, soft synthesized stand-ins play the same notes, so the game is never silent.
 - **A real mix**: a concert-hall reverb, a compressor and a limiter (no more harsh peaks), each instrument placed left or right, synthesized drums (kick, snare, taiko, timpani, cymbals, frame drum) and a synth choir.
 - **A new soundtrack**, one theme per place:
@@ -510,6 +551,7 @@ A complete overhaul of the sound: real instruments, a new soundtrack and new sou
 - Options: **Sons des sorts**, a volume slider for the sounds of your spells only (casting, hits, explosions, ice, lightning…), and **Couper le son** (mutes everything) and **Vrais instruments** (turn it off to play only the synthesized instruments, with nothing to download).
 
 ### Changed
+
 - **Every sound effect was redone** with soft attacks, filters and reverb instead of raw square and sawtooth beeps:
   - Casting plays a note of a scale (the same spell twice is not the same note), and hits, pops and breaks vary slightly so repeats do not sound mechanical.
   - Victories, stars, chests and coins use the harp, the xylophone and bells; boss arrivals a war horn; fanfares real trumpets and a timpani.
@@ -520,6 +562,7 @@ A complete overhaul of the sound: real instruments, a new soundtrack and new sou
 - Sounds that were silent now play: the shooting-star ring (Codex call) and the sparkle when the Seraph seals its eye or sings.
 
 ### Removed
+
 - The old generated music (bare oscillators).
 
 ## [4.0.0]
@@ -527,6 +570,7 @@ A complete overhaul of the sound: real instruments, a new soundtrack and new sou
 The true ending of the game: the Seraph, then the Star Devourer merged into it, then the Last Judgement.
 
 ### Added
+
 - **The Seraph's descent**: it comes down from the sky in a pillar of light, wings wrapped around it and eyes shut; when it lands, its wings spread, its eyes open and a shockwave rolls over the clouds.
 - **The Sword of Fire** (at 5 % of the Seraph): an enormous sword falls from the sky and slams point-first onto your shield, then pushes down on it. Tap the runes to push it back: every parry sets it more ablaze. If you parry enough of them it bursts into burning shards and its own light strikes the Seraph; otherwise it pierces your shield (3 hearts) and comes back a few seconds later.
 - **The Fall of the Seraph**: the Seraph collapses (it sinks, its wheels slow down, its eyes close) and the sky tears open: a tear with a burning rim, deep space and nebulae inside, cracks running out into the sky and shards of sky peeling off. Through the rift we see the maw of the **Star Devourer**: it charges a star of energy and fires a laser into the angel, which wakes up in pain; fleshy tentacles (shaded, ringed, with suckers) burst out all along the rift, wrap around its wings and body and pin it down; then they pull the Devourer out of the rift, badly beaten, stretch like a slingshot… and snap it straight into the angel's heart, where it vanishes as the black hole opens. Ribbons of violet energy trail behind it, violet veins creep over the angel, a sphere of void implodes inside a glowing ring and they **merge** into **the Devoured Seraph**. Its health bar refills, you get **3 hearts** back, and a new fight begins, with the Devourer's music.
@@ -537,12 +581,13 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
   3. **You wake up** in first-person view, lying in the ruins: your eyes open, the two swords tear out of the ground, turn their points on you and rush straight at you. Back on your feet in an instant, shield raised: the arena is gone, you stand on a floating rock above the sky.
   4. **The swords**, one on each side, slam point-first onto your shield and force on it to pierce it. Parry them 12 times: the corruption eats them, they crack and crumble, until they burst into shards of blade. Each rune you miss costs **4 hearts**.
   5. **The clash**: the camera follows the angel, you on the left and it on the right; both fire an enormous spell. **Tap the screen as fast as you can** so yours takes the upper hand (Space or Enter also work on a computer). It fights back in waves, and the first two times you get close to winning it surges and throws you back. If its spell reaches you, it is over in one shot.
-  Each part takes health off it.
+     Each part takes health off it.
 - **The ending**: your beam grows and engulfs the angel. Close-up inside the light: it struggles, turns black and burns away, its ashes blown to the right by your spell. A view from space: your beam leaves the island and crosses the whole sky, then thins out. The **Celestial Halo** comes down to you. Then your wizard comes home, sits by the fire with his cat and a cup of tea, a blanket floats in by magic, and he dozes off. Tap to skip the space, halo and home scenes.
 - New enemy shots: **falling stars**.
 - **The star button** in the bottom-left corner of the arena: tap it to raise your shield (and call the Codex). It shows the cooldown, is easy to reach on a phone, and appears when your circle has the shield or the Codex is unlocked. In the heavens it turns **golden**: a **celestial shield** is always there for the attacks you must block, even if the shield spell is not in your circle.
 
 ### Changed
+
 - A circle can now hold **16 drawings** (it was 10); your magic still limits how many you can afford.
 - **The Seraph** is now **colossal**: it towers over the whole arena from behind and its lower half sinks into the clouds. Only its blazing eye can be hit. Your wizard now stands **in the middle** of the arena, with 10 hearts, and monsters come from both sides.
 - Its fight was redone:
@@ -554,6 +599,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 ## [3.4.0]
 
 ### Added
+
 - **The empty star**: a marble pedestal on the island's south shore, between the treasure and the ocean, holds a big empty star. It fills up with every star you earn in the 16 levels, in normal mode **and** in hard mode (96 in all). Walk up to it to see the count.
 - **The Path to the Heavens**: once the star is full, click it. A beam of light falls on it, golden steps rise into the sky, your wizard climbs them and everything turns white…
 - **Secret level « Le Trône céleste »** in the heavens: a golden sky above the clouds, floating marble pillars, its own calm and luminous music. Two waves of **cherubs** (winged eyes) and **luminous souls**, then the secret boss.
@@ -565,11 +611,13 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - The secret level has a **single version**: you need the stars of both normal and hard mode to open it, so it is always played at its own difficulty, even when hard mode is on (no hard-mode multiplier, no alternative skin). That difficulty is above hard mode: the Seraph has **60 000 HP** (the hard-mode Star Devourer has 45 000), and its cherubs and luminous souls are tougher than the monsters of hard mode.
 
 ### Changed
+
 - The treasure you dig up near the red cross is now a **chocolate cake** (with ganache, cream and a cherry).
 
 ## [3.3.2]
 
 ### Changed
+
 - Tinted monsters (frost, magma, ember and ash variants) and the hard-mode bosses are no longer drawn through a canvas filter, which reprocessed every pixel of every shape: their colours are now converted once and cached. A crowded volcano fight is drawn about 15 times faster.
 - Glow effects turn themselves off while the screen is crowded, and particles, burst sparks and floating texts get a smaller budget at those moments.
 - The Star Devourer's flesh is drawn once into a cached picture that only breathes, and each wound only copies the part of the starfield it shows.
@@ -585,14 +633,17 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - Healing spells (the Love stars synergy, the potion, the dark heart and the skull biter) work as before, but give back **one heart at most every 30 seconds** in the adventure. A small counter next to your hearts shows when the next heal is possible. Duels are unchanged.
 
 ### Fixed
+
 - When the Star Devourer starts its super attack, every spell, enemy shot and ground effect on screen is cleared, and you can't cast until the QTE is over, so nothing rains down during the shield phase.
 
 ## [3.3.1]
 
 ### Added
+
 - **Counter-attack** after a successful shield QTE against the Star Devourer: your wizard charges a golden spell, sends it up the mega laser, splits the beam in two and blows up in a huge explosion on its face (8% of its health on a perfect QTE, 4% otherwise). It replaces the old reflected beam.
 
 ### Changed
+
 - Ground effects are now limited per spot instead of per arena: the same effect can no longer pile up in one place (two fires, two poison clouds or two thorn patches at most on the same spot, one of the others), but you can cover the whole arena with fire zones or trees. One tree grows per spot; a new one replaces the old one there.
 - Egg fragments deal half as much damage as before, and their effects (burn, freeze, zones, summons…) only land half of the time and last half as long.
 - Shooting an enemy projectile now blows it up with a bigger explosion, and your spell explodes there too (bombs, fragments and other impact effects trigger); piercing spells keep flying.
@@ -603,37 +654,44 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 ## [3.3.0]
 
 ### Added
+
 - Alternative looks for the bosses in hard mode, each with its own name, colours and a dark aura: the **Cursed Slime King**, the **Yeti of the Abyss**, the **Dragon of Darkness** and the **Scarlet Star Devourer**.
 - Finishing hard mode (beating the Scarlet Star Devourer) now unlocks the **power of the dark mage**, with its own ceremony: crack the orb of darkness three times and the dark mage rises from purple flames. Until then, the « Devenir mage noir » button stays locked.
 
 ### Changed
+
 - **Hard mode is now a new game.** The first time you switch to it, a red vortex swallows every drawing and wand you have won: in hard mode you start again with the 6 first drawings and the wooden wand, and win everything back level by level. Your normal game keeps its own spells and wand, and you get them back as soon as you switch to normal mode.
 - The shield quick-time event against the Star Devourer looks better: a honeycomb dome of light over a spinning rune circle, ripples where the laser hits, a beam of magic from your wand, and a wavier, crackling mega laser that splits on the shield and pours down both sides to the ground.
 - New colours for the hard-mode bosses: the Cursed Slime King is black and blood red, the Yeti of the Abyss has dark purple fur with glowing ice, and the Dragon of Darkness is violet and black.
 - The dragon's dried-lava armour is much more detailed: plates of cracked basalt with glowing, pulsing lava seams cover its head and neck, a helmet leaves only its eye visible, plates fall off as the crust weakens, and molten drops and smoke escape from it.
 
 ### Fixed
+
 - Gold coins no longer pull every monster on the screen: each coin only lures the closest greedy monster (two for a cursed coin), and the treasure chest lures five. Bosses, flying monsters, shooters and support monsters ignore them.
 - On the Star Devourer, spells now fly through the core while it is protected, instead of getting stuck in it, so they can reach the eyes and the rest of the body. Homing spells no longer aim at the protected core.
 
 ## [3.2.1]
 
 ### Changed
+
 - Freezing, stunning and every effect that holds monsters in place are much weaker: they last at most about one second, a monster held for 1.3 s resists for 5 s, the same effect can't be put back for 6 s, and slowdowns never go below 60 % speed (80 % on bosses).
 - A new wand is equipped right away when you win it.
 
 ### Added
+
 - Armour phases for the bosses after the Slime King: at half health, the **Great Yeti** grows an **ice armour** and the **dragon** gets a **crust of dried lava**. The armour takes 70 % of the damage and has its own bar under the boss bar; fire melts the ice three times faster, and ice cracks the lava three times faster. Once broken, it grows back after 12 s.
 - After being hit, your wizard is invincible for a short moment (1.3 s) and blinks.
 - New drawings now come in a magic scroll ceremony, like the other rewards: break the wax seal, the scroll unrolls and the drawings appear in glowing ink.
 
 ### Changed (look)
+
 - New Yeti and Great Yeti: a hunched snow ape with long arms resting on its knuckles, a small head with curled horns, glowing eyes and tusks (the Great Yeti keeps its ice crown, armour and rune).
 - New Dragon: a colossal dragon whose huge head and long neck come into the arena from the bottom right, with a long snout full of jagged teeth, a jaw that opens downward with a glowing throat and a tongue before breathing fire, scales on the head, glowing nostrils when angry, dripping lava, horns and spikes, an orange plated throat and a wing behind.
 - The dragon is now immune to freezing.
 - The lid of the wand chest now flies off and falls out of sight.
 
 ### Fixed
+
 - The top of the Yeti's cave mountain was hidden behind the sea on the map.
 - The top of the volcano was drawn over the sea on the map: the volcano now stands fully on the island, with its crater, glow and lava rivers moved with it.
 - At the wizard's home, the windmill now stands in front of the tower instead of behind it, and the forest-edge arch moved onto the path between levels 1 and 2.
@@ -642,6 +700,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 ## [3.2.0]
 
 ### Added
+
 - New support monsters: the **goblin shaman** heals the monsters around him, and the **purification totem** removes their debuffs and protects them for a moment. Take them out first!
 - The **elite knight** has a guard that blocks all damage. Break it with a big hit or with many small hits: he is then stunned and takes much more damage for a few seconds.
 - Monsters change with the biome: frosted gloubis and ice bats in the mountains; magma gloubis, ember bats, ash mushrooms and **fire yetis** in the volcano, each with its own immunity and weakness.
@@ -653,12 +712,14 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - **Star Devourer**: the shield attack is now a real **mega laser** fired from its mouth onto your shield; the heart explodes with sparks and fire each time you hit it; its tentacles whip across the ground onto your wizard.
 
 ### Changed
+
 - New look for the monsters and bosses from world 2: shaggy horned yetis, knights in full armour with shield and sword, hooded specters with a lantern, winged imps with a pitchfork, a Great Yeti with ice armour, crown and club, and a dragon with horns, spines, claws and an opening jaw.
 - Bosses no longer have a damage shield (« Armure du boss »): they have more HP instead, so strong spells feel strong.
 - Your wizard can aim anywhere, including behind and straight up, to shoot down every attack.
 - The Star Devourer and its eyes and tentacles are immune to debuffs.
 
 ### Fixed
+
 - Monsters can no longer be pushed out of the arena once they are in.
 - Mountains no longer get cut by the sea: their peaks always stay on the island, and they are drawn from back to front.
 - The wizard's house was in the water: the house, the first level and the path to the final level are now on land, so you can walk freely from the start.
@@ -666,6 +727,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - The icicles of the Yeti's cave now hang inside the entrance instead of covering everything.
 
 ### Changed (map)
+
 - **Continue** after a win brings you back to the map, where your wizard walks to the next level and lets you choose when to start it. **Map** brings you back without moving.
 - The snowman now hides behind a big mountain, and the treasure X moved to the south of the island.
 - The rift starts a little further north, so it doesn't cover the house.
@@ -675,6 +737,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 ## [3.1.0]
 
 ### Added
+
 - World map: the adventure is now an island you explore freely.
   - Close view: the camera follows your wizard, who walks anywhere on the island with the arrow keys, ZQSD / WASD, or a click on the ground (but can't swim, and can't enter the fog). A mini-map in the corner shows where you are.
   - Overview (<kbd>M</kbd>, the mouse wheel or the button): the whole island, with a ring showing where your wizard is. Click a level there and your wizard walks to it along the trails.
@@ -694,12 +757,14 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - The map has living details: volcano smoke and lava, chimney smoke, a frozen lake, a compass; it turns blood red in hard mode.
 
 ### Changed
+
 - The hard mode switch is on the map.
 - New logos for Adventure (a treasure map), Training (a straw dummy with a target, hit by a spell) and Duel (two wands clashing between two wizard hats).
 
 ## [3.0.0]
 
 ### Added
+
 - **The Forbidden Codex** (« Le Codex Interdit »), unlocked by beating the Star Devourer: a rule language that drives every ball of your circle, like logic gates for magic.
   - Rules: 🔔 QUAND (an event: start, every n s, touching a monster / the ground / an obstacle, brushing an enemy spell, a kill, a bell, your call, disappearing), ⚡ DÈS QUE (a condition becomes true, with « et quand ça s'arrête »), 🕯 TANT QUE (every instant), each with SI / ALORS / SINON.
   - Conditions joined with ET / OU / NON (ET before OU): see a monster (range, filter, choice), distance, height, speed, age, HP of « lui », vials, dice, generation, live balls…
@@ -727,12 +792,14 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - New « void » background with floating rocks and purple light.
 
 ### Changed
+
 - Victory messages for the end of the story and for the Star Devourer.
 - Bosses strongly resist debuffs: burn, poison, freeze, slow and stun last much less on them, and slowing never goes under 75 % speed.
 
 ## [2.1.0]
 
 ### Added
+
 - Drawings unlock through the adventure: 6 at the start, then 2 or 3 new ones after most levels. Locked drawings show the level that unlocks them.
 - Wand collection: levels 2, 5, 7, 10, 12 and 15 give a new wand instead of drawings (willow, Slime King sceptre, crystal, frost, lava, dragon). Every wand you own adds magic, from 6 to 20; choose the wand your wizard holds in the grimoire.
 - In the adventure, your circle can't cost more magic than your wands give you.
@@ -747,6 +814,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - Basic balls now have a light gravity.
 
 ### Changed
+
 - The saw rings are now a thin metal crown around the circle instead of a white disc that hid it, and each ring of the circle is lightly tinted.
 - The saw blade around a ball is a ring, so the ball stays visible.
 - Levels have more and faster monsters.
@@ -759,6 +827,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - Ghost ×3 possesses only one monster per ball, for 3.5 s, and no longer kills it at the end.
 
 ### Fixed
+
 - After being hit in the adventure, the wizard kept blinking (half transparent) and the red flash never went away.
 - In the menu, the wizard in the background no longer follows the mouse or reacts to keys.
 - The synergy book and locked drawings were drawn on top of each other (a menu style leaked into the grimoire).
@@ -766,6 +835,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 ## [2.0.0]
 
 ### Added
+
 - Title menu with Solo, Multiplayer (locked, coming soon) and Options.
 - Options: sound and music volume, background choice, screen shake, damage numbers, quality, fullscreen, reset adventure progress.
 - Pause menu (Esc or the Menu button): resume, restart, options, quit.
@@ -778,11 +848,13 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - Redrawn wizard with a flowing cape, ink outlines and a glowing crystal staff.
 
 ### Changed
+
 - **Breaking:** the Arena mode is split into Adventure (waves) and Training (props only). Endless waves are gone.
 - The duel is reached from Solo and keeps the map shown before the first fight.
 - Sound, music, quality and fullscreen buttons moved to the Options screen.
 
 ### Fixed
+
 - Fish ×2 with dots: every small ball now gets its two little escort fish.
 - "Love rain" (dots + heart) keeps the other drawings' effects and only charms monsters that are already hurt.
 - "Love bomb" deals damage and charms only hurt monsters.
@@ -794,12 +866,14 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 ## [1.1.0]
 
 ### Added
+
 - Dark mage is now a summoner: skeletons, bats, spiders and ghosts fight for the dark wizard.
 - Moon with teeth latches onto a monster and nibbles it instead of piercing.
 - New level effects: Giant hug (heart), Broken brick and Bulldozer (square), Triangle trap, Rockslide (mountain), Fire wall, Big appetite (moon with teeth), Possession (ghost ×3), Supersonic (arrow), Surprise egg, Hail (cloud), Shrinking potions.
 - Duel sudden death after 75 seconds.
 
 ### Changed
+
 - Heart: two real balls spinning around each other, each hitting on its own.
 - Combined drawings never override each other: every drawing keeps its effect, the outermost one gives the look and the others orbit the ball as small symbols.
 - Dark variants now stay close to the normal effects, with 25 % less direct damage.
@@ -812,9 +886,11 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - Your own walls no longer stop your own shots.
 
 ### Removed
+
 - Duplicate effects (several charms, explosions, coin rains and copies of other drawings).
 
 ### Fixed
+
 - Bouncy balls (cushion) trigger their impact effects on the first contact instead of losing them.
 - Balls leaving the screen still trigger their impact effects.
 - Trampoline: the shot places the trampoline instead of bouncing away, and bounced monsters stay on screen.
@@ -827,6 +903,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 ## [1.0.0]
 
 ### Added
+
 - Duel mode: two wizards fight automatically, with their own circles and names.
 - Dark mage: 18 drawings get a dark variant (possession, cursed fire, piranha, spider eggs, tombstone…).
 - Stacking: repeated drawings get stronger and unlock level 2 and level 3 effects.
@@ -840,10 +917,12 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - Fullscreen button and a layout that fits a desktop screen.
 
 ### Changed
+
 - Redrawn whale.
 - Level 3 lightning now strikes violently from the sky.
 
 ### Changed
+
 - Magic circles are rendered once and cached as sprites.
 - Static background on its own canvas, batched particles, cached cracks and glows.
 - Automatic quality setting and pause while the grimoire is open.
@@ -851,6 +930,7 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 ## [0.1.0]
 
 ### Added
+
 - First playable version: magic circle builder, 19 drawings plus 5 bonus drawings, 18 synergies.
 - Arena with breakable props and monster waves.
 - Wizard name and robe colour, saved spells.
