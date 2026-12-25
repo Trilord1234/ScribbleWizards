@@ -34,6 +34,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - A title card follows: an ink swash, the boss's name in gold and its title (« Souverain de la Gelée », « Maître des Montagnes gelées », « Gardien du Feu éternel »).
   - The Devourer and the Seraph keep their own entrances.
 - **A little secret** for two special wizards: some names give a costume of their own, worn everywhere (in the fights, on the map, in the menu), without changing anything else. Accents and capitals do not matter. (The names are in `SKINS`, with `egg`.)
+- **A new bonus appears with a little show.** After a world's boss, back on the map: the camera frames the boss and the bonus, a comet in the world's colours flies from one to the other, the ground sparkles, the building pops out of the ground with confetti, then its robe badge, a « ✦ Nouveau bonus ! ✦ » banner and a jingle. It plays once, any click or key skips it, and a « Nouveau ! » tag stays on the bonus until it is played. Each world has its own touch (leaves, ice crystals, embers…).
+- **Little celebrations on the map.** After each win, the stars fall onto the level, the star counter goes up and the flag rises; the first time, a spark runs along the path, the next level's padlock bursts and the level lights up. A secret found flies to « Secrets trouvés » (with confetti and a fanfare at 6/6). New drawings and wands pop in the grimoire with a « Nouveau ! » badge; a new robe makes the wizard spin into it; the result screen shows the 🛡️ and ❄️ medals.
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
   - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
@@ -72,12 +74,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Magic: the spell zones (fire wall, blizzard, cloud, bulldozer, poison…), the projectiles (each with an outline and a little face), the fish (each with its own shape), eight symbols (bomb, mountain, gravity, egg, tree, tornado, web), the wands, the shield (one bubble) and the celestial robe.
 - **The map**: the village is drawn in the new style, Titi on the map is a tiny Titi, and the overview no longer shows him twice too big.
 - **The redrawn monsters cost much less to draw.** Their still parts (bodies, limbs, fur, crowns, props, plants) are painted once into small cached pictures and then copied, while what moves (eyes, mouths, flames) stays live; tints (hit, frost, hard mode) stay exact. A busy level with 40 monsters went from about 37 ms to 21 ms per frame on the test machine, and the drawings look the same.
+- **The map, redrawn and tidied.** All the old-style scenery is redrawn in the game's style: trees and fir clumps, mountains, lakes, the river, the well, the lighthouse, menhirs, the camp, the Roi Gluant, the ice castle, the graveyard, the cave, the forge, the volcano and its crater, the dragon's nest, the snowman (still hiding behind his mountain), the duck, the frog, the boat and the paths; the bonus buildings carry drawn medals instead of emoji. Nothing sits on a path, a level or the rift any more; the lava no longer runs along or across the paths; the stars under the levels have an outline; the compass rose is out of the buttons' way.
+- **The wizard on the map is the real wizard**, drawn like in the fights, in every robe and secret pyjama; he climbs the Seraph's stairs at a steady size, with the camera following him.
 
 ### Fixed
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
 - **The cloud** no longer has a hard rectangle across its bottom.
 - **The map**: the east coast of the island is no longer cut off in the overview; the sea around the map has its waves and its red tint in hard mode; the robe icons over the bonus buildings are visible again; « La forêt enchantée » no longer sits on the rift of the Void; the cloud shadows are soft; on a phone held upright, the level card fits.
 - **The wizard's name in the opening is Titi**, not « Tit »: in the voice, the subtitles, the handwritten page and the caption of the picture.
+- **The book's ✕ and « Fermer » buttons** now mark the new drawings as seen.
 
 ## [4.7.4]
 

@@ -4242,15 +4242,10 @@ function mapBonusProp(c, B, x, y, t) {
     // one big note puffing out
     const ph = (t * 0.45) % 1;
     c.globalAlpha = Math.min(1, (1 - ph) * 1.6);
-    c.font = '900 18px sans-serif';
-    c.textAlign = 'center';
-    c.lineWidth = 3;
-    c.strokeStyle = ink;
+    // a drawn note (was a text glyph)
     const nx = x + 6 + Math.sin(ph * 5) * 4,
       ny = y - 44 - ph * 18;
-    c.strokeText('♪', nx, ny);
-    c.fillStyle = '#ffffff';
-    c.fillText('♪', nx, ny);
+    MAP2.note(c, nx, ny, ink);
     c.globalAlpha = 1;
     h = 68;
   } else if (B.game === 'billard') {
@@ -4415,7 +4410,7 @@ function mapBonusDraw(c, t) {
     c.font = '18px sans-serif';
     c.textAlign = 'center';
     c.fillStyle = '#fff';
-    c.fillText(won ? SKINS[B.skin].ic : B.ic, x, y - ph - 8 + bob);
+    MAP2.bonusIcon(c, won ? B.skin : null, x, y - ph - 14 + bob); // drawn badge instead of an emoji
     if (!won) {
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -4429,13 +4424,19 @@ function mapBonusDraw(c, t) {
       c.restore();
     }
     if (near || won || kid) {
-      c.font = '900 11px Nunito, sans-serif';
-      c.lineWidth = 3;
+      // at least ~12 px on screen (they were ~8 px in the overview)
+      const C2 = MAP.cam,
+        dk = MAP.cv.width / (MAP.cv.getBoundingClientRect().width || MAP.cv.width),
+        fs = clamp((12.5 * dk) / ((C2 && C2.s) || 1), 11, 24),
+        ly = y + 7 + fs;
+      c.font = `900 ${fs.toFixed(1)}px Nunito, sans-serif`;
+      c.lineWidth = Math.max(3, fs * 0.28);
+      c.lineJoin = 'round';
       c.strokeStyle = 'rgba(20,10,40,.8)';
       const s = kid ? '👁️ Niveau bonus !' : won ? '✔ Robe gagnée' : 'Défi bonus !';
-      c.strokeText(s, x, y + 18);
+      c.strokeText(s, x, ly);
       c.fillStyle = kid ? '#d9a6ff' : won ? '#9dffb0' : '#ffd76e';
-      c.fillText(s, x, y + 18);
+      c.fillText(s, x, ly);
     }
     c.textAlign = 'left';
   }

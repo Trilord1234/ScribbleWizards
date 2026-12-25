@@ -2430,8 +2430,8 @@ function closeBook() {
   if (lastFocus && lastFocus.focus) lastFocus.focus();
 }
 $('#bookbtn').addEventListener('click', () => openBook());
-$('#closeb').addEventListener('click', closeBook);
-$('#closego').addEventListener('click', closeBook);
+$('#closeb').addEventListener('click', () => closeBook());
+$('#closego').addEventListener('click', () => closeBook()); // (by name: art-celebrations.js wraps closeBook)
 bookov.addEventListener('pointerdown', e => {
   if (e.target === bookov) closeBook();
 });

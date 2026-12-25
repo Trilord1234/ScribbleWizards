@@ -1,9 +1,9 @@
 /* Scribble Wizards — art-map.js
-   5.0.0 art: the world map village and wizard, the volcano repaint, the sea around the map and cloud shadows. */
+   5.0.0 art: the world map village, the map wizard (real wizard sprites), the sea around the map and cloud shadows. */
 /* ---------- art: map ---------- */
-// World map, redrawn for 5.0.0: the starting village, the map wizard (a tiny Titi), the volcano repainted on the
-// cached map, the sea around the map image and soft cloud shadows. mapHome and mapWizard are defined here;
-// mapBuildBG and mapAnim are wrapped (their additions are painted once per map build / a few fills per frame).
+// World map, redrawn for 5.0.0: the starting village, the map wizard (the real in-game wizard, from sprites),
+// the sea around the map image and soft cloud shadows. mapHome and mapWizard are defined here; mapAnim is wrapped
+// (a few fills per frame). The rest of the map art (trees, landmarks, volcano, cached map image) is in art-map2.js.
 let mapHome, mapWizard;
 (function () {
   'use strict';
@@ -322,159 +322,178 @@ let mapHome, mapWizard;
     c.restore();
   };
 
-  /* ================= WORLD MAP: the wizard, a tiny Titi ================= */
+  /* ================= WORLD MAP: the wizard =================
+     The map wizard is the REAL in-game wizard (drawWizard0 of render.js: hat, robe, beard, wand, robe colour, the bonus
+     robes and the cousins' skins, halo), painted once into small sprites (per look, 10 animation frames) and drawn
+     scaled down on the map. It walks with a bob and a little sway; the Konami rainbow mode keeps the old tiny Titi. */
+  const SPR = new Map(),
+    BOX = { x0: -100, y0: -250, w: 220, h: 275 }, // game units around the feet
+    TOP = 172, // feet → hat tip, in game units
+    NF = 10,
+    FT = 0.21;
+  function wizSprite(fr) {
+    const W = WZ[0],
+      sk = wSkin(W),
+      res = Math.min(2, window.devicePixelRatio || 1) * 0.8,
+      key = [robeCol(W), sk, W.wand, W.name, !!ADV.halo, fr, res].join('|');
+    let S = SPR.get(key);
+    if (S) return S;
+    if (SPR.size > 240) SPR.clear();
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(BOX.w * res);
+    cv.height = Math.ceil(BOX.h * res);
+    const g = cv.getContext('2d');
+    g.setTransform(res, 0, 0, res, -BOX.x0 * res, -(BOX.y0 + GROUND) * res);
+    const keepW = {},
+      keepG = { time: G.time, mode: G.mode, sub: G.sub, paused: G.paused },
+      FIELDS = ['x', 'side', 'aim', 'hurt', 'surp', 'recoil', 'dark', 'broke', 'heat', 'demoA'];
+    for (const k of FIELDS) keepW[k] = W[k];
+    const oldCtx = ctx;
+    try {
+      Object.assign(W, {
+        x: 0,
+        side: 1,
+        aim: -0.35,
+        hurt: 0,
+        surp: 0,
+        recoil: 0,
+        dark: false,
+        broke: 0,
+        heat: 0,
+        demoA: -0.35,
+      });
+      Object.assign(G, { time: fr * FT, mode: 'map', sub: 'map', paused: true });
+      // no name tag above him on the map (drawWizard0 writes the wizard's name)
+      const nm = W.name,
+        P = CanvasRenderingContext2D.prototype;
+      g.fillText = (str, ...r) => (str === nm ? undefined : P.fillText.call(g, str, ...r));
+      g.strokeText = (str, ...r) => (str === nm ? undefined : P.strokeText.call(g, str, ...r));
+      ctx = g;
+      drawWizard0(W, GROUND);
+      // the halo sits just above the hat tip on the map (in game it floats ~50 units higher, which read as a
+      // whole hat of empty space once scaled down); same colours as the in-game halo
+      if (ADV.halo) {
+        const ht = G.time;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = `rgba(255,230,140,${0.75 + 0.25 * Math.sin(ht * 3)})`;
+        g.lineWidth = 6;
+        g.beginPath();
+        g.ellipse(
+          -16 + Math.sin(ht * 2) * 2,
+          GROUND - 186 + Math.sin(ht * 2) * 2,
+          25,
+          7,
+          0,
+          0,
+          TAU
+        );
+        g.stroke();
+        g.strokeStyle = '#fff';
+        g.lineWidth = 2;
+        g.stroke();
+        g.restore();
+      }
+    } catch (e) {
+      console.warn('map wizard sprite', e);
+    } finally {
+      ctx = oldCtx;
+      for (const k of FIELDS) W[k] = keepW[k];
+      Object.assign(G, keepG);
+    }
+    S = { cv, res };
+    SPR.set(key, S);
+    return S;
+  }
+  // draw the wizard with his feet at (x, y), H units from feet to hat tip, facing dir (+1 right), tilted by tilt
+  MAP2.titiDraw = function (c, x, y, H, dir, t, tilt) {
+    const S = wizSprite(Math.floor((((t % (NF * FT)) + NF * FT) % (NF * FT)) / FT) % NF),
+      k = H / TOP;
+    c.save();
+    c.translate(x, y);
+    if (tilt) c.rotate(tilt);
+    c.scale((dir < 0 ? -1 : 1) * k, k);
+    c.drawImage(S.cv, BOX.x0, BOX.y0, BOX.w, BOX.h);
+    c.restore();
+  };
+  // Titi steps beside the node he stands on when he is idle, so the node's number stays visible (he slides back
+  // on it as soon as he walks; the frog and the "Toi" ring keep using his real position)
+  let wizOff = 0;
   mapWizard = function (c, t) {
     const Wz = MAP.wiz;
-    if (!Wz || Wz.hide) return;
-    const walking = Wz.moving,
-      bob = walking ? Math.abs(Math.sin(Wz.walk)) * 5 : Math.sin(t * 2) * 1.2,
-      rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : robeCol(WZ[0]),
-      dark = MAP.rainbow ? 'rgba(0,0,0,.25)' : shade(rob, -0.35),
-      ws = Math.min(0.72, 1.6 / (1 + (MAP.zk - 1) * 0.45)); // capped in the overview: no bigger than the "Toi" ring
-    c.save();
-    c.translate(Wz.x, Wz.y - 8);
-    c.scale(Wz.dir * ws, ws);
-    c.fillStyle = 'rgba(0,0,0,.35)';
-    c.beginPath();
-    c.ellipse(0, 6, 17, 5, 0, 0, TAU);
-    c.fill();
-    tinyTiti(c, t, rob, dark, walking, Wz.walk, bob, MAP.rainbow ? '#fff' : '#c39bff');
-    c.restore();
-    if (MAP.rainbow && Math.random() < 0.5)
-      MAP.parts.push({
-        x: Wz.x + rnd(-12, 12),
-        y: Wz.y - rnd(10, 60),
-        vx: 0,
-        vy: -30,
-        l: 0.8,
-        c: `hsl(${(t * 300) % 360},90%,65%)`,
-        s: 3,
-        g: 0,
-      });
-    if (ADV.halo) {
-      c.save();
-      c.globalCompositeOperation = 'lighter';
-      c.strokeStyle = `rgba(255,230,140,${0.75 + 0.25 * Math.sin(t * 3)})`;
-      c.lineWidth = 3 * ws;
-      c.beginPath();
-      c.ellipse(Wz.x, Wz.y - 8 - 82 * ws, 12 * ws, 3.5 * ws, 0, 0, TAU);
-      c.stroke();
-      c.restore();
-    }
-  };
-
-  /* ================= WORLD MAP: the volcano (repainted on the cached map after the game builds it) ================= */
-  const _buildBG = mapBuildBG;
-  mapBuildBG = function () {
-    const before = MAP.bg && MAP.bgKey;
-    _buildBG();
-    if (MAP.bg && (MAP.bgKey !== before || !MAP._vol2 || MAP._vol2 !== MAP.bgKey)) {
-      MAP._vol2 = MAP.bgKey;
-      const c = MAP.bg.getContext('2d'),
-        ms = MAP.bg.width / MAP.W;
-      c.save();
-      c.setTransform(ms, 0, 0, ms, 0, 0);
-      mapVolcano(c);
-      if (ADV.hard && hardUnlocked()) {
-        c.globalCompositeOperation = 'source-atop';
-        volCone(c);
-        c.fillStyle = 'rgba(120,0,0,.28)';
-        c.fill();
+    let target = 0,
+      r = 24;
+    if (Wz && !Wz.moving && !Wz.hide && !MAP.ascend && !MAP.suck) {
+      for (const id in MAPN) {
+        if (id === 'home') continue;
+        const [nx, ny] = MAPN[id];
+        if (Math.hypot(nx - Wz.x, ny - Wz.y) < 8) {
+          const L = mapLv(id);
+          r = L && L.boss ? 32 : 24;
+          target = 1;
+          break;
+        }
       }
-      c.restore();
     }
-  };
-  function volCone(c) {
-    c.beginPath();
-    c.moveTo(1196, 478);
-    c.quadraticCurveTo(1280, 440, 1302, 338);
-    c.quadraticCurveTo(1330, 330, 1358, 338);
-    c.quadraticCurveTo(1380, 440, 1464, 478);
-    c.quadraticCurveTo(1330, 492, 1196, 478);
-    c.closePath();
-  }
-  function mapVolcano(c) {
-    c.lineJoin = 'round';
-    // ash ground under the cone (softens the muddy smear)
-    c.fillStyle = 'rgba(58,42,42,.55)';
-    c.beginPath();
-    c.ellipse(1330, 480, 170, 34, 0, 0, TAU);
-    c.fill();
-    volCone(c);
-    c.fillStyle = '#4a2a2a';
-    c.fill();
-    c.save();
-    volCone(c);
-    c.clip();
-    c.fillStyle = '#3a1e1e';
-    c.beginPath();
-    c.moveTo(1340, 330);
-    c.quadraticCurveTo(1372, 440, 1470, 480);
-    c.lineTo(1470, 330);
-    c.fill();
-    c.fillStyle = 'rgba(255,190,150,.12)';
-    c.beginPath();
-    c.moveTo(1300, 336);
-    c.quadraticCurveTo(1282, 430, 1210, 476);
-    c.lineTo(1236, 478);
-    c.quadraticCurveTo(1296, 430, 1312, 336);
-    c.fill();
-    // bright lava rivers (follow the game's animated lava strokes)
-    for (const [pts, w] of [
-      [
-        [
-          [1320, 342],
-          [1300, 390],
-          [1288, 430],
-          [1300, 490],
-        ],
-        9,
-      ],
-      [
-        [
-          [1342, 342],
-          [1368, 380],
-          [1395, 410],
-          [1420, 470],
-        ],
-        7,
-      ],
-    ]) {
-      c.strokeStyle = '#c83a10';
-      c.lineWidth = w + 4;
-      c.lineCap = 'round';
+    wizOff += (target - wizOff) * Math.min(1, (MAP.dt || 0.016) * 10);
+    if (!Wz || Wz.hide) return;
+    const off = wizOff >= 0.01;
+    if (off) {
+      c.save();
+      c.translate(-(r + 16) * wizOff, 6 * wizOff);
+    }
+    if (MAP.rainbow) {
+      const walking = Wz.moving,
+        bob = walking ? Math.abs(Math.sin(Wz.walk)) * 5 : Math.sin(t * 2) * 1.2,
+        rob = `hsl(${(t * 120) % 360},90%,60%)`,
+        dark = 'rgba(0,0,0,.25)',
+        ws = Math.min(0.72, 1.6 / (1 + (MAP.zk - 1) * 0.45)); // capped in the overview: no bigger than the "Toi" ring
+      c.save();
+      c.translate(Wz.x, Wz.y - 8);
+      c.scale(Wz.dir * ws, ws);
+      c.fillStyle = 'rgba(0,0,0,.35)';
       c.beginPath();
-      pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-      c.stroke();
-      c.strokeStyle = '#ff8a2a';
-      c.lineWidth = w;
-      c.stroke();
-      c.strokeStyle = '#ffd060';
-      c.lineWidth = w * 0.35;
-      c.stroke();
+      c.ellipse(0, 6, 17, 5, 0, 0, TAU);
+      c.fill();
+      tinyTiti(c, t, rob, dark, walking, Wz.walk, bob, '#fff');
+      c.restore();
+      if (Math.random() < 0.5)
+        MAP.parts.push({
+          x: Wz.x + rnd(-12, 12),
+          y: Wz.y - rnd(10, 60),
+          vx: 0,
+          vy: -30,
+          l: 0.8,
+          c: `hsl(${(t * 300) % 360},90%,65%)`,
+          s: 3,
+          g: 0,
+        });
+      if (ADV.halo) {
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = `rgba(255,230,140,${0.75 + 0.25 * Math.sin(t * 3)})`;
+        c.lineWidth = 3 * ws;
+        c.beginPath();
+        c.ellipse(Wz.x, Wz.y - 8 - 82 * ws, 12 * ws, 3.5 * ws, 0, 0, TAU);
+        c.stroke();
+        c.restore();
+      }
+    } else {
+      const walking = Wz.moving,
+        bob = walking ? Math.abs(Math.sin(Wz.walk)) * 4 : 0,
+        ws = Math.min(0.72, 1.6 / (1 + (MAP.zk - 1) * 0.45)); // capped in the overview: no bigger than the "Toi" ring
+      MAP2.titiDraw(
+        c,
+        Wz.x,
+        Wz.y - 4 - bob * ws,
+        86 * ws,
+        Wz.dir,
+        t,
+        walking ? Math.sin(Wz.walk) * 0.07 : 0
+      );
     }
-    c.restore();
-    volCone(c);
-    c.strokeStyle = OL;
-    c.lineWidth = 3;
-    c.stroke();
-    // crater
-    c.fillStyle = '#2a1414';
-    c.beginPath();
-    c.ellipse(1330, 337, 29, 8.5, 0, 0, TAU);
-    c.fill();
-    c.strokeStyle = OL;
-    c.lineWidth = 2.5;
-    c.stroke();
-    c.fillStyle = '#ff8a2a';
-    c.beginPath();
-    c.ellipse(1330, 338, 19, 4.8, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = '#ffd060';
-    c.beginPath();
-    c.ellipse(1330, 338, 10, 2.4, 0, 0, TAU);
-    c.fill();
-  }
+    if (off) c.restore();
+  };
 
   /* ================= QA fixes on the full map render ================= */
   const hardOn = () => !!(ADV.hard && hardUnlocked());
@@ -653,259 +672,5 @@ let mapHome, mapWizard;
     outerSea(c);
     _anim(c, t);
     softClouds(c);
-  };
-
-  /* ----- 3. volcano repaint v2 (on top of the repaint above) -----
-     The repaint above draws the cone, but (a) its lava rivers do not follow the game's animated lava, so in
-     the close view there are two offset rivers; (b) the cone covers the dragon's nest of level 15;
-     (c) the base of the cone has a hard dark outline that reads as a stray line in the close view.
-     Same cone, rivers on the exact animated paths, outline on the flanks only, nest redrawn on top. */
-  function volCone(c) {
-    c.beginPath();
-    c.moveTo(1196, 478);
-    c.quadraticCurveTo(1280, 440, 1302, 338);
-    c.quadraticCurveTo(1330, 330, 1358, 338);
-    c.quadraticCurveTo(1380, 440, 1464, 478);
-    c.quadraticCurveTo(1330, 492, 1196, 478);
-    c.closePath();
-  }
-  const RIVERS = [
-    [
-      [1320, 342],
-      [1285, 420],
-      [1310, 490],
-    ],
-    [
-      [1342, 342],
-      [1395, 405],
-      [1440, 470],
-    ],
-  ];
-  function volcano2(c) {
-    c.save();
-    c.lineJoin = 'round';
-    c.lineCap = 'round';
-    // soft ash skirt (no hard edge)
-    const sk = c.createRadialGradient(1330, 482, 20, 1330, 482, 190);
-    sk.addColorStop(0, 'rgba(58,40,40,.75)');
-    sk.addColorStop(0.75, 'rgba(58,40,40,.35)');
-    sk.addColorStop(1, 'rgba(58,40,40,0)');
-    c.save();
-    c.translate(0, 482);
-    c.scale(1, 0.24);
-    c.fillStyle = sk;
-    c.beginPath();
-    c.arc(1330, 0, 190, 0, TAU);
-    c.fill();
-    c.restore();
-    volCone(c);
-    c.fillStyle = '#4a2a2a';
-    c.fill();
-    c.save();
-    volCone(c);
-    c.clip();
-    c.fillStyle = '#3a1e1e';
-    c.beginPath();
-    c.moveTo(1340, 330);
-    c.quadraticCurveTo(1372, 440, 1470, 480);
-    c.lineTo(1470, 330);
-    c.fill();
-    c.fillStyle = 'rgba(255,190,150,.12)';
-    c.beginPath();
-    c.moveTo(1300, 336);
-    c.quadraticCurveTo(1282, 430, 1210, 476);
-    c.lineTo(1236, 478);
-    c.quadraticCurveTo(1296, 430, 1312, 336);
-    c.fill();
-    // base shading instead of a base outline
-    const bs = c.createLinearGradient(0, 455, 0, 492);
-    bs.addColorStop(0, 'rgba(30,14,14,0)');
-    bs.addColorStop(1, 'rgba(30,14,14,.55)');
-    c.fillStyle = bs;
-    c.fillRect(1190, 455, 280, 40);
-    // lava rivers on the exact paths of the animated lava (mapDraw), so both line up
-    for (const pts of RIVERS) {
-      const line = () => {
-        c.beginPath();
-        pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-      };
-      line();
-      c.strokeStyle = '#7a1e08';
-      c.lineWidth = 15;
-      c.stroke();
-      c.strokeStyle = '#c83a10';
-      c.lineWidth = 11;
-      c.stroke();
-      c.strokeStyle = '#ff8a2a';
-      c.lineWidth = 6;
-      c.stroke();
-    }
-    c.restore();
-    // outline on the two flanks only
-    c.strokeStyle = OL;
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(1196, 478);
-    c.quadraticCurveTo(1280, 440, 1302, 338);
-    c.quadraticCurveTo(1330, 330, 1358, 338);
-    c.quadraticCurveTo(1380, 440, 1464, 478);
-    c.stroke();
-    // crater
-    c.fillStyle = '#2a1414';
-    c.beginPath();
-    c.ellipse(1330, 337, 29, 8.5, 0, 0, TAU);
-    c.fill();
-    c.strokeStyle = OL;
-    c.lineWidth = 2.5;
-    c.stroke();
-    c.fillStyle = '#ff8a2a';
-    c.beginPath();
-    c.ellipse(1330, 338, 19, 4.8, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = '#ffd060';
-    c.beginPath();
-    c.ellipse(1330, 338, 10, 2.4, 0, 0, TAU);
-    c.fill();
-    c.restore();
-  }
-  function nest(c) {
-    // level 15, the dragon's nest: the game's own drawing, with outlines to match the new cone
-    const x = 1425,
-      y = 465;
-    c.save();
-    c.lineCap = 'round';
-    c.fillStyle = 'rgba(0,0,0,.3)';
-    c.beginPath();
-    c.ellipse(x, y + 6, 46, 14, 0, 0, TAU);
-    c.fill();
-    for (const [col, w] of [
-      [OL, 7],
-      ['#6a4420', 4.5],
-    ]) {
-      c.strokeStyle = col;
-      c.lineWidth = w;
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * TAU;
-        c.beginPath();
-        c.moveTo(x + Math.cos(a) * 30, y + Math.sin(a) * 13);
-        c.lineTo(x + Math.cos(a + 0.6) * 46, y + Math.sin(a + 0.6) * 20);
-        c.stroke();
-      }
-    }
-    for (const [ex, ec] of [
-      [-12, '#ff8a3d'],
-      [0, '#c0392b'],
-      [12, '#ffd76e'],
-    ]) {
-      c.fillStyle = ec;
-      c.beginPath();
-      c.ellipse(x + ex, y - 6, 7, 10, 0, 0, TAU);
-      c.fill();
-      c.strokeStyle = OL;
-      c.lineWidth = 2;
-      c.stroke();
-      c.fillStyle = 'rgba(255,255,255,.45)';
-      c.beginPath();
-      c.ellipse(x + ex - 2.5, y - 10, 2, 3, -0.3, 0, TAU);
-      c.fill();
-    }
-    for (const [bx, by, a] of [
-      [1380, 500, 0.4],
-      [1470, 490, -0.6],
-    ]) {
-      c.save();
-      c.translate(bx, by);
-      c.rotate(a);
-      const bone = () => {
-        c.beginPath();
-        c.moveTo(-10, 0);
-        c.lineTo(10, 0);
-      };
-      bone();
-      c.strokeStyle = OL;
-      c.lineWidth = 6.5;
-      c.stroke();
-      c.fillStyle = OL;
-      for (const [dx, dy] of [
-        [-11, -2],
-        [-11, 2],
-        [11, -2],
-        [11, 2],
-      ]) {
-        c.beginPath();
-        c.arc(dx, dy, 4.2, 0, TAU);
-        c.fill();
-      }
-      bone();
-      c.strokeStyle = '#f0e6d0';
-      c.lineWidth = 4;
-      c.stroke();
-      c.fillStyle = '#f0e6d0';
-      for (const [dx, dy] of [
-        [-11, -2],
-        [-11, 2],
-        [11, -2],
-        [11, 2],
-      ]) {
-        c.beginPath();
-        c.arc(dx, dy, 3, 0, TAU);
-        c.fill();
-      }
-      c.restore();
-    }
-    c.restore();
-  }
-  // the route of levels 14 -> 15 passes over the nest region: redraw that trail piece on top too
-  function trail(c, a, b) {
-    const S = mapSeg(a, b);
-    c.save();
-    c.lineCap = 'round';
-    c.strokeStyle = 'rgba(60,35,15,.55)';
-    c.lineWidth = 12;
-    c.beginPath();
-    c.moveTo(S.A[0], S.A[1]);
-    c.quadraticCurveTo(S.C[0], S.C[1], S.B[0], S.B[1]);
-    c.stroke();
-    c.strokeStyle = '#e8d29a';
-    c.lineWidth = 5;
-    c.setLineDash([2, 12]);
-    c.stroke();
-    c.restore();
-  }
-  const _build = mapBuildBG;
-  mapBuildBG = function () {
-    const before = MAP.bg && MAP.bgKey;
-    _build();
-    if (MAP.bg && (MAP.bgKey !== before || MAP._vol3 !== MAP.bgKey)) {
-      MAP._vol3 = MAP.bgKey;
-      const c = MAP.bg.getContext('2d'),
-        ms = MAP.bg.width / MAP.W;
-      c.save();
-      c.setTransform(ms, 0, 0, ms, 0, 0);
-      // only when the volcano was repainted above (otherwise the game's own volcano is kept)
-      if (MAP._vol2 !== undefined) {
-        // painted on a small layer first, so the hard-mode tint can be put back on exactly what we drew
-        const X0 = 1130,
-          Y0 = 300,
-          LW = 400,
-          LH = 260,
-          L = document.createElement('canvas');
-        L.width = Math.ceil(LW * ms);
-        L.height = Math.ceil(LH * ms);
-        const l = L.getContext('2d');
-        l.setTransform(ms, 0, 0, ms, -X0 * ms, -Y0 * ms);
-        volcano2(l);
-        nest(l);
-        trail(l, 'l14', 'l15');
-        if (hardOn()) {
-          l.globalCompositeOperation = 'source-atop';
-          l.fillStyle = 'rgba(120,0,0,.28)';
-          l.fillRect(X0, Y0, LW, LH);
-        }
-        c.drawImage(L, X0, Y0, L.width / ms, L.height / ms);
-      }
-      c.restore();
-      strip = null;
-    }
   };
 })();
