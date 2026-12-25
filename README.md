@@ -102,6 +102,7 @@ js/tutorial.js      The playable tutorial: targets, guided tour of the grimoire 
 js/gamepad.js       The whole game with a gamepad: arm, triggers, menus, map, rumble
 js/ui.js            Grimoire, buttons, settings, fullscreen
 js/synergies.js     The newer synergies, the medallions of every synergy, the discovery medal
+js/dark-robes.js    The dark mage's own costumes: the list and their drawing
 js/dark-army.js     The dark mage's army: summoning, creature AI, raising, power-ups
 js/menu.js          Title menu, level map, options, pause, results
 js/main.js          Game loop and automatic quality

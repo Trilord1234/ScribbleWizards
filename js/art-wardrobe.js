@@ -110,7 +110,7 @@
   const owned = () => ADV.robes || {};
   const curSkin = w =>
     w.skin && SKINS[w.skin] && !SKINS[w.skin].egg && owned()[w.skin] ? w.skin : null;
-  const wandName = w => (w.dark ? 'Bâton du mage noir' : (WANDM[w.wand] || WANDM.bois).n);
+  const wandName = w => (w.dark ? 'Bâton noir' : (WANDM[w.wand] || WANDM.bois).n);
   const worldName = B => {
     try {
       return WORLDS[B.w].n.replace(' (stage bonus)', '').replace(' (secret)', '');
@@ -119,6 +119,8 @@
     }
   };
   function lookName(w) {
+    if (w.dark)
+      return (dSkin(w) ? DSKINS[dSkin(w)].n : 'Robe noire à cornes') + ' · ' + wandName(w);
     const eg = eggSkin(w),
       sk = curSkin(w),
       robe = eg ? SKINS[eg].n : sk ? SKINS[sk].n : COLN[w.robe] || 'Robe magique';
@@ -139,7 +141,49 @@
   function items(cat) {
     const w = CW(),
       out = [];
-    if (cat === 'robes') {
+    if (cat === 'robes' && w.dark) {
+      // the Mage noir's own wardrobe: his horned robe in every colour, then his costumes (dark-robes.js)
+      for (const c of robeList())
+        out.push({
+          id: 'c:' + c,
+          cat,
+          n: 'Cornes ' + (COLN[c] || 'colorées').replace('Robe ', ''),
+          own: true,
+          on: !dSkin(w) && w.robe === c,
+          d: 'Sa robe noire à capuche, avec des cornes de cette couleur.',
+          look: { robe: c, dskin: null, dark: true },
+          equip: () => clickGame(`#robes .robe:not(.skin)[data-c="${c}"]`),
+        });
+      for (const k in DSKINS) {
+        const S = DSKINS[k],
+          B = S.of && BONUS.find(x => x.skin === S.of);
+        out.push({
+          id: 'd:' + k,
+          cat,
+          n: S.n,
+          own: dskOwned(k),
+          on: dSkin(w) === k,
+          lock: B
+            ? 'Gagne la ' +
+              SKINS[S.of].n +
+              ' au défi bonus « ' +
+              B.n +
+              ' » : ce costume vient avec.'
+            : '',
+          lockS: B ? 'Défi bonus' : '',
+          d: B
+            ? 'La version noire de la ' + SKINS[S.of].n + ', gagnée au défi « ' + B.n + ' ».'
+            : 'Un costume rien que pour le mage noir.',
+          look: { dskin: k, dark: true },
+          equip: () => {
+            w.dskin = k;
+            saveW(w);
+            sfx('evil');
+            renderWizard();
+          },
+        });
+      }
+    } else if (cat === 'robes') {
       for (const c of robeList())
         out.push({
           id: 'c:' + c,
@@ -325,10 +369,13 @@
     const keepG = { time: G.time, mode: G.mode, sub: G.sub, paused: G.paused, parts: G.parts },
       oldCtx = ctx;
     let added = null;
-    if (force && fw.skin && SKINS[fw.skin] && !owned()[fw.skin]) {
+    const need = fw.dark
+      ? fw.dskin && DSKINS[fw.dskin] && DSKINS[fw.dskin].of
+      : fw.skin && SKINS[fw.skin] && fw.skin;
+    if (force && need && !owned()[need]) {
       ADV.robes = ADV.robes || {};
-      ADV.robes[fw.skin] = 1;
-      added = fw.skin;
+      ADV.robes[need] = 1;
+      added = need;
     }
     if (!g.__wrName) {
       // no name tag over his hat (drawWizard0 writes the wizard's name)
@@ -533,7 +580,9 @@
         it.cat === 'robes'
           ? it.id.startsWith('c:')
             ? 'Les couleurs'
-            : 'Les robes des défis bonus'
+            : it.id.startsWith('d:')
+              ? 'Les costumes du mage noir'
+              : 'Les robes des défis bonus'
           : null;
       if (s && s !== sec) {
         sec = s;
@@ -705,7 +754,14 @@
     }
   }
 
-  const lookOf = w => ({ robe: w.robe, skin: w.skin, dark: w.dark, wand: w.wand, name: w.name });
+  const lookOf = w => ({
+    robe: w.robe,
+    skin: w.skin,
+    dskin: w.dskin,
+    dark: w.dark,
+    wand: w.wand,
+    name: w.name,
+  });
   function pick(id, b) {
     const it = items(WR.cat).find(x => x.id === id);
     if (!it) return;

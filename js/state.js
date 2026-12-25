@@ -24,6 +24,7 @@ function mkWiz(i) {
     d = {
       robe: d.robe,
       skin: d.skin,
+      dskin: d.dskin,
       name: d.name,
       layers: h.layers || [],
       saw: h.saw,
@@ -39,6 +40,7 @@ function mkWiz(i) {
     side: i ? -1 : 1,
     robe: d.robe || (i ? '#e0457b' : '#6b4cff'),
     skin: typeof d.skin === 'string' ? d.skin : null,
+    dskin: typeof d.dskin === 'string' ? d.dskin : null,
     name: d.name || (i ? 'Morgane' : 'Titi'),
     layers: cleanL(d.layers || []),
     saw: clamp(Number(d.saw) || 0, 0, 3),
@@ -62,7 +64,13 @@ const saveW = w => {
     const d = store.get('sw_w0', null) || {};
     store.set(
       'sw_w0',
-      Object.assign(d, { robe: w.robe, skin: w.skin || null, name: w.name, dark: w.dark })
+      Object.assign(d, {
+        robe: w.robe,
+        skin: w.skin || null,
+        dskin: w.dskin || null,
+        name: w.name,
+        dark: w.dark,
+      })
     );
     store.set('sw_w0h', { layers: w.layers, saw: w.saw, wand: w.wand, cxc: w.cxc, circ: w.circ });
     return;
@@ -70,6 +78,7 @@ const saveW = w => {
   store.set('sw_w' + w.i, {
     robe: w.robe,
     skin: w.skin || null,
+    dskin: w.dskin || null,
     name: w.name,
     layers: w.layers,
     saw: w.saw,

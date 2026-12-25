@@ -2032,9 +2032,10 @@ ROBES.forEach(c => {
   b.style.background = c;
   b.setAttribute('aria-label', 'Couleur ' + c);
   b.addEventListener('click', () => {
-    CW().robe = c;
-    CW().skin = null;
-    saveW(CW());
+    const w = CW();
+    w.robe = c;
+    w[w.dark ? 'dskin' : 'skin'] = null;
+    saveW(w);
     renderWizard();
   });
   $('#robes').append(b);

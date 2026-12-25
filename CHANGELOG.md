@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [5.1.2]
 
+### Added
+- **The Mage noir has his own wardrobe.** His horned robe comes in every colour, and he gets eight costumes of his own: the skeleton and Count Vampire come with his power, and each robe won in a bonus challenge also gives him its dark version (pumpkin scarecrow, king of cursed ice, ember demon, lord of the black hole, fallen angel, eye of the Devourer). Each has its own hood, staff, cape and little magic in the air. The white mage's robes stay his. On the map too, the wizard now walks in the look of the Mage noir when he is one.
+
 ### Fixed
 - « Quitter » in the pause menu of a level goes back to the map (« Quitter vers la carte ») instead of the title screen.
 - The help bubble at the bottom of the grimoire goes away as soon as the mouse leaves the drawing.
