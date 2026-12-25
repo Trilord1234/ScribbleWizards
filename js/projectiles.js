@@ -6,64 +6,67 @@ function projSpeed(spec, o = {}) {
   if (spec.syn.has('ram')) s *= 1.3;
   return o.speed == null ? Math.min(s, 2300) : s;
 }
-// The wand heats up when you cast too fast. At 100 % it explodes: the wizard throws it away and takes a new one.
+// The wand heats up when you cast too fast. At 100 % it goes « POUF ! »: a cartoon smoke cloud at its tip (drawn by
+// the kids gameplay section), soot on the wizard, the old wand tossed away, a cool-down dial until the new one is ready.
+// In normal mode the heat is kinder (a shot queued at 100 % may be under it by now) and Petit sorcier has none.
 function overheat(w) {
-  if (w.broke > 0) return;
-  if (w === WZ[0]) G.booms = (G.booms || 0) + 1; // the « Sang-froid » badge is lostconst {sx,sy,a}=aimInfo(w),tx=sx+Math.cos(a)*62,ty=sy+Math.sin(a)*62;
+  if (w === WZ[0] && G.mode === 'arena' && (GP.petitOn() || (GP.kindHeat() && (w.heat || 0) < 100)))
+    return;
+  if (w.broke > 0) {
+    if (w === WZ[0]) GP.resume = true;
+    return;
+  }
+  if (w === WZ[0]) G.booms = (G.booms || 0) + 1; // the « Sang-froid » badge is lost
+  const { sx, sy, a } = aimInfo(w),
+    tx = sx + Math.cos(a) * 62,
+    ty = sy + Math.sin(a) * 62;
   w.broke = 2;
   w.surp = 1;
   w.heat = 100;
   w.firing = false;
   if (w === WZ[0]) G.firing = false;
-  G.shake = Math.max(G.shake, 12);
-  G.hitstop = Math.max(G.hitstop || 0, 0.06);
-  sfx('boom');
-  sfx('break');
-  part('sring', tx, ty, 0, 0, 0.45, 170, '#ffb36b');
-  burst(tx, ty, '#ffd76e', 30, 420, 'spark', 6);
-  burst(tx, ty, '#ff6a2a', 20, 300);
-  for (let i = 0; i < 14; i++)
+  G.shake = Math.max(G.shake, 7);
+  G.hitstop = Math.max(G.hitstop || 0, 0.05);
+  G.flash = Math.max(G.flash, 0.08);
+  GP.poufSfx();
+  burst(tx, ty, '#ffd76e', 12, 260, 'spark', 5);
+  // soot on the wizard (singed beard / hat)
+  for (let i = 0; i < 8; i++)
     part(
       'smoke',
-      tx + rnd(-14, 14),
-      ty + rnd(-14, 14),
-      rnd(-90, 90),
-      rnd(-160, -40),
-      rnd(0.8, 1.6),
-      rnd(14, 30),
-      'rgba(60,50,50,.55)'
+      w.x + rnd(-26, 26),
+      GROUND - rnd(110, 160),
+      rnd(-30, 30),
+      rnd(-70, -30),
+      rnd(0.6, 1.1),
+      rnd(10, 18),
+      'rgba(45,35,45,.55)'
     );
-  if (G.lights) light(tx, ty, 260, '#ffb36b', 0.4);
+  // the old wand is tossed (the game's own flying-wand drawing), a fresh one in hand when the dial is full
   G.wands.push({
     x: tx,
     y: ty,
-    vx: -w.side * rnd(260, 360),
-    vy: -rnd(560, 680),
+    vx: -w.side * rnd(200, 280),
+    vy: -rnd(480, 560),
     rot: a,
     vr: -w.side * rnd(11, 15),
-    l: 5,
+    l: 2.6,
     ground: 0,
     dk: w.dark,
     id: w.wand || 'bois',
   });
-  txt(
-    clamp(w.x + 140 * w.side, 200, W - 200),
-    GROUND - 270,
-    'Baguette surchauffée !',
-    '#ff8a3d',
-    30
-  );
-  G.flash = Math.max(G.flash, 0.18);
-  for (let i = 0; i < 10; i++)
-    part('fire', tx, ty, rnd(-260, 260), rnd(-300, 60), rnd(0.3, 0.6), rnd(14, 26), 'orange', {
-      drag: 3,
-    });
+  GP.POUFS.push({ x: tx, y: ty, t0: G.time, w, seed: Math.random() * 10 });
+  if (GP.POUFS.length > 4) GP.POUFS.shift();
   if (w === WZ[0] && !G.heatTip) {
     G.heatTip = 1;
-    later(0.8, () =>
-      banner('Ta baguette a explosé !', 'Tire un peu moins vite : regarde la jauge de chaleur.')
+    later(0.9, () =>
+      banner(
+        'Pouf ! Baguette trop chaude',
+        'Attends qu’elle refroidisse ❄ — quand elle rougit, tire moins vite !'
+      )
     );
   }
+  if (w === WZ[0]) GP.resume = true; // (firing resumes by itself once the wand is repaired, if the finger is still down)
 }
 function upWands(dt) {
   for (const w of WZ) {
@@ -226,7 +229,12 @@ function makeProj(spec, x, y, a, o = {}) {
   if (fish === WHALE) r = Math.min(r * 1.6, 110);
   if (fish === PIRANHA && c('fish') >= 3) r = Math.min(r * 1.4, 100);
   if (LV(spec, 'arrow') >= 3) pierce = 99;
-  return {
+  // Anguille électrique (synergies): more pierce, and the eel body for a fish ball
+  if (S.has('eel')) {
+    pierce += SYNX.pierce;
+    if (spec.body === 'fish') fish = SYNX.EEL;
+  }
+  const p = {
     spec,
     owner: o.owner || null,
     x,
@@ -258,6 +266,8 @@ function makeProj(spec, x, y, a, o = {}) {
     zoned: false,
     emit: 0,
   };
+  if (S.has('eel') && !p.pellet && !p.frag) p.eelT = 0.12; // the eel zaps (not its pellets or pieces)
+  return p;
 }
 const TRI = [
   [0, -1],
@@ -322,7 +332,13 @@ function aimInfo(w) {
   } else a = w.aim;
   return { sx, sy, a };
 }
+// the balls of a shot; in a duel, each one gets the duel's balance and the height bonus once (PVP.tune)
 function shoot(spec, x, y, a, o) {
+  const ps = shoot0(spec, x, y, a, o);
+  PVP.tune(ps, o && o.owner, spec);
+  return ps;
+}
+function shoot0(spec, x, y, a, o) {
   const nh = spec.n.heart || 0;
   if (!nh) return [makeProj(spec, x, y, a, o)];
   const n = Math.min(o.pellet ? 2 : 8, 2 ** nh),
@@ -337,7 +353,15 @@ function shoot(spec, x, y, a, o) {
   }
   return grp;
 }
+// (PVP.tuneFrom: the few balls of a normal circle that shoot() does not make, the small fish)
 function fire(w, ang) {
+  if (!w.ent || !PVP.on()) return fire0(w, ang);
+  const n = G.projs.length,
+    r = fire0(w, ang);
+  PVP.tuneFrom(n, w);
+  return r;
+}
+function fire0(w, ang) {
   if (w.broke > 0 || G.qte) return;
   if (cxOn(w)) return fireCodex(w, ang); // the Codex circle shoots on its own
 
@@ -361,6 +385,7 @@ function fire(w, ang) {
         discovered.add(s);
         store.set('sw_disc', [...discovered]);
         banner('Synergie découverte !', SYNM[s].n);
+        SYNX.found(s);
         sfx('win');
         G.flash = Math.max(G.flash, 0.25);
         for (let i = 0; i < 50; i++)
@@ -593,7 +618,12 @@ function trail(p, dt) {
   }
 }
 
+// a ball's step: it moves, then an Anguille électrique zaps (synergies)
 function upProj(p, dt) {
+  moveProj(p, dt);
+  if (p.eelT != null) SYNX.eelZap(p, dt);
+}
+function moveProj(p, dt) {
   const k = p.spec,
     c = n => k.n[n] || 0,
     S = k.syn;
@@ -971,7 +1001,13 @@ function collide(p, b) {
       }
       continue;
     }
-    if (EK[e.kind] && EK[e.kind].eth && !(k.n.ghost || k.n.bolt || k.n.star || k.n.note)) {
+    if (
+      EK[e.kind] &&
+      EK[e.kind].eth &&
+      !e._tang &&
+      !(k.n.ghost || k.n.bolt || k.n.star || k.n.note)
+    ) {
+      // (e._tang: a spectre's short solid moment, kids gameplay)
       p.hit.set(e, 1);
       if (!(e.ethT > G.time)) {
         e.ethT = G.time + 2;
@@ -1023,6 +1059,7 @@ function startLatch(p, t, type) {
   sfx('croc');
 }
 function chew(p, dt) {
+  DKM.chew(p); // (a dark bite keeps its « bite » tag fresh: the beaten monster stands up)
   const t = p.latch,
     k = p.spec,
     isE = p.latchType === 'e',
@@ -1157,7 +1194,14 @@ function steal(p, amt, x, y) {
   }
 }
 
+// a ball hits a monster: the hooks of the dark army (tag), of the synergy effects and of the three newer synergies
 function hitEnemy(e, p, x, y) {
+  DKM.tag(e, p);
+  hitEnemy0(e, p, x, y);
+  SYNFX2.hit(e, p, x, y);
+  SYN3.hit(e, p);
+}
+function hitEnemy0(e, p, x, y) {
   const k = p.spec,
     S = k.syn,
     c = n => k.n[n] || 0,
@@ -1205,6 +1249,7 @@ function hitEnemy(e, p, x, y) {
   dmgEnemy(e, d, x);
   // egg fragments: half damage, and their effects only land half of the time
   if (p.eggFrag && Math.random() < 0.5) return;
+  if (S.has('net')) SYNX.netHit(e, p); // Lance-filet (synergies)
   if (dk && c('heart')) steal(p, d * 0.25, x, y);
   if (k.shape === 'hail') e.stun = Math.max(e.stun || 0, 0.3);
   if (dk && c('ghost') && !p.summoned) {
@@ -1401,7 +1446,15 @@ function poison(x, y, own, n = 1) {
     );
   sfx('pop');
 }
+// damage: a monster beaten by dark magic may stand up again for the dark mage (DKM.died)
 function dmgEnemy(e, d, x, silent) {
+  const alive = !e.dead && !e.ko && e.hp > 0,
+    n = G.texts.length;
+  dmgEnemy0(e, d, x, silent);
+  if (alive && e.hp <= 0) DKM.died(e);
+  if (e.kind === 'mage' && !silent && PVP.on()) PVP.numbers(e, n);
+} // (PVP: a wizard's damage number beside its body, not on its name)
+function dmgEnemy0(e, d, x, silent) {
   if (e.kind === 'mage' && G.duel && G.duel.state === 'end') return;
   if (e.dead || e.ko) return;
   if (e.kind === 'mage' && e.wz.shield > 0) d *= 0.15;
@@ -1499,12 +1552,7 @@ function kill(e) {
   const D = EK[e.kind];
   onKillFx(e);
   if (D.boss) bossDeath(e);
-  if (e.kind === 'vEye' && G.mode === 'arena' && G.hearts < G.maxHearts) {
-    G.hearts++;
-    txt(e.x, e.y - 70, '+1 ♥', '#ff6b9a', 34);
-    for (let i = 0; i < 10; i++)
-      part('heart', e.x, e.y, rnd(-200, 200), rnd(-300, -80), 1, 10, '#ff6fae', { g: 500 });
-  }
+  // (5.0.0: a Devourer eye no longer gives a heart back; the +3 ♥ of « Le Séraphin Dévoré » is a phase change, kept)
   if (D.split)
     for (let i = 0; i < 2; i++) {
       spawnEnemy(D.split);
@@ -1606,6 +1654,7 @@ function jag(x1, y1, x2, y2) {
   return pts;
 }
 function aoe(x, y, R, d, kb, own, props = true) {
+  y = PVP.liftY(y); // (unchanged outside a duel)
   for (const e of G.enemies) {
     if (!isFoe(e, own)) continue;
     const dx = e.x - x,
@@ -1628,7 +1677,19 @@ function aoe(x, y, R, d, kb, own, props = true) {
     }
 }
 
+// a ball ends: endBall, then the hooks of the synergy effects and of the dark army (its creatures, its buffs)
+// (in a duel, what a ball leaves near the ground goes to the floor it landed on: PVP.end)
 function end(p, x, y, why) {
+  return PVP.on() ? PVP.end(p, x, y, why) : endAll(p, x, y, why);
+}
+function endAll(p, x, y, why) {
+  const dk = DKM.goes(p);
+  const r = endBall(p, x, y, why);
+  SYNFX2.end(p, x, y);
+  if (dk) DKM.impact(p, x, y);
+  return r;
+}
+function endBall(p, x, y, why) {
   if (!p.eggFrag) return end0(p, x, y, why);
   // what an egg fragment leaves on the ground is halved too
   const z0 = G.zones.length,
@@ -1649,6 +1710,7 @@ function end(p, x, y, why) {
 }
 function end0(p, x, y, why) {
   if (p.dead) return;
+  const z0 = G.zones.length;
   if (p.vm && why !== 'bounce') cxBye(p, why);
   p.dead = true;
   const k = p.spec,
@@ -1865,6 +1927,10 @@ function end0(p, x, y, why) {
   extraEnd(p, x, y, why);
   if (c('snow')) burst(x, y, dk ? '#9dffd6' : '#e6fbff', 12, 200, 'snow', 5);
   if (why !== 'air' && !c('egg')) sfx('hit');
+  if (S.size) {
+    SYNX.end(p, x, y, z0);
+    SYN3.end(p, x, y);
+  } // plant, firework, vacuum, popcorn (synergies), quicksand, frog
 }
 function applyStackLevels(p, x, y, why) {
   const k = p.spec,
@@ -2226,7 +2292,7 @@ function healOwner(own, hp, heartFrac) {
     const h = Math.min(own.ent.max - own.ent.hp, hp);
     if (h > 0) {
       own.ent.hp += h;
-      txt(own.x, GROUND - 200, '+' + Math.round(h), '#9dff9d', 24);
+      txt(own.x, own.ent.y - 200, '+' + Math.round(h), '#9dff9d', 24);
     }
   } else {
     G.potion = (G.potion || 0) + heartFrac;
@@ -2258,93 +2324,21 @@ function unshrink(e) {
     e.rad = e.brad;
   }
 }
+// the creatures of the dark mage (5.0.0: a summoner; dark-army.js). zombie: Arbre zombie, giant: Géant d'os (Montagne)
 const MK = {
-  skeleton: { spd: 70, dmg: 8, rate: 0.7, life: 8, fly: 0 },
-  bat: { spd: 160, dmg: 5, rate: 0.5, life: 6, fly: 1 },
-  spider: { spd: 120, dmg: 4, rate: 0.5, life: 6, fly: 0 },
-  ghost: { spd: 95, dmg: 4, rate: 0.6, life: 6, fly: 1 },
+  skeleton: { spd: 75, dmg: 8, rate: 0.7, life: 9, fly: 0 },
+  bat: { spd: 200, dmg: 9, rate: 0.7, life: 7, fly: 1 },
+  spider: { spd: 130, dmg: 5, rate: 0.5, life: 7, fly: 0 },
+  ghost: { spd: 110, dmg: 4, rate: 0.6, life: 7, fly: 1 },
+  zombie: { spd: 45, dmg: 9, rate: 1, life: 10, fly: 0 },
+  giant: { spd: 55, dmg: 15, rate: 1.25, life: 8, fly: 0 },
 };
-function summon(kind, x, y, own) {
-  if (!own) return;
-  const mine = G.minions.filter(m => m.own === own && m.life > 0);
-  if (mine.length >= 6) mine[0].life = 0;
-  G.minions.push({
-    kind,
-    x: clamp(x, 20, W - 20),
-    y: MK[kind].fly ? Math.min(y, GROUND - 110) : GROUND,
-    own,
-    life: MK[kind].life,
-    atk: 0,
-    t: Math.random() * 5,
-    dir: own.side || 1,
-    swing: 0,
-  });
-  for (let i = 0; i < 12; i++)
-    part(
-      'smoke',
-      x + rnd(-20, 20),
-      (MK[kind].fly ? y : GROUND - 20) + rnd(-15, 15),
-      rnd(-60, 60),
-      rnd(-80, -10),
-      0.8,
-      rnd(10, 18),
-      'rgba(120,60,180,.5)'
-    );
-  sfx('evil');
+// summoning and the AI of the creatures: the dark army (dark-army.js)
+function summon(kind, x, y, own, opt) {
+  return DKM.summon(kind, x, y, own, opt);
 }
 function upMinion(m, dt) {
-  const D = MK[m.kind];
-  m.t += dt;
-  m.life -= dt;
-  m.swing = Math.max(0, m.swing - dt * 4);
-  if (m.life <= 0) {
-    for (let i = 0; i < 10; i++)
-      part(
-        'smoke',
-        m.x,
-        m.y - 15,
-        rnd(-50, 50),
-        rnd(-70, -10),
-        0.7,
-        rnd(8, 14),
-        'rgba(150,120,200,.45)'
-      );
-    return;
-  }
-  const e = nearestEnemy(m.x, m.y - 20, 2000, m.own);
-  if (!e) {
-    if (D.fly) m.y += Math.sin(m.t * 3) * 20 * dt;
-    return;
-  }
-  const tx = e.x,
-    ty = e.y - e.h / 2,
-    dx = tx - m.x,
-    reach = e.rad + 16;
-  m.dir = Math.sign(dx) || m.dir;
-  let close = false;
-  if (D.fly) {
-    const dy = ty - m.y,
-      d = Math.hypot(dx, dy) || 1;
-    if (d > reach) {
-      m.x += (dx / d) * D.spd * dt;
-      m.y += (dy / d) * D.spd * dt + Math.sin(m.t * 9) * 30 * dt;
-    } else close = true;
-  } else {
-    if (Math.abs(dx) > reach) m.x += Math.sign(dx) * D.spd * dt;
-    else close = e.y > GROUND - e.h - 40 || !EK[e.kind]?.fly;
-  }
-  m.x = clamp(m.x, 10, W - 10);
-  if (close) {
-    m.atk -= dt;
-    if (m.atk <= 0) {
-      m.atk = D.rate;
-      m.swing = 1;
-      dmgEnemy(e, D.dmg, e.x, true);
-      part('spark', tx - m.dir * e.rad * 0.5, ty, rnd(-60, 60), rnd(-60, 60), 0.3, 4, '#c27bff');
-      if (m.kind === 'ghost') e.slowT = 1.2;
-      if (m.kind === 'spider') e.pois = Math.max(e.pois || 0, 1.5);
-    }
-  }
+  DKM.upMinion(m, dt);
 }
 function explodeBomb(z) {
   const big = z.lv >= 3,
@@ -2407,6 +2401,8 @@ function explodeBomb(z) {
         love: z.love,
         tick: 0,
       });
+  // Feu d'artifice (synergies): the rockets
+  if (z.fw) SYNX.rockets(z);
 }
 // v4.4: two shooting stars that touch merge into a bigger one that hits as hard as both (far fewer stars to draw)
 function mergeStars() {
@@ -2441,6 +2437,8 @@ function mergeStars() {
   }
 }
 function upZone(z, dt) {
+  const zu = SYNX.zup[z.t];
+  if (zu) return zu(z, dt); // chomp, fwr, vac (synergies)
   if (z.t === 'seek') {
     if (z.gone) return;
     z.wait -= dt;

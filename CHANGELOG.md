@@ -3,6 +3,176 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [5.0.0]
+
+### Added
+- **The whole story, in the opening's book.** After « Laissez-moi vous raconter une histoire… », the pages now turn (a real page turns over, in 3D) and the story goes on, spread by spread, each with its chapter title, an illuminated initial, its words written as they are said, and a picture that plays along:
+  - **La veilleuse** : one night, *pop !*, the cousins' little mushroom night light burns out. In the dark the wardrobe creaks, two yellow eyes look out of it, shadows of monsters and branches move on the wall, and the cousins hide under their blankets (only their eyes shine).
+  - **La promesse** : Titi promises them a new night light, the softest in the world, grabs his grimoire and runs off.
+  - **Le mauvais grimoire** : on the way he opens it… it is the wrong one, the pink grimoire the cousins keep drawing in: a sun, a house, a flower, a rainbow, a Gloubi, Titi with his hat, a heart, an R and an A, all in crayon.
+  - **En route !** : no real spell left, only their drawings; so the drawings become his spells. They rise from the pages, shining, and form an arch over him, and a path leads to the forest, the frozen mountains and the volcano.
+  - Some words set the picture going as they are said (« pop », « grince », « ombres », « courant », « trompé »…), each with its own little sound.
+- **A page of the story after each boss** (the first time it is beaten, in normal mode): the book opens over the game, the voice reads, the picture plays, then « Continuer ▶ » leads to the results. Each boss gave Titi a light, and none would do:
+  - the King Gloubi's crown: pretty in the dark, but sticky, and it smells of jelly (« Beurk ! »);
+  - an ice crystal from the Great Yeti's cave: a lovely blue light, but so cold the cousins' toes freeze (icicles on the beds);
+  - a flame from the volcano's Dragon: it nearly sets the curtains on fire (a bucket of water);
+  - a star the Devourer had swallowed: so bright nobody can close their eyes (sunglasses!). So Titi hides it in a sock and looks at the stars through the window: they light up one by one, joined by a golden trail… « Et si, en les suivant toutes, il trouvait enfin la bonne lumière ? » A quiet hint to collect every star of every world, without giving away what is hidden there.
+  - When the fight is won, golden sparkles fill the arena, and we are back at the alchemist's bench of the opening, in 3D: the circle lights up, the grimoire opens, and the camera comes close so that the page fills the screen while it writes itself; « Continuer ▶ » then dives into the picture. Without 3D, the same page is shown flat, with a grimoire that flies in and opens.
+  - The little music box of the opening plays under every page (it now loops, for the longer story).
+  - Each light now has its own animation, so that it is plain why it will not do: the crown's jelly drips down the night table into a puddle, a glob lands on the girl's hood, a green stink rises and big flies buzz around; the crystal's frost spreads over the whole room in a ring, snowflakes cover the walls, the thermometer drops from red to blue, icicles grow, it snows indoors, the cousins' teeth chatter and their toes end up in blocks of ice; the flame grows, blows the lid off its jar, leaps onto the curtain and climbs it, smoke gathers under the ceiling, until Titi's bucket of water and a cloud of steam (« Ouf… »); the star shines brighter and brighter, until the room turns white and shakes (« J'y vois plus rien ! »), and Titi hides it in a striped sock.
+  - The cousins' faces react: « beurk » faces, chattering teeth, panic, sunglasses, and at the end a yawn, then sleep.
+- **The end of the story**: after the Seraph, between the halo and the return home, the last page: the halo is the perfect night light; Titi hangs it over the beds, and the cousins fall asleep at last.
+- **The end, in 3D, in the cousins' bedroom.** After « …un gros dodo. Fin. », the grimoire closes on its own, rises from the alchemist's bench into a warm white light, and lands softly on a night table: we are in the cousins' bedroom, in 3D. Starry wallpaper, a window with the moon, pink curtains, a pink bed and a blue bed where the two cousins sleep under their blankets (unicorn hood and monster hood, eyes closed, breathing slowly), little « z » rising, golden dust, and the halo glowing over the beds. The camera pulls back slowly over the whole room while the voice says « Et c'est ainsi que se termine l'histoire… Bonne nuit, les petits cousins. », then « Fin » appears in gold and a little lullaby plays. « Continuer ▶ » fades to black and returns home.
+  - New sounds: the book closing, rising, landing, and the final lullaby.
+  - The room is in `intro/src/room.js`.
+- The pages and their pictures are in `intro/src/story.js` and `intro/src/bosspages.js`; the game opens a page with `SWIntro.bossPage(kind)`. The illuminated initial now gilds any letter.
+- The renders were reviewed by a separate critic.
+- **Boss entrances**: the King Gloubi, the Great Yeti and the Dragon now arrive in a short cinematic, with black bars, before the fight begins (a tap skips it):
+  - the King Gloubi falls from the sky, his shadow growing on the ground, lands in a splash of jelly, bounces, and his crown flashes;
+  - the Great Yeti stomps out of a blizzard; his roar blows an icy breath over the arena and brings icicles down, and frost covers the screen;
+  - the ground shakes, the Dragon rises out of the lava, roars, and breathes a stream of fire towards the wizard.
+  - A title card follows: an ink swash, the boss's name in gold and its title (« Souverain de la Gelée », « Maître des Montagnes gelées », « Gardien du Feu éternel »).
+  - The Devourer and the Seraph keep their own entrances.
+- **A little secret** for two special wizards: some names give a costume of their own, worn everywhere (in the fights, on the map, in the menu), without changing anything else. Accents and capitals do not matter. (The names are in `SKINS`, with `egg`.)
+- **A new bonus appears with a little show.** After a world's boss, back on the map: the camera frames the boss and the bonus, a comet in the world's colours flies from one to the other, the ground sparkles, the building pops out of the ground with confetti, then its robe badge, a « ✦ Nouveau bonus ! ✦ » banner and a jingle. It plays once, any click or key skips it, and a « Nouveau ! » tag stays on the bonus until it is played. Each world has its own touch (leaves, ice crystals, embers…).
+- **Little celebrations on the map.** After each win, the stars fall onto the level, the star counter goes up and the flag rises; the first time, a spark runs along the path, the next level's padlock bursts and the level lights up. A secret found flies to « Secrets trouvés » (with confetti and a fanfare at 6/6). New drawings and wands pop in the grimoire with a « Nouveau ! » badge; a new robe makes the wizard spin into it; the result screen shows the 🛡️ and ❄️ medals.
+- **The grimoire on the map** (a book button at the top left, or the G key), and in the grimoire a **« Mon magicien »** wardrobe: two wooden doors open on a magic mirror where the real wizard twirls into each outfit. Robes, wands and powers have their own tabs; items not won yet show as padlocked silhouettes with how to win them; the secret pyjamas never show in the lists. It replaces the 12 unnamed circles.
+- **Medals on the level card**: the « Intouchable » and « Sang-froid » text pills are now drawn medals (in colour when won, grey otherwise; a touch explains how to win them), and tiny medals show under the stars of the levels on the map.
+- **Lots of little animations**: the level card bounces in, « Jouer » breathes, a gold ring when the wizard reaches a level, twinkling stars on the title, a counting star total, sparkling result stars and bouncing « Victoire ! », a circle opening when a level starts and when back on the map, a wave tab that slides in, hearts that crack when lost, pop back when regained and beat on the last one, a star flying into the magic circle in the grimoire, confetti and « Bravo ! » in the bonus games.
+- **The « Petit sorcier » mode** in the options (more hearts, no wand overheat, slower enemy shots, bosses a little weaker), offered after 5 defeats on the same level. It never applies in hard mode and doesn't earn « Sang-froid ».
+- **« Tourne ton téléphone »**: a friendly animated prompt when a level starts with the phone held upright (never in the Seraph's chorale), with « Jouer quand même ».
+- **Level 8**: if the Ghost spell isn't in the circle, a centred window shows it with a one-tap « Équiper ».
+- **The finale in 3D.** Four moments of the last fight become 3D cinematics, with the game's own drawings of Titi and the Seraph. Each can be skipped, plays a shorter version when it comes back, respects reduced motion, and falls back to the 2D version without 3D or if it loads too slowly.
+  - **The offering of the stars** (first time only): seen through the wizard's eyes, our stars leave our chest and fill the big glass star, which ignites; golden stairs build up to a gate of light; we open the grimoire one last time on the cousins' drawings, grip the wand and start climbing, then the 2D climb takes over.
+  - **The Judgement**: the floor has exploded, we wake up on a small broken ledge over the void; two golden swords flash into view near the devoured angel, turn their points on us and rush at us, then white.
+  - **Winning the beam clash**: one continuous camera move in a storm sky. Titi holds the Seraph's beam, shoves it back with a blow, winds up while the violet beam comes screaming back, a bullet-time moment with raindrops frozen in the air, then the last-moment throw: a colossal gold beam that swallows the Seraph, whose rings crack, feathers burn and eye shatters into ash and gold, then the view from space.
+  - **Losing the beam clash**: the violet beam pushes ours back to the wand, Titi flashes into a cute X-ray skeleton, then burns away into ash like the Seraph, and « Perdu… » comes up.
+- **Sound for the 3D finale.** Each cinematic has its own layered sounds, made with the game's synths: warm chimes rising with each star, a choir when the star ignites, glassy notes as the stairs build and a page for the grimoire; a heartbeat, a swish of eyelids and the swords' shimmer and rush; for the final clash, the beams' crackling hum, the blow, the violet beam's roar as it comes back, a muffled bullet-time with a slow heartbeat, a huge release with a choir, the ride through the rings and the Seraph shattering; for the defeat, the strain, a comic X-ray « bzzt » with rattling bones and a crumble of ash. They follow the Effects volume and the mute.
+- **The music carries through the cinematics**: it drops under the sounds and is filtered during the scenes (muffled in the bullet-time), dips under the big hits, and comes back with a fade when the game resumes, without cutting off or starting over.
+- **Six new synergies** (37 in all), each with its own drawings, sounds and a discovery medal:
+  - **Plante carnivore** (Arbre › Lune à dents): a plant that bites the monsters on the ground for a few seconds.
+  - **Anguille électrique** (Poisson › Éclair): the fish goes through more monsters and zaps those around, spectres included.
+  - **Feu d'artifice** (Bombe › Étoile): the bomb fires rockets that go for the flying monsters first.
+  - **Aspirateur à fantômes** (Fantôme › Aimant): a whirlwind that sucks in spectres and flyers.
+  - **Pop-corn** (Petits ronds › Flamme): each kernel splashes the monsters next to the one it hits.
+  - **Lance-filet** (Toile › Flèche): a net that brings flying monsters down to the ground (in a duel it stuns a wizard only briefly, and a shield blocks it).
+- **Every synergy in the grimoire shows its recipe** as two little drawings.
+- **A medallion for every synergy** (40 in all): each synergy has its own little picture in the grimoire, in the game's style (dark outline, flat colours, faces), grey until it is found. Discovering any synergy now brings the gold medal over « Synergie découverte ! », with turning rays, two sparkles and a chime.
+- **Three new synergies** for the three drawings that had none:
+  - **Aquarium** (Bulle › Poisson): the bubble fills with water, a goldfish nibbles the monster inside, then « PLOUF ! » the water splashes the monsters below.
+  - **Sables mouvants** (Sablier › Deux traits): sand pours from the sky and makes a pit; ground monsters sink to the waist, crawl very slowly and get hurt. At most 2 pits per player.
+  - **Potion crapaud** (Potion › Coussin): « Coâ ! » the monsters hit turn into frogs for about a second and hop backwards; flying ones fall to the ground. Bosses and heavy monsters are not changed.
+  - None of them works on bosses or heavy monsters in a way that makes them easy (measured: +3 % to +11 % on bosses).
+- **The dark mage is a real summoner.** His spells raise and power up a little army:
+  - at most 6 creatures, plus one **Bone Giant** (« Géant d'os », from the Mountain), shown as 6 little skulls under his feet (and a crowned one for the giant); the skulls pop when they light up and flash when the army is full;
+  - a new creature, the **Zombie** (from the dead tree, now « Arbre zombie »), which grabs each new monster for half a second;
+  - creatures rise out of a violet circle on the ground; skeletons march and guard the wizard, bats dive, spiders poison and web, ghosts haunt their monster and slow it, the giant stamps the ground;
+  - « Armée des morts »: a monster beaten by dark magic or by a creature can stand up again as a skeleton (a bat if it flew); with the Crâne mordeur it always does;
+  - dark spells power the army up: Cœur noir gives them time, Feu maudit sets their blows on fire, Givre maudit makes them freeze, Sablier maudit makes them last, the Vortex and the Danse macabre send them all to the attack (« À l'attaque ! »), faster with the dance;
+  - creatures ignore what they cannot hurt (a sealed Seraph, a shielded monster, an intangible spectre) and go for the Seraph's guardian eyes first; in a duel they only deal 8 % of their damage to a wizard;
+  - the grimoire's dark page and the wardrobe explain it, with a new « Armée des morts » entry first.
+- **The Forbidden Codex, in 3D, after the end credits.** Back home at night, seen through Titi's eyes: « Chuuut… les cousins dorment. » We tiptoe to the old wardrobe, its door creaks, a cousin stirs (« mmh… »), then the doors open on the chained Codex glowing violet. A quick-time event breaks its seal: tap anywhere (or Space / Enter, or keep the finger down) to fill the ring, light the 3 runes, snap the chains and burst the padlock. The book opens, its pages fly, the magic circle rises: « Le Codex Interdit est à toi ! ».
+  - Three discreet easter eggs: TetoPear sits on a shelf and turns to look at us (« pouic »), Leaf flies in to listen at the wardrobe and gets bonked by the door, and Doro waddles once between the beds.
+  - Quiet sounds made with the game's synths (the cousins are asleep): footsteps on the planks, the creak, a violet hum, a bell for each tap, breaking chains, a choir when the seal breaks.
+  - It plays once. Escape or « Passer » skips it (taps go to the quick-time event, so a child tapping does not skip it); with reduced motion, holding the finger is enough. Without 3D, or if it loads too slowly, the 2D Codex scene plays instead, with the line « De retour à la maison, Titi retrouve enfin son vrai grimoire : le Codex Interdit ! ».
+  - The scene is in `intro/src/scene_codex.js`; the pictures of the easter eggs are in `intro/src/eggs/`.
+- **The duel has real arenas.** Four new places replace the five flat maps, picked at random (« Revanche ! » changes arena), each with its own background, floors on three levels, things to climb and things to hide behind:
+  - **La bibliothèque du château**: balconies, wooden ladders and a long rope, bookshelves that lose their books, a flying book;
+  - **La grotte du yéti**: ice ledges, bridges and ropes, ice blocks and snowmen, and a sleeping yeti that wakes up grumpy when a spell lands near it (« GRRR ! »);
+  - **La forge de lave**: iron grates and chains, heavy anvils, and a lava channel (a wizard who falls in hops out, a little burnt);
+  - **La tour aux étoiles**: a tower and floating islands, ladders of starlight, walls and crystals.
+  - The wizards walk, climb, leap from floor to floor, drop through them and fall. Floors stop the balls; the cover stops them too, and breaks. A wizard behind a cover still shows through it.
+- **A healing potion in the duel**: after 22 seconds, then about every 25 seconds, one appears on a high floor (« Une potion ! »): the first wizard to touch it gets up to 60 HP back.
+- **A camera for the duel**: it frames the two wizards and the potion, and the final blow plays in slow motion, close to the loser.
+- **« Ton sort », a card at the top of the drawings page**: the real projectile of the spell, drawn by the game (a fish on fire, a rain of hearts, a skull for the dark mage…), and four bars, Attaque, Vitesse, Taille and Synergies. When a drawing is added or removed, the bars move, the difference is shown (« +9 »), and a few words say what the drawing brings. Hovering a drawing, or holding a finger on it, previews the change.
+- **A link between two drawings that make a synergy**, in the list under the circle: a « ? » while it is secret, its medallion once found. When a synergy is discovered, the « ? » cracks like stained glass and the medallion appears.
+- **Titi leaves home.** After the opening, on the map, the door of his cottage opens, he comes out (« En route ! ») and walks to the first level.
+- **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
+  - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
+  - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
+  - A voice begins the story: « Laissez-moi vous raconter une histoire… celle d’un sorcier du nom de Tit, et de ses deux petits cousins. » Its words appear as subtitles as they are said, and the left page writes them by hand. On the right page, a night scene appears with Tit and his two little cousins, painted by the game's own drawing of the wizards.
+  - The camera then dives into the drawing and the game begins.
+  - A little music-box tune plays under it, with sounds for the circle, the book and the pages.
+  - It starts with « ▶ Écouter l’histoire » (browsers allow sound and voice only after a click or a tap), and « Passer ⏭ » or Escape skips it at any time.
+  - New players see it once, before the device question and the tutorial. Everyone can watch it again from Options → « 🎬 Revoir l’introduction ».
+  - The voice is the browser's French voice. Without one, or with the sound muted, the subtitles tell the story alone.
+  - Light on the graphics card: about 50 draw calls and 5,000 triangles a frame. Weak devices (quality « Rapide » or « Économie ») get no shadows and less dust. On a phone held upright, the camera goes higher and the props move above and below the book. Without WebGL, the game simply starts.
+  - The scene is in `intro/src/intro.js`. It is bundled with esbuild into one classic script, `js/intro.js`, so that it also runs with the game opened straight from the disk. The game loads it only when the opening plays. `intro/README.md` explains how to rebuild it.
+  - The renders were reviewed in three rounds by a separate critic.
+
+### Changed
+- **The pages of the grimoire, in the opening**, are redone as a real storybook, and everything on them draws itself while the story is told.
+  - Left page: « Chapitre premier » and the text in a storybook font (IM Fell English, italic). The big L is an illuminated letter: a violet panel with a gold vine, a double gold border, a gilded L (Cinzel Decorative) with a gleam running across it. A real quill writes each word as the voice says it, the name « Titi » in violet ink. A little crescent and stars close the text.
+  - Right page: the picture of Titi and his two little cousins, with its caption written under it.
+    - The girl, the bigger one, wears a unicorn pyjama: a golden horn, pink ears, a rainbow mane and tail, and an « A » on a heart.
+    - The boy, the smaller one, wears a blue monster pyjama: one big eye on the hood that looks around, horns, teeth around his face, a tail, claws, and an « R » on his chest.
+  - Live drawing: the borders, corners and fleurons are traced with the pen; the night sky is laid in with watercolour dabs; Titi is first a pencil sketch, then painted; the cousins are inked, then coloured.
+  - The book has gilded page edges and a violet silk ribbon bookmark. The subtitles and the « Passer » button use the storybook font.
+  - The fonts are packed inside `js/intro.js`, so they work offline (SIL Open Font License). The pages are painted in the new `intro/src/pages.js`.
+  - The renders were reviewed in two rounds by a separate critic.
+- **The big L and the cousins, redrawn** in the opening's book.
+  - The L is now a medieval illuminated letter: a raised, burnished gold L on a blue ground patterned with little white quatrefoils, an arched crimson panel with a gold lattice in its bend, blue lozenges down its stem, a studded gold frame, and an ivy tendril running out under it. It makes itself as if by hand: the frame, the ground, the gold, the pattern, the ivy, then a gleam passes over the gold.
+  - The two cousins are drawn like the game's wizards (simple shapes, the same dark outline): the girl, taller, in her unicorn pyjama (golden horn, ears, rainbow mane and tail, a heart with an « A »), the boy, smaller, in his blue monster pyjama (one big eye on the hood, horns, teeth, spines, a tail, clawed paws, an « R »). Like Titi, they appear as a pencil sketch, then in colour.
+  - The drawings are in the new `intro/src/art.js`.
+
+- **The night light in the bedroom ending** glows softly: the halo is a dim warm night light, not a lamp, and the room stays dark, lit only by the moon and that little glow.
+- **The game's drawings, redrawn.** Every drawing of the game was rendered on its own, reviewed by critics against Titi and the cousins, redrawn where it did not hold up, and checked again by a fresh reviewer. Trilord chose, drawing by drawing, which new versions go in. All of them now share Titi's dark outline, flat colours with one soft shade, and faces with big eyes.
+  - Bosses: the Roi Gloubi gets a real angry phase (frowning brows, steam, a crooked crown) and a crimson nightmare form with a black crown; the dragon gets lava cracks in its angry phase and a violet and magenta nightmare form. The Grand Yéti keeps its side-on, leaning pose with ram horns in front, now with a frost-warrior face, ice growing out of its back, red eyes and frost breath when angry.
+  - Monsters: the golem (and its damage stages), the yeti and fire yeti (a grumpy beast's face and ram horns in front), the archer (who now holds his bow), the goblins (the elite's crown sits on its head), the bats, the imp, the specter, the soul, the shaman, the mushrooms, the Devourer's tentacle; the frost and ember variants get their own colours instead of a colour shift (the frost bat was olive green, the ember bat bright blue).
+  - Minions and plants: skeleton, bat, spider, ghost; flower, trees, money tree, dead tree, Christmas tree and pines.
+  - Worlds: the forest of level 1 is lighter, with three rows of trees and glowing mushrooms; the night and sunset worlds get a fairy-tale castle; the volcano, the void and the sky are repainted.
+  - Props and pickups: crate, barrel, vase, scarecrow, pillar, slab, wall, rampart, pyramid, tomb, big tree, trampoline (and their damaged forms), the coins and the chest. The relic scenes use the game's own Titi and dark wizard, and the halo scene stays dim.
+  - Magic: the spell zones (fire wall, blizzard, cloud, bulldozer, poison…), the projectiles (each with an outline and a little face), the fish (each with its own shape), eight symbols (bomb, mountain, gravity, egg, tree, tornado, web), the wands, the shield (one bubble) and the celestial robe.
+- **The map**: the village is drawn in the new style, Titi on the map is a tiny Titi, and the overview no longer shows him twice too big.
+- **The redrawn monsters cost much less to draw.** Their still parts (bodies, limbs, fur, crowns, props, plants) are painted once into small cached pictures and then copied, while what moves (eyes, mouths, flames) stays live; tints (hit, frost, hard mode) stay exact. A busy level with 40 monsters went from about 37 ms to 21 ms per frame on the test machine, and the drawings look the same.
+- **The map, redrawn and tidied.** All the old-style scenery is redrawn in the game's style: trees and fir clumps, mountains, lakes, the river, the well, the lighthouse, menhirs, the camp, the Roi Gluant, the ice castle, the graveyard, the cave, the forge, the volcano and its crater, the dragon's nest, the snowman (still hiding behind his mountain), the duck, the frog, the boat and the paths; the bonus buildings carry drawn medals instead of emoji. Nothing sits on a path, a level or the rift any more; the lava no longer runs along or across the paths; the stars under the levels have an outline; the compass rose is out of the buttons' way.
+- **The wizard on the map is the real wizard**, drawn like in the fights, in every robe and secret pyjama; he climbs the Seraph's stairs at a steady size, with the camera following him.
+- **The wizard walks on the map**, with little boots stepping out from under his robe, and stands right in the middle of the level, its number drawn over his feet.
+- **The spectres are intangible**: spells pass through them, except the Ghost spell, explosions and the other spells that already worked; in normal mode they turn solid for 1.5 s every 6 to 8 s (they flicker just before), so a forgotten Ghost spell is no longer a dead end. Hard mode stays as before.
+- **The wand overheats less** (10 % less heat outside hard mode), warns with « Ça chauffe ! » and a hissing glow, fires slower near the top, and blows up with a cartoon « POUF ! » (smoke, soot, stars over the head and a cool-down dial); a held finger fires again by itself once it has cooled.
+- **The in-level screen is cleaner**: the information block is gone (the wave count stays on the wave tab), the HUD grows on small screens, the boss bar hides during the boss's entrance, the level tip no longer covers the wizard, menus fill the screen on a phone held upright, and on the map held upright the buttons move into the black bands (Grimoire top left, Retour top right).
+- **The defeat message** says « Presque ! Les monstres ont gagné cette fois. » with a short tip naming the monster of the level, then « Change ton cercle et réessaie ! ».
+- **Bonus games**: ⏸ and ✕ sit at the edge, away from the score, and quitting asks « Quitter le jeu ? » (« Non, je continue » by default), with the mouse, a finger or Escape.
+- **Breaking the Devourer's eyes no longer gives hearts back.**
+- **The sounds and the 3D scenes are fetched ahead of time**: a few seconds after the title shows, the instrument samples and then the 3D bundle download quietly in the background, and the samples are decoded at idle moments, so the music no longer starts on stand-in instruments and nothing is downloaded during a level or the finale. The title stays playable within a couple of seconds.
+- **The game works offline from the zip**: js/sounds.js carries every instrument sample, so opening index.html from the files plays the real instruments.
+- **Where things unlock.** The dark mage now comes with the Star Devourer (beating it in normal mode, together with hard mode), and the Forbidden Codex comes after the end credits. The map's level cards, the result screen, the grimoire and the wardrobe say so. Old saves keep what they had: the Codex if the Devourer or the credits were already done, the dark mage if hard mode was finished; a save that beat the Devourer only gets the dark mage at once, with its scene the next time the map opens.
+- **Twelve synergies look and sound like their names**: the Feu glacé ball licks blue flames and shatters into ice, the Caviar splashes with pearls and little fish, the Bélier wears ram horns and says « BAM ! », the Glouton spectral is a ghost with big teeth that crunches walls (« CROC ! »), the Fusée folle is a real rocket with a whistle, the Poisson-scie has a spinning saw, the storm cloud's lightning glows, the Jardin enchanté bursts into leaves and petals, three sharks circle in the shark tornado, the Moonwalk dances with music notes, the bouncing shield says « BOING ! » and the Igloo says « GELÉ ! ». Only the look and the sound change, not the numbers.
+- **The resistance rule, for every control effect** (freeze, stun, bubble, dance, frog, net, sand, vortex…): you can use them often, but the same monster resists more each time. After an effect ends, it cannot be applied again for 3 s (« Résiste ! » shows); the next one lasts 70 %, then 50 %, and it is back to full after 6 s without it. An effect that started can no longer be stretched by more hits, and a monster held 1.3 s in a row shrugs everything off for 3 s (was 5 s). Bosses keep their own rules.
+- **The dark mage's creatures**: skeletons, bats, spiders and ghosts are a little faster, live a little longer, and bats hit harder; at most 2 creatures of a kind come from one impact; a full army refreshes the oldest creature of the same kind instead of replacing it.
+- **The duelling wizards play much better.** They read their own spell, look for a spot from which they can hit without being hit, climb to it, shoot only when the way is clear (or break the other one's shelter on purpose: « Je casse ta cachette ! »), aim ahead of a moving target, take cover when hurt or reloading, and dodge. Each has a style, drawn at random and shown under the health bar: l'escalade, la prudence, la charge or la ruse.
+  - Measured over 280 duels: 2.4 % of the shots wasted into the scenery (14 % before), no wizard ever stuck, and every kind of spell wins between 40 % and 60 % of its duels (from 1 % to 76 % before). A duel lasts about 35 seconds.
+- **A fairer duel**: the damage of each drawing is evened out for wizard against wizard only (the saw and the little dots a bit less, the ghost, the zigzag, the snowflake and the heavy balls a bit more). A wizard clearly higher than the other hits 15 % harder (« ▲ En hauteur +15 % »). The adventure is not changed.
+- **The resistance rule also protects the wizards in a duel**: no control lasts more than 2 s, the same one comes back shorter, and a wizard held too long shakes everything off for 3 s (« Résiste ! »). Before, a snowflake circle could freeze a wizard for more than 30 seconds.
+- **In a duel, what a ball leaves behind stays on the floor it hit** (fire, thorns, walls, trees), the shooting stars stop on the cover, and the dark mage's ground creatures only strike a wizard who is down there with them.
+- **A clearer duel screen**: the damage numbers appear beside the wizards instead of on their names, and the magic budget bar hides from the countdown until the winner's banner is gone.
+- **The grimoire has a stained-glass look**: each drawing is a gem set in gold, with its cost as 1 to 3 diamonds in the colours of the magic bar, new titles (Cinzel Decorative, packed with the game, SIL Open Font License) and gold filigree.
+- **All the drawings are in one list**, « Les dessins des cousins ».
+- **The magic circle is larger**: its gold rings touch the edge of the disc.
+- **The Grimoire button of the map is at the top left on every screen.**
+- **The opening plays when the adventure starts for the first time**, no longer when the game opens: the title screen comes first.
+- **« Effacer toutes les données »** (was « Effacer la progression ») erases everything, progress, spells, synergies and settings, after a second click, and the game starts again as on its very first launch.
+
+### Fixed
+- **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
+- **The cloud** no longer has a hard rectangle across its bottom.
+- **The map**: the east coast of the island is no longer cut off in the overview; the sea around the map has its waves and its red tint in hard mode; the robe icons over the bonus buildings are visible again; « La forêt enchantée » no longer sits on the rift of the Void; the cloud shadows are soft; on a phone held upright, the level card fits.
+- **The wizard's name in the opening is Titi**, not « Tit »: in the voice, the subtitles, the handwritten page and the caption of the picture.
+- **The book's ✕ and « Fermer » buttons** now mark the new drawings as seen.
+- **The wand's overheat explosion** no longer crashes: a declaration had been glued to a comment, so the shot just stopped. The build now refuses that pattern.
+- **A wave ends when no hostile monster is left**, even if the last ones were charmed instead of killed.
+- **The Seraph no longer stays sealed forever** when its guardian eyes are charmed: they fly away and the seal breaks.
+- **A black frame at the start of levels**, caused by the automatic quality switch clearing the canvas right after a frame was drawn.
+- **« Plus vite ! 0.0 s »** no longer shows at the start of a level.
+- **Long presses, double-tap zoom and pull-to-refresh** no longer get in the way on phones.
+- A tap before the scripts finished loading on a slow connection no longer leaves the whole session without music.
+- A sound download cut short by leaving or reloading the page no longer falls back to the CDN.
+- Texts drawn before the web fonts arrived are redrawn in the right font.
+- **The Lance-filet** no longer keeps a flying monster pinned down forever: a new hit no longer refreshes a net already on it.
+- **The synergy bridges of the magic circle** no longer throw an error when a circle opens with some synergies (a tiny negative radius).
+- **On a phone, touching the spell's medallion during a level** opens the grimoire only: the same touch could also open the Codex or the wardrobe.
+- **On a phone, the list of drawings under the circle** is visible again (it was squashed to nothing).
+
 ## [4.7.4]
 
 ### Added
@@ -437,7 +607,6 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - Bosses no longer have a damage shield (« Armure du boss »): they have more HP instead, so strong spells feel strong.
 - Your wizard can aim anywhere, including behind and straight up, to shoot down every attack.
 - The Star Devourer and its eyes and tentacles are immune to debuffs.
-
 
 ### Fixed
 - Monsters can no longer be pushed out of the arena once they are in.
