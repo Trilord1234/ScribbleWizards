@@ -636,34 +636,43 @@ const ZONE_ART = (function () {
       ctx.fill();
       ctx.stroke();
     }
-    puffs();
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    ctx.fillStyle = body;
-    ctx.fill();
-    // shaded underside (inside the cloud only)
-    ctx.save();
-    puffs();
-    ctx.clip();
-    ctx.fillStyle = under;
-    ctx.beginPath();
-    ctx.ellipse(0, 46 + Math.min(w2, 140) * 0.12, w2 * 1.1, Math.min(w2 * 0.3, 46), 0, 0, T2);
-    ctx.fill();
-    ctx.fillStyle = storm ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.55)';
-    ctx.beginPath();
-    ctx.ellipse(
-      -w2 * 0.12,
-      -10 - Math.min(w2 * 0.45, 95) * 0.55,
-      Math.min(w2 * 0.45, 95) * 0.5,
-      Math.min(w2 * 0.45, 95) * 0.22,
-      -0.2,
-      0,
-      T2
+    sprPart(
+      'zcl' + w2 + (storm ? 's' : '') + (snow ? 'n' : ''),
+      -w2 * 0.8 - 6,
+      -16 - Math.min(w2 * 0.45, 95),
+      w2 * 0.8 + 6,
+      22 + Math.min(w2 * 0.36, 95),
+      () => {
+        puffs();
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.fillStyle = body;
+        ctx.fill();
+        // shaded underside (inside the cloud only)
+        ctx.save();
+        puffs();
+        ctx.clip();
+        ctx.fillStyle = under;
+        ctx.beginPath();
+        ctx.ellipse(0, 46 + Math.min(w2, 140) * 0.12, w2 * 1.1, Math.min(w2 * 0.3, 46), 0, 0, T2);
+        ctx.fill();
+        ctx.fillStyle = storm ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.55)';
+        ctx.beginPath();
+        ctx.ellipse(
+          -w2 * 0.12,
+          -10 - Math.min(w2 * 0.45, 95) * 0.55,
+          Math.min(w2 * 0.45, 95) * 0.5,
+          Math.min(w2 * 0.45, 95) * 0.22,
+          -0.2,
+          0,
+          T2
+        );
+        ctx.fill();
+        ctx.restore();
+        // face
+      }
     );
-    ctx.fill();
-    ctx.restore();
-    // face
     const fs = Math.min(1.6, Math.max(0.8, w2 / 115)),
       fy = 10 + Math.sin(t * 2) * 1.5;
     ctx.strokeStyle = storm ? '#141624' : '#3a3550';
@@ -823,8 +832,12 @@ const ZONE_ART = (function () {
   };
 
   Z.thorns = (z, t) => {
-    const R = seeded(z.seed),
-      gr = Math.min(1, (z.ml - z.l) * 3);
+    const gr = Math.min(1, (z.ml - z.l) * 3);
+    if (gr < 1) return thorns(z, gr);
+    sprPart('zth' + z.seed + '|' + z.r, -z.r - 44, -104, z.r + 44, 12, () => thorns(z, gr));
+  };
+  function thorns(z, gr) {
+    const R = seeded(z.seed);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     const stems = [];
@@ -908,7 +921,7 @@ const ZONE_ART = (function () {
       ctx.stroke();
       ctx.restore();
     }
-  };
+  }
 
   Z.scorch = (z, t) => {
     const fa = Math.min(1, z.l / 1.5);

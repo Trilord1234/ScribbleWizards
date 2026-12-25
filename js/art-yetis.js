@@ -71,27 +71,51 @@
       br = Math.sin(t * 2.4) * 1.5,
       step = Math.abs(walk) * 3,
       lean = 0.33 + Math.abs(walk) * 0.03 + (mad ? 0.04 : 0);
+    // 5.0.1 perf: the static pieces are sprite parts (sprPart). The fur wobble phase is quantized to 12 steps.
+    const tqi = Math.round((((t % TAU) + TAU) % TAU) / (TAU / 12)) % 12,
+      tq = (tqi * TAU) / 12,
+      pk = (nm ? 'a' : fire ? 'f' : IS(P, 'snow') ? 's' : P.join()) + W,
+      fk = (king ? 'k' : '') + (mad ? 'm' : '');
+    // (rq: the mobs' body and head are painted already leaning, angle rounded to 0.008 rad; not the Great Yeti, too big)
 
     // ---- fire yeti: a warm glow behind the body (replaces the flat brownish disc)
     if (fire) {
       const fl = 0.85 + 0.15 * Math.sin(t * 9) * Math.sin(t * 5.3);
-      const g = ctx.createRadialGradient(4, -58, 8, 4, -58, 78);
-      g.addColorStop(0, `rgba(255,190,70,${0.55 * fl})`);
-      g.addColorStop(0.45, `rgba(255,120,30,${0.28 * fl})`);
-      g.addColorStop(1, 'rgba(255,80,20,0)');
+      // 5.0.1 perf: the glow is painted once at full strength and blitted at alpha fl (the same pixels)
+      const ga = ctx.globalAlpha;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(4, -58, 78, 0, TAU);
-      ctx.fill();
+      ctx.globalAlpha = ga * fl;
+      sprPart(
+        'yGlow',
+        -75,
+        -137,
+        83,
+        21,
+        () => {
+          const g = ctx.createRadialGradient(4, -58, 8, 4, -58, 78);
+          g.addColorStop(0, 'rgba(255,190,70,0.55)');
+          g.addColorStop(0.45, 'rgba(255,120,30,0.28)');
+          g.addColorStop(1, 'rgba(255,80,20,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(4, -58, 78, 0, TAU);
+          ctx.fill();
+        },
+        true
+      );
+      ctx.globalAlpha = ga;
       ctx.globalCompositeOperation = 'source-over';
     }
 
     // ---- back leg (darker, behind)
-    ctx.fillStyle = P[4];
-    rrect(ctx, 8 + walk * 4, -32, 22, 32, 10);
-    ctx.fill();
-    stroke(W, INK);
+    ctx.translate(walk * 4, 0);
+    sprPart('yBL' + pk, 4, -36, 34, 4, () => {
+      ctx.fillStyle = P[4];
+      rrect(ctx, 8, -32, 22, 32, 10);
+      ctx.fill();
+      stroke(W, INK);
+    });
+    ctx.translate(-walk * 4, 0);
 
     // everything above the hips leans forward a little (the "penché sur le côté" of the original)
     ctx.save();
@@ -103,56 +127,64 @@
     ctx.save();
     ctx.translate(20, -70);
     ctx.rotate(-0.28 - walk * 0.2);
-    ctx.beginPath();
-    zig(0, 28, 12, 32, 14, 0.12, t);
-    ctx.fillStyle = P[4];
-    ctx.fill();
-    stroke(W, INK);
-    ctx.beginPath();
-    ctx.ellipse(-1, 60, 11, 8, 0, 0, TAU);
-    ctx.fillStyle = P[2];
-    ctx.fill();
-    stroke(W * 0.8, INK);
+    sprPart('yBA' + pk + tqi, -20, -12, 20, 74, () => {
+      ctx.beginPath();
+      zig(0, 28, 12, 32, 14, 0.12, tq);
+      ctx.fillStyle = P[4];
+      ctx.fill();
+      stroke(W, INK);
+      ctx.beginPath();
+      ctx.ellipse(-1, 60, 11, 8, 0, 0, TAU);
+      ctx.fillStyle = P[2];
+      ctx.fill();
+      stroke(W * 0.8, INK);
+    });
     ctx.restore();
 
     // fire yeti: flames licking off the back (rooted behind the fur, blown backward)
     if (fire) {
       for (let i = 0; i < 6; i++) {
-        const x = -8 + i * 10,
-          y = -100 + Math.abs(i - 2.2) * 4 + (i > 3 ? (i - 3) * 6 : 0),
-          h = 34 + 8 * Math.sin(t * 11 + i * 1.7) - Math.abs(i - 2.2) * 3,
-          sx = 7 + Math.sin(t * 7 + i) * 3;
-        const fl = (k, w) => {
-          ctx.beginPath();
-          ctx.moveTo(x - w, y);
-          ctx.bezierCurveTo(
-            x - w,
-            y - h * k * 0.55,
-            x + sx * k * 0.3,
-            y - h * k * 0.6,
-            x + sx * k,
-            y - h * k
-          );
-          ctx.bezierCurveTo(
-            x + w * 0.4 + sx * k * 0.4,
-            y - h * k * 0.55,
-            x + w,
-            y - h * k * 0.3,
-            x + w,
-            y
-          );
-          ctx.closePath();
-        };
-        fl(1, 8);
-        ctx.fillStyle = '#ff7a2a';
-        ctx.fill();
-        stroke(W * 0.8, INK);
-        fl(0.7, 5);
-        ctx.fillStyle = '#ffc23a';
-        ctx.fill();
-        fl(0.4, 3);
-        ctx.fillStyle = '#fff3b0';
-        ctx.fill();
+        const x0 = -8 + i * 10,
+          y0 = -100 + Math.abs(i - 2.2) * 4 + (i > 3 ? (i - 3) * 6 : 0),
+          h = Math.round((34 + 8 * Math.sin(t * 11 + i * 1.7) - Math.abs(i - 2.2) * 3) * 2) / 2,
+          sx = Math.round((7 + Math.sin(t * 7 + i) * 3) * 2) / 2,
+          x = 0,
+          y = 0;
+        ctx.translate(x0, y0);
+        sprPart('yFl' + W + '|' + h + '|' + sx, -12, -h - 4, 14, 4, () => {
+          const fl = (k, w) => {
+            ctx.beginPath();
+            ctx.moveTo(x - w, y);
+            ctx.bezierCurveTo(
+              x - w,
+              y - h * k * 0.55,
+              x + sx * k * 0.3,
+              y - h * k * 0.6,
+              x + sx * k,
+              y - h * k
+            );
+            ctx.bezierCurveTo(
+              x + w * 0.4 + sx * k * 0.4,
+              y - h * k * 0.55,
+              x + w,
+              y - h * k * 0.3,
+              x + w,
+              y
+            );
+            ctx.closePath();
+          };
+          fl(1, 8);
+          ctx.fillStyle = '#ff7a2a';
+          ctx.fill();
+          stroke(W * 0.8, INK);
+          fl(0.7, 5);
+          ctx.fillStyle = '#ffc23a';
+          ctx.fill();
+          fl(0.4, 3);
+          ctx.fillStyle = '#fff3b0';
+          ctx.fill();
+        });
+        ctx.translate(-x0, -y0);
       }
     }
     if (fire) {
@@ -163,121 +195,138 @@
       ]) {
         const bx = 6 + Math.cos(a) * 40,
           by = -54 + Math.sin(a) * 40,
-          h = h0 + 4 * Math.sin(t * 12 + i * 2.1);
+          h = Math.round((h0 + 4 * Math.sin(t * 12 + i * 2.1)) * 2) / 2;
         ctx.save();
         ctx.translate(bx, by);
         ctx.rotate(a + Math.PI / 2 + 0.35 + Math.sin(t * 8 + i) * 0.12);
-        for (const [k, w, c] of [
-          [1, 6, '#ff7a2a'],
-          [0.65, 3.6, '#ffc23a'],
+        sprPart('ySf' + W + '|' + h, -9, -h - 12, 9, 3, () => {
+          for (const [k, w, c] of [
+            [1, 6, '#ff7a2a'],
+            [0.65, 3.6, '#ffc23a'],
+          ]) {
+            ctx.beginPath();
+            ctx.moveTo(-w, 0);
+            ctx.quadraticCurveTo(-w, -h * k * 0.6, 2, -h * k - 8);
+            ctx.quadraticCurveTo(w, -h * k * 0.5, w, 0);
+            ctx.closePath();
+            ctx.fillStyle = c;
+            ctx.fill();
+            if (k === 1) stroke(W * 0.8, INK);
+          }
+        });
+        ctx.restore();
+      }
+    }
+    sprPart(
+      'yB' + pk + (king ? 'k' : '') + tqi,
+      -58,
+      -154,
+      78,
+      6,
+      () => {
+        // king: ice shards growing out of the shoulder hump (rooted in the fur, not floating)
+        if (king) {
+          const iceA = nm ? '#f0dcff' : '#e8fbff',
+            iceB = nm ? '#9a70e0' : '#7cc8f0',
+            iceInk = nm ? '#2a1060' : '#24557e';
+          for (const [x, y, r, h, w2] of [
+            [4, -98, -0.5, 34, 9],
+            [20, -102, -0.08, 42, 11],
+            [36, -94, 0.38, 34, 10],
+            [47, -76, 0.9, 24, 8],
+          ]) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(r);
+            const g = ctx.createLinearGradient(-w2, 0, w2, 0);
+            g.addColorStop(0, iceA);
+            g.addColorStop(1, iceB);
+            ctx.beginPath();
+            ctx.moveTo(-w2, 6);
+            ctx.lineTo(-w2 * 0.55, -h * 0.55);
+            ctx.lineTo(0, -h);
+            ctx.lineTo(w2 * 0.7, -h * 0.5);
+            ctx.lineTo(w2, 6);
+            ctx.closePath();
+            ctx.fillStyle = g;
+            ctx.fill();
+            stroke(1.6, iceInk);
+            ctx.beginPath();
+            ctx.moveTo(-w2 * 0.3, 2);
+            ctx.lineTo(-w2 * 0.15, -h * 0.6);
+            ctx.strokeStyle = 'rgba(255,255,255,.85)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        // ---- big shaggy body + hump behind the head: one silhouette, one outline
+        const fur = ctx.createLinearGradient(0, -104, 0, -10);
+        fur.addColorStop(0, P[0]);
+        fur.addColorStop(1, P[1]);
+        blobs(
+          [
+            [6, -54, 42, 41, 32, 0.15, tq],
+            [20, -84, 26, 20, 20, 0.17, tq],
+          ],
+          fur,
+          INK,
+          W,
+          nm ? '#b89cff' : null
+        );
+        // soft back shading + fur strands (gives the mass some volume)
+        ctx.save();
+        ctx.beginPath();
+        zig(6, -54, 42, 41, 32, 0.15, tq);
+        zig(20, -84, 26, 20, 20, 0.17, tq);
+        ctx.clip();
+        ctx.fillStyle = nm
+          ? 'rgba(10,0,40,.22)'
+          : fire
+            ? 'rgba(150,40,0,.16)'
+            : 'rgba(60,100,150,.13)';
+        ctx.beginPath();
+        ctx.ellipse(34, -40, 26, 44, 0.3, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = P[4];
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        for (const [x, y] of [
+          [14, -92],
+          [28, -86],
+          [30, -64],
+          [20, -50],
+          [36, -42],
+          [26, -26],
         ]) {
           ctx.beginPath();
-          ctx.moveTo(-w, 0);
-          ctx.quadraticCurveTo(-w, -h * k * 0.6, 2, -h * k - 8);
-          ctx.quadraticCurveTo(w, -h * k * 0.5, w, 0);
-          ctx.closePath();
-          ctx.fillStyle = c;
-          ctx.fill();
-          if (k === 1) stroke(W * 0.8, INK);
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + 4, y + 6, x + 1, y + 12);
+          ctx.stroke();
         }
-        ctx.restore();
-      }
-    }
-    // king: ice shards growing out of the shoulder hump (rooted in the fur, not floating)
-    if (king) {
-      const iceA = nm ? '#f0dcff' : '#e8fbff',
-        iceB = nm ? '#9a70e0' : '#7cc8f0',
-        iceInk = nm ? '#2a1060' : '#24557e';
-      for (const [x, y, r, h, w2] of [
-        [4, -98, -0.5, 34, 9],
-        [20, -102, -0.08, 42, 11],
-        [36, -94, 0.38, 34, 10],
-        [47, -76, 0.9, 24, 8],
-      ]) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(r);
-        const g = ctx.createLinearGradient(-w2, 0, w2, 0);
-        g.addColorStop(0, iceA);
-        g.addColorStop(1, iceB);
+        // chest / belly patch (front, lower)
+        ctx.fillStyle = P[3];
         ctx.beginPath();
-        ctx.moveTo(-w2, 6);
-        ctx.lineTo(-w2 * 0.55, -h * 0.55);
-        ctx.lineTo(0, -h);
-        ctx.lineTo(w2 * 0.7, -h * 0.5);
-        ctx.lineTo(w2, 6);
-        ctx.closePath();
-        ctx.fillStyle = g;
+        ctx.ellipse(-12, -42, 18, 24, -0.25, 0, TAU);
         ctx.fill();
-        stroke(1.6, iceInk);
-        ctx.beginPath();
-        ctx.moveTo(-w2 * 0.3, 2);
-        ctx.lineTo(-w2 * 0.15, -h * 0.6);
-        ctx.strokeStyle = 'rgba(255,255,255,.85)';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
-    // ---- big shaggy body + hump behind the head: one silhouette, one outline
-    const fur = ctx.createLinearGradient(0, -104, 0, -10);
-    fur.addColorStop(0, P[0]);
-    fur.addColorStop(1, P[1]);
-    blobs(
-      [
-        [6, -54, 42, 41, 32, 0.15, t],
-        [20, -84, 26, 20, 20, 0.17, t],
-      ],
-      fur,
-      INK,
-      W,
-      nm ? '#b89cff' : null
+        ctx.strokeStyle = P[4];
+        ctx.lineWidth = 1.6;
+        for (const [x, y] of [
+          [-20, -54],
+          [-10, -50],
+          [-18, -38],
+          [-6, -34],
+        ]) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + 3, y + 4, x + 1, y + 8);
+          ctx.stroke();
+        }
+      },
+      false,
+      king ? 0 : 0.008
     );
-    // soft back shading + fur strands (gives the mass some volume)
-    ctx.save();
-    ctx.beginPath();
-    zig(6, -54, 42, 41, 32, 0.15, t);
-    zig(20, -84, 26, 20, 20, 0.17, t);
-    ctx.clip();
-    ctx.fillStyle = nm ? 'rgba(10,0,40,.22)' : fire ? 'rgba(150,40,0,.16)' : 'rgba(60,100,150,.13)';
-    ctx.beginPath();
-    ctx.ellipse(34, -40, 26, 44, 0.3, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    ctx.strokeStyle = P[4];
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    for (const [x, y] of [
-      [14, -92],
-      [28, -86],
-      [30, -64],
-      [20, -50],
-      [36, -42],
-      [26, -26],
-    ]) {
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + 4, y + 6, x + 1, y + 12);
-      ctx.stroke();
-    }
-    // chest / belly patch (front, lower)
-    ctx.fillStyle = P[3];
-    ctx.beginPath();
-    ctx.ellipse(-12, -42, 18, 24, -0.25, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = P[4];
-    ctx.lineWidth = 1.6;
-    for (const [x, y] of [
-      [-20, -54],
-      [-10, -50],
-      [-18, -38],
-      [-6, -34],
-    ]) {
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + 3, y + 4, x + 1, y + 8);
-      ctx.stroke();
-    }
     if (king) {
       // glowing rune on the chest
       ctx.globalCompositeOperation = 'lighter';
@@ -295,16 +344,20 @@
     ctx.restore(); // (lean) — legs are not leaning
 
     // ---- front leg with a foot pad and toes
-    const fx = -16 - walk * 4;
-    ctx.fillStyle = P[1];
-    rrect(ctx, fx, -32, 24, 32, 10);
-    ctx.fill();
-    stroke(W, INK);
-    ctx.fillStyle = P[2];
-    rrect(ctx, fx - 7, -9, 33, 11, 5.5);
-    ctx.fill();
-    stroke(W * 0.85, INK);
-    claws([fx - 4, fx + 3], 0, 4, 2.2, INK);
+    const fx = -16;
+    ctx.translate(-walk * 4, 0);
+    sprPart('yFL' + pk, -30, -36, 12, 8, () => {
+      ctx.fillStyle = P[1];
+      rrect(ctx, fx, -32, 24, 32, 10);
+      ctx.fill();
+      stroke(W, INK);
+      ctx.fillStyle = P[2];
+      rrect(ctx, fx - 7, -9, 33, 11, 5.5);
+      ctx.fill();
+      stroke(W * 0.85, INK);
+      claws([fx - 4, fx + 3], 0, 4, 2.2, INK);
+    });
+    ctx.translate(walk * 4, 0);
 
     // re-enter the lean for arm and head
     ctx.save();
@@ -319,25 +372,27 @@
     ctx.save();
     ctx.translate(-14, -70);
     ctx.rotate(0.42 + walk * 0.22 - sw * sw * 2.2 - (hit ? 0.15 : 0));
-    // long furry arm, thick at the shoulder and thinner at the wrist
-    blobs([[0, 25, 15, 31, 22, 0.13, t, 0, TAU, 0.32]], P[1], INK, W * 0.8);
-    // fur cuff at the wrist
-    ctx.beginPath();
-    zig(0, 50, 12, 6, 12, 0.25, t);
-    ctx.fillStyle = P[0];
-    ctx.fill();
-    stroke(W * 0.7, INK);
-    // big hand / knuckle pad
-    ctx.beginPath();
-    ctx.ellipse(-1, 60, 13, 9.5, 0, 0, TAU);
-    ctx.fillStyle = P[2];
-    ctx.fill();
-    stroke(W * 0.85, INK);
-    ctx.fillStyle = 'rgba(255,255,255,.18)';
-    ctx.beginPath();
-    ctx.ellipse(-4, 57, 6, 3, -0.2, 0, TAU);
-    ctx.fill();
-    claws([-9, -2, 5], 66, 8, 2.6, INK);
+    sprPart('yFA' + pk + tqi, -30, -18, 28, 80, () => {
+      // long furry arm, thick at the shoulder and thinner at the wrist
+      blobs([[0, 25, 15, 31, 22, 0.13, tq, 0, TAU, 0.32]], P[1], INK, W * 0.8);
+      // fur cuff at the wrist
+      ctx.beginPath();
+      zig(0, 50, 12, 6, 12, 0.25, tq);
+      ctx.fillStyle = P[0];
+      ctx.fill();
+      stroke(W * 0.7, INK);
+      // big hand / knuckle pad
+      ctx.beginPath();
+      ctx.ellipse(-1, 60, 13, 9.5, 0, 0, TAU);
+      ctx.fillStyle = P[2];
+      ctx.fill();
+      stroke(W * 0.85, INK);
+      ctx.fillStyle = 'rgba(255,255,255,.18)';
+      ctx.beginPath();
+      ctx.ellipse(-4, 57, 6, 3, -0.2, 0, TAU);
+      ctx.fill();
+      claws([-9, -2, 5], 66, 8, 2.6, INK);
+    });
     if (sw > 0.3) {
       // the snowball (fire: ember ball) held in the fist
       ctx.beginPath();
@@ -355,113 +410,138 @@
     // ---- head, low and forward, drawn OVER the arm so the face always reads
     // face per kind: bosses = F "frost warrior", mobs = D "grumpy beast"
     const face = king ? faceF : faceD;
-    const fo = { hx, hy, P, INK, W, mad, fire, nm, king, sw, hit, t };
+    const fo = { hx, hy, P, INK, W, mad, fire, nm, king, sw, hit, t: tq };
     // the head is drawn 1.2x around the neck so the face reads at game scale
     ctx.save();
     ctx.translate(hx + 10, hy + 16);
     ctx.scale(1.2, 1.2);
     ctx.translate(-hx - 10, -hy - 16);
-    farHorn(fo);
-    blobs([[hx + 4, hy - 2, 24, 21, 26, 0.16, t]], P[0], INK, W * 0.8, nm ? '#b89cff' : null);
-    face(fo);
-    nearHorn(fo);
+    const hk = pk + fk + tqi;
+    sprPart(
+      'yH1' + hk,
+      -74,
+      -132,
+      8,
+      -44,
+      () => {
+        farHorn(fo);
+        blobs([[hx + 4, hy - 2, 24, 21, 26, 0.16, tq]], P[0], INK, W * 0.8, nm ? '#b89cff' : null);
+        face(fo, 1);
+      },
+      false,
+      king ? 0 : 0.008
+    );
+    face(fo, 2); // the mouth stays live (it opens with the throw)
+    sprPart(
+      'yH2' + hk,
+      -74,
+      -132,
+      8,
+      -44,
+      () => {
+        face(fo, 3);
+        nearHorn(fo);
 
-    if (king) {
-      // icicle beard hanging from the chin
-      const iA = nm ? '#ead6ff' : '#e0f7ff',
-        iInk = nm ? '#2a1060' : '#24557e';
-      ctx.beginPath();
-      for (let i = 0; i < 5; i++) {
-        const x = hx - 25 + i * 5.5,
-          by = hy + 18 + (i > 2 ? (i - 2) * -1.2 : 0),
-          L = 6 + (i % 2) * 5 + (i === 2 ? 3 : 0);
-        ctx.moveTo(x - 2.6, by);
-        ctx.lineTo(x, by + L);
-        ctx.lineTo(x + 2.6, by);
-      }
-      ctx.fillStyle = iA;
-      ctx.fill();
-      stroke(1.1, iInk);
-      // crown of ice sitting on the head (tilted with it). phase 2: cracked, one spike broken.
-      ctx.save();
-      ctx.translate(hx + 3, hy - 19);
-      ctx.rotate(-0.08);
-      const cg = ctx.createLinearGradient(0, -22, 0, 4);
-      cg.addColorStop(0, nm ? '#f4e6ff' : '#f2fdff');
-      cg.addColorStop(1, nm ? '#a77cf0' : '#86d3f5');
-      const spikes = [
-        [-15, 13],
-        [-8, 18],
-        [0, 23],
-        [8, 18],
-        [15, 13],
-      ];
-      ctx.beginPath();
-      ctx.moveTo(-19, 3);
-      spikes.forEach(([x, h], i) => {
-        const broken = mad && i === 3;
-        ctx.lineTo(x - 3.6, -2);
-        if (broken) {
-          ctx.lineTo(x - 2, -h * 0.45);
-          ctx.lineTo(x - 0.5, -h * 0.35);
-          ctx.lineTo(x + 1.5, -h * 0.55);
-          ctx.lineTo(x + 3.6, -2);
-        } else {
-          ctx.lineTo(x, -h);
-          ctx.lineTo(x + 3.6, -2);
+        if (king) {
+          // icicle beard hanging from the chin
+          const iA = nm ? '#ead6ff' : '#e0f7ff',
+            iInk = nm ? '#2a1060' : '#24557e';
+          ctx.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const x = hx - 25 + i * 5.5,
+              by = hy + 18 + (i > 2 ? (i - 2) * -1.2 : 0),
+              L = 6 + (i % 2) * 5 + (i === 2 ? 3 : 0);
+            ctx.moveTo(x - 2.6, by);
+            ctx.lineTo(x, by + L);
+            ctx.lineTo(x + 2.6, by);
+          }
+          ctx.fillStyle = iA;
+          ctx.fill();
+          stroke(1.1, iInk);
+          // crown of ice sitting on the head (tilted with it). phase 2: cracked, one spike broken.
+          ctx.save();
+          ctx.translate(hx + 3, hy - 19);
+          ctx.rotate(-0.08);
+          const cg = ctx.createLinearGradient(0, -22, 0, 4);
+          cg.addColorStop(0, nm ? '#f4e6ff' : '#f2fdff');
+          cg.addColorStop(1, nm ? '#a77cf0' : '#86d3f5');
+          const spikes = [
+            [-15, 13],
+            [-8, 18],
+            [0, 23],
+            [8, 18],
+            [15, 13],
+          ];
+          ctx.beginPath();
+          ctx.moveTo(-19, 3);
+          spikes.forEach(([x, h], i) => {
+            const broken = mad && i === 3;
+            ctx.lineTo(x - 3.6, -2);
+            if (broken) {
+              ctx.lineTo(x - 2, -h * 0.45);
+              ctx.lineTo(x - 0.5, -h * 0.35);
+              ctx.lineTo(x + 1.5, -h * 0.55);
+              ctx.lineTo(x + 3.6, -2);
+            } else {
+              ctx.lineTo(x, -h);
+              ctx.lineTo(x + 3.6, -2);
+            }
+          });
+          ctx.lineTo(19, 3);
+          ctx.closePath();
+          ctx.fillStyle = cg;
+          ctx.fill();
+          stroke(1.8, iInk);
+          // band
+          ctx.beginPath();
+          ctx.moveTo(-19, -3);
+          ctx.lineTo(19, -3);
+          ctx.lineTo(18, 4);
+          ctx.lineTo(-18, 4);
+          ctx.closePath();
+          ctx.fillStyle = nm ? '#c9a6ff' : '#a6e4ff';
+          ctx.fill();
+          stroke(1.6, iInk);
+          // gem
+          ctx.beginPath();
+          ctx.moveTo(0, -3.5);
+          ctx.lineTo(3.5, 0.5);
+          ctx.lineTo(0, 4.5);
+          ctx.lineTo(-3.5, 0.5);
+          ctx.closePath();
+          ctx.fillStyle = mad ? '#ff5a4a' : nm ? '#ff7ae0' : '#3fd0ff';
+          ctx.fill();
+          stroke(1, iInk);
+          // highlights
+          ctx.strokeStyle = 'rgba(255,255,255,.9)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (const [x, h] of spikes) {
+            ctx.moveTo(x - 1.6, -3);
+            ctx.lineTo(x - 0.6, -h * 0.65);
+          }
+          ctx.stroke();
+          if (mad) {
+            // cracks
+            ctx.beginPath();
+            ctx.moveTo(-12, 4);
+            ctx.lineTo(-10, 0);
+            ctx.lineTo(-12.5, -4);
+            ctx.lineTo(-9, -9);
+            ctx.moveTo(9, 4);
+            ctx.lineTo(7, -1);
+            ctx.lineTo(10, -4);
+            ctx.moveTo(-1, -6);
+            ctx.lineTo(1.5, -12);
+            ctx.lineTo(-0.5, -16);
+            stroke(1.3, iInk);
+          }
+          ctx.restore();
         }
-      });
-      ctx.lineTo(19, 3);
-      ctx.closePath();
-      ctx.fillStyle = cg;
-      ctx.fill();
-      stroke(1.8, iInk);
-      // band
-      ctx.beginPath();
-      ctx.moveTo(-19, -3);
-      ctx.lineTo(19, -3);
-      ctx.lineTo(18, 4);
-      ctx.lineTo(-18, 4);
-      ctx.closePath();
-      ctx.fillStyle = nm ? '#c9a6ff' : '#a6e4ff';
-      ctx.fill();
-      stroke(1.6, iInk);
-      // gem
-      ctx.beginPath();
-      ctx.moveTo(0, -3.5);
-      ctx.lineTo(3.5, 0.5);
-      ctx.lineTo(0, 4.5);
-      ctx.lineTo(-3.5, 0.5);
-      ctx.closePath();
-      ctx.fillStyle = mad ? '#ff5a4a' : nm ? '#ff7ae0' : '#3fd0ff';
-      ctx.fill();
-      stroke(1, iInk);
-      // highlights
-      ctx.strokeStyle = 'rgba(255,255,255,.9)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      for (const [x, h] of spikes) {
-        ctx.moveTo(x - 1.6, -3);
-        ctx.lineTo(x - 0.6, -h * 0.65);
-      }
-      ctx.stroke();
-      if (mad) {
-        // cracks
-        ctx.beginPath();
-        ctx.moveTo(-12, 4);
-        ctx.lineTo(-10, 0);
-        ctx.lineTo(-12.5, -4);
-        ctx.lineTo(-9, -9);
-        ctx.moveTo(9, 4);
-        ctx.lineTo(7, -1);
-        ctx.lineTo(10, -4);
-        ctx.moveTo(-1, -6);
-        ctx.lineTo(1.5, -12);
-        ctx.lineTo(-0.5, -16);
-        stroke(1.3, iInk);
-      }
-      ctx.restore();
-    }
+      },
+      false,
+      king ? 0 : 0.008
+    );
     // phase 2: frost breath puffs drifting out of the mouth (cloud shapes, outline behind)
     if (mad) {
       for (let i = 0; i < 3; i++) {
@@ -705,40 +785,43 @@
     ctx.fill();
     stroke(1, INK);
   }
-  function faceD(o) {
+  function faceD(o, stage) {
     const { hx, hy, P, INK, mad, king, sw, hit, nm, fire } = o;
     const sk = nm ? '#3a2a7a' : fire ? '#a8401a' : '#7fa3c6';
     const mz = nm ? '#5a4aa8' : fire ? '#d0703a' : '#aac6e0';
-    skin3q(o, sk, 0);
-    // eyes: near eye full, far eye smaller, half hidden behind the nose bridge
-    const glow = king
-      ? mad
-        ? 'rgba(255,60,40,.4)'
-        : nm
-          ? 'rgba(210,140,255,.4)'
-          : 'rgba(90,230,255,.35)'
-      : null;
-    for (const [x, rx, ry] of [
-      [hx - 5, 4.6, 5],
-      [hx - 20, 2.8, 4],
-    ]) {
-      ctx.beginPath();
-      ctx.ellipse(x, hy - 1, rx, ry, 0, 0, TAU);
-      ctx.fillStyle = '#f4fbff';
-      ctx.fill();
-      stroke(1.4, INK);
+    if (stage === 1) {
+      skin3q(o, sk, 0);
+      // eyes: near eye full, far eye smaller, half hidden behind the nose bridge
+      const glow = king
+        ? mad
+          ? 'rgba(255,60,40,.4)'
+          : nm
+            ? 'rgba(210,140,255,.4)'
+            : 'rgba(90,230,255,.35)'
+        : null;
+      for (const [x, rx, ry] of [
+        [hx - 5, 4.6, 5],
+        [hx - 20, 2.8, 4],
+      ]) {
+        ctx.beginPath();
+        ctx.ellipse(x, hy - 1, rx, ry, 0, 0, TAU);
+        ctx.fillStyle = '#f4fbff';
+        ctx.fill();
+        stroke(1.4, INK);
+      }
+      eye3q(hx - 6.2, hy - 0.4, 3, 3.6, o, glow);
+      eye3q(hx - 20.8, hy - 0.4, 1.9, 2.8, o, glow);
+      if (mad) {
+        ctx.fillStyle = '#ff3b3b';
+        ctx.beginPath();
+        ctx.arc(hx - 6.2, hy + 0.3, 1.5, 0, TAU);
+        ctx.arc(hx - 20.8, hy + 0.3, 1, 0, TAU);
+        ctx.fill();
+      }
+      apeMuzzle(o, mz);
     }
-    eye3q(hx - 6.2, hy - 0.4, 3, 3.6, o, glow);
-    eye3q(hx - 20.8, hy - 0.4, 1.9, 2.8, o, glow);
-    if (mad) {
-      ctx.fillStyle = '#ff3b3b';
-      ctx.beginPath();
-      ctx.arc(hx - 6.2, hy + 0.3, 1.5, 0, TAU);
-      ctx.arc(hx - 20.8, hy + 0.3, 1, 0, TAU);
-      ctx.fill();
-    }
-    apeMuzzle(o, mz);
-    apeMouth(o, 1.5 + sw * 4 + (hit ? 3 : 0) + (mad ? 2.5 : 0), false);
+    if (stage === 2) apeMouth(o, 1.5 + sw * 4 + (hit ? 3 : 0) + (mad ? 2.5 : 0), false);
+    if (stage !== 3) return;
     brow3q(o, mad ? 6 : 4, P[0], -2);
     // dark frown under the fur brow
     ctx.beginPath();
@@ -752,63 +835,66 @@
     stroke(2.8, INK);
     ctx.restore();
   }
-  function faceF(o) {
+  function faceF(o, stage) {
     // "frost warrior": ape face with glowing ice eyes, icy war-paint on the cheek and a big toothy grin
     const { hx, hy, P, INK, mad, king, sw, hit, nm, fire, t } = o;
     const sk = nm ? '#2a1c5a' : fire ? '#8a2a10' : '#5f86ad';
     const mz = nm ? '#5a4aa8' : fire ? '#d0703a' : '#a2c0de';
-    skin3q(o, sk, 0);
-    // war paint: two cyan stripes on the cheek (red when enraged, orange for fire, pink for nightmare)
-    const pc = mad ? '#ff6a5a' : fire ? '#ffd23a' : nm ? '#ff8ae6' : '#6ff0ff';
-    ctx.save();
-    ctx.beginPath();
-    zig(o.hx + 4, o.hy - 2, 24, 21, 26, 0.16, o.t);
-    ctx.clip();
-    ctx.strokeStyle = pc;
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(hx + 4, hy + 3);
-    ctx.lineTo(hx - 3, hy + 5);
-    ctx.moveTo(hx + 5, hy + 8);
-    ctx.lineTo(hx - 2, hy + 10);
-    ctx.stroke();
-    ctx.restore();
-    // glowing eyes: bright almonds with a hot white core (no pupils)
-    const ec = mad ? '#ff5a4a' : fire ? '#ffe14a' : nm ? '#f0b8ff' : '#9ff6ff';
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = mad
-      ? 'rgba(255,60,40,.3)'
-      : fire
-        ? 'rgba(255,200,60,.28)'
-        : nm
-          ? 'rgba(220,140,255,.3)'
-          : 'rgba(90,230,255,.28)';
-    ctx.beginPath();
-    ctx.ellipse(hx - 6, hy - 1, 7.5, 5, 0, 0, TAU);
-    ctx.ellipse(hx - 20.5, hy - 1, 4.5, 4, 0, 0, TAU);
-    ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-    for (const [x, w, h] of [
-      [hx - 6, 5.2, 3.6],
-      [hx - 20.5, 3, 2.8],
-    ]) {
-      const y = hy - 0.5;
+    if (stage === 1) {
+      skin3q(o, sk, 0);
+      // war paint: two cyan stripes on the cheek (red when enraged, orange for fire, pink for nightmare)
+      const pc = mad ? '#ff6a5a' : fire ? '#ffd23a' : nm ? '#ff8ae6' : '#6ff0ff';
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(x - w, y + h * 0.3);
-      ctx.quadraticCurveTo(x - w * 0.1, y - h * 1.4, x + w, y - h * 0.5);
-      ctx.quadraticCurveTo(x + w * 0.1, y + h * 1.2, x - w, y + h * 0.3);
-      ctx.closePath();
-      ctx.fillStyle = ec;
-      ctx.fill();
-      stroke(1.3, INK);
+      zig(o.hx + 4, o.hy - 2, 24, 21, 26, 0.16, o.t);
+      ctx.clip();
+      ctx.strokeStyle = pc;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.ellipse(x - w * 0.1, y - h * 0.2, w * 0.35, h * 0.3, 0, 0, TAU);
-      ctx.fillStyle = '#ffffff';
+      ctx.moveTo(hx + 4, hy + 3);
+      ctx.lineTo(hx - 3, hy + 5);
+      ctx.moveTo(hx + 5, hy + 8);
+      ctx.lineTo(hx - 2, hy + 10);
+      ctx.stroke();
+      ctx.restore();
+      // glowing eyes: bright almonds with a hot white core (no pupils)
+      const ec = mad ? '#ff5a4a' : fire ? '#ffe14a' : nm ? '#f0b8ff' : '#9ff6ff';
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = mad
+        ? 'rgba(255,60,40,.3)'
+        : fire
+          ? 'rgba(255,200,60,.28)'
+          : nm
+            ? 'rgba(220,140,255,.3)'
+            : 'rgba(90,230,255,.28)';
+      ctx.beginPath();
+      ctx.ellipse(hx - 6, hy - 1, 7.5, 5, 0, 0, TAU);
+      ctx.ellipse(hx - 20.5, hy - 1, 4.5, 4, 0, 0, TAU);
       ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      for (const [x, w, h] of [
+        [hx - 6, 5.2, 3.6],
+        [hx - 20.5, 3, 2.8],
+      ]) {
+        const y = hy - 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x - w, y + h * 0.3);
+        ctx.quadraticCurveTo(x - w * 0.1, y - h * 1.4, x + w, y - h * 0.5);
+        ctx.quadraticCurveTo(x + w * 0.1, y + h * 1.2, x - w, y + h * 0.3);
+        ctx.closePath();
+        ctx.fillStyle = ec;
+        ctx.fill();
+        stroke(1.3, INK);
+        ctx.beginPath();
+        ctx.ellipse(x - w * 0.1, y - h * 0.2, w * 0.35, h * 0.3, 0, 0, TAU);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
+      apeMuzzle(o, mz);
     }
-    apeMuzzle(o, mz);
-    apeMouth(o, 2 + sw * 4 + (hit ? 3 : 0) + (mad ? 2 : 0), true);
+    if (stage === 2) apeMouth(o, 2 + sw * 4 + (hit ? 3 : 0) + (mad ? 2 : 0), true);
+    if (stage !== 3) return;
     // frosty brow: white fur with ice-blue tips
     brow3q(o, mad ? 6.5 : 4.5, P[0], -2);
     ctx.beginPath();

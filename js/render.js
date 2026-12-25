@@ -697,6 +697,7 @@ function tintCtx(c, f) {
     },
   });
   per.set(f, P);
+  TINTINFO.set(P, { c, f });
   return P;
 }
 function tintBegin(e, f) {
@@ -706,6 +707,245 @@ function tintBegin(e, f) {
 }
 function tintEnd(T) {
   ctx = T.main;
+}
+/* sprite parts (5.0.1 perf): a static piece of a drawing is painted once into an offscreen canvas, at the current
+   scale (quantized) and through the same tint chain, then blitted under the current transform. fn must draw with
+   the global ctx, leave the transform as it found it, and use nothing that is not in key (no Math.random, no part()).
+   Style left set by fn (lineWidth, fillStyle…) is put back on the real context after the blit, as if fn had run. */
+const SPC = new Map(),
+  TINTINFO = new WeakMap();
+let SPC_PX = 0;
+const SPC_MAXPX = 7e6;
+const SPR_ST = [
+  'fillStyle',
+  'strokeStyle',
+  'lineWidth',
+  'lineCap',
+  'lineJoin',
+  'miterLimit',
+  'font',
+  'textAlign',
+  'textBaseline',
+];
+let SPR_CHECK = false,
+  SPR_OFF = false,
+  SPR_MISS = 0;
+const SPR_BAD = {};
+// test aid: paints the part again on a much bigger canvas and records how far it really reaches (local units)
+function sprCheck(key, x0, y0, x1, y1, S, tints, fn) {
+  const P = Math.ceil(160 * S),
+    cw = Math.ceil((x1 - x0) * S) + P * 2,
+    ch = Math.ceil((y1 - y0) * S) + P * 2,
+    cv = document.createElement('canvas');
+  cv.width = cw;
+  cv.height = ch;
+  const c0 = cv.getContext('2d');
+  c0.setTransform(S, 0, 0, S, P - x0 * S, P - y0 * S);
+  for (const p of SPR_ST) c0[p] = ctx[p];
+  let oc = c0;
+  for (const f of tints) oc = tintCtx(oc, f);
+  const old = ctx;
+  ctx = oc;
+  try {
+    fn();
+  } finally {
+    ctx = old;
+  }
+  const d = c0.getImageData(0, 0, cw, ch).data;
+  let a = cw,
+    b = ch,
+    c = -1,
+    e = -1;
+  for (let y = 0; y < ch; y++)
+    for (let x = 0; x < cw; x++)
+      if (d[(y * cw + x) * 4 + 3] > 2) {
+        if (x < a) a = x;
+        if (x > c) c = x;
+        if (y < b) b = y;
+        if (y > e) e = y;
+      }
+  if (c < 0) return;
+  const L = [(a - P) / S + x0, (b - P) / S + y0, (c + 1 - P) / S + x0, (e + 1 - P) / S + y0];
+  if (L[0] < x0 - 0.6 || L[1] < y0 - 0.6 || L[2] > x1 + 0.6 || L[3] > y1 + 0.6) {
+    const k = key.replace(/\d+$/, '');
+    const o = SPR_BAD[k] || (SPR_BAD[k] = { box: [x0, y0, x1, y1], need: L.slice() });
+    for (let i = 0; i < 2; i++) o.need[i] = Math.min(o.need[i], L[i]);
+    for (let i = 2; i < 4; i++) o.need[i] = Math.max(o.need[i], L[i]);
+  }
+}
+function sprClear() {
+  for (const E of SPC.values()) cvFree(E.cv);
+  SPC.clear();
+  SPC_PX = 0;
+}
+// solo: fn paints one single shape, so it may be blitted under any globalAlpha / composite mode (same pixels)
+// Two ways to blit: (1) the transform has no rotation and a scale seen often (the usual case): the sprite is painted at
+// that exact scale and copied 1:1 on whole device pixels (sharp, and the cheapest copy); (2) otherwise (rotation, a
+// scale that keeps changing): painted at the scale rounded to 1/24 octave and drawn through the transform.
+// In (1) the position is kept to the half pixel: each sprite exists with up to 4 half-pixel offsets.
+// rq (optional): the part may also take way (1) when it is rotated: the angle is rounded to rq radians and the sprite is
+// painted already turned (for parts that only sway a little: a yeti's lean, a plant in the wind).
+const SPR_SC = new Map();
+function sprPart(key, x0, y0, x1, y1, fn, solo, rq) {
+  const c = ctx;
+  let base = c,
+    tk = '';
+  const tints = [];
+  while (TINTINFO.has(base)) {
+    const i = TINTINFO.get(base);
+    tints.unshift(i.f);
+    base = i.c;
+  }
+  if (
+    SPR_OFF ||
+    (!solo && (base.globalAlpha !== 1 || base.globalCompositeOperation !== 'source-over')) ||
+    base.filter !== 'none' ||
+    (base.shadowBlur > 0 && base.shadowColor !== 'rgba(0, 0, 0, 0)')
+  ) {
+    fn();
+    return;
+  }
+  const m = base.getTransform();
+  if (tints.length) tk = '|' + tints.join('/');
+  let fast = false,
+    sk = '',
+    hx = 0,
+    hy = 0,
+    ix = 0,
+    iy = 0,
+    ra = m.a,
+    rb = 0,
+    rc = 0,
+    rd = m.d;
+  if (m.b === 0 && m.c === 0 && m.a !== 0 && m.d !== 0) sk = m.a.toFixed(4) + ',' + m.d.toFixed(4);
+  else if (rq) {
+    const sa = Math.hypot(m.a, m.b),
+      det = m.a * m.d - m.b * m.c;
+    if (sa > 0 && Math.abs(Math.abs(det) - sa * sa) < sa * sa * 1e-6) {
+      const ai = Math.round(Math.atan2(m.b, m.a) / rq),
+        th = ai * rq,
+        sg = det < 0 ? -1 : 1;
+      ra = sa * Math.cos(th);
+      rb = sa * Math.sin(th);
+      rc = -sg * rb;
+      rd = sg * ra;
+      sk = sa.toFixed(4) + (sg < 0 ? 'm' : '') + 'R' + ai;
+    }
+  }
+  if (sk) {
+    const n = SPR_SC.get(sk) || 0;
+    if (n < 3) {
+      if (SPR_SC.size > 4000) SPR_SC.clear();
+      SPR_SC.set(sk, n + 1);
+    } else fast = true;
+  }
+  let k,
+    S = 0,
+    q = 0;
+  if (fast) {
+    const ex = Math.round(m.e * 2) / 2,
+      ey = Math.round(m.f * 2) / 2;
+    ix = Math.floor(ex);
+    iy = Math.floor(ey);
+    hx = ex - ix;
+    hy = ey - iy;
+    k = key + '|A' + sk + (hx ? 'h' : '') + (hy ? 'v' : '') + tk;
+  } else {
+    const s = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
+    if (!(s > 0)) {
+      fn();
+      return;
+    }
+    q = Math.round(Math.log2(s) * 24);
+    S = 2 ** (q / 24);
+    k = key + '|' + q + tk;
+  }
+  let E = SPC.get(k);
+  if (E) {
+    SPC.delete(k);
+    SPC.set(k, E);
+  } else {
+    const pad = 2;
+    let cw,
+      ch,
+      ox = 0,
+      oy = 0,
+      ta,
+      td,
+      te,
+      tf;
+    if (fast) {
+      const X = [ra * x0 + rc * y0, ra * x1 + rc * y0, ra * x0 + rc * y1, ra * x1 + rc * y1],
+        Y = [rb * x0 + rd * y0, rb * x1 + rd * y0, rb * x0 + rd * y1, rb * x1 + rd * y1];
+      ox = Math.floor(Math.min(...X)) - pad;
+      oy = Math.floor(Math.min(...Y)) - pad;
+      cw = Math.ceil(Math.max(...X)) + pad - ox;
+      ch = Math.ceil(Math.max(...Y)) + pad - oy;
+      ta = ra;
+      td = rd;
+      te = hx - ox;
+      tf = hy - oy;
+    } else {
+      cw = Math.ceil((x1 - x0) * S) + pad * 2;
+      ch = Math.ceil((y1 - y0) * S) + pad * 2;
+      ta = td = S;
+      te = pad - x0 * S;
+      tf = pad - y0 * S;
+    }
+    if (cw * ch > 1.2e6) {
+      fn();
+      return;
+    }
+    const cv = document.createElement('canvas');
+    cv.width = cw;
+    cv.height = ch;
+    const oc0 = cv.getContext('2d');
+    oc0.setTransform(ta, fast ? rb : 0, fast ? rc : 0, td, te, tf);
+    for (const p of SPR_ST) oc0[p] = base[p];
+    let oc = oc0;
+    for (const f of tints) oc = tintCtx(oc, f);
+    ctx = oc;
+    try {
+      fn();
+    } finally {
+      ctx = c;
+    }
+    if (SPR_CHECK) sprCheck(key, x0, y0, x1, y1, Math.hypot(ta, fast ? rb : 0), tints, fn);
+    const st = {};
+    for (const p of SPR_ST) st[p] = oc0[p];
+    E = {
+      cv,
+      fast,
+      ox,
+      oy,
+      x: x0 - pad / S,
+      y: y0 - pad / S,
+      w: cw / S,
+      h: ch / S,
+      st,
+      ga: oc0.globalAlpha,
+      go: oc0.globalCompositeOperation,
+    };
+    SPC.set(k, E);
+    SPC_PX += cw * ch;
+    SPR_MISS++;
+    while (SPC.size > 1 && SPC_PX > SPC_MAXPX) {
+      const k0 = SPC.keys().next().value,
+        E0 = SPC.get(k0);
+      SPC_PX -= E0.cv.width * E0.cv.height;
+      cvFree(E0.cv);
+      SPC.delete(k0);
+    }
+  }
+  if (E.fast) {
+    base.setTransform(1, 0, 0, 1, 0, 0);
+    base.drawImage(E.cv, ix + E.ox, iy + E.oy);
+    base.setTransform(m);
+  } else base.drawImage(E.cv, E.x, E.y, E.w, E.h);
+  const st = E.st;
+  for (const p of SPR_ST) if (base[p] !== st[p]) base[p] = st[p];
+  if (E.ga !== 1) base.globalAlpha = E.ga;
+  if (E.go !== 'source-over') base.globalCompositeOperation = E.go;
 }
 function drawEnemy(e) {
   const HS = hardSkin(e);

@@ -1507,6 +1507,7 @@ let drawProp, drawPickup;
     return null;
   };
 
+  const PSTATIC = { brick: 1, crate: 1, barrel: 1, vase: 1, pillar: 1, tomb: 1 };
   drawProp = function (q) {
     const fn = PD[q.kind];
     if (!fn) return;
@@ -1522,7 +1523,21 @@ let drawProp, drawPickup;
     const top = propTop(q);
     ctx.translate(q.x + (q.flash > 0 ? rnd(-2, 2) : 0), top);
     ctx.lineJoin = 'round';
-    const sil = fn(ctx, q, w, h, q.kind === 'tramp' ? 0 : dmg);
+    // 5.0.1 perf: the props that do not move are sprites (key: size, seed, damage level); live while frosted or hit
+    const d = q.kind === 'tramp' ? 0 : dmg;
+    let sil;
+    if (PSTATIC[q.kind] && !(q.frost > 0) && !(q.flash > 0))
+      sprPart(
+        'pr' + q.kind + w + 'x' + h + '|' + q.seed + '|' + dmgLevel(d),
+        -24,
+        -24,
+        w + 24,
+        h + 24,
+        () => {
+          sil = fn(ctx, q, w, h, d);
+        }
+      );
+    else sil = fn(ctx, q, w, h, d);
     const ov = col => {
       ctx.fillStyle = col;
       if (sil) ctx.fill(sil);

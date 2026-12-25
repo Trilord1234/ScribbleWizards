@@ -71,6 +71,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - Props and pickups: crate, barrel, vase, scarecrow, pillar, slab, wall, rampart, pyramid, tomb, big tree, trampoline (and their damaged forms), the coins and the chest. The relic scenes use the game's own Titi and dark wizard, and the halo scene stays dim.
   - Magic: the spell zones (fire wall, blizzard, cloud, bulldozer, poison…), the projectiles (each with an outline and a little face), the fish (each with its own shape), eight symbols (bomb, mountain, gravity, egg, tree, tornado, web), the wands, the shield (one bubble) and the celestial robe.
 - **The map**: the village is drawn in the new style, Titi on the map is a tiny Titi, and the overview no longer shows him twice too big.
+- **The redrawn monsters cost much less to draw.** Their still parts (bodies, limbs, fur, crowns, props, plants) are painted once into small cached pictures and then copied, while what moves (eyes, mouths, flames) stays live; tints (hit, frost, hard mode) stay exact. A busy level with 40 monsters went from about 37 ms to 21 ms per frame on the test machine, and the drawings look the same.
 
 ### Fixed
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
