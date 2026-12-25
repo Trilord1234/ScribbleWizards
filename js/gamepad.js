@@ -8,6 +8,7 @@
 //   menus   the left stick moves a cursor or the cross jumps from button to button, Ⓐ chooses, Ⓑ goes back,
 //           the right stick scrolls (also the mini-games and the 3D scenes)
 //   choir   the cross or the four buttons are the four arrows
+//   Gloubis (basket mini-game)   the left stick or the cross runs, Ⓐ or a right trigger dashes, no cursor
 // Events are sent as if they came from the mouse or the keyboard: the rest of the game does not know about the gamepad.
 const GPAD = (function () {
   const P = { on: false, x: innerWidth / 2, y: innerHeight / 2 },
@@ -156,6 +157,8 @@ const GPAD = (function () {
     !MAP.suck &&
     !MAP.ascend;
   const choir = () => BG_.on && BG_.S && BG_.S.st === 'play' && BG_.g === BG_CHORALE;
+  const runner = () =>
+    BG_.on && BG_.S && BG_.g === BG_JONGLE && (BG_.S.st === 'play' || BG_.S.st === 'count');
   // the cross: the nearest button in that direction, only among those that can really be pressed
   function jump(dx, dy) {
     let best = null,
@@ -280,10 +283,11 @@ const GPAD = (function () {
     const F = fight(),
       M = onMap(),
       C = choir(),
+      J = runner(),
       dir = [now_[15] - now_[14], now_[13] - now_[12]];
     // the cursor
     let v = M ? R : L;
-    if (F || C) v = [0, 0];
+    if (F || C || J) v = [0, 0];
     if (F) armStep(Math.hypot(ax[0] || 0, ax[1] || 0) > 0.35 ? ax : [], dt, now_[7] || now_[5]);
     else if (sh) {
       sh = false;
@@ -315,7 +319,8 @@ const GPAD = (function () {
         ['ArrowDown', 13, now_[0] || L[1] > 0.6],
       ])
         holdKey(k, now_[b] || s);
-    else if (BG_.on && BG_.S && BG_.S.st === 'play') for (const [k, b] of ar) holdKey(k, now_[b]);
+    else if (BG_.on && BG_.S && BG_.S.st === 'play')
+      for (const [k, b, s] of ar) holdKey(k, now_[b] || (J && s));
     else {
       relKeys();
       if (!F && (dir[0] || dir[1])) {
@@ -331,7 +336,9 @@ const GPAD = (function () {
       if (hit(0)) {
         const nx = $('#tutnext'),
           wv = $('#wave');
-        if (F && (G.qte || G.sq)) strike();
+        if (J)
+          tapKey(' '); // (dash)
+        else if (F && (G.qte || G.sq)) strike();
         else if (F) {
           if (nx && !nx.hidden && nx.offsetParent) nx.click();
           else if (!G.waveActive && wv && !wv.hidden) wv.click();
@@ -339,6 +346,7 @@ const GPAD = (function () {
         else if (M && nx && nx.offsetParent) nx.click();
         else down();
       }
+      if (J && (hit(7) || hit(5))) tapKey(' ');
       if (rel(0)) lift();
       if (F && (hit(2) || hit(4) || hit(6))) starCall(WZ[0]);
       if (hit(1) && !F) tapKey('Escape');
@@ -346,10 +354,10 @@ const GPAD = (function () {
       if (hit(4) && M) tapKey('m');
     }
     if (hit(9)) tapKey('Escape');
-    cur.style.opacity = F || C || (M && now - seen > 2500) ? 0 : 1;
+    cur.style.opacity = F || C || J || (M && now - seen > 2500) ? 0 : 1;
     if (now - (P.pl || 0) > 200) {
       P.pl = now;
-      if (!press) hover(F || (M && now - seen > 2500) ? null : at());
+      if (!press) hover(F || J || (M && now - seen > 2500) ? null : at());
       place();
     } // (what is under the cursor can change by itself)
     // a little rumble when a heart is lost and when the wand explodes
