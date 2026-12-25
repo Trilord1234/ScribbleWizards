@@ -435,6 +435,61 @@ function upBoom(s, dt) {
   s.vx += (((gx - s.x) / d) * sp - s.vx) * f;
   s.vy += (((gy - s.y) / d) * sp - s.vy) * f;
 }
+// an enemy shot breaks
+function breakShot(s) {
+  s.dead = true;
+  const col =
+    s.kind === 'fire'
+      ? '#ffb36b'
+      : s.kind === 'void'
+        ? '#c9a6ff'
+        : s.kind === 'slime'
+          ? '#7dff6a'
+          : '#e8f6ff';
+  burst(s.x, s.y, col, 30, 420);
+  burst(s.x, s.y, '#ffffff', 10, 200);
+  part('ring', s.x, s.y, 0, 0, 0.35, 70, col);
+  light(s.x, s.y, 160, col, 0.3);
+  G.shake = Math.max(G.shake, 4);
+  sfx('boom');
+}
+// a shooting star (Étoile) close to an enemy shot goes for it, just enough stars per shot to break it; true while it does
+function starShot(z, dt) {
+  if (G.mode === 'duel' || !G.eprojs.length) return false;
+  let s = z.shot;
+  if (!s || s.dead) {
+    s = z.shot = nearestShot(z.x, z.y, 520, z.own, 0, 0, null, o => {
+      let n = 0;
+      for (const q of G.zones) if (q.shot === o && q.l > 0) n += q.dmg / 20;
+      return n >= (o.tl == null ? eTough(o) : o.tl);
+    });
+    if (!s) return false;
+  }
+  const d = Math.hypot(s.x - z.x, s.y - z.y),
+    sp = Math.min(1000, Math.hypot(z.vx, z.vy) + 1200 * dt),
+    tv = Math.min(1, 9 * dt),
+    l = d / (sp + Math.hypot(s.vx, s.vy)),
+    dx = s.x + s.vx * l - z.x,
+    dy = s.y + s.vy * l - z.y,
+    n = Math.hypot(dx, dy) || 1; // (where the shot is going)
+  z.vx += ((dx / n) * sp - z.vx) * tv;
+  z.vy += ((dy / n) * sp - z.vy) * tv;
+  z.x += z.vx * dt;
+  z.y += z.vy * dt;
+  if (Math.random() < 0.6)
+    part('spark', z.x, z.y, rnd(-30, 30), rnd(-30, 30), 0.35, rnd(2, 4), z.col);
+  if (d < s.r + z.r + 6) {
+    if (s.tl == null) s.tl = eTough(s);
+    s.tl -= z.dmg / 20;
+    burst(z.x, z.y, z.col, 10, 220, 'star', 5);
+    z.l = 0;
+    if (s.tl > 0.01) {
+      s.flash = 0.12;
+      sfx('clash');
+    } else breakShot(s);
+  }
+  return true;
+}
 function upEProjs(dt) {
   const w = WZ[0],
     wx = w.x,
@@ -494,21 +549,7 @@ function upEProjs(dt) {
           else (p.eHit = p.eHit || new Set()).add(s);
           break;
         }
-        s.dead = true;
-        const col =
-          s.kind === 'fire'
-            ? '#ffb36b'
-            : s.kind === 'void'
-              ? '#c9a6ff'
-              : s.kind === 'slime'
-                ? '#7dff6a'
-                : '#e8f6ff';
-        burst(s.x, s.y, col, 30, 420);
-        burst(s.x, s.y, '#ffffff', 10, 200);
-        part('ring', s.x, s.y, 0, 0, 0.35, 70, col);
-        light(s.x, s.y, 160, col, 0.3);
-        G.shake = Math.max(G.shake, 4);
-        sfx('boom');
+        breakShot(s);
         if (r.gone) {
           end(p, s.x, s.y, 'air');
           break;
@@ -4853,6 +4894,14 @@ function bgCountDraw(c, S) {
   bgTxt(c, 'Prêt ?', W / 2, H / 2 - 110, 40, '#ffd76e');
   c.restore();
 }
+// how each one is played with a gamepad
+const BG_PAD = {
+  jongle: 'Stick gauche : courir · Ⓐ : foncer',
+  curling: 'Stick gauche : viser · garde Ⓐ : la force, relâche : lancer · garde Ⓐ : balayer',
+  simon: '◀ ▶ ou stick gauche : choisir un volcan · Ⓐ : le faire chanter',
+  billard: 'Stick gauche : viser · stick droit ou ▲ ▼ : la force · Ⓐ : tirer',
+  chorale: 'Ⓧ gauche · Ⓐ bas · Ⓨ haut · Ⓑ droite, ou la croix',
+};
 // the panel over the mini-game: rules before, pause, and the result
 function bgPanel(kind, res) {
   const B = BG_.B,
@@ -4958,6 +5007,12 @@ function bgPanel(kind, res) {
     }
     btn(res.win ? 'Rejouer' : '↻ Réessayer', bgPlay, res.win && res.newRobe ? '' : 'primary');
     btn('Retour à la carte', bonusQuit);
+  }
+  const gt = GPAD.on && kind !== 'end' && !res && BG_PAD[B.game];
+  if (gt) {
+    const q = document.createElement('p');
+    q.textContent = '🎮 ' + gt;
+    p.append(q);
   }
   p.append(row);
   setTimeout(() => {
@@ -5703,14 +5758,15 @@ const BG_SIMON = {
 };
 
 /* --- 4. le Billard cosmique (Néant) --- */
+// (no star straight behind a planet or the black hole: each can be aimed at)
 const BI_STAGES = [
   {
     p: [{ x: 820, y: 450, r: 60, m: 9e6, col: '#6fb8ff' }],
     s: [
       [820, 255],
-      [1030, 450],
+      [1050, 330],
       [820, 645],
-      [1320, 450],
+      [1300, 690],
     ],
   },
   {
@@ -5722,8 +5778,8 @@ const BI_STAGES = [
       [640, 150],
       [830, 450],
       [1020, 790],
-      [1210, 600],
-      [1420, 260],
+      [1190, 470],
+      [1400, 340],
     ],
   },
   {
@@ -5732,9 +5788,9 @@ const BI_STAGES = [
     moon: { R: 175, w: 0.6, r: 18, m: 1.6e6 },
     s: [
       [760, 270],
-      [990, 600],
-      [1400, 560],
-      [1240, 120],
+      [1000, 650],
+      [1250, 740],
+      [1150, 150],
       [540, 640],
     ],
   },
@@ -5798,7 +5854,7 @@ const BG_BILLARD = {
       C.y += C.vy * h;
       C.l += h;
       for (const s of S.stars)
-        if (!s.got && Math.hypot(s.x - C.x, s.y - C.y) < 30) {
+        if (!s.got && Math.hypot(s.x - C.x, s.y - C.y) < 44) {
           s.got = 1;
           sfx('coin');
           bgBurst(S, s.x, s.y, '#ffd76e', 16, 300);
@@ -7848,9 +7904,11 @@ function jgDraw(c, S, t) {
   if (S.t < 4)
     bgTxt(
       c,
-      bgDevice() === 'pc'
-        ? '← → pour courir · Espace pour foncer · attrape-les tous !'
-        : 'Appuie sur un côté pour courir · touche deux fois pour foncer !',
+      GPAD.on
+        ? 'Stick gauche pour courir · Ⓐ pour foncer · attrape-les tous !'
+        : bgDevice() === 'pc'
+          ? '← → pour courir · Espace pour foncer · attrape-les tous !'
+          : 'Appuie sur un côté pour courir · touche deux fois pour foncer !',
       BW / 2,
       210,
       32,
@@ -8457,12 +8515,16 @@ function cuDraw(c, S, t) {
   );
   const hint =
     S.ph === 'aim'
-      ? 'Vise, puis garde appuyé pour choisir la force'
+      ? GPAD.on
+        ? 'Vise avec le stick gauche, puis garde Ⓐ pour la force'
+        : 'Vise, puis garde appuyé pour choisir la force'
       : S.ph === 'charge'
         ? 'Relâche au bon moment !'
         : sweep
           ? '🧹 Le Yéti balaie !'
-          : 'Garde appuyé (ou Espace) pour balayer : la pierre glisse plus loin';
+          : 'Garde ' +
+            (GPAD.on ? 'Ⓐ' : 'appuyé (ou Espace)') +
+            ' pour balayer : la pierre glisse plus loin';
   bgPill(c, BW / 2, CU.y1 + 46, 760, 54, 'center');
   bgTxt(c, hint, BW / 2, CU.y1 + 82, 26, '#fff');
   if (S.msgT > 0) bgTxt(c, S.msg, BW / 2, CU.y0 + 90, 48, '#ff8a8a');
@@ -8676,6 +8738,28 @@ function siDraw(c, S, t) {
           g: -20,
         });
   });
+  // with a gamepad: an arrow over the chosen volcano, and its tablet lit up
+  const gv = GPAD.on && !S.pre && S.gp != null && S.v && S.v.find(v => v.slot === S.gp);
+  if (gv) {
+    const y = 455 + Math.sin(t * 6) * 8;
+    c.save();
+    c.globalAlpha = S.ph === 'input' ? 1 : 0.45;
+    c.fillStyle = '#ffd76e';
+    c.strokeStyle = '#2a1206';
+    c.lineWidth = 6;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(gv.x - 34, y - 44);
+    c.lineTo(gv.x + 34, y - 44);
+    c.lineTo(gv.x, y);
+    c.closePath();
+    c.stroke();
+    c.fill();
+    c.strokeStyle = '#ffd76e';
+    bgRR(c, gv.x - 37, 841, 74, 55, 14);
+    c.stroke();
+    c.restore();
+  }
   for (const p of S.fx || []) {
     c.globalAlpha = clamp(p.l * 1.5, 0, 1);
     c.fillStyle = p.c;
@@ -8707,7 +8791,9 @@ function siDraw(c, S, t) {
       : S.ph === 'swap'
         ? '👀 Ils changent de place ! Suis-les des yeux…'
         : S.ph === 'input'
-          ? '🎶 À toi ! Clique les volcans (ou touches 1 à 5)'
+          ? GPAD.on
+            ? '🎶 À toi ! ◀ ▶ choisir · Ⓐ faire chanter'
+            : '🎶 À toi ! Clique les volcans (ou touches 1 à 5)'
           : '';
   if (hint) {
     bgPill(c, BW / 2, 126, 700, 54, 'center');
@@ -9103,6 +9189,118 @@ function tinyTiti(c, t, rob, dark, walking, walk, bob, orb) {
   c.restore();
   c.restore();
 }
+// the black hole (5.1.1): a tilted disc of burning gas, brighter on the side that comes towards you; its light is bent
+// above and below the black ball, a thin ring of light holds on around it, and dust spirals in
+function biHole(c, H, t) {
+  const r = H.r * 1.12,
+    TILT = -0.32,
+    SQ = 0.27;
+  c.save();
+  c.translate(H.x, H.y);
+  const halo = c.createRadialGradient(0, 0, r, 0, 0, r * 6);
+  halo.addColorStop(0, 'rgba(255,150,70,.42)');
+  halo.addColorStop(0.3, 'rgba(190,70,255,.26)');
+  halo.addColorStop(1, 'rgba(60,20,140,0)');
+  c.fillStyle = halo;
+  c.beginPath();
+  c.arc(0, 0, r * 6, 0, TAU);
+  c.fill();
+  c.rotate(TILT);
+  c.lineCap = 'round';
+  // one half of the disc: rings from white-hot to violet, then streaks turning faster near the middle
+  const half = front => {
+    const a0 = front ? 0 : Math.PI,
+      a1 = a0 + Math.PI;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'butt';
+    for (let i = 0; i < 13; i++) {
+      const f = i / 12,
+        R = r * (1.5 + f * 2.5),
+        g = c.createLinearGradient(-R, 0, R, 0),
+        col =
+          f < 0.25 ? '255,236,196' : f < 0.5 ? '255,176,84' : f < 0.75 ? '255,96,96' : '176,77,255',
+        al = (1 - f * 0.72) * 0.55;
+      g.addColorStop(0, 'rgba(' + col + ',' + al + ')');
+      g.addColorStop(0.55, 'rgba(' + col + ',' + al * 0.55 + ')');
+      g.addColorStop(1, 'rgba(' + col + ',' + al * 0.28 + ')');
+      c.strokeStyle = g;
+      c.lineWidth = r * 0.2;
+      c.beginPath();
+      c.ellipse(0, 0, R, R * SQ, 0, a0, a1);
+      c.stroke();
+    }
+    for (let i = 0; i < 26; i++) {
+      const R = r * (1.5 + ((i * 0.618) % 1) * 2.4),
+        w = 3.4 / Math.pow(R / r, 1.5),
+        a = (((i * 2.4 - t * w * 1.5) % TAU) + TAU) % TAU,
+        b = a + 0.5;
+      // (only the part of the streak that is on this half)
+      for (const o of [0, -TAU]) {
+        const s = Math.max(a + o, a0),
+          e = Math.min(b + o, a1);
+        if (e <= s) continue;
+        c.strokeStyle =
+          'rgba(255,' +
+          (244 - i * 3) +
+          ',' +
+          (220 - i * 4) +
+          ',' +
+          (0.35 + (0.35 * (1 - Math.cos(s))) / 2) +
+          ')';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.ellipse(0, 0, R, R * SQ, 0, s, e);
+        c.stroke();
+      }
+    }
+    c.restore();
+  };
+  half(false);
+  // the light of the far side of the disc, bent over the top and under the bottom
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (const [R, w, col] of [
+    [1.62, 0.5, 'rgba(255,120,80,.28)'],
+    [1.42, 0.34, 'rgba(255,180,96,.5)'],
+    [1.24, 0.16, 'rgba(255,240,206,.75)'],
+  ]) {
+    c.strokeStyle = col;
+    c.lineWidth = r * w;
+    c.beginPath();
+    c.arc(0, 0, r * R, Math.PI * 1.02, Math.PI * 1.98);
+    c.stroke();
+    c.lineWidth = r * w * 0.5;
+    c.beginPath();
+    c.arc(0, 0, r * (R * 0.55 + 0.5), 0.12, Math.PI - 0.12);
+    c.stroke();
+  }
+  c.restore();
+  c.fillStyle = '#000';
+  c.beginPath();
+  c.arc(0, 0, r, 0, TAU);
+  c.fill();
+  c.strokeStyle = 'rgba(255,246,224,' + (0.8 + 0.15 * Math.sin(t * 3)) + ')';
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.arc(0, 0, r * 1.05, 0, TAU);
+  c.stroke();
+  half(true);
+  // dust falling in
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++) {
+    const k = (t * 0.22 + i / 16) % 1,
+      R = r * (5.6 - 3.2 * k),
+      a = i * 2.4 - k * k * 9 - t * 0.2,
+      s = 1 + 2 * (1 - k);
+    c.fillStyle =
+      'rgba(' + (i % 3 ? '255,206,150' : '214,160,255') + ',' + Math.sin(k * Math.PI) * 0.85 + ')';
+    c.beginPath();
+    c.arc(Math.cos(a) * R, Math.sin(a) * R * (SQ + 0.25 * (1 - k)), s, 0, TAU);
+    c.fill();
+  }
+  c.restore();
+}
 function biDraw(c, S, t) {
   c.drawImage(bgCache('billard', BW, BH, biBG), 0, 0, BW, BH);
   const st = S.st0 || BI_STAGES[0];
@@ -9129,34 +9327,7 @@ function biDraw(c, S, t) {
     c.arc(mx + 5, my + 3, 4, 0, TAU);
     c.fill();
   }
-  if (st.hole) {
-    const H = st.hole;
-    c.save();
-    c.translate(H.x, H.y);
-    const hg = c.createRadialGradient(0, 0, H.r, 0, 0, H.r * 4);
-    hg.addColorStop(0, 'rgba(176,77,255,.5)');
-    hg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = hg;
-    c.beginPath();
-    c.arc(0, 0, H.r * 4, 0, TAU);
-    c.fill();
-    c.rotate(t * 1.5);
-    for (let k = 0; k < 4; k++) {
-      c.strokeStyle = ['#b04dff', '#ff7ad9', '#ffd76e', '#4ad0ff'][k];
-      c.lineWidth = 5 - k;
-      c.beginPath();
-      c.ellipse(0, 0, H.r * (1.6 + k * 0.45), H.r * (0.7 + k * 0.2), k * 0.8, k, k + 4.2);
-      c.stroke();
-    }
-    c.restore();
-    c.fillStyle = '#000';
-    c.beginPath();
-    c.arc(H.x, H.y, H.r, 0, TAU);
-    c.fill();
-    c.strokeStyle = '#ffd76e';
-    c.lineWidth = 2;
-    c.stroke();
-  }
+  if (st.hole) biHole(c, st.hole, t);
   for (const s of S.stars || st.s.map(([x, y]) => ({ x, y }))) {
     if (s.got) continue;
     const p = 1 + 0.12 * Math.sin(t * 4 + s.x);
@@ -9213,22 +9384,26 @@ function biDraw(c, S, t) {
       y = L.y,
       vx = (dx / AL) * v,
       vy = (dy / AL) * v;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0, on = true; i < 64 && on; i++) {
       const h = 0.012;
-      for (let k = 0; k < 2; k++) {
-        const [ax, ay] = biGrav(st, x, y, S.gt);
+      for (let k = 0; k < 2 && on; k++) {
+        const [ax, ay, hit] = biGrav(st, x, y, S.gt + (i * 2 + k) * h);
+        if (hit) {
+          on = false;
+          break;
+        }
         vx += ax * h;
         vy += ay * h;
         x += vx * h;
         y += vy * h;
       }
-      if (i % 3 === 0) {
-        c.fillStyle = `rgba(159,227,255,${0.9 - i / 50})`;
+      if (on && i % 3 === 0) {
+        c.fillStyle = `rgba(159,227,255,${0.95 - i / 80})`;
         c.beginPath();
-        c.arc(x, y, 5 - i / 12, 0, TAU);
+        c.arc(x, y, 5 - i / 18, 0, TAU);
         c.fill();
       }
-    }
+    } // (1.5 s ahead: how the planets bend the way)
     const pw = Math.min(1, AL / 260);
     bgPill(c, L.x + 40, L.y - 70, 150, 36);
     c.fillStyle = pw > 0.85 ? '#ff7a5a' : '#9fe3ff';
@@ -9271,7 +9446,9 @@ function biDraw(c, S, t) {
   bgPill(c, BW / 2, BH - 64, 760, 48, 'center');
   bgTxt(
     c,
-    'Appuie, tire en arrière puis relâche, comme un lance-pierre',
+    GPAD.on
+      ? 'Stick gauche : viser · stick droit ou ▲ ▼ : la force · Ⓐ : tirer'
+      : 'Appuie, tire en arrière puis relâche, comme un lance-pierre',
     BW / 2,
     BH - 31,
     24,
@@ -10232,7 +10409,14 @@ function chDraw(c, S, t) {
   if (!P)
     for (let i = 0; i < 4; i++) {
       bgPill(c, g.lx[i], H - 54, 84, 40, 'center');
-      bgTxt(c, CH_DIR[i] + ' ' + K[i].toUpperCase(), g.lx[i], H - 24, 24, '#ffd76e');
+      bgTxt(
+        c,
+        CH_DIR[i] + ' ' + (GPAD.on ? 'ⓍⒶⓎⒷ'[i] : K[i].toUpperCase()),
+        g.lx[i],
+        H - 24,
+        24,
+        '#ffd76e'
+      );
     }
   // HUD: progress, precision gauge with the 80 % mark, the part of the song, the streak
   const doneN = song.notes.filter(n => n.done).length,
@@ -10518,6 +10702,7 @@ function levelWin() {
     G.newSyms.push('halo:');
   }
   G.over = true;
+  updUI();
   G.flash = 0.6;
   for (let i = 0; i < 30; i++)
     part(
@@ -10614,6 +10799,7 @@ function storyPage(kind, then) {
 }
 const STORYP = { on: false };
 function levelFail() {
+  updUI();
   if (G.failNow) showResult(false, 0);
   else later(1, () => showResult(false, 0));
 } // (G.failNow: after the 3D defeat, at once)

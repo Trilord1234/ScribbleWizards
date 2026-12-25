@@ -1117,7 +1117,7 @@
       if (!MAP.amp || !mapShown() || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      progSkip();
+      if (!['g', 'G', 'Escape'].includes(e.key)) progSkip();
     },
     true
   );
@@ -1133,6 +1133,17 @@
   );
 
   // ---- wrappers ----
+  // (the way back, the grimoire and the hard mode do nothing meanwhile, and do not skip the show either)
+  document.addEventListener(
+    'click',
+    e => {
+      if (e.target.closest && e.target.closest('#scr-levels.busy :is(.back,.bookbtn,#hardbtn)')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    },
+    true
+  );
   const _render = renderLevels;
   renderLevels = function () {
     if (MAP.amp) {
@@ -1148,6 +1159,11 @@
     }
     const r = _render.apply(this, arguments);
     try {
+      // (from the first frame: nothing else can be opened before the stars have landed)
+      if (pendingProg().length) {
+        MAP.cardHeld = true;
+        $('#scr-levels').classList.add('busy');
+      }
       if (pendingProg().length && MAP.autoWalk) {
         MAP.amAW = MAP.autoWalk; // the walk on to the next level waits for the show
         MAP.autoWalk = false;
@@ -1289,6 +1305,8 @@
       try {
         hold = !!mapBonusReveal.pending(); // (its reveal starts this very frame)
       } catch (e) {}
+    if (!hold && MAP.cardHeld && pendingProg().length) hold = true; // (the stars start this very frame)
+    $('#scr-levels').classList.toggle('busy', hold);
     if (hold) {
       MAP.cardHeld = true;
       mc.style.visibility = 'hidden';

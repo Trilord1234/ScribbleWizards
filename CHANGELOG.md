@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [5.1.1]
+
+### Added
+- **What hurts the spectres**, in every level where some appear: the five drawings (Fantôme, Éclair, Étoile, Note de musique, Bombe) show on the level's card on the map, under the hearts before the first wave and in the « Des spectres arrivent ! » window. Those not won yet have a padlock, those in the circle shine, and a small ghost marks them in the grimoire.
+- **The homing spells also chase the enemy's shots**: the Aimant ball goes for the closest target, monster or shot (in a duel, the other wizard's balls), and the shooting stars of the Étoile break the shots that pass near them.
+- **Every mini-game has its own gamepad controls**, without the cursor. Curling: the left stick turns the arrow, hold Ⓐ for the strength, let go to throw, hold it again to sweep. Volcanoes: left / right choose one, Ⓐ makes it sing. Billiards: the left stick aims, the right stick or up / down give the strength, Ⓐ shoots. The choir shows the buttons under its arrows, and its rhythm setting is tapped with Ⓐ. The cursor waits on the main button of each panel, and Ⓑ or ☰ goes back to a paused game.
+- **The cosmic billiards are a little easier**: no star hides right behind a planet any more, a comet catches a star from further away, and the dotted line shows more of its way. **The black hole has a new look**: a tilted disc of burning gas, its light bent around it, and dust falling in.
+
+### Changed
+- **The reminder about the spectres comes once**, before the first wave. The bubble that offered to equip the Fantôme in the middle of the fight is gone, since the circle cannot change during a wave.
+
+### Fixed
+- **« Le Panier à Gloubis » with a gamepad**: the left stick runs left and right, Ⓐ (or a right trigger) dashes, and the cursor is hidden while playing.
+- **The spells that pull no longer bring the monsters closer to the wizard** in the adventure: Aimant ×2 and ×3, Deux traits, Trou noir and Aspirateur à fantômes gather them on the far side, or only slow them down. The blasts (Bombe, Deux traits…) throw them away from the wizard, even those hit from behind.
+- **The wave tab shows the monsters of the world you are in**: fire yetis and ember bats in the lava, ice bats in the snow… Every monster now fits whole in its picture.
+- **Nothing interrupts the stars any more**: while they land on the level, on the map, the grimoire, « Retour » and the hard mode button wait for the end of the show (a tap elsewhere still skips it). At the end of a fight too, the grimoire and the pause stay closed until the result.
+
 ## [5.1.0]
 
 ### Added

@@ -1308,7 +1308,7 @@
    * ===================================================================================================== */
   let FROM_MAP = null;
   const mapFree = () =>
-    !(typeof MAP !== 'undefined' && (MAP.suck || MAP.ascend)) &&
+    !(typeof MAP !== 'undefined' && (MAP.suck || MAP.ascend || MAP.cardHeld)) &&
     !(typeof BG_ !== 'undefined' && BG_.on) &&
     !isOpenBook();
   let mapBtn = null;

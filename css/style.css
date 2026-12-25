@@ -289,6 +289,13 @@ body.induel .tools {
 body.waving .bookbtn {
   display: none;
 }
+body.lvend #menubtn {
+  visibility: hidden;
+}
+#scr-levels.busy :is(.back, .bookbtn, #hardbtn) {
+  opacity: 0.35;
+  cursor: default;
+}
 @media (prefers-reduced-motion: reduce) {
   .wavetab .wt-a {
     animation: none;
@@ -5774,59 +5781,6 @@ body {
   filter: drop-shadow(0 2px 0 #2a1400);
   animation: gpPoint 0.8s ease-in-out infinite;
 }
-/* in-level hint bubble (does not block the game) */
-.gp-tip {
-  position: fixed;
-  z-index: 10030;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(94vw, 640px);
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: #2c2070ee;
-  border: 2px solid #f6c453;
-  color: #fff;
-  font:
-    800 clamp(13px, 2.4vmin, 18px) Nunito,
-    sans-serif;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-  animation: gpPopX 0.4s cubic-bezier(0.2, 1.5, 0.4, 1);
-}
-.gp-tip[hidden] {
-  display: none;
-}
-.gp-tip .gp-tic {
-  flex: none;
-  display: grid;
-  place-items: center;
-}
-.gp-tip .gp-ttx {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: center;
-  text-wrap: balance;
-}
-.gp-tip .btn {
-  flex: none;
-  min-height: 40px;
-  padding: 0 12px;
-  font:
-    900 15px Nunito,
-    sans-serif;
-  background: #f6c453;
-  color: #2a1400;
-  border-color: #fff1b8;
-}
-.gp-tip canvas {
-  width: 36px;
-  height: 36px;
-}
 /* 4. the « turn your phone » screen */
 .gp-rot {
   position: fixed;
@@ -7432,4 +7386,121 @@ html {
 }
 #gphello b {
   color: #ffd76e;
+}
+
+/* what hurts the spectres (gameplay.js) */
+.gp-weak {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+.gp-weak i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #1e1846;
+  border: 1.5px solid #6b5bb8;
+}
+.gp-weak i canvas {
+  width: 22px;
+  height: 22px;
+}
+.gp-weak i.no {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.gp-weak i.no::after {
+  content: '🔒';
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  font-size: 12px;
+  line-height: 1;
+}
+.gp-weak i.on {
+  border-color: #ffd76e;
+  box-shadow: 0 0 9px #ffd76e;
+}
+.gp-weakbox {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: rgba(23, 17, 61, 0.82);
+  border: 1px solid #bfe8ff88;
+  color: #eaf6ff;
+  font:
+    800 14px Nunito,
+    sans-serif;
+  pointer-events: none;
+}
+.gp-weakbox[hidden] {
+  display: none;
+}
+.mapcard .mc-eth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin: 5px 0;
+  font:
+    800 13px Nunito,
+    sans-serif;
+  color: #dff1ff;
+}
+.ethlv
+  #palette
+  .sym:is(
+    [data-k='ghost'],
+    [data-k='bolt'],
+    [data-k='star'],
+    [data-k='note'],
+    [data-k='bomb']
+  )::after {
+  content: '👻';
+  position: absolute;
+  right: 4px;
+  top: 14px;
+  font-size: 15px;
+  line-height: 1;
+  filter: drop-shadow(0 0 4px #bfe8ff);
+}
+@media (max-height: 520px) {
+  .gp-weakbox {
+    font-size: 12px;
+    gap: 5px;
+    padding: 2px 6px;
+  }
+  .gp-weakbox .gp-weak i {
+    width: 23px;
+    height: 23px;
+  }
+  .gp-weakbox .gp-weak i canvas {
+    width: 18px;
+    height: 18px;
+  }
+  .mapcard:has(.mc-eth) .mc-th {
+    height: 46px;
+    object-fit: cover;
+    object-position: 50% 100%;
+  }
+  .mapcard .mc-eth {
+    margin: 2px 0;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .mapcard .mc-eth .gp-weak i {
+    width: 24px;
+    height: 24px;
+  }
+  .mapcard .mc-eth .gp-weak i canvas {
+    width: 19px;
+    height: 19px;
+  }
 }

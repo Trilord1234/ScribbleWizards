@@ -5,6 +5,7 @@ const menuEl = $('#menu');
 let scrCur = 'title',
   optFrom = 'title';
 function showScr(id) {
+  if (id === 'pause' && levelEnding()) return;
   if (id === 'options') optFrom = scrCur === 'options' ? optFrom : scrCur;
   scrCur = id;
   menuEl.hidden = false;
@@ -1186,7 +1187,8 @@ function mapCard() {
   b.className = 'mbtn';
   b.textContent = (ADV.hard && hardUnlocked() ? '💀 ' : '') + 'Jouer ▶';
   b.addEventListener('click', () => mapPlay());
-  el.append(th, h, n, s, r, b);
+  const we = GP.ethCard(L);
+  el.append(th, h, n, s, ...(we ? [we] : []), r, b);
   el.hidden = false;
 }
 /* ----- l'étoile vide (v3.4) : elle se remplit avec les étoiles des niveaux, en mode normal et Difficile ----- */
@@ -4075,7 +4077,7 @@ setTimeout(() => {
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
-const GAME_VERSION = '5.1.0',
+const GAME_VERSION = '5.1.1',
   GAME_REPO = 'Trilord1234/ScribbleWizards';
 const verNum = v =>
   String(v || '')
@@ -4431,6 +4433,7 @@ $('#res-map').addEventListener('click', () => {
   showScr('levels');
 });
 $('#menubtn').addEventListener('click', () => {
+  if (levelEnding()) return;
   sfx('click');
   showScr('pause');
 });
@@ -4447,6 +4450,7 @@ window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || bookOpen || e.defaultPrevented) return;
   e.preventDefault();
   if (G.sub === 'menu') {
+    if (scrCur === 'levels' && MAP.cardHeld) return;
     if (scrCur && scrCur !== 'title')
       showScr(scrCur === 'levels' ? 'solo' : scrCur === 'options' ? optFrom : 'title');
     return;

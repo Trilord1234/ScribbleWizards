@@ -505,6 +505,26 @@ function zoneFx(e, dt, isMage) {
 function zoneFxAll(e, dt, isMage) {
   return SYN3.sand(e, dt, isMage, zoneFx0(e, dt, isMage));
 }
+// In the adventure, what pulls or throws a monster never brings it closer to the wizard (Aimant, Deux traits, Trou noir,
+// Aspirateur à fantômes): awayFrom = the side away from him; pullX = where a pull starts, on the farthest monster it can
+// catch, so the monsters gather there; pullStep = a step of that pull, 0 if it would go towards him (he is then only held)
+const awayFrom = x => (x < WZ[0].x ? -1 : 1);
+function pullX(x, y, R, own) {
+  if (G.mode !== 'arena') return x;
+  const s = awayFrom(x);
+  let bx = x;
+  for (const e of G.enemies)
+    if (
+      isFoe(e, own) &&
+      !heavy(e) &&
+      awayFrom(e.x) === s &&
+      (e.x - bx) * s > 0 &&
+      Math.hypot(e.x - x, e.y - e.h / 2 - y) < R
+    )
+      bx = e.x;
+  return clamp(bx, 40, W - 40);
+}
+const pullStep = (e, v) => (G.mode === 'arena' && v * awayFrom(e.x) < 0 ? 0 : v);
 function zoneFx0(e, dt, isMage) {
   let sf = 1;
   for (const z of G.zones) {
@@ -516,7 +536,10 @@ function zoneFx0(e, dt, isMage) {
     }
     if (z.t === 'hole' && d < z.r) {
       if (!isMage && !heavy(e)) {
-        e.x += ((z.x - e.x) / (d + 1)) * 260 * dt;
+        const s = ((z.x - e.x) / (d + 1)) * 260 * dt,
+          q = pullStep(e, s);
+        e.x += q;
+        if (q !== s) sf *= 0.5;
         if (EK[e.kind].fly) e.cruise += (z.y - e.cruise) * dt;
       }
       if (d < 90) dmgEnemy(e, 14 * dt, null, true);
@@ -569,7 +592,10 @@ function zoneFx0(e, dt, isMage) {
     if (z.t === 'ice' && Math.abs(e.x - z.x) < z.r && e.y > GROUND - 40) sf *= 0.35;
     if (z.t === 'blizzard' && Math.abs(e.x - z.x) < z.r) sf *= 0.3;
     if (z.t === 'pull' && d < z.r && !isMage && !heavy(e)) {
-      e.x += ((z.x - e.x) / (d + 1)) * 420 * dt;
+      const s = ((z.x - e.x) / (d + 1)) * 420 * dt,
+        q = pullStep(e, s);
+      e.x += q;
+      if (q !== s) sf *= 0.5;
       if (EK[e.kind].fly) e.y += (z.y - e.y) * 2 * dt;
     }
     if (z.t === 'web' && Math.abs(e.x - z.x) < z.r && e.y > GROUND - 40) {

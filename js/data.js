@@ -89,7 +89,7 @@ const SYMS = [
     k: 'star',
     n: 'Étoile',
     c: '#fff07a',
-    d: 'Lâche des étoiles filantes qui foncent sur les monstres et les étourdissent.',
+    d: 'Lâche des étoiles filantes qui foncent sur les monstres et les étourdissent. Elles cassent aussi les tirs ennemis.',
     bonus: 1,
   },
   { k: 'bolt', n: 'Éclair', c: '#fff59a', d: "L'éclair saute d'une cible à l'autre.", bonus: 1 },
@@ -97,7 +97,7 @@ const SYMS = [
     k: 'magnet',
     n: 'Aimant',
     c: '#ff6464',
-    d: 'Tête chercheuse : la balle poursuit la cible la plus proche.',
+    d: 'Tête chercheuse : la balle poursuit la cible la plus proche, même un tir ennemi.',
     bonus: 1,
   },
   {
@@ -306,8 +306,8 @@ const STACK_LEVELS = {
     ['Orage', 'la foudre tombe du ciel sur plusieurs monstres'],
   ],
   magnet: [
-    ['Aimant à monstres', "attire les monstres au point d'impact"],
-    ['Super aimant', 'attire encore plus loin'],
+    ['Aimant à monstres', 'regroupe les monstres, loin de toi'],
+    ['Super aimant', 'en regroupe encore plus, de plus loin'],
   ],
   bubble: [
     ['Grosse bulle', 'la bulle dure plus longtemps'],
