@@ -265,17 +265,16 @@ export function bossPage(kind, opts = {}) {
 #swpage canvas{width:min(92vw,calc(74vh * 1.53));height:auto;filter:drop-shadow(0 18px 40px rgba(0,0,0,.6))}
 #swpage .sub{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);width:min(92vw,900px);text-align:center;font:italic 400 clamp(16px,2.2vw,28px)/1.25 "SW Fell",Georgia,serif;color:#f6ecd0;text-shadow:0 2px 8px #000;pointer-events:none}
 #swpage .sub span{opacity:0;transition:opacity .3s}#swpage .sub span.on{opacity:1}
-#swpage button{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 20px "SW Fell",Georgia,serif;color:#fff3c8;background:rgba(40,20,70,.75);border:1px solid rgba(240,200,120,.6);border-radius:999px;padding:10px 20px;cursor:pointer}`;
+#swpage button{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 20px "SW Fell",Georgia,serif;color:#fff3c8;background:rgba(40,20,70,.75);border:1px solid rgba(240,200,120,.6);border-radius:999px;padding:10px 20px;cursor:var(--c-ptr,pointer)}`;
     ov.id = 'swpage'; sub.className = 'sub'; go.type = 'button'; go.textContent = 'Passer ⏭';
     cv.width = 1536 + 40; cv.height = 1024 + 40; ov.append(cv, sub, go); document.head.append(css); document.body.append(ov);
     requestAnimationFrame(() => (ov.style.opacity = '1'));
     const g = cv.getContext('2d');
     let T = 0, last = performance.now(), done = false, raf = 0, line = -1;
     const ev = {}, chars = [], lineEnd = {};
-    const close = () => { if (done) return; done = true; if (window.speechSynthesis) try { speechSynthesis.cancel() } catch (e) {} ov.style.opacity = '0'; setTimeout(() => { cancelAnimationFrame(raf); ov.remove(); css.remove(); resolve() }, 550) };
+    const close = () => { if (done) return; done = true; ov.style.opacity = '0'; setTimeout(() => { cancelAnimationFrame(raf); ov.remove(); css.remove(); resolve() }, 550) };
     go.addEventListener('click', close); const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); removeEventListener('keydown', onKey, true) } }; addEventListener('keydown', onKey, true);
-    // the voice (as in the opening): the words appear as they are said, and some of them start things in the picture
-    let voice = null; const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], fr = vs.filter(v => /^fr/i.test(v.lang)); voice = fr.find(v => /fr-FR/i.test(v.lang)) || fr[0] || null;
+    // the words appear one by one (as in the opening), and some of them start things in the picture
     const later = []; const at = (d, f) => later.push({ at: T + d, f });
     function say(i) {
       if (i >= S.lines.length) { at(0.6, () => { go.textContent = 'Continuer ▶'; go.focus() }); return }
@@ -283,13 +282,7 @@ export function bossPage(kind, opts = {}) {
       const words = plain.map(w => { const s = document.createElement('span'); s.textContent = w + ' '; sub.append(s); return s }), cues = (L.cues || []).map(c => c.slice());
       let shown = 0; const reveal = n => { for (; shown < Math.min(n, words.length); shown++) words[shown].classList.add('on'); chars[i] = shown >= words.length ? L.t.length : plain.slice(0, shown).join(' ').length; for (const c of cues) if (!c.done && plain.slice(0, shown).some(w => w.includes(c[0]))) { c.done = 1; ev[c[1]] = T; opts.event && opts.event(c[1]) } };
       const next = () => { lineEnd[i] = T; at(0.7, () => say(i + 1)) };
-      if (!(window.speechSynthesis && voice && !opts.mute)) { words.forEach((w, k) => at(0.3 * k, () => reveal(k + 1))); at(0.3 * words.length + 0.4, next); return }
-      const u = new SpeechSynthesisUtterance(L.t.replace(/…/g, '.')); u.voice = voice; u.lang = voice.lang; u.rate = 0.88; u.pitch = 0.86;
-      let gotB = false, ended = false; u.onboundary = e => { if (e.name && e.name !== 'word') return; gotB = true; reveal(L.t.slice(0, e.charIndex + 1).split(' ').length) };
-      u.onend = () => { if (ended) return; ended = true; reveal(words.length); next() }; u.onerror = () => { if (ended) return; ended = true; reveal(words.length); next() };
-      setTimeout(() => { if (!gotB) words.forEach((w, k) => setTimeout(() => { if (!gotB) reveal(k + 1) }, 260 * k)) }, 400);
-      setTimeout(() => { if (!ended && !done) { ended = true; reveal(words.length); next() } }, 12000);
-      speechSynthesis.speak(u);
+      words.forEach((w, k) => at(0.3 * k, () => reveal(k + 1))); at(0.3 * words.length + 0.4, next);
     }
     at(2.4, () => say(0)); setTimeout(() => opts.event && opts.event('open'), 700);
     const frame = now => {

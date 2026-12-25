@@ -128,7 +128,7 @@ function run(opts, resolve) {
   // ---------- the overlay ----------
   const css = document.createElement('style');
   css.textContent = `
-  #swoffer{position:fixed;inset:0;z-index:10000;background:#05030a;overflow:hidden;opacity:0;transition:opacity .6s;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+  #swoffer{position:fixed;inset:0;z-index:10000;background:#05030a;overflow:hidden;opacity:0;transition:opacity .6s;touch-action:none;user-select:none;-webkit-user-select:none;cursor:var(--c-ptr,pointer)}
   #swoffer canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #swoffer .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 52%,rgba(4,2,14,.62) 100%)}
   #swoffer .flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 38%,rgba(255,250,225,1) 0%,rgba(255,226,150,.85) 40%,rgba(255,200,90,.4) 100%);opacity:0;mix-blend-mode:screen}
@@ -136,7 +136,7 @@ function run(opts, resolve) {
   #swoffer .cnt{position:absolute;left:50%;top:max(14px,3.2vh);transform:translateX(-50%);font:900 clamp(22px,3.6vw,42px)/1 Nunito,system-ui,sans-serif;color:#ffd76e;-webkit-text-stroke:0;text-shadow:0 2px 0 #3a2208,0 0 3px #3a2208,0 0 18px rgba(255,200,90,.55);opacity:0;transition:opacity .5s,transform .25s;pointer-events:none;white-space:nowrap;letter-spacing:.02em}
   #swoffer .cnt.pop{transform:translateX(-50%) scale(1.12)}
   #swoffer .ttl{position:absolute;left:0;right:0;top:10%;text-align:center;font:900 clamp(26px,5vw,64px)/1.1 Nunito,system-ui,sans-serif;color:#fff3b0;text-shadow:0 3px 0 rgba(80,50,10,.85),0 0 4px rgba(80,50,10,.9),0 0 30px rgba(255,220,140,.6);opacity:0;transition:opacity .8s;pointer-events:none}
-  #swoffer .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:pointer;z-index:2}
+  #swoffer .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:var(--c-ptr,pointer);z-index:2}
   #swoffer .skip:hover,#swoffer .skip:focus-visible{background:rgba(60,30,110,.8);outline:2px solid #d9a6ff}`;
   const ov = document.createElement('div'); ov.id = 'swoffer'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'L’offrande des étoiles');
   const canvas = document.createElement('canvas'), vig = document.createElement('div'), flashEl = document.createElement('div'), fadeEl = document.createElement('div'), cnt = document.createElement('div'), ttl = document.createElement('div'), skip = document.createElement('button');

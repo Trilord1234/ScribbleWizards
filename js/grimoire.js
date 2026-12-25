@@ -792,46 +792,75 @@ const GSPELL = (function () {
     '#6fb7ff',
     '#ffe28a',
   ];
-  function hudFrame(c, t) {
-    const x = W - 190,
-      y = 84;
+  // the ring: r = its radius, s = its scale (1 in the HUD); part: 'glow' draws only the light of the gems (grimoire)
+  function ring(c, x, y, r, s, t, part) {
     c.save();
-    c.lineWidth = 5;
-    c.strokeStyle = '#5a2e08';
-    c.beginPath();
-    c.arc(x, y, 71, 0, TAU);
-    c.stroke();
-    const g = c.createLinearGradient(x - 70, y - 70, x + 70, y + 70);
-    g.addColorStop(0, '#fff0b8');
-    g.addColorStop(0.35, '#d9a640');
-    g.addColorStop(0.6, '#8a5a14');
-    g.addColorStop(1, '#f0c860');
-    c.strokeStyle = g;
-    c.lineWidth = 3;
-    c.stroke();
-    c.lineWidth = 1;
-    c.strokeStyle = 'rgba(255,233,168,.7)';
-    c.beginPath();
-    c.arc(x, y, 75, 0, TAU);
-    c.stroke();
+    if (part !== 'glow') {
+      c.lineWidth = 5 * s;
+      c.strokeStyle = '#5a2e08';
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.stroke();
+      const g = c.createLinearGradient(x - r, y - r, x + r, y + r);
+      g.addColorStop(0, '#fff0b8');
+      g.addColorStop(0.35, '#d9a640');
+      g.addColorStop(0.6, '#8a5a14');
+      g.addColorStop(1, '#f0c860');
+      c.strokeStyle = g;
+      c.lineWidth = 3 * s;
+      c.stroke();
+      c.lineWidth = s;
+      c.strokeStyle = 'rgba(255,233,168,.7)';
+      c.beginPath();
+      c.arc(x, y, r + 4 * s, 0, TAU);
+      c.stroke();
+    }
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU - Math.PI / 2,
         tw = 0.6 + 0.4 * Math.sin((t || 0) * 2 + i * 1.7);
       c.save();
-      c.translate(x + Math.cos(a) * 72, y + Math.sin(a) * 72);
+      c.translate(x + Math.cos(a) * (r + s), y + Math.sin(a) * (r + s));
       c.rotate(a + Math.PI / 4);
       c.shadowColor = GEMS[i];
-      c.shadowBlur = 8 * tw;
+      c.shadowBlur = 8 * s * tw;
       c.fillStyle = '#3a2208';
-      c.fillRect(-5, -5, 10, 10);
+      c.fillRect(-5 * s, -5 * s, 10 * s, 10 * s);
       c.fillStyle = GEMS[i];
-      c.fillRect(-3.5, -3.5, 7, 7);
+      c.fillRect(-3.5 * s, -3.5 * s, 7 * s, 7 * s);
       c.shadowBlur = 0;
-      c.fillStyle = 'rgba(255,255,255,' + (0.5 * tw).toFixed(2) + ')';
-      c.fillRect(-3.5, -3.5, 3, 3);
+      c.fillStyle = 'rgba(255,255,255,' + (part === 'glow' ? 0.75 : 0.5 * tw).toFixed(2) + ')';
+      c.fillRect(-3.5 * s, -3.5 * s, 3 * s, 3 * s);
       c.restore();
     }
     c.restore();
+  }
+  const hudFrame = (c, t) => ring(c, W - 190, 84, 71, 1, t);
+  // around the big circle of the grimoire: drawn once per size on two pictures; the second one, the light of the gems,
+  // only fades in and out (style sheet), so the ring costs almost nothing while the book is open
+  {
+    const cb = $('#circlebox'),
+      base = el('canvas', 'gv-ring'),
+      glow = el('canvas', 'gv-ring gv-glow'),
+      M = 0.07; // (margin around the box)
+    cb.append(base, glow);
+    new ResizeObserver(() => {
+      const w = cb.clientWidth,
+        d = Math.min(2, window.devicePixelRatio || 1),
+        n = Math.round(w * (1 + 2 * M) * d);
+      if (!w) return;
+      for (const k of [base, glow]) {
+        k.width = k.height = n;
+        ring(
+          k.getContext('2d'),
+          n / 2,
+          n / 2,
+          w * 0.512 * d,
+          (w / 142) * 0.62 * d,
+          0.4,
+          k === glow ? 'glow' : ''
+        );
+      }
+    }).observe(cb);
   }
 
   /* ----- the reading list: an icon in front of each line ----- */

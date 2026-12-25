@@ -10445,6 +10445,7 @@ function startLevel(i) {
     G.tipT = 9;
   }
   updUI();
+  if (i === 0) TUT.begin();
 }
 function startAdvWave() {
   const L = G.level;

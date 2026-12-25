@@ -39,7 +39,7 @@ function duelEnd(loser) {
   sfx('ko');
   later(0.5, () => sfx('fanfare'));
   banner(
-    win.name + ' gagne !',
+    wName(win) + ' gagne !',
     (win.dark ? 'La magie noire' : 'La magie blanche') + " l'emporte. Revanche ?"
   );
   sfx('win');

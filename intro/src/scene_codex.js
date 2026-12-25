@@ -125,7 +125,7 @@ function run(opts, resolve) {
   #swcodex .ttl{position:absolute;left:0;right:0;top:6%;text-align:center;font:900 clamp(26px,5vw,62px)/1.1 Nunito,system-ui,sans-serif;color:#ffe7a8;text-shadow:0 3px 0 #2a0a40,0 0 5px #2a0a40,0 0 30px rgba(176,77,255,.8);opacity:0;transition:opacity .8s;pointer-events:none}
   #swcodex .sub{position:absolute;left:4%;right:4%;bottom:calc(max(14px,2vw) + 54px);text-align:center;font:800 clamp(12px,2vw,22px)/1.3 Nunito,system-ui,sans-serif;color:#f0e6ff;text-shadow:0 2px 0 #1a0a2a,0 0 10px rgba(20,10,40,.95);opacity:0;transition:opacity .8s;pointer-events:none}
   #swcodex .sub b{color:#ffd76e}
-  #swcodex .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:pointer;z-index:2}
+  #swcodex .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:var(--c-ptr,pointer);z-index:2}
   #swcodex .skip.off{opacity:0;pointer-events:none;visibility:hidden}
   #swcodex .skip.go{font:900 20px Nunito,system-ui,sans-serif;font-style:normal;color:#2a0a40;background:#ffd76e;border-color:#fff3b0;animation:swcxp2 .7s ease-in-out infinite alternate}
   @keyframes swcxp2{from{transform:scale(1)}to{transform:scale(1.07)}}
