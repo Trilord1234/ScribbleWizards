@@ -5758,14 +5758,15 @@ const BG_SIMON = {
 };
 
 /* --- 4. le Billard cosmique (Néant) --- */
+// (no star straight behind a planet or the black hole: each can be aimed at)
 const BI_STAGES = [
   {
     p: [{ x: 820, y: 450, r: 60, m: 9e6, col: '#6fb8ff' }],
     s: [
       [820, 255],
-      [1030, 450],
+      [1050, 330],
       [820, 645],
-      [1320, 450],
+      [1300, 690],
     ],
   },
   {
@@ -5777,8 +5778,8 @@ const BI_STAGES = [
       [640, 150],
       [830, 450],
       [1020, 790],
-      [1210, 600],
-      [1420, 260],
+      [1190, 470],
+      [1400, 340],
     ],
   },
   {
@@ -5787,9 +5788,9 @@ const BI_STAGES = [
     moon: { R: 175, w: 0.6, r: 18, m: 1.6e6 },
     s: [
       [760, 270],
-      [990, 600],
-      [1400, 560],
-      [1240, 120],
+      [1000, 650],
+      [1250, 740],
+      [1150, 150],
       [540, 640],
     ],
   },
@@ -5853,7 +5854,7 @@ const BG_BILLARD = {
       C.y += C.vy * h;
       C.l += h;
       for (const s of S.stars)
-        if (!s.got && Math.hypot(s.x - C.x, s.y - C.y) < 30) {
+        if (!s.got && Math.hypot(s.x - C.x, s.y - C.y) < 44) {
           s.got = 1;
           sfx('coin');
           bgBurst(S, s.x, s.y, '#ffd76e', 16, 300);
@@ -9188,6 +9189,118 @@ function tinyTiti(c, t, rob, dark, walking, walk, bob, orb) {
   c.restore();
   c.restore();
 }
+// the black hole (5.1.1): a tilted disc of burning gas, brighter on the side that comes towards you; its light is bent
+// above and below the black ball, a thin ring of light holds on around it, and dust spirals in
+function biHole(c, H, t) {
+  const r = H.r * 1.12,
+    TILT = -0.32,
+    SQ = 0.27;
+  c.save();
+  c.translate(H.x, H.y);
+  const halo = c.createRadialGradient(0, 0, r, 0, 0, r * 6);
+  halo.addColorStop(0, 'rgba(255,150,70,.42)');
+  halo.addColorStop(0.3, 'rgba(190,70,255,.26)');
+  halo.addColorStop(1, 'rgba(60,20,140,0)');
+  c.fillStyle = halo;
+  c.beginPath();
+  c.arc(0, 0, r * 6, 0, TAU);
+  c.fill();
+  c.rotate(TILT);
+  c.lineCap = 'round';
+  // one half of the disc: rings from white-hot to violet, then streaks turning faster near the middle
+  const half = front => {
+    const a0 = front ? 0 : Math.PI,
+      a1 = a0 + Math.PI;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'butt';
+    for (let i = 0; i < 13; i++) {
+      const f = i / 12,
+        R = r * (1.5 + f * 2.5),
+        g = c.createLinearGradient(-R, 0, R, 0),
+        col =
+          f < 0.25 ? '255,236,196' : f < 0.5 ? '255,176,84' : f < 0.75 ? '255,96,96' : '176,77,255',
+        al = (1 - f * 0.72) * 0.55;
+      g.addColorStop(0, 'rgba(' + col + ',' + al + ')');
+      g.addColorStop(0.55, 'rgba(' + col + ',' + al * 0.55 + ')');
+      g.addColorStop(1, 'rgba(' + col + ',' + al * 0.28 + ')');
+      c.strokeStyle = g;
+      c.lineWidth = r * 0.2;
+      c.beginPath();
+      c.ellipse(0, 0, R, R * SQ, 0, a0, a1);
+      c.stroke();
+    }
+    for (let i = 0; i < 26; i++) {
+      const R = r * (1.5 + ((i * 0.618) % 1) * 2.4),
+        w = 3.4 / Math.pow(R / r, 1.5),
+        a = (((i * 2.4 - t * w * 1.5) % TAU) + TAU) % TAU,
+        b = a + 0.5;
+      // (only the part of the streak that is on this half)
+      for (const o of [0, -TAU]) {
+        const s = Math.max(a + o, a0),
+          e = Math.min(b + o, a1);
+        if (e <= s) continue;
+        c.strokeStyle =
+          'rgba(255,' +
+          (244 - i * 3) +
+          ',' +
+          (220 - i * 4) +
+          ',' +
+          (0.35 + (0.35 * (1 - Math.cos(s))) / 2) +
+          ')';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.ellipse(0, 0, R, R * SQ, 0, s, e);
+        c.stroke();
+      }
+    }
+    c.restore();
+  };
+  half(false);
+  // the light of the far side of the disc, bent over the top and under the bottom
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (const [R, w, col] of [
+    [1.62, 0.5, 'rgba(255,120,80,.28)'],
+    [1.42, 0.34, 'rgba(255,180,96,.5)'],
+    [1.24, 0.16, 'rgba(255,240,206,.75)'],
+  ]) {
+    c.strokeStyle = col;
+    c.lineWidth = r * w;
+    c.beginPath();
+    c.arc(0, 0, r * R, Math.PI * 1.02, Math.PI * 1.98);
+    c.stroke();
+    c.lineWidth = r * w * 0.5;
+    c.beginPath();
+    c.arc(0, 0, r * (R * 0.55 + 0.5), 0.12, Math.PI - 0.12);
+    c.stroke();
+  }
+  c.restore();
+  c.fillStyle = '#000';
+  c.beginPath();
+  c.arc(0, 0, r, 0, TAU);
+  c.fill();
+  c.strokeStyle = 'rgba(255,246,224,' + (0.8 + 0.15 * Math.sin(t * 3)) + ')';
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.arc(0, 0, r * 1.05, 0, TAU);
+  c.stroke();
+  half(true);
+  // dust falling in
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++) {
+    const k = (t * 0.22 + i / 16) % 1,
+      R = r * (5.6 - 3.2 * k),
+      a = i * 2.4 - k * k * 9 - t * 0.2,
+      s = 1 + 2 * (1 - k);
+    c.fillStyle =
+      'rgba(' + (i % 3 ? '255,206,150' : '214,160,255') + ',' + Math.sin(k * Math.PI) * 0.85 + ')';
+    c.beginPath();
+    c.arc(Math.cos(a) * R, Math.sin(a) * R * (SQ + 0.25 * (1 - k)), s, 0, TAU);
+    c.fill();
+  }
+  c.restore();
+}
 function biDraw(c, S, t) {
   c.drawImage(bgCache('billard', BW, BH, biBG), 0, 0, BW, BH);
   const st = S.st0 || BI_STAGES[0];
@@ -9214,34 +9327,7 @@ function biDraw(c, S, t) {
     c.arc(mx + 5, my + 3, 4, 0, TAU);
     c.fill();
   }
-  if (st.hole) {
-    const H = st.hole;
-    c.save();
-    c.translate(H.x, H.y);
-    const hg = c.createRadialGradient(0, 0, H.r, 0, 0, H.r * 4);
-    hg.addColorStop(0, 'rgba(176,77,255,.5)');
-    hg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = hg;
-    c.beginPath();
-    c.arc(0, 0, H.r * 4, 0, TAU);
-    c.fill();
-    c.rotate(t * 1.5);
-    for (let k = 0; k < 4; k++) {
-      c.strokeStyle = ['#b04dff', '#ff7ad9', '#ffd76e', '#4ad0ff'][k];
-      c.lineWidth = 5 - k;
-      c.beginPath();
-      c.ellipse(0, 0, H.r * (1.6 + k * 0.45), H.r * (0.7 + k * 0.2), k * 0.8, k, k + 4.2);
-      c.stroke();
-    }
-    c.restore();
-    c.fillStyle = '#000';
-    c.beginPath();
-    c.arc(H.x, H.y, H.r, 0, TAU);
-    c.fill();
-    c.strokeStyle = '#ffd76e';
-    c.lineWidth = 2;
-    c.stroke();
-  }
+  if (st.hole) biHole(c, st.hole, t);
   for (const s of S.stars || st.s.map(([x, y]) => ({ x, y }))) {
     if (s.got) continue;
     const p = 1 + 0.12 * Math.sin(t * 4 + s.x);
@@ -9298,22 +9384,26 @@ function biDraw(c, S, t) {
       y = L.y,
       vx = (dx / AL) * v,
       vy = (dy / AL) * v;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0, on = true; i < 64 && on; i++) {
       const h = 0.012;
-      for (let k = 0; k < 2; k++) {
-        const [ax, ay] = biGrav(st, x, y, S.gt);
+      for (let k = 0; k < 2 && on; k++) {
+        const [ax, ay, hit] = biGrav(st, x, y, S.gt + (i * 2 + k) * h);
+        if (hit) {
+          on = false;
+          break;
+        }
         vx += ax * h;
         vy += ay * h;
         x += vx * h;
         y += vy * h;
       }
-      if (i % 3 === 0) {
-        c.fillStyle = `rgba(159,227,255,${0.9 - i / 50})`;
+      if (on && i % 3 === 0) {
+        c.fillStyle = `rgba(159,227,255,${0.95 - i / 80})`;
         c.beginPath();
-        c.arc(x, y, 5 - i / 12, 0, TAU);
+        c.arc(x, y, 5 - i / 18, 0, TAU);
         c.fill();
       }
-    }
+    } // (1.5 s ahead: how the planets bend the way)
     const pw = Math.min(1, AL / 260);
     bgPill(c, L.x + 40, L.y - 70, 150, 36);
     c.fillStyle = pw > 0.85 ? '#ff7a5a' : '#9fe3ff';
