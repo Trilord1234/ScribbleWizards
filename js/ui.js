@@ -2184,9 +2184,12 @@ function renderWizard() {
 // the monsters of the next wave, drawn small in the wave tab
 const MOB_THUMB = {};
 function mobThumb(kind) {
+  kind = biomeKind(kind); // (the world's own look: fire yeti, ember bat…)
   if (MOB_THUMB[kind]) return MOB_THUMB[kind];
-  const c = document.createElement('canvas');
+  const c = document.createElement('canvas'),
+    big = document.createElement('canvas');
   c.width = c.height = 96;
+  big.width = big.height = 288;
   MOB_THUMB[kind] = c;
   const keep = G.enemies.length,
     so = OPT.sfx,
@@ -2209,11 +2212,37 @@ function mobThumb(kind) {
     ox = e.x,
     k = Math.min(1.2, 80 / Math.max(e.w || 60, e.h || 60));
   try {
-    ctx = c.getContext('2d');
+    ctx = big.getContext('2d', { willReadFrequently: true });
     const D = EK[e.kind] || {};
     e.y = D.fly ? GROUND - (e.h || 60) * 0.6 : GROUND;
-    ctx.setTransform(k, 0, 0, k, 48 - ox * k, 92 - GROUND * k);
+    ctx.setTransform(k, 0, 0, k, 144 - ox * k, 230 - GROUND * k);
     drawEnemy(e);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // the whole monster, fitted in the picture (horns, wings, a spectre's hood…), without its soft glow and shadow
+    const im = ctx.getImageData(0, 0, 288, 288),
+      d = im.data;
+    let x0 = 288,
+      y0 = 288,
+      x1 = 0,
+      y1 = 0;
+    for (let i = 3, n = 0; i < d.length; i += 4, n++) {
+      d[i] = Math.max(0, ((d[i] - 55) * 255) / 125);
+      if (d[i] > 40) {
+        const x = n % 288,
+          y = (n / 288) | 0;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    if (x1 > x0 && y1 > y0) {
+      ctx.putImageData(im, 0, 0);
+      const w = x1 - x0 + 1,
+        h = y1 - y0 + 1,
+        s = Math.min(1.15, 90 / Math.max(w, h));
+      c.getContext('2d').drawImage(big, x0, y0, w, h, 48 - (w * s) / 2, 93 - h * s, w * s, h * s);
+    }
   } catch (_) {
   } finally {
     ctx = old;
