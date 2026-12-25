@@ -38,6 +38,8 @@ The game pauses while the grimoire is open. A short tutorial opens the first tim
 
 The title screen shows « ✨ Nouvelle version … disponible ! » when a new release is out. To install it, close the game and run `Mettre-a-jour.bat` (Windows, double-click) or `sh mettre-a-jour.sh` (Mac / Linux) in the game folder: it downloads the latest release from GitHub and replaces the game files. Your progress, spells and settings are kept by the browser, so they stay as long as the game stays in the same folder. Options → 💾 Exporter / 📂 Importer saves and restores everything in a file.
 
+The first time the game starts, a short 3D opening tells the beginning of the story (a grimoire opening on an alchemist's bench). It can be skipped, and watched again from Options → « 🎬 Revoir l’introduction ». Its source is in `intro/` (see `intro/README.md`).
+
 If the game lags, turn on Options → « Panneau de performance »: a small panel shows the images per second, the time spent computing and drawing each frame, what is on screen and the graphics card the browser uses. « 📋 Copier le rapport » copies a short report (machine, browser, graphics card, the 5 slowest moments) to paste to the developer. If the panel says « accélération graphique désactivée », turn on hardware acceleration in the browser settings (Chrome / Edge: Settings → System → « Use graphics acceleration when available ») and restart the browser.
 
 ### Modes

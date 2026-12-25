@@ -1582,6 +1582,7 @@ function auStep(I) {
 }
 // which song should be playing right now
 function curSong() {
+  if (INTRO.on) return 'silence'; // (the opening plays its own little tune)
   if (BG_.on)
     return BG_.B.game === 'chorale' || BG_.B.game === 'simon'
       ? 'silence'

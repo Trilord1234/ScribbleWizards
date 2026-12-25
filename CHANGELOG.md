@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
+  - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
+  - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
+  - A voice begins the story: « Laissez-moi vous raconter une histoire… celle d’un sorcier du nom de Tit, et de ses deux petits cousins. » Its words appear as subtitles as they are said, and the left page writes them by hand. On the right page, a night scene appears with Tit and his two little cousins, painted by the game's own drawing of the wizards.
+  - The camera then dives into the drawing and the game begins.
+  - A little music-box tune plays under it, with sounds for the circle, the book and the pages.
+  - It starts with « ▶ Écouter l’histoire » (browsers allow sound and voice only after a click or a tap), and « Passer ⏭ » or Escape skips it at any time.
+  - New players see it once, before the device question and the tutorial. Everyone can watch it again from Options → « 🎬 Revoir l’introduction ».
+  - The voice is the browser's French voice. Without one, or with the sound muted, the subtitles tell the story alone.
+  - Light on the graphics card: about 50 draw calls and 5,000 triangles a frame. Weak devices (quality « Rapide » or « Économie ») get no shadows and less dust. On a phone held upright, the camera goes higher and the props move above and below the book. Without WebGL, the game simply starts.
+  - The scene is in `intro/src/intro.js`. It is bundled with esbuild into one classic script, `js/intro.js`, so that it also runs with the game opened straight from the disk. The game loads it only when the opening plays. `intro/README.md` explains how to rebuild it.
+  - The renders were reviewed in three rounds by a separate critic.
+
 ## [4.7.4]
 
 ### Added

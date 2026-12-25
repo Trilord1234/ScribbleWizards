@@ -5333,9 +5333,113 @@ $('#o-dev').addEventListener('click', () => {
   renderDev();
 });
 renderDev();
-devAsk(() => {
-  if (!store.get('sw_tuto', 0)) setTimeout(tuOpen, 600);
+// ---- The opening of the game (5.0.0): a grimoire opens on an alchemist's bench and the story begins ----
+// The 3D scene lives in js/intro.js (three.js, bundled as one classic script so that it also works with the game opened
+// straight from the disk); it is loaded only when it plays. New players see it once, before anything else; everyone can
+// see it again from the options.
+const INTRO = { on: false, tick: 0 };
+function introLoad(cb) {
+  if (window.SWIntro) return cb(true);
+  const s = document.createElement('script');
+  s.src = 'js/intro.js';
+  s.onload = () => cb(!!window.SWIntro);
+  s.onerror = () => cb(false);
+  document.head.appendChild(s);
+}
+// its little tune: a music box over a harp, in A minor, slow, quiet under the voice
+function introMusic() {
+  if (!AC) return;
+  let k = 0;
+  const bpm = 66,
+    b = 60 / bpm,
+    t0 = AC.currentTime + 0.2,
+    out = { out: AU.mw };
+  const CH = [
+    [57, 60, 64, 72],
+    [53, 57, 60, 69],
+    [48, 55, 60, 67],
+    [52, 56, 59, 68],
+    [57, 60, 64, 76],
+  ];
+  INTRO.tick = setInterval(() => {
+    if (!INTRO.on || !AC) return;
+    for (; t0 + (k * b) / 2 < AC.currentTime + 0.6 && k < 40; k++) {
+      const bar = Math.min(4, (k / 8) | 0),
+        c = CH[bar],
+        t = t0 + (k * b) / 2,
+        s = k % 8;
+      auNote('xylo', c[[0, 1, 2, 3, 2, 1, 2, 1][s]] + 12, t, 0.6, s % 4 === 0 ? 0.2 : 0.13, out);
+      if (s === 0) {
+        auNote('harp', c[0] - 12, t, b * 4, 0.3, out);
+        auNote('harp', c[2] - 12, t + b, b * 3, 0.18, out);
+      }
+    }
+  }, 120);
+}
+function introSfx(ev) {
+  if (!AC) return;
+  const t = AC.currentTime;
+  if (ev === 'glow') {
+    auDrum('swell', t, 0.5, { d: 1.6 });
+    auSyn('bell', 81, t + 1.2, 2.5, 0.25, { out: AU.mw });
+  } else if (ev === 'open') {
+    auNz(t, 0.7, 'bandpass', 400, 1800, 0.12, { a: 0.2 });
+    sfx('magic');
+  } else if (ev === 'page') auNz(t, 0.22, 'highpass', 2500, 5000, 0.05, { a: 0.04 });
+  else if (ev === 'tit' || ev === 'cousins')
+    auSyn('bell', ev === 'tit' ? 76 : 79, t, 1.8, 0.18, { out: AU.mw });
+}
+function introPlay(fromMenu, then) {
+  if (INTRO.on) return;
+  introLoad(ok => {
+    if (!ok) {
+      then && then();
+      return;
+    } // (no 3D, or the file is missing: the game simply starts)
+    INTRO.on = true;
+    ensureAudio();
+    if (typeof musicTick === 'function') musicTick();
+    const drawWiz = (g, ...a) => {
+      const o = ctx;
+      ctx = g;
+      try {
+        bgWiz(g, ...a);
+      } finally {
+        ctx = o;
+      }
+    };
+    window.SWIntro.play({
+      gate: !fromMenu,
+      drawWiz,
+      low: qLvl === 'eco' || qLvl === 'rapide',
+      mute: !!OPT.mute,
+      start: () => {
+        ensureAudio();
+        if (AC && AC.state !== 'running') AC.resume();
+        introMusic();
+      },
+      event: introSfx,
+    }).then(() => {
+      INTRO.on = false;
+      clearInterval(INTRO.tick);
+      store.set('sw_intro', 1);
+      then && then();
+    });
+  });
+}
+$('#o-intro').addEventListener('click', () => {
+  sfx('click');
+  introPlay(true);
 });
+// a new player (no tutorial seen, no star won): the opening first, then the usual questions
+const introFirst =
+  !store.get('sw_intro', 0) && !store.get('sw_tuto', 0) && !Object.keys(ADV.stars || {}).length;
+const afterIntro = () =>
+  devAsk(() => {
+    if (!store.get('sw_tuto', 0)) setTimeout(tuOpen, 600);
+  });
+if (introFirst) introPlay(false, afterIntro);
+else afterIntro();
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
