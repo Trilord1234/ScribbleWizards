@@ -9735,7 +9735,7 @@ function levelWin() {
       { g: 300 }
     );
   sfx('win');
-  later(1.2, () => {
+  const res = () => {
     showResult(true, stars, stars > old && old > 0);
     if (G.newSyms.length) buildPalette();
     if (G.newWand) {
@@ -9743,8 +9743,40 @@ function levelWin() {
       saveW(WZ[0]);
       renderWands();
     }
+  };
+  // 5.0: after a boss of the world, the next page of the story (the first time only, and not in hard mode)
+  const bk = L.waves
+    .flat()
+    .map(w => w[0])
+    .find(k => STORY_BOSS.includes(k));
+  if (bk && !old && !G.hard) later(1.6, () => storyPage(bk, res));
+  else later(1.2, res);
+}
+const STORY_BOSS = ['slimeKing', 'yetiKing', 'dragon', 'devourer'];
+// a page of the story, drawn over the game by the opening's script (loaded when needed); then « then »
+function storyPage(kind, then) {
+  introLoad(ok => {
+    if (!ok || !window.SWIntro || !window.SWIntro.bossPage) {
+      then && then();
+      return;
+    }
+    STORYP.on = true;
+    const drawWiz = (g, ...a) => {
+      const o = ctx;
+      ctx = g;
+      try {
+        bgWiz(g, ...a);
+      } finally {
+        ctx = o;
+      }
+    };
+    window.SWIntro.bossPage(kind, { drawWiz, mute: !!OPT.mute, event: introSfx }).then(() => {
+      STORYP.on = false;
+      then && then();
+    });
   });
 }
+const STORYP = { on: false };
 function levelFail() {
   later(1, () => showResult(false, 0));
 }

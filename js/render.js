@@ -8724,7 +8724,7 @@ function drawSQScene() {
   if (Q.k === 'fin') {
     if (Q.st === 'ash') return drawAsh(Q);
     if (Q.st === 'space') return drawSpace(Q);
-    if (Q.st === 'halo') return drawHaloScene(Q);
+    if (Q.st === 'halo' || Q.st === 'book') return drawHaloScene(Q);
     if (Q.st === 'home') return drawHome(Q);
   }
 }
@@ -9612,8 +9612,11 @@ function upFin(dt) {
         ADV.halo = true;
         store.set('sw_adv', ADV);
       }
-      go('home');
-    }
+      go('book');
+      storyPage('seraph', () => {
+        if (G.sq === Q) go('home');
+      });
+    } // (5.0: the last page of the story)
   } else if (Q.st === 'home') {
     if (T > HOME_END() || (Q.skip && T > 1.5)) finEnd();
   }

@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **The whole story, in the opening's book.** After « Laissez-moi vous raconter une histoire… », the pages now turn (a real page turns over, in 3D) and the story goes on, spread by spread, each with its chapter title, an illuminated initial, its words written as they are said, and a picture that plays along:
+  - **La veilleuse** : one night, *pop !*, the cousins' little mushroom night light burns out. In the dark the wardrobe creaks, two yellow eyes look out of it, shadows of monsters and branches move on the wall, and the cousins hide under their blankets (only their eyes shine).
+  - **La promesse** : Titi promises them a new night light, the softest in the world, grabs his grimoire and runs off.
+  - **Le mauvais grimoire** : on the way he opens it… it is the wrong one, the pink grimoire the cousins keep drawing in: a sun, a house, a flower, a rainbow, a Gloubi, Titi with his hat, a heart, an R and an A, all in crayon.
+  - **En route !** : no real spell left, only their drawings; so the drawings become his spells. They rise from the pages, shining, and form an arch over him, and a path leads to the forest, the frozen mountains and the volcano.
+  - Some words set the picture going as they are said (« pop », « grince », « ombres », « courant », « trompé »…), each with its own little sound.
+- **A page of the story after each boss** (the first time it is beaten, in normal mode): the book opens over the game, the voice reads, the picture plays, then « Continuer ▶ » leads to the results. Each boss gave Titi a light, and none would do:
+  - the King Gloubi's crown: pretty in the dark, but sticky, and it smells of jelly (« Beurk ! »);
+  - an ice crystal from the Great Yeti's cave: a lovely blue light, but so cold the cousins' toes freeze (icicles on the beds);
+  - a flame from the volcano's Dragon: it nearly sets the curtains on fire (a bucket of water);
+  - a star the Devourer had swallowed: so bright nobody can close their eyes (sunglasses!). Then Titi looks up: far away, something shines softly…
+- **The end of the story**: after the Seraph, between the halo and the return home, the last page: the halo is the perfect night light; Titi hangs it over the beds, and the cousins fall asleep at last.
+- The pages and their pictures are in `intro/src/story.js` and `intro/src/bosspages.js`; the game opens a page with `SWIntro.bossPage(kind)`. The illuminated initial now gilds any letter.
+- The renders were reviewed by a separate critic.
 - **A little secret** for two special wizards: some names give a costume of their own, worn everywhere (in the fights, on the map, in the menu), without changing anything else. Accents and capitals do not matter. (The names are in `SKINS`, with `egg`.)
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
@@ -472,7 +486,6 @@ The true ending of the game: the Seraph, then the Star Devourer merged into it, 
 - Bosses no longer have a damage shield (« Armure du boss »): they have more HP instead, so strong spells feel strong.
 - Your wizard can aim anywhere, including behind and straight up, to shoot down every attack.
 - The Star Devourer and its eyes and tentacles are immune to debuffs.
-
 
 ### Fixed
 - Monsters can no longer be pushed out of the arena once they are in.

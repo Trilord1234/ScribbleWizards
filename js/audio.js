@@ -1596,7 +1596,11 @@ function curSong() {
   if (G.sq) {
     // the Last Judgement keeps its music until after the view from space; silence for the halo; the ending theme at home
     if (G.sq.k === 'fin')
-      return G.sq.st === 'home' ? 'ending' : G.sq.st === 'halo' ? 'silence' : 'judgement';
+      return G.sq.st === 'home' || G.sq.st === 'book'
+        ? 'ending'
+        : G.sq.st === 'halo'
+          ? 'silence'
+          : 'judgement';
     if (G.sq.k === 'fall') return 'fall';
     if (G.sq.k === 'jq') return G.sq.mode === 'sword' ? 'seraph' : 'judgement';
   }

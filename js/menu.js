@@ -5388,6 +5388,61 @@ function introSfx(ev) {
   } else if (ev === 'page') auNz(t, 0.22, 'highpass', 2500, 5000, 0.05, { a: 0.04 });
   else if (ev === 'tit' || ev === 'cousins')
     auSyn('bell', ev === 'tit' ? 76 : 79, t, 1.8, 0.18, { out: AU.mw });
+  // (5.0: the rest of the story)
+  else if (ev === 'pop') {
+    auDrum('rim', t, 0.8);
+    auNz(t, 0.12, 'highpass', 3000, 6000, 0.12, { a: 0.002 });
+    auSyn('pluck', 84, t, 0.15, 0.3, { out: AU.mw });
+    auSyn('pluck', 60, t + 0.12, 0.5, 0.25, { out: AU.mw });
+  } else if (ev === 'creak') {
+    auNz(t, 0.9, 'bandpass', 320, 170, 0.09, { a: 0.1 });
+    auSyn('str', 40, t, 1, 0.12, { out: AU.mw });
+  } else if (ev === 'shadows') {
+    auSyn('pad', 45, t, 2.6, 0.2, { out: AU.mw });
+    auSyn('sub', 33, t, 2.4, 0.25, { out: AU.mw });
+  } else if (ev === 'hide') {
+    auNz(t, 0.35, 'bandpass', 900, 500, 0.06, { a: 0.05 });
+  } else if (ev === 'vow') {
+    [76, 79, 84, 88].forEach((m, i) => auSyn('bell', m, t + i * 0.12, 1.6, 0.16, { out: AU.mw }));
+  } else if (ev === 'book' || ev === 'bookOpen')
+    auNz(t, 0.25, 'highpass', 2200, 4500, 0.06, { a: 0.03 });
+  else if (ev === 'run') {
+    auNz(t, 0.6, 'bandpass', 300, 2600, 0.1, { a: 0.15 });
+    for (let i = 0; i < 4; i++) auDrum('tom', t + 0.1 + i * 0.11, 0.25);
+  } else if (ev === 'oops') {
+    [72, 67, 60].forEach((m, i) => auSyn('pluck', m, t + i * 0.13, 0.3, 0.3, { out: AU.mw }));
+  } else if (ev === 'scribble') {
+    for (let i = 0; i < 14; i++)
+      auNz(t + 0.2 + i * 0.32 + Math.random() * 0.1, 0.12, 'highpass', 2500, 4000, 0.035, {
+        a: 0.01,
+      });
+  } // (crayons on paper)
+  else if (ev === 'lift') {
+    [72, 76, 79, 84, 88, 91].forEach((m, i) =>
+      auSyn('bell', m, t + i * 0.1, 1.8, 0.15, { out: AU.mw })
+    );
+    auDrum('swell', t, 0.4, { d: 1.2 });
+  } else if (ev === 'go') {
+    auDrum('swell', t, 0.5, { d: 1.4 });
+    auSyn('bell', 79, t + 1, 2.2, 0.2, { out: AU.mw });
+  }
+  // (the pages after the bosses)
+  else if (ev === 'bring') {
+    auSyn('bell', 84, t, 1.4, 0.16, { out: AU.mw });
+    auSyn('bell', 91, t + 0.12, 1.4, 0.12, { out: AU.mw });
+  } else if (ev === 'glow') {
+    auDrum('swell', t, 0.3, { d: 1.2 });
+  } else if (ev === 'react') {
+    [67, 63, 58].forEach((m, i) => auSyn('pluck', m, t + i * 0.14, 0.3, 0.28, { out: AU.mw }));
+  } else if (ev === 'water') {
+    auNz(t, 0.7, 'lowpass', 1800, 400, 0.12, { a: 0.02 });
+  } else if (ev === 'sky') {
+    [76, 81, 84, 88].forEach((m, i) => auSyn('bell', m, t + i * 0.25, 2.2, 0.14, { out: AU.mw }));
+  } else if (ev === 'hang') {
+    auSyn('bell', 88, t, 2.4, 0.14, { out: AU.mw });
+  } else if (ev === 'sleep') {
+    [79, 76, 72, 69, 72].forEach((m, i) => auSyn('bell', m, t + i * 0.4, 2, 0.12, { out: AU.mw }));
+  }
 }
 function introPlay(fromMenu, then) {
   if (INTRO.on) return;

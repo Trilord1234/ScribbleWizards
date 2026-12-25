@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { leftPage, rightPage, ROW_LINES, fontsReady } from './pages.js';
+import { SPREADS, leftStory, rightStory } from './story.js';
+import { bossPage } from './bosspages.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -257,6 +259,14 @@ function run(opts, resolve) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const rib = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x6a2ad0, roughness: 0.32, metalness: 0.15, side: THREE.DoubleSide })); rib.castShadow = !low; right.add(rib);
   }
+  // the page that turns between two spreads: its front shows the old right page, its back the new left page
+  const tfC = copyC(rpC), tbC = copyC(lpC), tfT = keep(tex(tfC)), tbT = keep(tex(tbC));
+  tbT.wrapS = THREE.RepeatWrapping; tbT.repeat.x = -1; tbT.offset.x = 1; // (seen from the back once over: mirrored)
+  const turnGeo = new THREE.PlaneGeometry(BW - 0.08, BD - 0.14, 24, 1), turnBase = turnGeo.attributes.position.array.slice();
+  const turnF = new THREE.Mesh(turnGeo, new THREE.MeshLambertMaterial({ map: tfT, color: 0xf6ead6, emissive: 0xfff2dc, emissiveMap: tfT, emissiveIntensity: 0.42, side: THREE.FrontSide }));
+  const turnB = new THREE.Mesh(turnGeo, new THREE.MeshLambertMaterial({ map: tbT, color: 0xf6ead6, emissive: 0xfff2dc, emissiveMap: tbT, emissiveIntensity: 0.42, side: THREE.BackSide }));
+  const turner = new THREE.Group(); for (const m of [turnF, turnB]) { m.rotation.x = -Math.PI / 2; m.position.x = (BW - 0.08) / 2; turner.add(m) }
+  turner.position.set(0.0, COV + HALF + 0.012, 0); turner.visible = false; book.add(turner);
   book.traverse(o => { if (o.isMesh) { o.castShadow = !low; o.receiveShadow = true } });
   const bookLight = new THREE.PointLight(0xc9a0ff, 0, 7, 2); bookLight.position.set(0, 1.6, 0.2); scene.add(bookLight);
 
@@ -375,10 +385,11 @@ function run(opts, resolve) {
 
   // ---- the story: what is said, and when ----
   const LINES = [
-    { t: 'Laissez-moi vous raconter une histoire…', ev: 'line1' },
-    { t: 'celle d’un sorcier du nom de Titi,', ev: 'tit' },
-    { t: 'et de ses deux petits cousins.', ev: 'cousins' },
+    { t: 'Laissez-moi vous raconter une histoire…', ev: 'line1', sp: 0, li: 0 },
+    { t: 'celle d’un sorcier du nom de Titi,', ev: 'tit', sp: 0, li: 1 },
+    { t: 'et de ses deux petits cousins.', ev: 'cousins', sp: 0, li: 2 },
   ];
+  SPREADS.forEach((S, sp) => S && S.lines.forEach((ln, li) => LINES.push(Object.assign({ sp, li }, ln))));
   let voice = null;
   const pickVoice = () => {
     const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], fr = vs.filter(v => /^fr/i.test(v.lang));
@@ -386,24 +397,29 @@ function run(opts, resolve) {
     voice = fr.find(v => pref.some(p => v.name.includes(p)) && /fr-FR/i.test(v.lang)) || fr.find(v => /fr-FR/i.test(v.lang)) || fr[0] || null;
   };
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice) }
-  const story = { line: -1, done: false, endAt: null, frac: 0, rows: 0, t1: null, tTit: null, tCou: null };
+  const story = { line: -1, done: false, endAt: null, frac: 0, rows: 0, t1: null, tTit: null, tCou: null, sp: 0, spAt: 0, ev: {}, chars: {}, turn: null, lineEnd: {} };
   function showLine(i) {
     sub.textContent = ''; band.style.opacity = '1';
     const words = LINES[i].t.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w + ' '; sub.append(s); return s });
     return words;
   }
   function sayLine(i, after) {
-    const words = showLine(i); story.line = i; opts.event && opts.event(LINES[i].ev);
+    const words = showLine(i); story.line = i; opts.event && opts.event(LINES[i].ev); story.ev[LINES[i].ev] = T;
     if (i === 0) story.t1 = T; if (LINES[i].ev === 'tit') story.tTit = T; if (LINES[i].ev === 'cousins') story.tCou = T;
-    let shown = 0; story.frac = 0; const reveal = n => { for (; shown < Math.min(n, words.length); shown++) words[shown].classList.add('on'); story.frac = shown / words.length };
+    const cues = (LINES[i].cues || []).map(c => c.slice()), plain = LINES[i].t.split(' ');
+    let shown = 0; story.frac = 0; const reveal = n => {
+      for (; shown < Math.min(n, words.length); shown++) words[shown].classList.add('on'); story.frac = shown / words.length;
+      story.chars[i] = shown >= words.length ? LINES[i].t.length : plain.slice(0, shown).join(' ').length;
+      for (const c of cues) if (!c.done && plain.slice(0, shown).some(w => w.includes(c[0]))) { c.done = 1; story.ev[c[1]] = T; opts.event && opts.event(c[1]) } // (a word that sets the picture going)
+    };
     const fallback = () => { // without a voice: the words appear at a storyteller's pace
-      words.forEach((w, k) => setTimeout(() => { if (!finished) reveal(k + 1) }, 300 * k)); setTimeout(() => { if (!finished) after() }, 300 * words.length + 1100);
+      words.forEach((w, k) => later(0.3 * k, () => { if (!finished) reveal(k + 1) })); later(0.3 * words.length, () => { story.lineEnd[i] = T }); later(0.3 * words.length + 1.1, () => { if (!finished) after() });
     };
     if (!(window.speechSynthesis && voice && !opts.mute)) { fallback(); return }
     const u = new SpeechSynthesisUtterance(LINES[i].t.replace('…', '.')); u.voice = voice; u.lang = voice.lang; u.rate = 0.88; u.pitch = 0.86; u.volume = 1;
     let gotB = false, ended = false;
     u.onboundary = e => { if (e.name && e.name !== 'word') return; gotB = true; const n = LINES[i].t.slice(0, e.charIndex + 1).split(' ').length; reveal(n) };
-    u.onend = () => { if (ended) return; ended = true; reveal(words.length); setTimeout(() => { if (!finished) after() }, 650) };
+    u.onend = () => { if (ended) return; ended = true; reveal(words.length); story.lineEnd[i] = T; setTimeout(() => { if (!finished) after() }, 650) };
     u.onerror = () => { if (ended) return; ended = true; fallback() };
     setTimeout(() => { if (!gotB) words.forEach((w, k) => setTimeout(() => { if (!gotB) reveal(k + 1) }, 260 * k)) }, 400); // (some voices give no word timings)
     setTimeout(() => { if (!ended && !finished) { ended = true; reveal(words.length); after() } }, 9000); // (a voice that never ends)
@@ -411,8 +427,23 @@ function run(opts, resolve) {
   }
   function nextLine() {
     const i = story.line + 1;
-    if (i >= LINES.length) { story.done = true; story.endAt = Math.max(T + 1.8, (story.tCou || T) + 6.2); return } // (the picture and its caption are finished before the camera dives in)
+    if (i >= LINES.length) { story.done = true; story.endAt = T + 3.2; return } // (the path is drawn, then the camera dives in)
+    if (LINES[i].sp !== story.sp) { // a new spread: the picture is finished first, then the page turns
+      const hold = story.sp === 0 ? Math.max(T + 1.2, (story.tCou || T) + 6.4) : T + 2.6;
+      story.turn = { at: hold, to: LINES[i].sp, next: i, t0: null }; return;
+    }
     sayLine(i, nextLine);
+  }
+  // what the pages of a spread look like now
+  const since = x => x == null ? -1 : T - x;
+  function spreadState(sp) {
+    const a = T - story.spAt, S = SPREADS[sp], first = LINES.findIndex(l => l.sp === sp), n = S.lines.length;
+    const chars = S.lines.map((l, li) => story.chars[first + li] || 0);
+    const lastEnd = story.lineEnd[first + n - 1], P = { start: a };
+    for (const l of S.lines) { P[l.ev] = since(story.ev[l.ev]); for (const c of l.cues || []) P[c[1]] = since(story.ev[c[1]]) }
+    const writing = story.line >= first && story.line < first + n && chars[story.line - first] < S.lines[story.line - first].t.length;
+    return { L: { frame: 1, cap: seg(a, 0, 2.2), chars, quill: writing ? 1 : 0 },
+      R: { frame: 1, box: seg(a, 0, 1.4), reveal: seg(a, 0.4, 2.6), P, caption: lastEnd == null ? 0 : clamp((T - lastEnd - 0.4) / 1.6, 0, 1) } };
   }
 
   // ---- the timeline ----
@@ -447,10 +478,17 @@ function run(opts, resolve) {
   addEventListener('keydown', onKey, true);
 
   const tmpV = new THREE.Vector3();
+  // things that happen later on the story's clock (it can be paused, and tested frame by frame)
+  const tq = []; const later = (d, fn) => tq.push({ at: T + d, fn });
+  let manual = false, tm = 0;
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; if (started) T += dt;
-    const t = now / 1000;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!manual) step(dt, now / 1000, true);
+  }
+  function step(dt, t, draw) {
+    if (started) T += dt;
+    for (let k = tq.length - 1; k >= 0; k--) if (T >= tq[k].at) { const f = tq[k].fn; tq.splice(k, 1); f() }
     // the candles breathe
     fMat.uniforms.uTime.value = t;
     for (const c of candleLights) c.L.intensity = c.base * (0.86 + 0.1 * Math.sin(t * 9 + c.ph) + 0.06 * Math.sin(t * 23 + c.ph * 2));
@@ -480,7 +518,7 @@ function run(opts, resolve) {
     });
     // the words on the left page write themselves; the drawing appears on the right page
     { // the pages, painted as the story goes (repainted about 20 times a second while something moves on them)
-      const R0 = ROW_LINES.start, RN = ROW_LINES.count, target = story.line < 0 ? 0 : story.done ? ROW_LINES.total : R0[story.line] + RN[story.line] * story.frac;
+      const R0 = ROW_LINES.start, RN = ROW_LINES.count, target = story.line < 0 ? 0 : story.done || story.line > 2 ? ROW_LINES.total : R0[story.line] + RN[story.line] * story.frac;
       story.rows += (target - story.rows) * Math.min(1, dt * 5);
       const since = x => x == null ? 0 : T - x;
       const L = { frame: seg(T, 4.3, 6.4), cap: seg(T, 5.0, 7.4), rows: story.rows, quill: story.done && Math.abs(story.rows - ROW_LINES.total) < 0.05 ? 0 : 1 };
@@ -488,12 +526,39 @@ function run(opts, resolve) {
       const R = { frame: seg(T, 4.5, 6.6), box: seg(T, 4.9, 6.6), sky: clamp(since(story.t1) / 2.6, 0, 1), tit: clamp(since(story.tTit) / 2.8, 0, 1), kidsLine: clamp(kd / 2.2, 0, 1), kidsColor: clamp((kd - 1.6) / 2.4, 0, 1), caption: clamp((kd - 3.6) / 1.8, 0, 1) };
       const busyL = L.frame < 1 || L.cap < 1 || Math.abs(story.rows - target) > 0.01 || (L.rows > 0 && L.rows < ROW_LINES.total);
       const busyR = R.frame < 1 || (R.sky > 0 && R.sky < 1) || (R.tit > 0 && R.tit < 1) || (R.kidsLine > 0 && R.kidsLine < 1) || (R.kidsColor > 0 && R.kidsColor < 1) || (R.caption > 0 && R.caption < 1);
-      if (T > 4.2) {
+      if (T > 4.2 && story.sp === 0 && !(story.turn && story.turn.t0 != null)) {
         pageClk.l += dt; pageClk.r += dt;
         if (pageClk.l > (busyL ? 0.05 : 0.12)) { pageClk.l = 0; lpC.getContext('2d').drawImage(leftPage(L, t), 0, 0); lpT.needsUpdate = true } // (the gold letter keeps gleaming)
         if (pageClk.r > (busyR ? 0.05 : 0.2)) { pageClk.r = 0; rpC.getContext('2d').drawImage(rightPage(R, opts.drawWiz, t), 0, 0); rpT.needsUpdate = true } // (the monster's eye keeps looking around)
       }
     }
+    // the later spreads
+    if (story.sp > 0 && !(story.turn && story.turn.t0 != null)) {
+      const S = spreadState(story.sp); pageClk.l += dt; pageClk.r += dt;
+      if (pageClk.l > 0.06) { pageClk.l = 0; lpC.getContext('2d').drawImage(leftStory(SPREADS[story.sp], S.L, t, story.sp * 2 + 1), 0, 0); lpT.needsUpdate = true }
+      if (pageClk.r > 0.05) { pageClk.r = 0; rpC.getContext('2d').drawImage(rightStory(SPREADS[story.sp], S.R, opts.drawWiz, t, story.sp * 2 + 2), 0, 0); rpT.needsUpdate = true }
+    }
+    // the page turns: 1.5 s, over to the left
+    if (story.turn && T >= story.turn.at) {
+      const tr = story.turn;
+      if (tr.t0 == null) {
+        tr.t0 = T; opts.event && opts.event('page');
+        tfC.getContext('2d').drawImage(rpC, 0, 0); tfT.needsUpdate = true;
+        const blankL = leftStory(SPREADS[tr.to], { frame: 1, cap: 0, chars: [], quill: 0 }, t, tr.to * 2 + 1); tbC.getContext('2d').drawImage(blankL, 0, 0); tbT.needsUpdate = true;
+        rpC.getContext('2d').drawImage(rightStory(SPREADS[tr.to], { frame: 1, box: 0, reveal: 0, P: {}, caption: 0 }, null, t, tr.to * 2 + 2), 0, 0); rpT.needsUpdate = true;
+        turner.visible = true;
+      }
+      const k = seg(T, tr.t0, tr.t0 + 1.5); turner.rotation.z = k * Math.PI;
+      const p = turnGeo.attributes.position, bend = Math.sin(k * Math.PI) * 0.55;
+      for (let i = 0; i < p.count; i++) { const x0 = turnBase[i * 3], u = (x0 + (BW - 0.08) / 2) / (BW - 0.08); p.setZ(i, 0.1 * Math.pow(1 - u, 3) * (1 - Math.min(1, k * 4)) - bend * Math.sin(u * Math.PI * 0.9) * u) } // (it starts on the curve of the page near the spine)
+      p.needsUpdate = true; turnGeo.computeVertexNormals();
+      if (k >= 1) {
+        lpC.getContext('2d').drawImage(tbC, 0, 0); lpT.needsUpdate = true; turner.visible = false;
+        story.sp = tr.to; story.spAt = T; story.turn = null; pageClk.l = pageClk.r = 1;
+        story.say = { i: tr.next, at: T + 1.1 }; // (the initial is gilded first)
+      }
+    }
+    if (story.say && T >= story.say.at) { const i = story.say.i; story.say = null; sayLine(i, nextLine) }
     if (T > 5.2 && story.line < 0) nextLine();
     // sparks
     for (let i = 0; i < NSP; i++) { const p = sv[i]; if (p.l > 0) { p.l -= dt; p.vy -= 0.6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt } else p.y = -10; sa[i * 3] = p.x; sa[i * 3 + 1] = p.y; sa[i * 3 + 2] = p.z }
@@ -506,10 +571,10 @@ function run(opts, resolve) {
     if (endK > 0.05) { sub.style.opacity = String(Math.max(0, 1 - endK * 3)); band.style.opacity = sub.style.opacity }
     if (endK > 0.75) fade.style.opacity = String((endK - 0.75) * 4), fade.style.background = 'radial-gradient(ellipse at 50% 50%,#f8eed6 35%,#e9cf98 100%)', fade.style.transition = 'none';
     if (story.endAt && T > story.endAt + 1.9) finish('end');
-    renderer.render(scene, camera);
+    if (draw) renderer.render(scene, camera);
   }
   raf = requestAnimationFrame(frame);
-  if (opts.debug) Object.assign(opts.debug, { seek: s => { if (!started) begin(); T = s }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, px: renderer.domElement.width + 'x' + renderer.domElement.height }), finish, page: (side, st, tt) => (side < 0 ? leftPage(st, tt || 0) : rightPage(st, opts.drawWiz, tt || 0)).toDataURL('image/jpeg', .9) })
+  if (opts.debug) Object.assign(opts.debug, { seek: s => { if (!started) begin(); T = s }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, px: renderer.domElement.width + 'x' + renderer.domElement.height }), finish, manual: () => { manual = true; tm = performance.now() / 1000 }, advance: (sec, st = 0.05) => { for (let a = 0; a < sec - 1e-6; a += st) { tm += st; step(st, tm, a + st >= sec - 1e-6) } }, jump: i => { story.turn = null; story.sp = LINES[i].sp; story.spAt = T; story.line = i - 1; turner.visible = false; story.say = { i, at: T + 0.2 } }, state: () => ({ T, sp: story.sp, line: story.line, turn: !!story.turn, ev: story.ev }), page: (side, st, tt) => (side < 0 ? leftPage(st, tt || 0) : rightPage(st, opts.drawWiz, tt || 0)).toDataURL('image/jpeg', .9) })
 }
 
-window.SWIntro = { play };
+window.SWIntro = { play, bossPage };

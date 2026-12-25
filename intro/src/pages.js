@@ -203,3 +203,6 @@ export function rightPage(st, drawWiz, t) { // st: { frame, box, sky, tit, kidsL
   }
   return c;
 }
+
+// (shared with the pages of the rest of the story, in story.js)
+export { TAU, clamp, seg, rng, cnv, scratch, BODY, DECO, INK, SEPIA, paper, penStroke, quillTip, washMask, masked, pageFrame, nightScene };

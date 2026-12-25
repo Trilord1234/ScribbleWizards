@@ -233,27 +233,42 @@ function lPath(w, h) { // the letter, in a 160 x 196 box
   Q(124, 146, 134, 126); Q(142, 152, 126, 166); Q(116, 174, 98, 172); Lt(22, 174); Q(34, 168, 38, 158); Q(35, 104, 38, 52); Q(36, 36, 24, 32); P.closePath();
   return P;
 }
-export function illumL(g, x, y, w, h, p, t) {
+// any other letter is cut from the font (Cinzel Decorative) and gilded the same way, without the rose panel
+const GLY = {};
+function glyphGold(g, letter, w, h, alpha, gleam, t) {
+  const key = letter + w + 'x' + h; let e = GLY[key]; if (!e) { const c = document.createElement('canvas'); c.width = w; c.height = h; e = GLY[key] = [c, c.getContext('2d')] }
+  const [c, k] = e; k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, w, h);
+  k.font = `700 ${Math.round(h * 0.74)}px "SW Cinzel", Georgia, serif`; k.textAlign = 'center'; k.textBaseline = 'alphabetic'; const X = w / 2, Y = h * 0.78;
+  const gg = k.createLinearGradient(0, h * 0.1, w, h * 0.9); gg.addColorStop(0, '#fff3c0'); gg.addColorStop(0.25, '#f0c850'); gg.addColorStop(0.55, '#b8841c'); gg.addColorStop(0.8, '#f6d670'); gg.addColorStop(1, '#8a5e10');
+  k.fillStyle = gg; k.fillText(letter, X, Y);
+  k.globalCompositeOperation = 'source-atop'; // (the bevel of raised gold, and its gleam)
+  k.lineWidth = 6; k.strokeStyle = 'rgba(90,50,0,.7)'; k.strokeText(letter, X + 2.2, Y + 2.2);
+  k.lineWidth = 3; k.strokeStyle = 'rgba(255,250,215,.95)'; k.strokeText(letter, X - 1.4, Y - 1.4);
+  if (gleam > 0) { const ph = (t * 0.22) % 1, gx = -w * 0.5 + ph * w * 2.4, sh = k.createLinearGradient(gx, 0, gx + w * 0.35, h); sh.addColorStop(0, 'rgba(255,250,220,0)'); sh.addColorStop(0.5, `rgba(255,250,220,${0.55 * gleam})`); sh.addColorStop(1, 'rgba(255,250,220,0)'); k.fillStyle = sh; k.fillRect(0, 0, w, h) }
+  k.globalCompositeOperation = 'source-over'; k.lineWidth = 1.6; k.strokeStyle = '#3a2208'; k.strokeText(letter, X, Y);
+  g.save(); g.globalAlpha *= alpha; g.fillStyle = 'rgba(10,5,30,.6)'; g.font = k.font; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(letter, X + 2.5, Y + 3.5); g.drawImage(c, 0, 0); g.restore();
+}
+export function illumL(g, x, y, w, h, p, t, letter = 'L') {
   if (p <= 0) return;
   g.save(); g.translate(x, y);
-  const r = rng(77), L = lPath(w, h);
+  const isL = letter === 'L', r = rng(77), L = lPath(w, h);
   // the ground: deep blue, with a darker rim, laid in
   const a1 = seg(p, 0.08, 0.32);
   if (a1 > 0) {
     g.save(); g.globalAlpha = a1;
     const bg = g.createRadialGradient(w * 0.45, h * 0.4, 10, w / 2, h / 2, w * 0.8); bg.addColorStop(0, '#2c4fb0'); bg.addColorStop(1, '#152a6e'); g.fillStyle = bg; g.fillRect(6, 6, w - 12, h - 12);
     // inside the bend of the L, a rose panel with a diaper of little gold dots (as in the old books)
-    const pan = panel(w, h); g.save(); g.clip(pan);
+    const pan = panel(w, h); if (isL) { g.save(); g.clip(pan);
     const rg = g.createLinearGradient(0, h * 0.15, 0, h * 0.75); rg.addColorStop(0, '#b0304e'); rg.addColorStop(1, '#6e1830'); g.fillStyle = rg; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(240,200,100,.55)'; g.lineWidth = 0.9; for (let k = -12; k < 24; k++) { g.beginPath(); g.moveTo(k * 11, 0); g.lineTo(k * 11 + h, h); g.stroke(); g.beginPath(); g.moveTo(k * 11, 0); g.lineTo(k * 11 - h, h); g.stroke() } // (a gold lattice)
     g.fillStyle = 'rgba(255,236,170,.85)'; for (let yy = 0; yy < h; yy += 11) for (let xx = ((yy / 11) % 2) * 5.5; xx < w; xx += 11) { g.beginPath(); g.arc(xx + 5.5, yy, 1.3, 0, TAU); g.fill() }
-    g.restore(); g.strokeStyle = '#f3d68a'; g.lineWidth = 1.4; g.stroke(pan);
+    g.restore(); g.strokeStyle = '#f3d68a'; g.lineWidth = 1.4; g.stroke(pan) }
     g.restore();
   }
   // white pen-work on the blue: little spirals and dots, drawn one after another
   const a3 = seg(p, 0.5, 0.78);
   if (a3 > 0) {
-    g.save(); const pz = new Path2D(); pz.rect(10, 10, w - 20, h - 20); pz.addPath(panel(w, h)); pz.addPath(lPath(w, h)); g.clip(pz, 'evenodd');
+    g.save(); const pz = new Path2D(); pz.rect(10, 10, w - 20, h - 20); if (isL) { pz.addPath(panel(w, h)); pz.addPath(lPath(w, h)) } g.clip(pz, 'evenodd');
     g.strokeStyle = 'rgba(235,240,255,.75)'; g.fillStyle = 'rgba(235,240,255,.8)'; g.lineWidth = 1;
     const st = Math.max(14, w / 10); let k = 0; const tot = Math.ceil(w / st) * Math.ceil(h / st);
     for (let yy = st / 2; yy < h; yy += st) for (let xx = st / 2 + ((yy / st | 0) % 2) * st / 2; xx < w; xx += st) { if (k++ > tot * a3) break;
@@ -272,6 +287,7 @@ export function illumL(g, x, y, w, h, p, t) {
     g.strokeStyle = gold(0, 0, w, h); g.strokeRect(4.5, 4.5, w - 9, h - 9);
     g.lineWidth = 1.2; g.strokeStyle = 'rgba(255,250,220,.9)'; g.beginPath(); g.moveTo(2, h - 2); g.lineTo(2, 2); g.lineTo(w - 2, 2); g.stroke();
     for (const [bx, by] of [[4.5, 4.5], [w - 4.5, 4.5], [4.5, h - 4.5], [w - 4.5, h - 4.5], [w / 2, 4.5], [w / 2, h - 4.5], [4.5, h / 2], [w - 4.5, h / 2]]) { g.fillStyle = 'rgba(40,20,0,.5)'; g.beginPath(); g.arc(bx + 1, by + 1.5, 6.5, 0, TAU); g.fill(); g.fillStyle = gold(bx - 6, by - 6, bx + 6, by + 6); g.beginPath(); g.arc(bx, by, 6, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,240,.85)'; g.beginPath(); g.arc(bx - 2, by - 2, 1.8, 0, TAU); g.fill() } // bezants
+    if (!isL) { glyphGold(g, letter, w, h, 1, seg(p, 0.85, 1), t); g.restore(); g.restore(); return }
     // the letter: a shadow, the gold, a burnished edge, a fine red line inside, and blue lozenges down the stem
     g.save(); g.translate(2.5, 3.5); g.fillStyle = 'rgba(10,5,30,.6)'; g.fill(L); g.restore();
     g.fillStyle = gold(0, h * 0.1, w, h * 0.9); g.fill(L);
