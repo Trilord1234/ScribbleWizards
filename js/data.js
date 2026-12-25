@@ -201,23 +201,23 @@ const STK = {
 };
 const DSTK = {
   heart: 'vole plus de vie',
-  flame: 'feu maudit plus fort',
-  snow: 'gèle plus longtemps',
+  flame: 'feu et diablotin plus forts',
+  snow: 'gèle plus longtemps, loup plus fort',
   bite: 'vole plus de vie',
   ghost: 'possession plus longue',
   zigzag: 'plus de chauves-souris',
   gravity: 'trou noir plus long',
-  fish: 'piranha plus gros',
-  tree: 'ronces plus larges',
-  coin: 'plus de pièces piégées',
+  fish: 'piranhas plus forts',
+  tree: 'ronces plus larges, zombie plus fort',
+  coin: 'plus de pièces, coffre plus fort',
   wall: 'une rangée de tombes',
-  star: 'aspire plus fort',
-  bubble: 'nuage de poison plus grand',
+  star: 'rayon plus fort',
+  bubble: 'poison et Gloubi plus forts',
   hourglass: 'tire vite plus longtemps',
-  egg: "plus d'araignées",
-  shield: 'bouclier plus long',
+  egg: 'deux familles d’araignées à la fois',
+  shield: 'bouclier plus long, armure plus forte',
   note: 'chant maudit plus long',
-  potion: 'poison plus fort',
+  potion: 'poison et plante plus forts',
   mountain: 'géant plus fort',
 };
 const STACK_LEVELS = {
@@ -405,59 +405,67 @@ const DARK = {
   flame: {
     n: 'Feu maudit',
     c: '#c34dff',
-    d: 'Feu violet qui saute sur un voisin. Tes créatures tout près prennent feu : leurs coups brûlent !',
+    d: 'Feu violet qui saute sur un voisin, et un diablotin apparaît : il lance des boules de feu ! Tes créatures tout près prennent feu aussi.',
   },
   snow: {
     n: 'Givre maudit',
     c: '#5fe3b0',
-    d: 'Glace verte qui gèle. Tes créatures tout près deviennent glacées : leurs coups ralentissent.',
+    d: 'Glace verte qui gèle, et un loup de givre arrive : il bondit sur les monstres et les gèle. Tes créatures tout près deviennent glacées.',
   },
   bite: {
     n: 'Crâne mordeur',
     c: '#e8e2d0',
-    d: 'Un crâne qui grignote et vole de la vie. Le monstre qu’il bat se relève en squelette pour toi !',
+    d: 'Un crâne qui grignote et vole de la vie. Le monstre qu’il bat se relève en squelette : il lance son os, et l’os revient !',
   },
   ghost: {
     n: 'Esprit',
     c: '#9dff9d',
-    d: 'Traverse les murs, et invoque un petit fantôme qui hante le monstre touché et le ralentit.',
+    d: 'Traverse les murs, et invoque un fantôme qui crie « BOUH ! » : les monstres autour s’enfuient.',
   },
   zigzag: {
     n: 'Chauve-souris',
     c: '#b07cff',
-    d: 'Une chauve-souris folle qui en libère d’autres : elles plongent en piqué sur les monstres.',
+    d: 'Une chauve-souris folle qui en libère d’autres : elles plongent en piqué et boivent la vie des monstres.',
   },
   gravity: {
     n: 'Vortex',
     c: '#7a3cff',
-    d: 'Tombe lourdement et aspire les monstres. Toutes tes créatures foncent sur eux !',
+    d: 'Tombe lourdement et regroupe les monstres loin de toi. Toutes tes créatures foncent sur eux !',
   },
-  fish: { n: 'Piranha', c: '#ff5a5a', d: 'Un piranha qui mord un monstre de plus en passant.' },
+  fish: {
+    n: 'Piranha',
+    c: '#ff5a5a',
+    d: 'Un piranha qui mord en passant… et un banc de trois piranhas volants tourne autour des monstres. Un monstre blessé les rend fous !',
+  },
   egg: {
     n: "Œuf d'araignée",
     c: '#d9d2ff',
-    d: 'Éclate en petites araignées qui mordent, empoisonnent et collent les monstres avec leur toile.',
+    d: 'Éclate, et une famille de 4 araignées en sort. Elles tirent leurs toiles de loin : 4 toiles, et le monstre est emballé dans un cocon.',
   },
   tree: {
     n: 'Arbre zombie',
     c: '#9a8f7a',
-    d: 'Un arbre mort et ses ronces… et un zombie sort de terre : il attrape les monstres.',
+    d: 'Un arbre mort et ses ronces… et un zombie sort de terre : il attrape les monstres et ne les lâche plus.',
   },
   coin: {
     n: 'Pièce maudite',
     c: '#b8ff3c',
-    d: 'Les monstres courent après… et celui qui la ramasse est empoisonné.',
+    d: 'Une pièce empoisonnée, et un coffre glouton : sa langue attrape les monstres de loin, et il avale les petits tout rond. GLOUPS !',
   },
   wall: {
     n: 'Pierre tombale',
     c: '#a9a3b8',
-    d: 'Une tombe sort du sol avec un squelette qui garde ta place.',
+    d: 'Une tombe sort du sol avec un squelette : il lance son os sur les monstres, et l’os revient dans sa main.',
   },
-  star: { n: 'Étoile noire', c: '#c39bff', d: 'Des étoiles filantes violettes qui empoisonnent.' },
+  star: {
+    n: 'Étoile noire',
+    c: '#c39bff',
+    d: 'Des étoiles filantes qui empoisonnent, et un œil des ténèbres : son rayon traverse tous les monstres d’un coup.',
+  },
   bubble: {
     n: 'Bulle de poison',
     c: '#8dff6a',
-    d: "Enferme le monstre dans une bulle verte qui l'empoisonne.",
+    d: 'Enferme le monstre dans une bulle de poison, et un Gloubi toxique saute partout : SPLASH, une flaque de poison !',
   },
   hourglass: {
     n: 'Sablier maudit',
@@ -467,7 +475,7 @@ const DARK = {
   shield: {
     n: "Bouclier d'épines",
     c: '#b46bff',
-    d: 'Bouclier violet : ceux qui le touchent se piquent.',
+    d: 'Bouclier violet qui pique, et une armure hantée reste près de toi : elle fait tourner son épée et arrête les tirs.',
   },
   note: {
     n: 'Danse macabre',
@@ -477,7 +485,7 @@ const DARK = {
   potion: {
     n: 'Potion noire',
     c: '#8dff6a',
-    d: 'Rétrécit les monstres et les empoisonne, mais ne soigne pas.',
+    d: 'Rétrécit et empoisonne les monstres, mais ne soigne pas. Une plante carnivore pousse : elle crache des graines et mord de près.',
   },
   mountain: {
     n: "Géant d'os",

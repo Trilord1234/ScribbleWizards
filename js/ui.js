@@ -433,7 +433,7 @@ function renderDarkBook() {
     r.textContent = 'règle du mage noir';
     const p = document.createElement('p');
     p.textContent =
-      "Un monstre battu par ta magie noire (ou par tes créatures) peut se relever en squelette pour t'aider — en chauve-souris s'il volait. 6 créatures au plus : les petits crânes sous tes pieds.";
+      "Un monstre battu par ta magie noire (ou par tes créatures) peut se relever en squelette pour t'aider — en chauve-souris s'il volait. Chaque sorte de créature a son maximum : 6 familles d'araignées, 4 chauves-souris, 3 squelettes… et 1 seul géant. Les ronds sous tes pieds les comptent, et deviennent dorés quand c'est plein !";
     d.append(b, r, p);
     el.append(d);
   }

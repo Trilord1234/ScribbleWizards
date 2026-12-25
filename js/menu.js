@@ -3475,7 +3475,7 @@ function drawRelicDark(c, R) {
   if (R.st >= 2) {
     rlWrap(
       c,
-      'Tes sorts deviennent maudits et invoquent squelettes, chauves-souris, araignées et fantômes. 18 dessins ont leur version sombre.',
+      'Tes sorts deviennent maudits et invoquent 14 créatures, chacune avec son attaque. 18 dessins ont leur version sombre.',
       500,
       575,
       800,

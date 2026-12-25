@@ -272,7 +272,7 @@
         on: !!w.dark,
         lock: 'Le pouvoir du mage noir se débloque en battant le Dévoreur d’Étoiles.',
         lockS: 'Bats le Dévoreur',
-        d: "Le mage noir est un invocateur : ses sorts font sortir de terre une petite armée (squelettes, chauves-souris, araignées, fantômes, zombies, géant d'os) qui se bat pour lui. Sa magie fait 25 % de dégâts en moins.",
+        d: "Le mage noir est un invocateur : ses sorts font sortir de terre une petite armée (squelettes, araignées, loups de givre, diablotins, piranhas, coffre glouton, géant d'os…) qui se bat pour lui. Sa magie fait 25 % de dégâts en moins.",
         look: { dark: true },
         equip: () => {
           if (!w.dark) clickGame('#darkbtn');

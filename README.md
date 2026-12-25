@@ -103,6 +103,7 @@ js/gamepad.js       The whole game with a gamepad: arm, triggers, menus, map, ru
 js/ui.js            Grimoire, buttons, settings, fullscreen
 js/synergies.js     The newer synergies, the medallions of every synergy, the discovery medal
 js/dark-robes.js    The dark mage's own costumes: the list and their drawing
+js/dark-creatures.js  The dark mage's creatures and what they throw: drawings
 js/dark-army.js     The dark mage's army: summoning, creature AI, raising, power-ups
 js/menu.js          Title menu, level map, options, pause, results
 js/main.js          Game loop and automatic quality

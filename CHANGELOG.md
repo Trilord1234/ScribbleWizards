@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **The Mage noir has his own wardrobe.** His horned robe comes in every colour, and he gets eight costumes of his own: the skeleton and Count Vampire come with his power, and each robe won in a bonus challenge also gives him its dark version (pumpkin scarecrow, king of cursed ice, ember demon, lord of the black hole, fallen angel, eye of the Devourer). Each has its own hood, staff, cape and little magic in the air. The white mage's robes stay his. On the map too, the wizard now walks in the look of the Mage noir when he is one.
+- **Eight new creatures for the Mage noir**, called by drawings that did not summon anything: the imp (Feu maudit), the frost wolf (Givre maudit), a school of flying piranhas (Piranha), the dark eye (Étoile noire), the toxic Gloubi (Bulle de poison), the greedy chest (Pièce maudite), the carnivorous plant (Potion noire) and the haunted armour (Bouclier d'épines).
+- **Every creature has its own attack**: the skeleton throws a bone that comes back, the bat dives and drinks life, the ghost shouts « BOUH ! », the zombie grabs, the wolf leaps and freezes, the eye fires a ray through everybody, the chest swallows the little ones, the armour spins its sword and stops the enemy shots…
+
+### Changed
+- **The spiders come in families of four that count as one**, and shoot their webs from afar: four webs wrap a monster in a cocoon.
+- **The limit of 6 creatures is gone**: each kind has its own, according to its strength (6 families of spiders, 4 bats, 3 skeletons, 3 ghosts, 2 zombies, 1 giant…).
+- **New army badges** under the wizard instead of the skulls: the portrait of each kind, how many there are, and a ring that turns gold when it is full.
 
 ### Fixed
 - « Quitter » in the pause menu of a level goes back to the map (« Quitter vers la carte ») instead of the title screen.

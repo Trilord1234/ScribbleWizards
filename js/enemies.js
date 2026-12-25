@@ -586,7 +586,7 @@ function zoneFx0(e, dt, isMage) {
       e.fireT = (e.fireT || 0) - dt;
       if (e.fireT <= 0) {
         e.fireT = 0.6;
-        addBurn(e, 1, z.dk, false, true);
+        if (!z.once || !(e.burn > 0)) addBurn(e, 1, z.dk, false, true);
       }
     }
     if (z.t === 'ice' && Math.abs(e.x - z.x) < z.r && e.y > GROUND - 40) sf *= 0.35;
