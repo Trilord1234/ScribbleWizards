@@ -427,7 +427,8 @@ const DKM = (function () {
       // each creature stops at its own distance: they line up instead of piling on one pixel
       const stop = reach - 8 + (m.slot % 3) * 16 + (m.slot > 2 ? 8 : 0);
       if (Math.abs(dx) > stop) m.x += Math.sign(dx) * Math.min(spd * dt, Math.abs(dx) - stop);
-      close = Math.abs(dx) <= Math.max(stop + 6, reach + 40) && reachable(m, e);
+      close =
+        Math.abs(dx) <= Math.max(stop + 6, reach + 40) && reachable(m, e) && !PVP.tooHigh(m, e);
     }
     m.x = clamp(m.x, 10, W - 10);
     if (close && m.atk <= 0) {
@@ -445,7 +446,7 @@ const DKM = (function () {
   }
   function aoeFoes(m, x, R, d) {
     for (const e of G.enemies) {
-      if (!isFoe(e, m.own) || guarded(e)) continue;
+      if (!isFoe(e, m.own) || guarded(e) || PVP.tooHigh(m, e)) continue;
       if (Math.abs(e.x - x) > R + e.rad || e.y < GROUND - e.h - 120) continue;
       hit(m, e, d);
       if (!heavy(e) && e.kind !== 'mage' && !e.boss)

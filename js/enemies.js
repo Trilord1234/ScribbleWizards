@@ -498,7 +498,11 @@ function ccDR(e, dt) {
   else e.ccAcc = Math.max(0, (e.ccAcc || 0) - dt * 0.5);
 }
 // the zones around a monster: the speed factor of the game zones, then the quicksand pit (synergies: three more)
+// (a wizard on a floor of a duel arena feels the zones of that floor: PVP.zoneFx)
 function zoneFx(e, dt, isMage) {
+  return isMage && PVP.on() ? PVP.zoneFx(e, dt) : zoneFxAll(e, dt, isMage);
+}
+function zoneFxAll(e, dt, isMage) {
   return SYN3.sand(e, dt, isMage, zoneFx0(e, dt, isMage));
 }
 function zoneFx0(e, dt, isMage) {
@@ -595,7 +599,10 @@ function zoneFx0(e, dt, isMage) {
   }
   return Math.max(sf, EK[e.kind] && EK[e.kind].boss ? 0.8 : 0.6);
 }
+// a wizard's step in a duel. The vertical part (floors, ladders, jumps, falls) is PVP.stepBody, the resistance to the
+// controls PVP.wizCC (duel-arenas.js)
 function upMage(e, dt) {
+  const b = PVP.body(e);
   const w = e.wz;
   e.t += dt;
   e.hug = Math.max(0, (e.hug || 0) - dt);
@@ -610,8 +617,19 @@ function upMage(e, dt) {
   e.dance = Math.max(0, (e.dance || 0) - dt);
   e.cocoon = Math.max(0, (e.cocoon || 0) - dt);
   e.flash = Math.max(0, e.flash - dt);
+  // (a last ball may still land on a beaten wizard: no bubble or ice block on it; beaten in mid-air, it falls to the floor)
   if (e.ko) {
     e.koT += dt;
+    e.bubble = 0;
+    e.freeze = 0;
+    if (b.st !== 'floor') {
+      if (b.st === 'climb') {
+        b.st = 'air';
+        b.vy = 0;
+        b.vx = 0;
+      }
+      PVP.stepBody(e, dt);
+    }
     return;
   }
   if (e.burn > 0) {
@@ -637,44 +655,32 @@ function upMage(e, dt) {
     e.loveT -= dt;
     if (Math.random() < 0.1) part('heart', e.x, e.y - e.h, rnd(-20, 20), -60, 0.8, 10, '#ff6fae');
   }
+  PVP.wizCC(e, dt);
+  // a bubble floats up from where it caught the wizard
   if (e.bubble > 0) {
+    if (!b.bub) {
+      b.bub = true;
+      b.by = e.y;
+      b.st = 'air';
+      b.vx = 0;
+      b.vy = 0;
+    }
     e.bubble -= dt;
-    e.y += (GROUND - 230 - e.y) * 2 * dt;
+    e.y += (Math.max(340, b.by - 230) - e.y) * 2 * dt;
+    b.vy = 0;
+    e.wz.x = e.x;
     if (e.bubble <= 0) {
       burst(e.x, e.y - e.h / 2, '#a6f6ff', 16, 220);
       sfx('pop');
       e.air = true;
       e.vy = 0;
     }
-  } else if (e.air) {
-    e.vy += 1600 * dt;
-    e.y += e.vy * dt;
-    if (e.y >= GROUND) {
-      e.y = GROUND;
-      e.air = false;
-      dmgEnemy(e, 20, e.x);
-    }
   } else {
-    if (e.jvy || e.jy < 0) {
-      e.jvy += 1900 * dt;
-      e.jy += e.jvy * dt;
-      if (e.jy >= 0) {
-        e.jy = 0;
-        e.jvy = 0;
-        for (let i = 0; i < 4; i++)
-          part(
-            'smoke',
-            e.x + rnd(-20, 20),
-            GROUND - 4,
-            rnd(-60, 60),
-            -20,
-            0.5,
-            10,
-            'rgba(200,190,170,.5)'
-          );
-      }
+    if (b.bub) {
+      b.bub = false;
+      b.fy0 = b.by;
     }
-    e.y = GROUND + (e.jy || 0);
+    PVP.stepBody(e, dt);
   }
   if (e.freeze > 0) e.freeze -= dt;
   if (e.stun > 0) {

@@ -1510,7 +1510,7 @@ let drawProp, drawPickup;
   const PSTATIC = { brick: 1, crate: 1, barrel: 1, vase: 1, pillar: 1, tomb: 1 };
   drawProp = function (q) {
     const fn = PD[q.kind];
-    if (!fn) return;
+    if (!fn) return PVP.drawProp(q); // (the floors and the cover of the duel's arenas: duel-arenas.js)
     const w = q.w,
       h = q.h,
       dmg = 1 - Math.max(0, q.hp) / q.max;

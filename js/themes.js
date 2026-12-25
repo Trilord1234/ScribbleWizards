@@ -29,6 +29,7 @@ const saveOpt = () => store.set('sw_opt', OPT);
 function curTheme() {
   if (OPT.bg !== 'auto' && THEMES[OPT.bg]) return OPT.bg;
   if (G.sub === 'adv' && G.level) return G.level.theme;
+  if (G.mode === 'duel') return PVP.cur().theme;
   return 'night';
 }
 function applyTheme() {

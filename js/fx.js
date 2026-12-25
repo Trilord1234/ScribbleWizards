@@ -53,9 +53,9 @@ function drawDecals() {
     ctx.globalAlpha = Math.min(1, (d.l / d.ml) * 2);
     ctx.fillStyle = d.c;
     ctx.beginPath();
-    ctx.ellipse(d.x, GROUND + 6, d.r, d.r * 0.22, 0, 0, TAU);
+    ctx.ellipse(d.x, GROUND + (d.lift || 0) + 6, d.r, d.r * 0.22, 0, 0, TAU);
     ctx.fill();
-  }
+  } // (lift: a floor of a duel arena)
   ctx.globalAlpha = 1;
 }
 function drawLights() {
@@ -77,7 +77,13 @@ function drawLights() {
     if (z.t === 'fire' || z.t === 'firewall') {
       ctx.globalAlpha = 0.35;
       const s = (z.r || 60) * 2.6;
-      ctx.drawImage(glowSprite(z.dk ? '#9b4dff' : '#ff8a2a'), z.x - s / 2, GROUND - s * 0.6, s, s);
+      ctx.drawImage(
+        glowSprite(z.dk ? '#9b4dff' : '#ff8a2a'),
+        z.x - s / 2,
+        GROUND + (z.lift || 0) - s * 0.6,
+        s,
+        s
+      );
     }
   for (const e of G.enemies)
     if (e.burn > 0) {

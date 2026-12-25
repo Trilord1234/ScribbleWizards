@@ -2276,6 +2276,7 @@ function updUI() {
   requestAnimationFrame(fitTwice);
 }
 function setMode(m, sub) {
+  if (m !== 'duel') PVP.quit();
   G.mode = m;
   G.sub = m === 'duel' ? 'duel' : sub || 'train';
   G.minions = [];

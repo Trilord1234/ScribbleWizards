@@ -49,7 +49,7 @@ If the game lags, turn on Options → « Panneau de performance »: a small pane
   - Beat the Star Devourer to unlock **hard mode** and the **dark mage**. Hard mode is a new game: monsters have 3× to 5× more HP, and you win back every drawing and wand from the start, with a separate set of spells. After the end credits, back home, Titi finds his real grimoire: the **Forbidden Codex**.
   - Fill the **empty star** on the south shore with every star from normal and hard mode to open the path to the heavens, and face the true final boss: the colossal **Seraph**, then the Star Devourer merged into it, and the **Last Judgement**. Win to see the ending.
 - **Training**: break props and test your spells on a dummy that shows your damage per second.
-- **Duel**: each player builds a circle for their wizard within a shared **magic budget** (6, 10, 15, 20 or free). The wizards then fight on their own: they move, dodge, aim, and their spells can clash in mid-air. Five maps are picked at random.
+- **Duel**: each player builds a circle for their wizard within a shared **magic budget** (6, 10, 15, 20 or free). The wizards then fight on their own in one of four arenas picked at random (a castle library, a yeti's cave, a lava forge, a star tower) with floors, ladders and cover that breaks: each wizard has a random style, looks for a good spot, climbs, hides, dodges and aims, spells can clash in mid-air, and a healing potion sometimes appears high up. Fighting from above hits 15 % harder.
 - **Multiplayer**: coming soon.
 
 Press <kbd>Esc</kbd> or the ☰ button to pause.
@@ -84,11 +84,12 @@ js/codex.js         Forbidden Codex: second circle, shots, gate paths, ball phys
 js/state.js         Wizards, game state, quality presets
 js/audio.js         Sound engine, the music of every world and boss, sound effects
 js/effects.js       Particles, floating texts, banners
-js/arena.js         Arena and duel map layouts
+js/arena.js         Arena layouts, prop colours
 js/projectiles.js   Spell movement, collisions, hits, impacts, levels, synergies, zones
 js/props.js         Breakable props, coins, plants
 js/enemies.js       Monsters, waves, wizard status effects
-js/duel.js          Duel setup, wizard AI, spell clashes
+js/duel.js          Start and end of a duel, spell clashes
+js/duel-arenas.js   The duel's four arenas: floors and paths, the wizards' moves, camera and drawing, AI
 js/adventure.js     New monsters, bosses, levels and saved progress
 js/update.js        Simulation step
 js/themes.js        Painted backgrounds, ambient particles, vignette

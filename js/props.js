@@ -89,6 +89,7 @@ function spawnPyramid(x) {
   sfx('wall');
 }
 function hitProp(q, d, p, x, y) {
+  if (q.kind === 'ledge') return PVP.hitLedge(q, d, x, y);
   const r = hitProp0(q, d, p, x, y);
   SYNFX2.prop(p, x, y);
   return r;

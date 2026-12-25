@@ -11684,6 +11684,7 @@ function drawHUD() {
   }
 }
 function render() {
+  if (PVP.on() && !G.sq && !G.qte) return PVP.render(); // the duel: its camera, its floors (duel-arenas.js)
   const sk = OPT.shake ? G.shake : 0;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, W, H);

@@ -332,7 +332,13 @@ function aimInfo(w) {
   } else a = w.aim;
   return { sx, sy, a };
 }
+// the balls of a shot; in a duel, each one gets the duel's balance and the height bonus once (PVP.tune)
 function shoot(spec, x, y, a, o) {
+  const ps = shoot0(spec, x, y, a, o);
+  PVP.tune(ps, o && o.owner, spec);
+  return ps;
+}
+function shoot0(spec, x, y, a, o) {
   const nh = spec.n.heart || 0;
   if (!nh) return [makeProj(spec, x, y, a, o)];
   const n = Math.min(o.pellet ? 2 : 8, 2 ** nh),
@@ -347,7 +353,15 @@ function shoot(spec, x, y, a, o) {
   }
   return grp;
 }
+// (PVP.tuneFrom: the few balls of a normal circle that shoot() does not make, the small fish)
 function fire(w, ang) {
+  if (!w.ent || !PVP.on()) return fire0(w, ang);
+  const n = G.projs.length,
+    r = fire0(w, ang);
+  PVP.tuneFrom(n, w);
+  return r;
+}
+function fire0(w, ang) {
   if (w.broke > 0 || G.qte) return;
   if (cxOn(w)) return fireCodex(w, ang); // the Codex circle shoots on its own
 
@@ -1434,10 +1448,12 @@ function poison(x, y, own, n = 1) {
 }
 // damage: a monster beaten by dark magic may stand up again for the dark mage (DKM.died)
 function dmgEnemy(e, d, x, silent) {
-  const alive = !e.dead && !e.ko && e.hp > 0;
+  const alive = !e.dead && !e.ko && e.hp > 0,
+    n = G.texts.length;
   dmgEnemy0(e, d, x, silent);
   if (alive && e.hp <= 0) DKM.died(e);
-}
+  if (e.kind === 'mage' && !silent && PVP.on()) PVP.numbers(e, n);
+} // (PVP: a wizard's damage number beside its body, not on its name)
 function dmgEnemy0(e, d, x, silent) {
   if (e.kind === 'mage' && G.duel && G.duel.state === 'end') return;
   if (e.dead || e.ko) return;
@@ -1638,6 +1654,7 @@ function jag(x1, y1, x2, y2) {
   return pts;
 }
 function aoe(x, y, R, d, kb, own, props = true) {
+  y = PVP.liftY(y); // (unchanged outside a duel)
   for (const e of G.enemies) {
     if (!isFoe(e, own)) continue;
     const dx = e.x - x,
@@ -1661,7 +1678,11 @@ function aoe(x, y, R, d, kb, own, props = true) {
 }
 
 // a ball ends: endBall, then the hooks of the synergy effects and of the dark army (its creatures, its buffs)
+// (in a duel, what a ball leaves near the ground goes to the floor it landed on: PVP.end)
 function end(p, x, y, why) {
+  return PVP.on() ? PVP.end(p, x, y, why) : endAll(p, x, y, why);
+}
+function endAll(p, x, y, why) {
   const dk = DKM.goes(p);
   const r = endBall(p, x, y, why);
   SYNFX2.end(p, x, y);
@@ -2271,7 +2292,7 @@ function healOwner(own, hp, heartFrac) {
     const h = Math.min(own.ent.max - own.ent.hp, hp);
     if (h > 0) {
       own.ent.hp += h;
-      txt(own.x, GROUND - 200, '+' + Math.round(h), '#9dff9d', 24);
+      txt(own.x, own.ent.y - 200, '+' + Math.round(h), '#9dff9d', 24);
     }
   } else {
     G.potion = (G.potion || 0) + heartFrac;

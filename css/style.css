@@ -177,6 +177,12 @@ main {
 .tools:not(:has(> :not([hidden]))) {
   display: none;
 }
+/* the budget bar hides during the countdown and the fight: the high floors of the arenas are right under it */
+body.pvpfight #budget {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
 /* in a duel the top corners belong to the wizards: the menu button goes to the bottom centre, the magic budget under the title */
 body.induel .hudbtn {
   top: auto;
