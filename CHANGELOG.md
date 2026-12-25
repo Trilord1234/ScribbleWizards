@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **What hurts the spectres**, in every level where some appear: the five drawings (Fantôme, Éclair, Étoile, Note de musique, Bombe) show on the level's card on the map, under the hearts before the first wave and in the « Des spectres arrivent ! » window. Those not won yet have a padlock, those in the circle shine, and a small ghost marks them in the grimoire.
+- **The homing spells also chase the enemy's shots**: the Aimant ball goes for the closest target, monster or shot (in a duel, the other wizard's balls), and the shooting stars of the Étoile break the shots that pass near them.
 
 ### Changed
 - **The reminder about the spectres comes once**, before the first wave. The bubble that offered to equip the Fantôme in the middle of the fight is gone, since the circle cannot change during a wave.

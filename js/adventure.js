@@ -435,6 +435,61 @@ function upBoom(s, dt) {
   s.vx += (((gx - s.x) / d) * sp - s.vx) * f;
   s.vy += (((gy - s.y) / d) * sp - s.vy) * f;
 }
+// an enemy shot breaks
+function breakShot(s) {
+  s.dead = true;
+  const col =
+    s.kind === 'fire'
+      ? '#ffb36b'
+      : s.kind === 'void'
+        ? '#c9a6ff'
+        : s.kind === 'slime'
+          ? '#7dff6a'
+          : '#e8f6ff';
+  burst(s.x, s.y, col, 30, 420);
+  burst(s.x, s.y, '#ffffff', 10, 200);
+  part('ring', s.x, s.y, 0, 0, 0.35, 70, col);
+  light(s.x, s.y, 160, col, 0.3);
+  G.shake = Math.max(G.shake, 4);
+  sfx('boom');
+}
+// a shooting star (Étoile) close to an enemy shot goes for it, just enough stars per shot to break it; true while it does
+function starShot(z, dt) {
+  if (G.mode === 'duel' || !G.eprojs.length) return false;
+  let s = z.shot;
+  if (!s || s.dead) {
+    s = z.shot = nearestShot(z.x, z.y, 520, z.own, 0, 0, null, o => {
+      let n = 0;
+      for (const q of G.zones) if (q.shot === o && q.l > 0) n += q.dmg / 20;
+      return n >= (o.tl == null ? eTough(o) : o.tl);
+    });
+    if (!s) return false;
+  }
+  const d = Math.hypot(s.x - z.x, s.y - z.y),
+    sp = Math.min(1000, Math.hypot(z.vx, z.vy) + 1200 * dt),
+    tv = Math.min(1, 9 * dt),
+    l = d / (sp + Math.hypot(s.vx, s.vy)),
+    dx = s.x + s.vx * l - z.x,
+    dy = s.y + s.vy * l - z.y,
+    n = Math.hypot(dx, dy) || 1; // (where the shot is going)
+  z.vx += ((dx / n) * sp - z.vx) * tv;
+  z.vy += ((dy / n) * sp - z.vy) * tv;
+  z.x += z.vx * dt;
+  z.y += z.vy * dt;
+  if (Math.random() < 0.6)
+    part('spark', z.x, z.y, rnd(-30, 30), rnd(-30, 30), 0.35, rnd(2, 4), z.col);
+  if (d < s.r + z.r + 6) {
+    if (s.tl == null) s.tl = eTough(s);
+    s.tl -= z.dmg / 20;
+    burst(z.x, z.y, z.col, 10, 220, 'star', 5);
+    z.l = 0;
+    if (s.tl > 0.01) {
+      s.flash = 0.12;
+      sfx('clash');
+    } else breakShot(s);
+  }
+  return true;
+}
 function upEProjs(dt) {
   const w = WZ[0],
     wx = w.x,
@@ -494,21 +549,7 @@ function upEProjs(dt) {
           else (p.eHit = p.eHit || new Set()).add(s);
           break;
         }
-        s.dead = true;
-        const col =
-          s.kind === 'fire'
-            ? '#ffb36b'
-            : s.kind === 'void'
-              ? '#c9a6ff'
-              : s.kind === 'slime'
-                ? '#7dff6a'
-                : '#e8f6ff';
-        burst(s.x, s.y, col, 30, 420);
-        burst(s.x, s.y, '#ffffff', 10, 200);
-        part('ring', s.x, s.y, 0, 0, 0.35, 70, col);
-        light(s.x, s.y, 160, col, 0.3);
-        G.shake = Math.max(G.shake, 4);
-        sfx('boom');
+        breakShot(s);
         if (r.gone) {
           end(p, s.x, s.y, 'air');
           break;

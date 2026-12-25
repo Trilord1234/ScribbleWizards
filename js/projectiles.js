@@ -305,6 +305,25 @@ function circRect(x, y, r, q) {
   return (x - cx) ** 2 + (y - cy) ** 2 < r * r;
 }
 const isFoe = (e, own) => !e.dead && !e.ko && !e.charmed && !e.poss && !(own && e.wz === own);
+// the nearest enemy shot in front of a homing spell (in a duel: the other wizard's balls); skip = those it has already hit
+function nearestShot(x, y, R, own, vx, vy, skip, no) {
+  const duel = G.mode === 'duel';
+  if (!duel && own !== WZ[0]) return null;
+  let b = null,
+    bd = R * R;
+  for (const s of duel ? G.projs : G.eprojs) {
+    if (s.dead || (duel && (!s.owner || s.owner === own || s.frag)) || (skip && skip.has(s)))
+      continue;
+    const dx = s.x - x,
+      dy = s.y - y,
+      d = dx * dx + dy * dy;
+    if (d < bd && dx * vx + dy * vy >= 0 && !(no && no(s))) {
+      bd = d;
+      b = s;
+    }
+  }
+  return b;
+}
 function nearestEnemy(x, y, R, own) {
   let b = null,
     bd = R * R;
@@ -649,9 +668,24 @@ function moveProj(p, dt) {
     rot(p, p.wa * dt);
   }
   if (c('magnet')) {
-    const e = nearestEnemy(p.x, p.y, 900, p.owner);
-    if (e) {
-      const want = Math.atan2(e.y - e.h / 2 - p.y, e.x - p.x),
+    const e = nearestEnemy(p.x, p.y, 900, p.owner),
+      s = nearestShot(p.x, p.y, G.mode === 'duel' ? 260 : 520, p.owner, p.vx, p.vy, p.eHit);
+    // (the shot when it is closer than the monster, aimed where it is going)
+    let tx, ty;
+    if (
+      s &&
+      (!e || Math.hypot(s.x - p.x, s.y - p.y) < Math.hypot(e.x - p.x, e.y - e.h / 2 - p.y))
+    ) {
+      const l =
+        Math.hypot(s.x - p.x, s.y - p.y) / (Math.hypot(p.vx, p.vy) + Math.hypot(s.vx, s.vy) + 1);
+      tx = s.x + s.vx * l;
+      ty = s.y + s.vy * l;
+    } else if (e) {
+      tx = e.x;
+      ty = e.y - e.h / 2;
+    }
+    if (tx != null) {
+      const want = Math.atan2(ty - p.y, tx - p.x),
         cur = Math.atan2(p.vy, p.vx);
       let d = want - cur;
       d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -2458,6 +2492,7 @@ function upZone(z, dt) {
   if (z.t === 'seek') {
     if (z.gone) return;
     z.wait -= dt;
+    if (z.wait <= 0 && starShot(z, dt)) return;
     let e = z.tgt;
     if (e && (e.dead || e.ko || !isFoe(e, z.own))) {
       e = z.tgt = nearestEnemy(z.x, z.y, 1600, z.own);
