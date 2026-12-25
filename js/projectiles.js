@@ -6,64 +6,67 @@ function projSpeed(spec, o = {}) {
   if (spec.syn.has('ram')) s *= 1.3;
   return o.speed == null ? Math.min(s, 2300) : s;
 }
-// The wand heats up when you cast too fast. At 100 % it explodes: the wizard throws it away and takes a new one.
+// The wand heats up when you cast too fast. At 100 % it goes « POUF ! »: a cartoon smoke cloud at its tip (drawn by
+// the kids gameplay section), soot on the wizard, the old wand tossed away, a cool-down dial until the new one is ready.
+// In normal mode the heat is kinder (a shot queued at 100 % may be under it by now) and Petit sorcier has none.
 function overheat(w) {
-  if (w.broke > 0) return;
-  if (w === WZ[0]) G.booms = (G.booms || 0) + 1; // the « Sang-froid » badge is lostconst {sx,sy,a}=aimInfo(w),tx=sx+Math.cos(a)*62,ty=sy+Math.sin(a)*62;
+  if (w === WZ[0] && G.mode === 'arena' && (GP.petitOn() || (GP.kindHeat() && (w.heat || 0) < 100)))
+    return;
+  if (w.broke > 0) {
+    if (w === WZ[0]) GP.resume = true;
+    return;
+  }
+  if (w === WZ[0]) G.booms = (G.booms || 0) + 1; // the « Sang-froid » badge is lost
+  const { sx, sy, a } = aimInfo(w),
+    tx = sx + Math.cos(a) * 62,
+    ty = sy + Math.sin(a) * 62;
   w.broke = 2;
   w.surp = 1;
   w.heat = 100;
   w.firing = false;
   if (w === WZ[0]) G.firing = false;
-  G.shake = Math.max(G.shake, 12);
-  G.hitstop = Math.max(G.hitstop || 0, 0.06);
-  sfx('boom');
-  sfx('break');
-  part('sring', tx, ty, 0, 0, 0.45, 170, '#ffb36b');
-  burst(tx, ty, '#ffd76e', 30, 420, 'spark', 6);
-  burst(tx, ty, '#ff6a2a', 20, 300);
-  for (let i = 0; i < 14; i++)
+  G.shake = Math.max(G.shake, 7);
+  G.hitstop = Math.max(G.hitstop || 0, 0.05);
+  G.flash = Math.max(G.flash, 0.08);
+  GP.poufSfx();
+  burst(tx, ty, '#ffd76e', 12, 260, 'spark', 5);
+  // soot on the wizard (singed beard / hat)
+  for (let i = 0; i < 8; i++)
     part(
       'smoke',
-      tx + rnd(-14, 14),
-      ty + rnd(-14, 14),
-      rnd(-90, 90),
-      rnd(-160, -40),
-      rnd(0.8, 1.6),
-      rnd(14, 30),
-      'rgba(60,50,50,.55)'
+      w.x + rnd(-26, 26),
+      GROUND - rnd(110, 160),
+      rnd(-30, 30),
+      rnd(-70, -30),
+      rnd(0.6, 1.1),
+      rnd(10, 18),
+      'rgba(45,35,45,.55)'
     );
-  if (G.lights) light(tx, ty, 260, '#ffb36b', 0.4);
+  // the old wand is tossed (the game's own flying-wand drawing), a fresh one in hand when the dial is full
   G.wands.push({
     x: tx,
     y: ty,
-    vx: -w.side * rnd(260, 360),
-    vy: -rnd(560, 680),
+    vx: -w.side * rnd(200, 280),
+    vy: -rnd(480, 560),
     rot: a,
     vr: -w.side * rnd(11, 15),
-    l: 5,
+    l: 2.6,
     ground: 0,
     dk: w.dark,
     id: w.wand || 'bois',
   });
-  txt(
-    clamp(w.x + 140 * w.side, 200, W - 200),
-    GROUND - 270,
-    'Baguette surchauffée !',
-    '#ff8a3d',
-    30
-  );
-  G.flash = Math.max(G.flash, 0.18);
-  for (let i = 0; i < 10; i++)
-    part('fire', tx, ty, rnd(-260, 260), rnd(-300, 60), rnd(0.3, 0.6), rnd(14, 26), 'orange', {
-      drag: 3,
-    });
+  GP.POUFS.push({ x: tx, y: ty, t0: G.time, w, seed: Math.random() * 10 });
+  if (GP.POUFS.length > 4) GP.POUFS.shift();
   if (w === WZ[0] && !G.heatTip) {
     G.heatTip = 1;
-    later(0.8, () =>
-      banner('Ta baguette a explosé !', 'Tire un peu moins vite : regarde la jauge de chaleur.')
+    later(0.9, () =>
+      banner(
+        'Pouf ! Baguette trop chaude',
+        'Attends qu’elle refroidisse ❄ — quand elle rougit, tire moins vite !'
+      )
     );
   }
+  if (w === WZ[0]) GP.resume = true; // (firing resumes by itself once the wand is repaired, if the finger is still down)
 }
 function upWands(dt) {
   for (const w of WZ) {
@@ -971,7 +974,13 @@ function collide(p, b) {
       }
       continue;
     }
-    if (EK[e.kind] && EK[e.kind].eth && !(k.n.ghost || k.n.bolt || k.n.star || k.n.note)) {
+    if (
+      EK[e.kind] &&
+      EK[e.kind].eth &&
+      !e._tang &&
+      !(k.n.ghost || k.n.bolt || k.n.star || k.n.note)
+    ) {
+      // (e._tang: a spectre's short solid moment, kids gameplay)
       p.hit.set(e, 1);
       if (!(e.ethT > G.time)) {
         e.ethT = G.time + 2;
@@ -1499,12 +1508,7 @@ function kill(e) {
   const D = EK[e.kind];
   onKillFx(e);
   if (D.boss) bossDeath(e);
-  if (e.kind === 'vEye' && G.mode === 'arena' && G.hearts < G.maxHearts) {
-    G.hearts++;
-    txt(e.x, e.y - 70, '+1 ♥', '#ff6b9a', 34);
-    for (let i = 0; i < 10; i++)
-      part('heart', e.x, e.y, rnd(-200, 200), rnd(-300, -80), 1, 10, '#ff6fae', { g: 500 });
-  }
+  // (5.0.0: a Devourer eye no longer gives a heart back; the +3 ♥ of « Le Séraphin Dévoré » is a phase change, kept)
   if (D.split)
     for (let i = 0; i < 2; i++) {
       spawnEnemy(D.split);

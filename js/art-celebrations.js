@@ -1237,7 +1237,7 @@
     try {
       MAP2.trails(); // (cached from the real node spots before they move)
     } catch (e) {}
-    // Titi steps beside his node when idle (mapWizard, art-map.js): let that go on although the game's drawing runs with dt = 0
+    // the map wizard's walk easing (mapWizard, art-map.js) goes on although the game's drawing runs with dt = 0
     try {
       {
         if (!scrap) scrap = document.createElement('canvas').getContext('2d');

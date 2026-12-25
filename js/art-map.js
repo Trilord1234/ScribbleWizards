@@ -1,7 +1,7 @@
 /* Scribble Wizards — art-map.js
    5.0.0 art: the world map village, the map wizard (real wizard sprites), the sea around the map and cloud shadows. */
 /* ---------- art: map ---------- */
-// World map, redrawn for 5.0.0: the starting village, the map wizard (the real in-game wizard, from sprites),
+// World map, redrawn for 5.0.0: the starting village, the map wizard (the real in-game wizard, walking),
 // the sea around the map image and soft cloud shadows. mapHome and mapWizard are defined here; mapAnim is wrapped
 // (a few fills per frame). The rest of the map art (trees, landmarks, volcano, cached map image) is in art-map2.js.
 let mapHome, mapWizard;
@@ -416,51 +416,70 @@ let mapHome, mapWizard;
     c.drawImage(S.cv, BOX.x0, BOX.y0, BOX.w, BOX.h);
     c.restore();
   };
-  // Titi steps beside the node he stands on when he is idle, so the node's number stays visible (he slides back
-  // on it as soon as he walks; the frog and the "Toi" ring keep using his real position)
-  let wizOff = 0;
+  /* ================= WORLD MAP: the wizard walks =================
+     The in-game wizard has no walk cycle (he floats), so on the map he gets two small boots that step under the hem, a
+     body bob in step with them (highest when the feet pass each other), a light forward lean and a robe sway, all
+     driven by MAP.wiz.walk (the step sound's phase) and eased in and out; turning round is a quick squash. When he
+     stops on a level he stands on its centre, and the level's number (or boss icon) is drawn again over his feet. */
+  let wb = 0, // 0 = standing, 1 = walking (eased)
+    face = 1; // -1..1, eased: turning round squashes him through 0
+
+  function nodeUnder(W) {
+    for (const id in MAPN) {
+      if (id === 'home') continue;
+      const [nx, ny] = MAPN[id];
+      if (Math.hypot(nx - W.x, ny - W.y) < 8) return id;
+    }
+    return null;
+  }
+  function boots(c, ph, k, a) {
+    // two little boots under the hem, in game units (k = map units per game unit), facing +x
+    c.save();
+    c.scale(k, k);
+    c.globalAlpha *= a;
+    for (const s of [1, -1]) {
+      const sn = Math.sin(ph) * s,
+        cs = Math.cos(ph) * s,
+        fx = sn * 17,
+        fy = -Math.max(0, cs) * 9; // the foot moving forward is lifted
+      c.beginPath();
+      c.ellipse(fx + 5, fy + 3, 11, 6.5, -0.15 - Math.max(0, cs) * 0.25, 0, TAU);
+      c.fillStyle = s > 0 ? '#4a2c1c' : '#3a2214';
+      c.fill();
+      c.strokeStyle = OL;
+      c.lineWidth = 3;
+      c.stroke();
+    }
+    c.restore();
+  }
   mapWizard = function (c, t) {
-    const Wz = MAP.wiz;
-    let target = 0,
-      r = 24;
-    if (Wz && !Wz.moving && !Wz.hide && !MAP.ascend && !MAP.suck) {
-      for (const id in MAPN) {
-        if (id === 'home') continue;
-        const [nx, ny] = MAPN[id];
-        if (Math.hypot(nx - Wz.x, ny - Wz.y) < 8) {
-          const L = mapLv(id);
-          r = L && L.boss ? 32 : 24;
-          target = 1;
-          break;
-        }
-      }
-    }
-    wizOff += (target - wizOff) * Math.min(1, (MAP.dt || 0.016) * 10);
-    if (!Wz || Wz.hide) return;
-    const off = wizOff >= 0.01;
-    if (off) {
-      c.save();
-      c.translate(-(r + 16) * wizOff, 6 * wizOff);
-    }
+    const W = MAP.wiz;
+    if (!W) return;
+    const dt = Math.min(0.05, MAP.dt || 0.016),
+      id = W.moving ? null : nodeUnder(W);
+    wb += ((W.moving ? 1 : 0) - wb) * Math.min(1, dt * 9);
+    face += ((W.dir < 0 ? -1 : 1) - face) * Math.min(1, dt * 16);
+    if (W.hide || MAP.ascend || MAP.suck) return;
     if (MAP.rainbow) {
-      const walking = Wz.moving,
-        bob = walking ? Math.abs(Math.sin(Wz.walk)) * 5 : Math.sin(t * 2) * 1.2,
+      // the Konami rainbow mode keeps the old tiny Titi
+      const walking = true, // (in its walking pose, as before)
+        bob = walking ? Math.abs(Math.sin(W.walk)) * 5 : Math.sin(t * 2) * 1.2,
         rob = `hsl(${(t * 120) % 360},90%,60%)`,
         dark = 'rgba(0,0,0,.25)',
         ws = Math.min(0.72, 1.6 / (1 + (MAP.zk - 1) * 0.45)); // capped in the overview: no bigger than the "Toi" ring
       c.save();
-      c.translate(Wz.x, Wz.y - 8);
-      c.scale(Wz.dir * ws, ws);
+      c.translate(W.x, W.y - 8);
+      c.scale(W.dir * ws, ws);
       c.fillStyle = 'rgba(0,0,0,.35)';
       c.beginPath();
       c.ellipse(0, 6, 17, 5, 0, 0, TAU);
       c.fill();
-      tinyTiti(c, t, rob, dark, walking, Wz.walk, bob, '#fff');
+      tinyTiti(c, t, rob, dark, walking, W.walk, bob, '#fff');
       c.restore();
       if (Math.random() < 0.5)
         MAP.parts.push({
-          x: Wz.x + rnd(-12, 12),
-          y: Wz.y - rnd(10, 60),
+          x: W.x + rnd(-12, 12),
+          y: W.y - rnd(10, 60),
           vx: 0,
           vy: -30,
           l: 0.8,
@@ -474,25 +493,56 @@ let mapHome, mapWizard;
         c.strokeStyle = `rgba(255,230,140,${0.75 + 0.25 * Math.sin(t * 3)})`;
         c.lineWidth = 3 * ws;
         c.beginPath();
-        c.ellipse(Wz.x, Wz.y - 8 - 82 * ws, 12 * ws, 3.5 * ws, 0, 0, TAU);
+        c.ellipse(W.x, W.y - 8 - 82 * ws, 12 * ws, 3.5 * ws, 0, 0, TAU);
         c.stroke();
         c.restore();
       }
-    } else {
-      const walking = Wz.moving,
-        bob = walking ? Math.abs(Math.sin(Wz.walk)) * 4 : 0,
-        ws = Math.min(0.72, 1.6 / (1 + (MAP.zk - 1) * 0.45)); // capped in the overview: no bigger than the "Toi" ring
-      MAP2.titiDraw(
-        c,
-        Wz.x,
-        Wz.y - 4 - bob * ws,
-        86 * ws,
-        Wz.dir,
-        t,
-        walking ? Math.sin(Wz.walk) * 0.07 : 0
-      );
+      return;
     }
-    if (off) c.restore();
+    const ws = Math.min(0.72, 1.6 / (1 + (MAP.zk - 1) * 0.45)), // capped in the overview: no bigger than the "Toi" ring
+      H = 86 * ws,
+      k = H / 172,
+      ph = W.walk || 0,
+      bob = wb * (0.5 + 0.5 * Math.cos(2 * ph)) * 10 * k, // up when the feet pass each other
+      lean = wb * 0.06 * Math.sign(face || 1),
+      sway = wb * Math.sin(ph) * 0.06,
+      sq = 1 - wb * 0.025 * (0.5 - 0.5 * Math.cos(2 * ph)), // a hint of squash on each landing
+      fx = Math.max(0.12, Math.abs(face)) * (face < 0 ? -1 : 1);
+    c.save();
+    c.translate(W.x, W.y - 4);
+    c.save();
+    c.rotate(lean);
+    c.transform(1, 0, -sway, 1, 0, 0); // robe sway: the hem stays, the hat swings a little
+    c.translate(0, -bob);
+    c.scale(Math.abs(fx), sq);
+    MAP2.titiDraw(c, 0, 0, H, fx, t, 0);
+    c.restore();
+    // the boots step out from under the hem (drawn in front of it)
+    if (wb > 0.03) {
+      c.save();
+      c.scale(fx, 1);
+      boots(c, ph, k, Math.min(1, wb * 1.5));
+      c.restore();
+    }
+    c.restore();
+    // the node's number drawn again over his feet, with a light outline
+    if (id && wb < 0.3) {
+      const L = mapLv(id),
+        [nx, ny] = MAPN[id];
+      c.save();
+      c.globalAlpha = 1 - wb / 0.3;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = L.boss ? '900 26px sans-serif' : '900 22px "Cinzel Decorative", serif';
+      const s = L.boss ? (id === 'l16' ? '👁' : '☠') : String((L.i % 5) + 1);
+      c.lineJoin = 'round';
+      c.lineWidth = 5;
+      c.strokeStyle = '#fff8e0';
+      c.strokeText(s, nx, ny + 2);
+      c.fillStyle = '#2a1a10';
+      c.fillText(s, nx, ny + 2);
+      c.restore();
+    }
   };
 
   /* ================= QA fixes on the full map render ================= */

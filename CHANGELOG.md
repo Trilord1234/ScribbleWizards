@@ -36,6 +36,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A little secret** for two special wizards: some names give a costume of their own, worn everywhere (in the fights, on the map, in the menu), without changing anything else. Accents and capitals do not matter. (The names are in `SKINS`, with `egg`.)
 - **A new bonus appears with a little show.** After a world's boss, back on the map: the camera frames the boss and the bonus, a comet in the world's colours flies from one to the other, the ground sparkles, the building pops out of the ground with confetti, then its robe badge, a « ✦ Nouveau bonus ! ✦ » banner and a jingle. It plays once, any click or key skips it, and a « Nouveau ! » tag stays on the bonus until it is played. Each world has its own touch (leaves, ice crystals, embers…).
 - **Little celebrations on the map.** After each win, the stars fall onto the level, the star counter goes up and the flag rises; the first time, a spark runs along the path, the next level's padlock bursts and the level lights up. A secret found flies to « Secrets trouvés » (with confetti and a fanfare at 6/6). New drawings and wands pop in the grimoire with a « Nouveau ! » badge; a new robe makes the wizard spin into it; the result screen shows the 🛡️ and ❄️ medals.
+- **The grimoire on the map** (a book button at the top left, or the G key), and in the grimoire a **« Mon magicien »** wardrobe: two wooden doors open on a magic mirror where the real wizard twirls into each outfit. Robes, wands and powers have their own tabs; items not won yet show as padlocked silhouettes with how to win them; the secret pyjamas never show in the lists. It replaces the 12 unnamed circles.
+- **Medals on the level card**: the « Intouchable » and « Sang-froid » text pills are now drawn medals (in colour when won, grey otherwise; a touch explains how to win them), and tiny medals show under the stars of the levels on the map.
+- **Lots of little animations**: the level card bounces in, « Jouer » breathes, a gold ring when the wizard reaches a level, twinkling stars on the title, a counting star total, sparkling result stars and bouncing « Victoire ! », a circle opening when a level starts and when back on the map, a wave tab that slides in, hearts that crack when lost, pop back when regained and beat on the last one, a star flying into the magic circle in the grimoire, confetti and « Bravo ! » in the bonus games.
+- **The « Petit sorcier » mode** in the options (more hearts, no wand overheat, slower enemy shots, bosses a little weaker), offered after 5 defeats on the same level. It never applies in hard mode and doesn't earn « Sang-froid ».
+- **« Tourne ton téléphone »**: a friendly animated prompt when a level starts with the phone held upright (never in the Seraph's chorale), with « Jouer quand même ».
+- **Level 8**: if the Ghost spell isn't in the circle, a centred window shows it with a one-tap « Équiper ».
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
   - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
@@ -76,6 +82,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The redrawn monsters cost much less to draw.** Their still parts (bodies, limbs, fur, crowns, props, plants) are painted once into small cached pictures and then copied, while what moves (eyes, mouths, flames) stays live; tints (hit, frost, hard mode) stay exact. A busy level with 40 monsters went from about 37 ms to 21 ms per frame on the test machine, and the drawings look the same.
 - **The map, redrawn and tidied.** All the old-style scenery is redrawn in the game's style: trees and fir clumps, mountains, lakes, the river, the well, the lighthouse, menhirs, the camp, the Roi Gluant, the ice castle, the graveyard, the cave, the forge, the volcano and its crater, the dragon's nest, the snowman (still hiding behind his mountain), the duck, the frog, the boat and the paths; the bonus buildings carry drawn medals instead of emoji. Nothing sits on a path, a level or the rift any more; the lava no longer runs along or across the paths; the stars under the levels have an outline; the compass rose is out of the buttons' way.
 - **The wizard on the map is the real wizard**, drawn like in the fights, in every robe and secret pyjama; he climbs the Seraph's stairs at a steady size, with the camera following him.
+- **The wizard walks on the map**, with little boots stepping out from under his robe, and stands right in the middle of the level, its number drawn over his feet.
+- **The spectres are intangible**: spells pass through them, except the Ghost spell, explosions and the other spells that already worked; in normal mode they turn solid for 1.5 s every 6 to 8 s (they flicker just before), so a forgotten Ghost spell is no longer a dead end. Hard mode stays as before.
+- **The wand overheats less** (10 % less heat outside hard mode), warns with « Ça chauffe ! » and a hissing glow, fires slower near the top, and blows up with a cartoon « POUF ! » (smoke, soot, stars over the head and a cool-down dial); a held finger fires again by itself once it has cooled.
+- **The in-level screen is cleaner**: the information block is gone (the wave count stays on the wave tab), the HUD grows on small screens, the boss bar hides during the boss's entrance, the level tip no longer covers the wizard, menus fill the screen on a phone held upright, and on the map held upright the buttons move into the black bands (Grimoire top left, Retour top right).
+- **The defeat message** says « Presque ! Les monstres ont gagné cette fois. » with a short tip naming the monster of the level, then « Change ton cercle et réessaie ! ».
+- **Bonus games**: ⏸ and ✕ sit at the edge, away from the score, and quitting asks « Quitter le jeu ? » (« Non, je continue » by default), with the mouse, a finger or Escape.
+- **Breaking the Devourer's eyes no longer gives hearts back.**
 
 ### Fixed
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
@@ -83,6 +96,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The map**: the east coast of the island is no longer cut off in the overview; the sea around the map has its waves and its red tint in hard mode; the robe icons over the bonus buildings are visible again; « La forêt enchantée » no longer sits on the rift of the Void; the cloud shadows are soft; on a phone held upright, the level card fits.
 - **The wizard's name in the opening is Titi**, not « Tit »: in the voice, the subtitles, the handwritten page and the caption of the picture.
 - **The book's ✕ and « Fermer » buttons** now mark the new drawings as seen.
+- **The wand's overheat explosion** no longer crashes: a declaration had been glued to a comment, so the shot just stopped. The build now refuses that pattern.
+- **A wave ends when no hostile monster is left**, even if the last ones were charmed instead of killed.
+- **The Seraph no longer stays sealed forever** when its guardian eyes are charmed: they fly away and the seal breaks.
+- **A black frame at the start of levels**, caused by the automatic quality switch clearing the canvas right after a frame was drawn.
+- **« Plus vite ! 0.0 s »** no longer shows at the start of a level.
+- **Long presses, double-tap zoom and pull-to-refresh** no longer get in the way on phones.
 
 ## [4.7.4]
 
