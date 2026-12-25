@@ -10156,8 +10156,24 @@ function levelWin() {
     .flat()
     .map(w => w[0])
     .find(k => STORY_BOSS.includes(k));
-  if (bk && !old && !G.hard) later(1.6, () => storyPage(bk, res));
-  else later(1.2, res);
+  if (bk && !old && !G.hard) {
+    later(1.1, () => {
+      G.flash = 0.5;
+      sfx('magic');
+      for (let i = 0; i < 40; i++)
+        part(
+          'star',
+          W / 2 + rnd(-500, 500),
+          H / 2 + rnd(-300, 300),
+          rnd(-60, 60),
+          rnd(-160, -40),
+          1.4,
+          rnd(6, 12),
+          '#ffe8a0'
+        );
+    });
+    later(1.6, () => storyPage(bk, res));
+  } else later(1.2, res); // (golden sparkles, and the book comes)
 }
 const STORY_BOSS = ['slimeKing', 'yetiKing', 'dragon', 'devourer'];
 // a page of the story, drawn over the game by the opening's script (loaded when needed); then « then »

@@ -17,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - an ice crystal from the Great Yeti's cave: a lovely blue light, but so cold the cousins' toes freeze (icicles on the beds);
   - a flame from the volcano's Dragon: it nearly sets the curtains on fire (a bucket of water);
   - a star the Devourer had swallowed: so bright nobody can close their eyes (sunglasses!). Then Titi looks up: far away, something shines softly…
+  - When the fight is won, golden sparkles fill the arena, and the grimoire flies in, closed, then its cover turns over before the page writes itself.
+  - Each light now has its own animation, so that it is plain why it will not do: the crown's jelly drips down the night table into a puddle, a glob lands on the girl's hood, a green stink rises and big flies buzz around; the crystal's frost spreads over the whole room in a ring, snowflakes cover the walls, the thermometer drops from red to blue, icicles grow, it snows indoors, the cousins' teeth chatter and their toes end up in blocks of ice; the flame grows, blows the lid off its jar, leaps onto the curtain and climbs it, smoke gathers under the ceiling, until Titi's bucket of water and a cloud of steam (« Ouf… »); the star shines brighter and brighter, until the room turns white and shakes (« J'y vois plus rien ! »), and Titi hides it in a striped sock.
+  - The cousins' faces react: « beurk » faces, chattering teeth, panic, sunglasses, and at the end a yawn, then sleep.
 - **The end of the story**: after the Seraph, between the halo and the return home, the last page: the halo is the perfect night light; Titi hangs it over the beds, and the cousins fall asleep at last.
 - The pages and their pictures are in `intro/src/story.js` and `intro/src/bosspages.js`; the game opens a page with `SWIntro.bossPage(kind)`. The illuminated initial now gilds any letter.
 - The renders were reviewed by a separate critic.

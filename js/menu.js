@@ -5440,6 +5440,23 @@ function introSfx(ev) {
     [76, 81, 84, 88].forEach((m, i) => auSyn('bell', m, t + i * 0.25, 2.2, 0.14, { out: AU.mw }));
   } else if (ev === 'hang') {
     auSyn('bell', 88, t, 2.4, 0.14, { out: AU.mw });
+  } else if (ev === 'stink') {
+    [52, 50, 48].forEach((m, i) => auSyn('brass', m, t + i * 0.22, 0.35, 0.18, { out: AU.mw }));
+  } // (a rude trombone)
+  else if (ev === 'toes') {
+    [96, 93, 96].forEach((m, i) => auSyn('bell', m, t + i * 0.09, 0.5, 0.12, { out: AU.mw }));
+  } else if (ev === 'grow') {
+    auNz(t, 1.2, 'bandpass', 200, 1400, 0.12, { a: 0.4 });
+    auDrum('swell', t, 0.4, { d: 1 });
+  } // (the fire roars up)
+  else if (ev === 'blind') {
+    auDrum('crash', t, 0.4);
+    [84, 88, 91, 96].forEach((m, i) => auSyn('bell', m, t + i * 0.05, 1, 0.12, { out: AU.mw }));
+  } else if (ev === 'sock') {
+    auSyn('pluck', 55, t, 0.25, 0.35, { out: AU.mw });
+    auNz(t + 0.05, 0.2, 'lowpass', 900, 300, 0.1, { a: 0.01 });
+  } else if (ev === 'yawn') {
+    auSyn('pad', 62, t, 1.4, 0.12, { out: AU.mw });
   } else if (ev === 'sleep') {
     [79, 76, 72, 69, 72].forEach((m, i) => auSyn('bell', m, t + i * 0.4, 2, 0.12, { out: AU.mw }));
   }
