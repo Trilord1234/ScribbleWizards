@@ -15,13 +15,13 @@ The bundle also holds the 3D cinematics of the finale and the Codex scene after 
 
 The game calls `window.SWIntro.play({ gate, drawWiz, low, mute, start, event })`:
 
-- `gate`: show the « ▶ Écouter l’histoire » screen first (needed the first time, for the sound and the voice to be allowed);
+- `gate`: show the « ▶ Écouter l’histoire » screen first (needed the first time, for the sound to be allowed);
 - `drawWiz(ctx, x, y, scale, t, robe)`: draws a wizard of the game on the right-hand page;
 - `low`: a lighter scene for weak devices (no shadows, less dust);
-- `mute`: no voice (the subtitles stay);
+- `mute`: no sound;
 - `start()`: called when it starts (the game starts its music there);
 - `event(name)`: `glow`, `open`, `page`, `line1`, `tit`, `cousins`, `end`, `skip` (the game plays its sounds).
 
-The voice is the browser's French voice (speech synthesis); its words appear as subtitles as they are said.
+There is no voice: the words appear one by one as subtitles, at a storyteller's pace.
 
 The book uses two free fonts, packed into `../js/intro.js` (so they also work offline): IM Fell English (the text, by Igino Marini) and Cinzel Decorative (the chapter title and the big L, by Natanael Gama). Both are under the SIL Open Font License and come from the `@fontsource` packages.

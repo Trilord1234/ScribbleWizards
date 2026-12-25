@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **The story is told without the synthetic voice**, in the opening, on the pages after the bosses and in the ending: the words still appear one by one, at the same pace, with the music and the sounds.
+
 ## [5.0.0]
 
 ### Added

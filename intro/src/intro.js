@@ -2,7 +2,7 @@
 // Scribble Wizards — the opening of the game (5.0.0)
 // An alchemist's workbench seen from above, at night: a candle and a ray of moonlight, a brass
 // magic circle inlaid in the wood, bubbling flasks, crystals, an astrolabe. In the middle, the
-// grimoire: its circle lights up, the book opens, its pages flutter, and a voice begins the story
+// grimoire: its circle lights up, the book opens, its pages flutter, and the story begins
 // while the right-hand page draws Titi and his two little cousins.
 // Built with three.js, bundled into one classic script (js/intro.js) so that it also runs when the
 // game is opened straight from the disk. The game calls window.SWIntro.play({...}).
@@ -166,13 +166,13 @@ function run(opts, resolve) {
   #swintro .sub{transition:opacity .4s;position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);width:min(92vw,900px);text-align:center;font:italic 400 clamp(22px,3.4vw,42px)/1.35 "SW Fell",Georgia,serif;color:#f6ecd0;text-shadow:0 2px 8px #000,0 0 22px rgba(120,80,200,.5);pointer-events:none}
   #swintro .sub span{opacity:.0;transition:opacity .35s}
   #swintro .sub span.on{opacity:1}
-  #swintro .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:pointer}
+  #swintro .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:var(--c-ptr,pointer)}
   #swintro .skip.go{font-size:24px;padding:12px 26px;color:#1a0d30;background:linear-gradient(#ffe9a6,#e0b54a);border-color:#fff3c8}
   #swintro .skip:hover,#swintro .skip:focus-visible{background:rgba(60,30,110,.8);outline:2px solid #d9a6ff}
   #swintro .skip.go:hover,#swintro .skip.go:focus-visible{background:linear-gradient(#fff3c0,#f0c850);color:#1a0d30;outline:3px solid #fff}
   #swintro .gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(ellipse at 50% 55%,rgba(40,20,70,.35),rgba(5,3,10,.86));transition:opacity .8s}
   #swintro .gate h1{margin:0;font:italic 700 clamp(38px,7vw,86px) Georgia,serif;color:#f3d36c;text-shadow:0 3px 0 #5a3a0a,0 0 30px rgba(243,211,108,.45)}
-  #swintro .gate button{font:800 clamp(18px,2.4vw,26px) Nunito,sans-serif;color:#1a0d30;background:linear-gradient(#ffe9a6,#e0b54a);border:0;border-radius:999px;padding:16px 34px;cursor:pointer;box-shadow:0 6px 0 #8a6418,0 10px 30px rgba(0,0,0,.5)}
+  #swintro .gate button{font:800 clamp(18px,2.4vw,26px) Nunito,sans-serif;color:#1a0d30;background:linear-gradient(#ffe9a6,#e0b54a);border:0;border-radius:999px;padding:16px 34px;cursor:var(--c-ptr,pointer);box-shadow:0 6px 0 #8a6418,0 10px 30px rgba(0,0,0,.5)}
   #swintro .gate button:focus-visible{outline:3px solid #fff}
   #swintro .gate small{color:#bfb2df;font:600 15px Nunito,sans-serif}`;
   const ov = document.createElement('div'); ov.id = 'swintro'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Introduction');
@@ -401,13 +401,6 @@ function run(opts, resolve) {
   ];
   if (PAGE) LINES.length = 0;
   SP.forEach((S, sp) => S && S.lines.forEach((ln, li) => LINES.push(Object.assign({ sp, li }, ln))));
-  let voice = null;
-  const pickVoice = () => {
-    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], fr = vs.filter(v => /^fr/i.test(v.lang));
-    const pref = ['Thomas', 'Paul', 'Henri', 'Google français', 'Daniel', 'Nicolas', 'Microsoft Paul', 'Amélie', 'Denise', 'Julie'];
-    voice = fr.find(v => pref.some(p => v.name.includes(p)) && /fr-FR/i.test(v.lang)) || fr.find(v => /fr-FR/i.test(v.lang)) || fr[0] || null;
-  };
-  if (window.speechSynthesis) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice) }
   const story = { line: -1, done: false, endAt: null, frac: 0, rows: 0, t1: null, tTit: null, tCou: null, sp: PAGE ? 1 : 0, spAt: PAGE ? 4.4 : 0, ev: {}, chars: {}, turn: null, lineEnd: {} };
   function showLine(i) {
     sub.textContent = ''; band.style.opacity = '1';
@@ -423,18 +416,8 @@ function run(opts, resolve) {
       story.chars[i] = shown >= words.length ? LINES[i].t.length : plain.slice(0, shown).join(' ').length;
       for (const c of cues) if (!c.done && plain.slice(0, shown).some(w => w.includes(c[0]))) { c.done = 1; story.ev[c[1]] = T; opts.event && opts.event(c[1]) } // (a word that sets the picture going)
     };
-    const fallback = () => { // without a voice: the words appear at a storyteller's pace
-      words.forEach((w, k) => later(0.3 * k, () => { if (!finished) reveal(k + 1) })); later(0.3 * words.length, () => { story.lineEnd[i] = T }); later(0.3 * words.length + 1.1, () => { if (!finished) after() });
-    };
-    if (!(window.speechSynthesis && voice && !opts.mute)) { fallback(); return }
-    const u = new SpeechSynthesisUtterance(LINES[i].t.replace('…', '.')); u.voice = voice; u.lang = voice.lang; u.rate = 0.88; u.pitch = 0.86; u.volume = 1;
-    let gotB = false, ended = false;
-    u.onboundary = e => { if (e.name && e.name !== 'word') return; gotB = true; const n = LINES[i].t.slice(0, e.charIndex + 1).split(' ').length; reveal(n) };
-    u.onend = () => { if (ended) return; ended = true; reveal(words.length); story.lineEnd[i] = T; setTimeout(() => { if (!finished) after() }, 650) };
-    u.onerror = () => { if (ended) return; ended = true; fallback() };
-    setTimeout(() => { if (!gotB) words.forEach((w, k) => setTimeout(() => { if (!gotB) reveal(k + 1) }, 260 * k)) }, 400); // (some voices give no word timings)
-    setTimeout(() => { if (!ended && !finished) { ended = true; reveal(words.length); after() } }, 9000); // (a voice that never ends)
-    speechSynthesis.speak(u);
+    // the words appear at a storyteller's pace, silently
+    words.forEach((w, k) => later(0.3 * k, () => { if (!finished) reveal(k + 1) })); later(0.3 * words.length, () => { story.lineEnd[i] = T }); later(0.3 * words.length + 1.1, () => { if (!finished) after() });
   }
   function nextLine() {
     const i = story.line + 1;
@@ -468,13 +451,11 @@ function run(opts, resolve) {
   function begin() {
     if (started) return; started = true; opts.start && opts.start();
     gate.style.opacity = '0'; setTimeout(() => gate.remove(), 800); fade.style.opacity = '0'; T = 0;
-    if (window.speechSynthesis) { try { speechSynthesis.cancel() } catch (e) {} }
   }
   if (opts.gate) { ov.append(gate); go.addEventListener('click', begin); setTimeout(() => go.focus(), 50); fade.style.opacity = '0.35' } else setTimeout(begin, 30);
 
   function finish(how) {
     if (finished) return; finished = true;
-    if (window.speechSynthesis) { try { speechSynthesis.cancel() } catch (e) {} }
     opts.event && opts.event(how === 'skip' ? 'skip' : 'end');
     ov.style.opacity = '0';
     setTimeout(() => {
@@ -496,9 +477,7 @@ function run(opts, resolve) {
   function sayExtra(text) { // a last line, said in the bedroom (not written in the book)
     sub.textContent = ''; band.style.opacity = '1'; sub.style.opacity = '1'; const words = text.split(' ').map(w => { const sp = document.createElement('span'); sp.textContent = w + ' '; sub.append(sp); return sp });
     const show = n => words.slice(0, n).forEach(w => w.classList.add('on'));
-    if (!(window.speechSynthesis && voice && !opts.mute)) { words.forEach((w, k) => later(0.3 * k, () => show(k + 1))); return }
-    const u = new SpeechSynthesisUtterance(text.replace(/…/g, '.')); u.voice = voice; u.lang = voice.lang; u.rate = 0.82; u.pitch = 0.86;
-    u.onboundary = e => { if (!e.name || e.name === 'word') show(text.slice(0, e.charIndex + 1).split(' ').length) }; u.onend = () => show(words.length); setTimeout(() => show(words.length), 9000); speechSynthesis.speak(u);
+    words.forEach((w, k) => later(0.3 * k, () => show(k + 1)));
   }
   const endCam = new THREE.Vector3(), endLook = new THREE.Vector3();
   function endStep(t) {

@@ -162,12 +162,12 @@ function run(opts, resolve) {
   // ---- the overlay ----
   const css = document.createElement('style');
   css.textContent = `
-  #swqf{position:fixed;inset:0;z-index:10000;background:#fff;overflow:hidden;opacity:1;transition:opacity .5s;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+  #swqf{position:fixed;inset:0;z-index:10000;background:#fff;overflow:hidden;opacity:1;transition:opacity .5s;touch-action:none;user-select:none;-webkit-user-select:none;cursor:var(--c-ptr,pointer)}
   #swqf canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #swqf .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(40,6,60,.5) 100%)}
   #swqf .dip{position:absolute;inset:0;pointer-events:none;background:#f3e6ff;opacity:0}
   #swqf .wh{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#fffdfb 0%,#fbf4ff 45%,#e9d8ff 100%);opacity:1}
-  #swqf .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#fff6e0;background:rgba(40,20,50,.45);border:1px solid rgba(255,230,180,.55);border-radius:999px;padding:10px 18px;cursor:pointer;opacity:.85}
+  #swqf .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#fff6e0;background:rgba(40,20,50,.45);border:1px solid rgba(255,230,180,.55);border-radius:999px;padding:10px 18px;cursor:var(--c-ptr,pointer);opacity:.85}
   #swqf .skip:hover,#swqf .skip:focus-visible{background:rgba(70,40,90,.75);outline:2px solid #ffe08a}`;
   const ov = document.createElement('div'); ov.id = 'swqf'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Le rayon du Séraphin');
   const canvas = document.createElement('canvas'), vig = document.createElement('div'), dip = document.createElement('div'), wh = document.createElement('div'), skip = document.createElement('button');
