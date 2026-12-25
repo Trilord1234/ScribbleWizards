@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [5.1.1]
 
 ### Added
 - **What hurts the spectres**, in every level where some appear: the five drawings (Fantôme, Éclair, Étoile, Note de musique, Bombe) show on the level's card on the map, under the hearts before the first wave and in the « Des spectres arrivent ! » window. Those not won yet have a padlock, those in the circle shine, and a small ghost marks them in the grimoire.
