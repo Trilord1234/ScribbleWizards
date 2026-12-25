@@ -12,6 +12,828 @@
 // when the full star is on the map (mapShrine). Each scene falls back to the game's own 2D if js/intro.js is not there
 // in time (offer 4 s, ko 2.5 s, blast 3 s, qtefail 2.5 s), without WebGL, on a failure or a lost context, and when
 // another scene is already playing. The game is paused (and its music silenced or muffled) while a scene plays.
+// ---- the cinematics' sounds (5.0.1) ----
+// Every scene calls opts.event(name, data) at its beats; CINSFX[scene](name, data) answers with layered sounds made from
+// the game's synths (auNz, auThump, auTone, auSyn, auChoir, auGrowl) and a few helpers below, all on AU.cx (effects
+// volume and mute, a bigger hall, a low-pass for the bullet time) or AU.cxd (round the muffle). Long sounds (the hum of
+// the beams, the charge, the embers) are "loops" with a handle: a later beat ends them, and each one stops by itself
+// after a maximum, so nothing can drone on. The music (when there is some) ducks under the big hits.
+const CIN = { L: {}, c: {} };
+const cinOn = () => !!AC && !OPT.mute && OPT.sfx > 0 && !!AU.cx;
+const cinP = (o, d) => Object.assign({ out: d || AU.cx }, o);
+// filtered noise, a thump, a gliding tone, a bell, on the cinematic bus
+const cinN = (t, d, ty, f0, f1, v, o) => auNz(t, d, ty, f0, f1, v, cinP(o));
+const cinT = (t, f0, f1, d, v, o) => auThump(t, f0, f1, d, v, cinP(o));
+const cinG = (t, f0, f1, d, v, o) => auTone(t, f0, f1, d, v, cinP(o));
+const cinB = (m, t, d, v, o) => auSyn('bell', m, t, d, v, cinP(o));
+// a sub drop, with an octave above it in a triangle so that a phone's small speaker still hears it
+function cinSub(t, f0, f1, d, v, o) {
+  cinT(t, f0, f1, d, v, Object.assign({ drop: d * 0.7, a: 0.008 }, o));
+  cinT(
+    t,
+    f0 * 2,
+    f1 * 2,
+    d * 0.7,
+    v * 0.32,
+    Object.assign({ drop: d * 0.5, a: 0.008, w: 'triangle' }, o)
+  );
+}
+// a reverse swell: noise that grows and stops dead at t + d (it "sucks in" towards a hit)
+function cinRev(t, d, v, f0 = 300, f1 = 6000, o) {
+  cinN(t, d + 0.04, 'bandpass', f0, f1, v, Object.assign({ a: d, q: 0.7 }, o));
+}
+// an impact: a click (transient), a body (thump), a crunch, a long dark tail into the hall
+function cinHit(t, v, o = {}) {
+  cinN(t, 0.05, 'highpass', 2800, 0, 0.55 * v, { pan: o.pan });
+  cinSub(t, o.f || 110, 30, o.d || 1, 0.9 * v);
+  cinN(t, 0.38, 'bandpass', o.cr || 1300, 280, 0.5 * v, { q: 0.7 });
+  cinN(t + 0.02, o.tail || 1.8, 'lowpass', 2000, 80, 0.42 * v, { a: 0.03 });
+  if (o.crash) auDrum('crash', t + 0.01, o.crash, { wet: AU.cx });
+  cinDuck(t, 0.3, (o.tail || 1.8) * 0.5, 0.6);
+}
+// a whoosh going past: band-passed noise that sweeps f0 -> fp (at tp) -> f1 and pans p0 -> p1; o.tone adds a pitched
+// hum that rises and then falls as it passes (a Doppler bend)
+function cinWhoosh(t, d, v, o = {}) {
+  if (!AC || AU.vo > AU.max + 10) return;
+  const tp = t + d * (o.tp != null ? o.tp : 0.6),
+    te = t + d,
+    s = AC.createBufferSource(),
+    bp = AC.createBiquadFilter(),
+    g = AC.createGain(),
+    nodes = [bp, g];
+  s.buffer = noiseBuf;
+  s.loop = true;
+  bp.type = 'bandpass';
+  bp.Q.value = o.q || 1.1;
+  bp.frequency.setValueAtTime(o.f0 || 300, t);
+  bp.frequency.exponentialRampToValueAtTime(o.fp || 2600, tp);
+  bp.frequency.exponentialRampToValueAtTime(o.f1 || 700, te);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, tp);
+  g.gain.exponentialRampToValueAtTime(0.0001, te);
+  let out = o.out || AU.cx;
+  if (AC.createStereoPanner && (o.p0 || o.p1)) {
+    const pn = AC.createStereoPanner();
+    pn.pan.setValueAtTime(o.p0 || 0, t);
+    pn.pan.linearRampToValueAtTime(o.p1 || 0, te);
+    pn.connect(out);
+    out = pn;
+    nodes.push(pn);
+  }
+  s.connect(bp);
+  bp.connect(g);
+  g.connect(out);
+  s.start(t, Math.random());
+  s.stop(te + 0.05);
+  if (o.tone) {
+    const [h0, h1] = o.tone,
+      os = auOsc(o.w || 'sawtooth', h0, t),
+      lp = AC.createBiquadFilter(),
+      tg = AC.createGain();
+    os.frequency.exponentialRampToValueAtTime(h0 * 1.12, tp);
+    os.frequency.exponentialRampToValueAtTime(h1, te);
+    lp.type = 'lowpass';
+    lp.frequency.value = o.lp || 1400;
+    tg.gain.setValueAtTime(0.0001, t);
+    tg.gain.exponentialRampToValueAtTime(v * (o.tv || 0.25), tp);
+    tg.gain.exponentialRampToValueAtTime(0.0001, te);
+    os.connect(lp);
+    lp.connect(tg);
+    tg.connect(out);
+    os.start(t);
+    os.stop(te + 0.05);
+    nodes.push(lp, tg);
+    auDone(os, []);
+  }
+  auDone(s, nodes);
+}
+// glass breaking: sharp high clicks, inharmonic ringing partials, a hiss
+function cinGlass(t, v, n = 10, o = {}) {
+  for (let i = 0; i < n; i++) {
+    const d = Math.pow(Math.random(), 1.6) * (o.spread || 0.4);
+    cinN(
+      t + d,
+      0.05 + Math.random() * 0.05,
+      'bandpass',
+      2800 + Math.random() * 6500,
+      0,
+      (0.22 + Math.random() * 0.2) * v,
+      { q: 7, pan: Math.random() * 1.4 - 0.7 }
+    );
+  }
+  const k = o.k || 1;
+  [
+    [2350, 1.1],
+    [3610, 0.8],
+    [4980, 0.6],
+    [6720, 0.45],
+  ].forEach(([f, d], i) =>
+    cinG(t, f * k, f * k * 0.985, d * (o.ring || 1), (0.05 * v) / (1 + i * 0.3), {
+      a: 0.001,
+      pan: i % 2 ? 0.3 : -0.3,
+    })
+  );
+  cinN(t, 0.55, 'highpass', 5200, 2200, 0.32 * v, { a: 0.004 });
+}
+// the music ducks (to k of itself) for hold s, then comes back
+function cinDuck(t, k, hold, rel) {
+  if (!AU.dk) return;
+  const p = AU.dk.gain;
+  if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+  else p.cancelScheduledValues(t);
+  const b = CIN.base || 1;
+  p.setTargetAtTime(k * b, t, 0.03);
+  p.setTargetAtTime(b, t + hold, rel / 3);
+}
+// the whole world muffled (the bullet time): f Hz, reached with a time constant tc
+function cinMuffle(t, f, tc) {
+  if (!AU.cxlp) return;
+  const p = AU.cxlp.frequency;
+  p.cancelScheduledValues(t);
+  p.setTargetAtTime(f, t, tc);
+}
+// a held sound with a handle: layers = [{ k: 'saw'|'sine'|'square'|'triangle'|'noise'|'crackle', f, f1, d (glide), det, v,
+// lp, bp, hp, q, trem: [rate, depth] }]; o: { a (attack), v, max, out, pan }. CIN.L[name] keeps it; cinEnd(name, t, rel)
+function cinLoop(name, t, layers, o = {}) {
+  if (!AC) return;
+  cinEnd(name, t, 0.05);
+  const out = auOut(o.out || AU.cx, o.pan || 0),
+    g = AC.createGain(),
+    srcs = [],
+    nodes = [g],
+    max = o.max || 10;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.v || 1, t + (o.a || 0.1));
+  g.gain.setTargetAtTime(0.0001, t + max, 0.25);
+  for (const L of layers) {
+    let s;
+    if (L.k === 'noise' || L.k === 'crackle') {
+      s = AC.createBufferSource();
+      s.buffer = L.k === 'noise' ? noiseBuf : AU.crk;
+      s.loop = true;
+      s.playbackRate.value = L.rate || 1;
+    } else {
+      s = auOsc(L.k, L.f, t);
+      if (L.det) s.detune.value = L.det;
+      if (L.f1) s.frequency.exponentialRampToValueAtTime(L.f1, t + (L.d || 1));
+    }
+    let head = s;
+    for (const ty of ['lp', 'bp', 'hp'])
+      if (L[ty]) {
+        const fl = AC.createBiquadFilter();
+        fl.type = ty === 'lp' ? 'lowpass' : ty === 'bp' ? 'bandpass' : 'highpass';
+        fl.Q.value = L.q || 0.8;
+        const fv = L[ty];
+        if (Array.isArray(fv)) {
+          fl.frequency.setValueAtTime(fv[0], t);
+          fl.frequency.exponentialRampToValueAtTime(fv[1], t + (fv[2] || L.d || 1));
+        } else fl.frequency.value = fv;
+        head.connect(fl);
+        head = fl;
+        nodes.push(fl);
+      }
+    const lg = AC.createGain();
+    lg.gain.value = L.v;
+    head.connect(lg);
+    lg.connect(g);
+    nodes.push(lg);
+    if (L.trem) {
+      const lf = auOsc(L.trem[2] || 'sine', L.trem[0], t),
+        dg = AC.createGain();
+      dg.gain.value = L.v * L.trem[1];
+      lf.connect(dg);
+      dg.connect(lg.gain);
+      srcs.push(lf);
+      nodes.push(dg);
+    }
+    if (L.sw) {
+      const lf = auOsc('sine', L.sw[0], t),
+        dg = AC.createGain();
+      dg.gain.value = L.sw[1];
+      lf.connect(dg);
+      dg.connect(s.detune || s.playbackRate);
+      srcs.push(lf);
+      nodes.push(dg);
+    }
+    srcs.push(s);
+  }
+  g.connect(out);
+  if (out !== (o.out || AU.cx)) nodes.push(out);
+  const stopAt = t + max + 1.2;
+  srcs.forEach(s => {
+    s.start(t, s.buffer ? Math.random() : 0);
+    s.stop(stopAt);
+  });
+  auDone(srcs[srcs.length - 1], nodes);
+  return (CIN.L[name] = { g, srcs, t0: t });
+}
+// swell or dip a held sound (to k of its level) at t, back after hold
+function cinBump(name, t, k, hold) {
+  const L = CIN.L[name];
+  if (!L) return;
+  const p = L.g.gain;
+  if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+  p.setTargetAtTime(k, t, 0.02);
+  p.setTargetAtTime(1, t + hold, 0.15);
+}
+function cinEnd(name, t, rel = 0.2) {
+  const L = CIN.L[name];
+  if (!L) return;
+  delete CIN.L[name];
+  const p = L.g.gain;
+  if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+  else p.cancelScheduledValues(t);
+  p.setTargetAtTime(0.0001, t, rel / 4);
+  L.srcs.forEach(s => {
+    try {
+      s.stop(t + rel + 0.1);
+    } catch (e) {}
+  });
+}
+function cinEndAll(t, rel) {
+  for (const k of Object.keys(CIN.L)) cinEnd(k, t, rel);
+  cinMuffle(t, 16000, 0.03);
+}
+// the music under the cinematics: the song of the moment goes on (no stop, no restart), lower and muffled ([level,
+// low-pass Hz] per scene); the big hits duck it a little more (cinDuck); at the hand-back it comes back up in ~1.5 s
+const CIN_MUS = { offer: [0.4, 2600], ko: [0.6, 1100], blast: [0.65, 3500], qtefail: [0.6, 2000] };
+function cinBase(k, tc = 0.3) {
+  CIN.base = k;
+  if (!AC || !AU.dk) return;
+  const t = AC.currentTime,
+    p = AU.dk.gain;
+  if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+  else p.cancelScheduledValues(t);
+  p.setTargetAtTime(k, t, tc);
+}
+function cinMusStart(sc) {
+  const m = CIN_MUS[sc] || [0.5, 2000];
+  CIN.keep = true;
+  CIN.mlp = m[1];
+  cinBase(m[0], 0.3);
+}
+function cinMusEnd() {
+  CIN.keep = false;
+  CIN.mlp = 0;
+  cinBase(1, 0.5);
+}
+// the beats that move the music (also when the effects are muted)
+function cinMusEv(sc, ev) {
+  if (!CIN.keep) return;
+  if (sc === 'blast') {
+    if (ev === 'slow') {
+      CIN.mlp = 320;
+      cinBase(0.35, 0.08);
+    } else if (ev === 'throw') {
+      CIN.mlp = 3500;
+      cinBase(0.6, 0.05);
+    } else if (ev === 'white') {
+      CIN.mlp = 0;
+      cinBase(1, 0.5);
+    }
+  } else if (sc === 'qtefail') {
+    if (ev === 'dark') cinBase(0.25, 0.3);
+    else if (ev === 'ash') CIN.mlp = 900;
+  }
+}
+// each scene's own level on the bus (the final blow is the loudest)
+function cinTrim(t, k) {
+  if (AU.cxo) AU.cxo.gain.setValueAtTime(k, t);
+}
+const CIN_P5 = [0, 2, 4, 7, 9];
+const cinPent = (base, i) => base + CIN_P5[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5);
+// a heartbeat, round the muffle: the thump, a soft upper "knock" a phone can play
+function cinHeart(t, v = 1) {
+  const o = { out: AU.cxd };
+  auDrum('heart', t, v, o);
+  auThump(t, 150, 90, 0.12, 0.22 * v, Object.assign({ w: 'triangle' }, o));
+  auThump(t + 0.17, 130, 80, 0.12, 0.15 * v, Object.assign({ w: 'triangle' }, o));
+}
+
+const CINSFX = {
+  // ---- the offering of the stars ----
+  offer(ev, d) {
+    cinMusEv('offer', ev);
+    if (!cinOn()) return;
+    const t = AC.currentTime + 0.005,
+      c = CIN.c;
+    if (ev === 'start') {
+      CIN.c = { step: 0, climb: 0, walk: 0 };
+      cinTrim(t, 0.6);
+      auSyn('pad', 57, t, 4, 0.22, { out: AU.cx, att: 1.2, rel: 1.5 });
+      auSyn('pad', 64, t + 0.3, 3.8, 0.16, { out: AU.cx, att: 1.2, rel: 1.5 });
+      auChoir([57, 64, 69], t + 0.2, 3, 0.22, { out: AU.cx, vow: 'o', att: 1.6, rel: 1.6 });
+      cinN(t, 4, 'bandpass', 300, 900, 0.05, { a: 1.5, q: 1.4, hold: 2.5 }); // (a soft wind up in the heavens)
+      cinRev(t, 1.4, 0.06, 400, 5000);
+    } else if (ev === 'chest') {
+      // each star leaving our chest: a small soft whoosh, here and there
+      const i = d ? d.i : 0;
+      if (i % 2) return;
+      cinWhoosh(t, 0.32, 0.035, {
+        f0: 700,
+        fp: 2800,
+        f1: 1800,
+        tp: 0.35,
+        p0: 0,
+        p1: Math.sin(i * 2.3) * 0.5,
+        q: 1.4,
+      });
+    } else if (ev === 'chime') {
+      // a warm chime per star, higher and higher as the star fills (k: how full), with a glassy octave
+      const k = d && d.k != null ? d.k : 0,
+        i = d ? d.i : 0,
+        m = cinPent(69, Math.round(k * 13)),
+        pan = Math.sin(i * 1.7) * 0.45;
+      cinB(m, t, 1.1, 0.12, { pan });
+      cinG(t, auHz(m + 24), auHz(m + 24), 0.35, 0.014, { a: 0.002, pan: -pan });
+    } else if (ev === 'full') {
+      // the star ignites: a choir blooms, bells, a soft timpani and cymbal, a warm low hum, a rush of light
+      cinDuck(t, 0.3, 2, 1);
+      auChoir([57, 64, 69, 73, 76], t, 2.6, 0.75, { out: AU.cx, vow: 'a', att: 0.25, rel: 2.2 });
+      [69, 76, 81, 85, 88, 93, 97].forEach((m, i) =>
+        cinB(m, t + 0.02 + i * 0.065, 2.4, 0.15, { pan: (i % 2 ? 1 : -1) * 0.35 })
+      );
+      auDrum('timp', t, 0.55, { out: AU.cx, wet: AU.cx, m: 33 });
+      auDrum('crash', t + 0.01, 0.45, { wet: AU.cx });
+      cinSub(t, 70, 40, 1.4, 0.35);
+      auSyn('pad', 45, t, 3, 0.22, { out: AU.cx, att: 0.05, rel: 1.6 });
+      cinWhoosh(t, 1.1, 0.1, { f0: 400, fp: 5000, f1: 2500, tp: 0.15, q: 0.8 });
+      cinN(t, 2.6, 'highpass', 7000, 9000, 0.05, { a: 0.1 });
+    } else if (ev === 'step') {
+      // the stairs forming: glassy notes going up
+      const m = cinPent(76, (c.step = (c.step || 0) + 1));
+      cinB(m, t, 1.3, 0.09, { pan: ((c.step % 3) - 1) * 0.3 });
+      cinG(t, auHz(m) * 3, auHz(m) * 3, 0.5, 0.012, { a: 0.002 });
+    } else if (ev === 'stairs') {
+      [81, 85, 88, 93].forEach((m, i) => cinB(m, t + i * 0.16, 2, 0.1));
+      auChoir([69, 76, 81], t, 1.4, 0.3, { out: AU.cx, vow: 'a', att: 0.5, rel: 1.4 });
+      cinN(t, 1.6, 'highpass', 6000, 9000, 0.04, { a: 0.5 });
+    } else if (ev === 'open') {
+      // the grimoire: a soft leather thump, the cover's swish, a few sparkles
+      cinT(t, 130, 70, 0.28, 0.3, { drop: 0.1 });
+      cinN(t, 0.2, 'lowpass', 900, 250, 0.12, { a: 0.005 });
+      cinN(t + 0.04, 0.5, 'bandpass', 1100, 3200, 0.08, { a: 0.14, q: 0.9 });
+      [84, 88, 91].forEach((m, i) => cinB(m, t + 0.25 + i * 0.09, 1.2, 0.06));
+    } else if (ev === 'book') {
+      // a page turns onto the cousins' drawings (a soft paper flick and a warm little harp)
+      cinN(t, 0.28, 'bandpass', 2400, 4000, 0.09, { a: 0.06, q: 0.8 });
+      cinN(t + 0.14, 0.16, 'bandpass', 3800, 2300, 0.06, { q: 0.8 });
+      auSyn('pluck', 72, t + 0.2, 0.6, 0.22, { out: AU.cx });
+      auSyn('pluck', 76, t + 0.32, 0.8, 0.18, { out: AU.cx });
+    } else if (ev === 'close') {
+      cinT(t, 110, 60, 0.3, 0.35, { drop: 0.1 });
+      cinN(t, 0.25, 'lowpass', 1400, 200, 0.14, { a: 0.01 });
+      cinN(t, 0.3, 'bandpass', 1800, 900, 0.05, { a: 0.02 });
+    } else if (ev === 'grip') {
+      // we keep our wand: a bright ring of metal and light
+      cinB(88, t, 1.6, 0.16);
+      cinB(95, t + 0.05, 1.3, 0.1);
+      cinN(t, 0.35, 'bandpass', 2500, 7000, 0.06, { a: 0.02, q: 3 });
+      cinG(t, 1400, 2400, 0.3, 0.025, { w: 'triangle' });
+      cinWhoosh(t, 0.4, 0.05, { f0: 500, fp: 3000, f1: 1500, tp: 0.4 });
+    } else if (ev === 'walk' || ev === 'climb') {
+      cinN(t, 0.07, 'lowpass', 700 * vr(), 0, 0.1);
+      cinT(t, 170, 115, 0.07, 0.09);
+      if (ev === 'climb') {
+        const m = cinPent(79, (c.climb = (c.climb || 0) + 1));
+        cinB(m, t, 1, 0.065);
+        cinG(t, auHz(m) * 2, auHz(m) * 2, 0.3, 0.01, { a: 0.002 });
+      }
+    } else if (ev === 'end' || ev === 'skip') {
+      if (ev === 'skip') cinWhoosh(t, 0.35, 0.06, { f0: 600, fp: 2600, f1: 1200 });
+      cinRev(t, 0.9, 0.05, 400, 6000);
+      auSyn('pad', 69, t + 0.3, 2.2, 0.16, { out: AU.cx, att: 0.6, rel: 1.4 });
+      cinB(93, t + 0.9, 2.2, 0.08);
+      cinEndAll(t, 0.4);
+    }
+  },
+
+  // ---- the Last Judgement's first explosion: waking up, the two golden swords rush at us ----
+  ko(ev) {
+    cinMusEv('ko', ev);
+    if (!cinOn()) return;
+    const t = AC.currentTime + 0.005;
+    if (ev === 'start') {
+      cinTrim(t, 0.68); // black: the blast still ringing in our ears, our heart, a deep rumble, dust trickling down
+      cinG(t, 3950, 3900, 2.2, 0.018, { a: 0.02 });
+      cinG(t, 5270, 5200, 1.6, 0.008, { a: 0.02 });
+      cinHeart(t + 0.05, 0.9);
+      cinSub(t, 45, 30, 2.4, 0.3);
+      cinN(t, 2.6, 'lowpass', 500, 120, 0.2, { a: 0.05 });
+      cinLoop(
+        'dust',
+        t,
+        [
+          { k: 'crackle', v: 0.25, lp: 1600, rate: 0.6 },
+          { k: 'noise', v: 0.03, bp: 420, q: 1.2 },
+        ],
+        { a: 0.3, v: 1, max: 3.6 }
+      );
+    } else if (ev === 'open') {
+      // the eyes blink open (two soft swishes), the wind of the heights, our heart again
+      cinN(t, 0.16, 'bandpass', 500, 1300, 0.07, { a: 0.05 });
+      cinN(t + 0.24, 0.2, 'bandpass', 600, 1500, 0.08, { a: 0.06 });
+      cinN(t, 3.2, 'bandpass', 360, 640, 0.09, { a: 0.9, q: 1.3, hold: 2 });
+      cinHeart(t + 0.4, 0.8);
+      auChoir([45, 52], t + 0.2, 2, 0.16, { out: AU.cx, vow: 'o', att: 1, rel: 1 }); // (the angel's great eye, watching)
+    } else if (ev === 'rise') {
+      // the two swords appear far away in a flash: a distant shimmer and the ring of two blades
+      cinEnd('dust', t, 0.6);
+      [88, 95, 100].forEach((m, i) =>
+        cinB(m, t + i * 0.06, 1.6, 0.09, { pan: i % 2 ? 0.5 : -0.5 })
+      );
+      [
+        [1240, -0.5],
+        [1873, 0.5],
+        [2650, -0.5],
+        [3410, 0.5],
+      ].forEach(([f, p], i) =>
+        cinG(t + (i % 2) * 0.07, f, f * 0.99, 1.4, 0.03 / (1 + i * 0.3), { a: 0.002, pan: p })
+      );
+      cinN(t, 0.7, 'highpass', 6000, 9000, 0.06, { a: 0.03 });
+      cinT(t, 90, 50, 0.6, 0.25, { drop: 0.3 });
+    } else if (ev === 'aim') {
+      // they turn their points on us: two blades "shing", the angel's low growl, our heart quickens
+      [
+        [-0.45, 0],
+        [0.45, 0.09],
+      ].forEach(([p, dl]) => {
+        cinN(t + dl, 0.4, 'bandpass', 2400, 7500, 0.12, { a: 0.03, q: 6, pan: p });
+        cinG(t + dl, 1500, 2600, 0.35, 0.025, { w: 'triangle', pan: p });
+      });
+      auGrowl(t, 72, 48, 1.2, 0.14, { lp: 600, out: AU.cx, a: 0.3 });
+      cinHeart(t + 0.05, 1);
+    } else if (ev === 'rush') {
+      // they rush at us: two whooshes closing in (rising, louder and louder) and a swell that sucks in to the hit
+      cinWhoosh(t, 0.92, 0.32, {
+        f0: 260,
+        fp: 3600,
+        f1: 2200,
+        tp: 0.9,
+        p0: -0.6,
+        p1: -0.1,
+        tone: [230, 300],
+        tv: 0.3,
+      });
+      cinWhoosh(t + 0.04, 0.88, 0.3, {
+        f0: 300,
+        fp: 3900,
+        f1: 2400,
+        tp: 0.9,
+        p0: 0.6,
+        p1: 0.1,
+        tone: [310, 400],
+        tv: 0.25,
+      });
+      cinRev(t, 0.82, 0.18, 300, 7000);
+      cinDuck(t, 0.5, 1, 0.5);
+    } else if (ev === 'impact') {
+      // the hit, into a blaze of white: an impact, a bright clang of blades, a ring of bells and voices
+      cinHit(t, 1, { f: 120, crash: 0.7, tail: 2 });
+      [
+        [1240, 0.9],
+        [1873, 0.7],
+        [2650, 0.6],
+        [3410, 0.45],
+        [4470, 0.35],
+      ].forEach(([f, d], i) =>
+        cinG(t, f, f * 0.995, d * 1.6, 0.07 / (1 + i * 0.3), {
+          a: 0.001,
+          pan: i % 2 ? 0.25 : -0.25,
+        })
+      );
+      [84, 88, 91, 96, 100].forEach((m, i) => cinB(m, t + 0.03 + i * 0.05, 2, 0.12));
+      auChoir([72, 76, 79, 84], t, 0.5, 0.45, { out: AU.cx, vow: 'a', att: 0.02, rel: 1.8 });
+      cinN(t, 1.6, 'highpass', 6500, 9000, 0.07, { a: 0.01 });
+    } else if (ev === 'white') {
+      cinG(t, 1760, 1755, 2, 0.03, { a: 0.05 });
+      cinG(t, 2637, 2630, 1.6, 0.02, { a: 0.05 });
+    } else if (ev === 'skip') {
+      cinWhoosh(t, 0.35, 0.12, { f0: 500, fp: 3000, f1: 1000 });
+      cinEndAll(t, 0.2);
+    } else if (ev === 'end' || ev === 'skip-end') cinEndAll(t, 0.3);
+  },
+
+  // ---- the clash won: the final blow ----
+  blast(ev, i) {
+    cinMusEv('blast', ev);
+    if (!cinOn()) return;
+    const t = AC.currentTime + 0.005,
+      c = CIN.c;
+    if (ev === 'block') {
+      // the two beams pushing at each other: our gold hum, the angel's dark buzzing, electricity at the clash point
+      CIN.c = { slow: 0 };
+      cinMuffle(t, 16000, 0.02);
+      cinTrim(t, 0.48);
+      cinLoop(
+        'clash',
+        t,
+        [
+          { k: 'sawtooth', f: 110, v: 0.07, lp: 1300, q: 1.5, trem: [13, 0.25] },
+          { k: 'sawtooth', f: 165, det: 8, v: 0.045, lp: 1500 },
+          { k: 'sawtooth', f: 55, det: -12, v: 0.08, lp: 520, q: 3, trem: [23, 0.5] },
+          { k: 'square', f: 82.4, v: 0.03, lp: 400 },
+          { k: 'noise', v: 0.022, bp: 1100, q: 0.8, trem: [7, 0.4] },
+          { k: 'crackle', v: 0.35, hp: 2200 },
+        ],
+        { a: 0.25, v: 1, max: 12 }
+      );
+      cinHit(t, 0.55, { f: 120, cr: 1500, tail: 1.4 });
+      cinG(t, 1500, 220, 0.25, 0.05, { w: 'sawtooth', lp: 3500 }); // (the clash ignites: the hand-over from the 2D is a hit, not a dip)
+    } else if (ev === 'blow' && !c.crashed) {
+      // his blow throws the angel's beam back: a punch, a gold whoosh, a shockwave through the clouds
+      cinHit(t, 0.75, { f: 150, cr: 1600, tail: 1.2 });
+      cinBump('clash', t, 1.8, 0.35);
+      cinWhoosh(t, 0.55, 0.22, { f0: 250, fp: 2400, f1: 500, tp: 0.25, p0: -0.3, p1: 0.4 });
+      auGrowl(t, 95, 42, 0.7, 0.16, { lp: 900, out: AU.cx, a: 0.02 });
+      cinB(86, t, 1, 0.1);
+      cinB(93, t + 0.03, 0.8, 0.07);
+    } else if (ev === 'windup') {
+      // he stops blocking and winds up: our hum stops, a breath in; the angel's beam starts back at him, screaming
+      cinEnd('clash', t, 0.12);
+      cinN(t, 0.7, 'bandpass', 300, 2400, 0.12, { a: 0.5, q: 1.2 });
+      cinLoop(
+        'scream',
+        t,
+        [
+          { k: 'sawtooth', f: 60, f1: 150, d: 0.85, v: 0.1, lp: [500, 2200, 0.85], q: 2 },
+          { k: 'sawtooth', f: 61.5, f1: 154, d: 0.85, v: 0.08, lp: 1400 },
+          { k: 'noise', v: 0.16, bp: [500, 3200, 0.85], q: 3 },
+          { k: 'noise', v: 0.1, lp: 300 },
+          { k: 'crackle', v: 0.35, hp: 3000 },
+        ],
+        { a: 0.5, v: 1, max: 3 }
+      );
+    } else if (ev === 'start') {
+      // the charge of our spell, until the throw (i s): a gold riser and a choir that builds note by note; it goes
+      // round the muffle (in the bullet time only the gold of the orb stays bright, and so does its sound)
+      const dd = Math.max(0.6, i || 2.5),
+        o = { out: AU.cxd };
+      cinLoop(
+        'charge',
+        t,
+        [
+          { k: 'sawtooth', f: 73.4, f1: 293.7, d: dd, v: 0.05, lp: [400, 2600, dd], q: 1.2 },
+          { k: 'sine', f: 146.8, f1: 587.3, d: dd, v: 0.05 },
+          { k: 'triangle', f: 220, f1: 880, d: dd, v: 0.015, trem: [9, 0.6] },
+          { k: 'noise', v: 0.025, bp: [700, 6000, dd], q: 1 },
+        ],
+        { a: dd * 0.9, v: 1, max: dd + 0.6, out: AU.cxd }
+      );
+      [50, 57, 62, 66, 69, 74].forEach((m, k) =>
+        auSyn(
+          'pad',
+          m,
+          t + (k * dd) / 7,
+          dd - (k * dd) / 7 + 0.2,
+          0.045 + k * 0.008,
+          Object.assign({ att: 0.3, rel: 0.15 }, o)
+        )
+      );
+    } else if (ev === 'rush' || ev === 'crash') {
+      if (ev === 'crash' || c.crashed) return;
+      c.crashed = 1; // ('rush' then 'crash' in the same frame: one sound)
+      // the angel's beam crashes back on him: a roar, a scream of noise, a huge low hit
+      cinEnd('scream', t, 0.15);
+      cinHit(t, 1, { f: 80, cr: 900, crash: 0.6, tail: 2, d: 1.6 });
+      auGrowl(t, 120, 40, 1.1, 0.42, { lp: 1500, rate: 22, out: AU.cx, a: 0.02 });
+      cinN(t, 0.9, 'bandpass', 3200, 600, 0.35, { q: 2, a: 0.01 });
+      cinN(t, 0.25, 'highpass', 3000, 0, 0.3);
+      // then, stretched by the slow motion, it keeps rumbling (dark, slow)
+      cinLoop(
+        'roar',
+        t + 0.1,
+        [
+          { k: 'sawtooth', f: 46, det: -10, v: 0.07, lp: 380, q: 2, trem: [3.2, 0.5] },
+          { k: 'sawtooth', f: 47, det: 9, v: 0.06, lp: 300 },
+          { k: 'noise', v: 0.12, lp: 260, trem: [1.7, 0.4] },
+          { k: 'noise', v: 0.03, bp: 900, q: 2, trem: [2.3, 0.6] },
+        ],
+        { a: 0.3, v: 0.6, max: 3 }
+      );
+    } else if (ev === 'slow' || (ev === 'heartbeat' && !c.slow)) {
+      // the bullet time: the world goes muffled and far, a deep "bwomm", a thin ring of stopped time, raindrops
+      // hanging in the air (a few soft glassy drips); only our heart and the orb stay clear
+      if (c.slow) {
+        if (ev === 'heartbeat') cinHeart(t, 0.75);
+        return;
+      }
+      c.slow = 1;
+      const dd = ev === 'slow' && i ? i : 1.4;
+      cinMuffle(t, 420, 0.07);
+      cinG(t, 900, 110, 0.7, 0.08, { w: 'triangle', lp: 1400, out: AU.cxd });
+      cinT(t, 55, 38, 1.4, 0.25, { out: AU.cxd, a: 0.08, drop: 1 });
+      cinG(t + 0.1, 2400, 2350, dd, 0.012, { a: 0.3, out: AU.cxd });
+      for (let k = 0; k < 7; k++) {
+        const dt = 0.15 + (k / 7) * (dd - 0.3) + Math.random() * 0.12,
+          m = [96, 100, 103, 98, 105, 101, 99][k];
+        auSyn('bell', m, t + dt, 1.2, 0.05, { out: AU.cxd, pan: Math.random() * 1.2 - 0.6 });
+      }
+      if (ev === 'heartbeat') cinHeart(t, 0.75);
+    } else if (ev === 'heartbeat') {
+      cinHeart(t, 0.75);
+    } else if (ev === 'throw') {
+      // the throw: time snaps back, a big swing
+      cinMuffle(t, 16000, 0.02);
+      cinEnd('roar', t, 0.08);
+      cinEnd('charge', t + 0.05, 0.05);
+      cinWhoosh(t, 0.3, 0.3, { f0: 300, fp: 3600, f1: 1200, tp: 0.6, p0: 0.3, p1: -0.3 });
+    } else if (ev === 'beam') {
+      // the release: a sub drop, a bright burst, a choir and brass at full voice; then the torrent of gold roars on
+      // until the white, while the beam flies to the angel (i s)
+      const dd = i || 0.7;
+      c.beam = 1;
+      cinMuffle(t, 16000, 0.02);
+      cinEnd('roar', t, 0.05);
+      cinEnd('charge', t, 0.05);
+      cinDuck(t, 0.2, 3, 1);
+      cinSub(t, 100, 24, 2.4, 1);
+      cinN(t, 0.07, 'highpass', 2500, 0, 0.6);
+      cinN(t, 0.7, 'highpass', 3000, 1800, 0.3, { a: 0.005 });
+      auDrum('crash', t, 0.8, { wet: AU.cx });
+      auDrum('timp', t, 0.8, { out: AU.cx, wet: AU.cx, m: 38 });
+      auChoir([62, 66, 69, 74, 78], t, 2.4, 0.95, { out: AU.cx, vow: 'a', att: 0.04, rel: 1.6 });
+      [50, 57, 62].forEach((m, k) => auSyn('brass', m, t, 1.1, 0.55 - k * 0.08, { out: AU.cx }));
+      cinN(t, dd + 0.05, 'bandpass', 500, 4200, 0.18, { a: dd * 0.9, q: 0.9 });
+      cinLoop(
+        'torrent',
+        t,
+        [
+          { k: 'sawtooth', f: 73.4, det: -9, v: 0.06, lp: 1800, q: 1.2, trem: [11, 0.2] },
+          { k: 'sawtooth', f: 110, det: 7, v: 0.045, lp: 2200 },
+          { k: 'sawtooth', f: 146.8, det: -5, v: 0.03, lp: 2600 },
+          { k: 'noise', v: 0.055, bp: 750, q: 0.6, trem: [5, 0.25] },
+          { k: 'noise', v: 0.025, hp: 5000 },
+          { k: 'crackle', v: 0.22, hp: 3500, rate: 1.3 },
+        ],
+        { a: 0.05, v: 0.35, max: 6 }
+      );
+    } else if (ev === 'impact' && c.beam && !c.hit) {
+      // our beam strikes the angel: a huge hit, a gong of light, its cry of pain
+      c.hit = 1;
+      cinHit(t, 1, { f: 95, crash: 0.7, tail: 2.2 });
+      auDrum('timp', t, 0.7, { out: AU.cx, wet: AU.cx, m: 33 });
+      [
+        [620, 1.6],
+        [933, 1.2],
+        [1490, 0.9],
+      ].forEach(([f, d], k) => cinG(t, f, f * 0.99, d, 0.06 / (1 + k * 0.4), { a: 0.002 }));
+      auGrowl(t + 0.05, 170, 70, 1.1, 0.22, { lp: 1600, rate: 30, out: AU.cx, a: 0.05 });
+      cinBump('torrent', t, 1.6, 0.4);
+    } else if (ev === 'cry') {
+      // the angel cries out in our light (a dissonant choir, a wavering high wail)
+      auChoir([57, 58, 64], t, 0.9, 0.42, { out: AU.cx, vow: 'o', att: 0.1, rel: 0.8 });
+      cinG(t, 880, 520, 1.1, 0.05, { w: 'triangle', vib: 6, vd: 60, a: 0.08 });
+      auGrowl(t, 210, 110, 1, 0.13, { lp: 1800, rate: 18, out: AU.cx });
+    } else if (ev === 'rings' || (ev === 'blow' && c.crashed && !c.rings)) {
+      // its ring breaks: a glassy crack, a ring of metal snapping, and the embers start crackling
+      cinGlass(t, 1, 12, { k: 0.8, ring: 1.4 });
+      cinT(t, 220, 60, 0.5, 0.4, { drop: 0.25 });
+      [
+        [523, 1.2],
+        [785, 1],
+        [1180, 0.8],
+      ].forEach(([f, d], k) =>
+        cinG(t + 0.02, f, f * 0.97, d, 0.04, { a: 0.002, pan: k % 2 ? 0.4 : -0.4 })
+      );
+      cinLoop(
+        'embers',
+        t,
+        [
+          { k: 'crackle', v: 0.55, bp: 2600, q: 0.6, rate: 0.9 },
+          { k: 'noise', v: 0.04, bp: 1800, q: 0.8 },
+        ],
+        { a: 0.3, v: 1, max: 4 }
+      );
+      c.rings = 1;
+    } else if (ev === 'eye' || (ev === 'impact' && c.hit)) {
+      // (an older js/intro.js says 'impact' for each of its hits, 'blow' for its blows)
+      // its eye shatters into light: a burst of glass, a cascade of high bells, a bright hit
+      cinGlass(t, 1.2, 14, { k: 1.2, spread: 0.5 });
+      cinHit(t, 0.6, { f: 140, tail: 1.2 });
+      [100, 96, 93, 88, 84, 81].forEach((m, k) =>
+        cinB(m, t + k * 0.06, 1.8, 0.1, { pan: k % 2 ? 0.4 : -0.4 })
+      );
+      auChoir([81, 85, 88], t, 0.4, 0.3, { out: AU.cx, vow: 'a', att: 0.02, rel: 1.4 });
+    } else if (ev === 'ash') {
+      // it dissolves into ash and embers: a falling whoosh, a hiss, little bells drifting down; a swell into the shockwave
+      cinN(t, 1.5, 'bandpass', 3200, 260, 0.2, { a: 0.08, q: 0.8 });
+      cinBump('embers', t, 1.7, 0.8);
+      [93, 91, 88, 86, 84, 81].forEach((m, k) =>
+        cinB(m, t + 0.1 + k * 0.13, 1.4, 0.05, { pan: Math.sin(k * 2) * 0.5 })
+      );
+      cinRev(t + 0.05, 0.78, 0.2, 200, 7000);
+    } else if (ev === 'surge' || (ev === 'blow' && c.rings)) {
+      // the last shockwave: a sub boom, a hit, a whoosh of air outwards, the choir's last bright chord
+      cinSub(t, 90, 22, 2.6, 1);
+      cinHit(t, 0.9, { f: 85, crash: 0.8, tail: 2.6 });
+      cinWhoosh(t, 1.3, 0.3, { f0: 200, fp: 5500, f1: 700, tp: 0.12, p0: -0.2, p1: 0.2, q: 0.7 });
+      auChoir([62, 69, 74, 78, 81], t, 0.5, 0.8, { out: AU.cx, vow: 'a', att: 0.02, rel: 2.4 });
+      [86, 90, 93, 98].forEach((m, k) => cinB(m, t + k * 0.07, 2.4, 0.12));
+      cinBump('torrent', t, 1.6, 0.25);
+    } else if (ev === 'white') {
+      // white: everything rushes away into silence (only the hall's tail), and the game goes on to space
+      cinEndAll(t, 0.45);
+      cinG(t, 1760, 1750, 2.2, 0.025, { a: 0.1 });
+      cinDuck(t, 0.4, 0.8, 1.5);
+    } else if (ev === 'skip') {
+      cinWhoosh(t, 0.35, 0.14, { f0: 500, fp: 3000, f1: 1000 });
+      cinEndAll(t, 0.25);
+    } else if (ev === 'end') cinEndAll(t, 0.3);
+  },
+
+  // ---- the clash lost: the skeleton gag and the ashes ----
+  qtefail(ev, i) {
+    cinMusEv('qtefail', ev);
+    if (!cinOn()) return;
+    const t = AC.currentTime + 0.005,
+      c = CIN.c;
+    if (ev === 'start') {
+      // its beam pushes ours back: a dark buzzing roar; our gold hum sags lower and lower
+      CIN.c = {};
+      cinTrim(t, 0.62);
+      cinLoop(
+        'strain',
+        t,
+        [
+          { k: 'sawtooth', f: 55, det: -10, v: 0.09, lp: 600, q: 2.5, trem: [22, 0.5] },
+          { k: 'sawtooth', f: 82.4, det: 8, v: 0.05, lp: 700 },
+          { k: 'triangle', f: 330, f1: 150, d: 2.1, v: 0.05, trem: [9, 0.3] },
+          { k: 'sawtooth', f: 165, f1: 75, d: 2.1, v: 0.025, lp: 1200 },
+          { k: 'noise', v: 0.06, bp: 900, q: 1 },
+          { k: 'crackle', v: 0.4, hp: 2500 },
+        ],
+        { a: 0.2, v: 1, max: 4 }
+      );
+    } else if (ev === 'push') {
+      // each shove: a strained groan, a thud, a spark; a bit higher each time
+      const k = i || 0;
+      cinG(t, 130 + k * 14, 95 + k * 10, 0.3, 0.05, { w: 'sawtooth', lp: 900 });
+      cinT(t, 120, 70, 0.22, 0.28 + 0.03 * k, { drop: 0.1 });
+      cinN(t, 0.12, 'bandpass', 2000 + 300 * k, 5000, 0.08, { a: 0.005, q: 1.5 });
+      cinBump('strain', t, 1.4, 0.12);
+    } else if (ev === 'contact') {
+      // it reaches the wand: ZAP
+      cinEnd('strain', t, 0.08);
+      cinDuck(t, 0.3, 1, 0.5);
+      cinN(t, 0.4, 'highpass', 2400, 0, 0.32);
+      cinG(t, 1900, 180, 0.35, 0.08, { w: 'sawtooth', lp: 4000 });
+      cinN(t + 0.04, 0.1, 'bandpass', 5000, 0, 0.2, { q: 2 });
+      cinT(t, 130, 50, 0.4, 0.5, { drop: 0.15 });
+      cinN(t, 1.2, 'lowpass', 1800, 100, 0.25, { a: 0.01 });
+      auDrum('crash', t + 0.01, 0.4, { wet: AU.cx });
+    } else if (ev === 'xray') {
+      // the cartoon X-ray: a buzz that flickers on and off, and his bones rattling (a little xylophone of bones)
+      const k = i || 0;
+      if (!c.buzz) {
+        c.buzz = 1;
+        cinLoop(
+          'buzz',
+          t,
+          [
+            { k: 'square', f: 110, v: 0.09, bp: 900, q: 1.5, trem: [15, 1, 'triangle'] },
+            { k: 'sawtooth', f: 220.5, v: 0.05, lp: 2400, trem: [15, 1, 'triangle'] },
+            { k: 'crackle', v: 0.25, hp: 3000 },
+          ],
+          { a: 0.01, v: 1, max: 1.6 }
+        );
+      }
+      const m = [79, 84, 81, 86, 76, 83, 88, 80, 85, 78][k % 10];
+      for (const [dl, mm] of [
+        [0, m],
+        [0.05, m - 5],
+      ]) {
+        cinG(t + dl, auHz(mm), auHz(mm), 0.08, 0.13, { w: 'triangle', a: 0.001 });
+        cinN(t + dl, 0.03, 'bandpass', 2200 + Math.random() * 800, 0, 0.12, { q: 5 });
+      }
+    } else if (ev === 'dark') {
+      // the power goes out: a comic "wooo-mp" falling down
+      cinEnd('buzz', t, 0.05);
+      cinG(t, 620, 45, 0.5, 0.07, { w: 'sawtooth', lp: 1500 });
+      cinT(t + 0.42, 90, 45, 0.3, 0.3);
+    } else if (ev === 'ash') {
+      // he crumbles into ash (sand pouring, a few embers), then a soft sad little sting
+      cinN(t, 1.4, 'lowpass', 4200, 280, 0.24, { a: 0.05 });
+      cinN(t, 1.1, 'bandpass', 3000, 900, 0.07, { a: 0.1, q: 0.8 });
+      cinLoop('embers', t, [{ k: 'crackle', v: 0.35, bp: 2200, q: 0.7, rate: 0.8 }], {
+        a: 0.05,
+        v: 1,
+        max: 1.3,
+      });
+      auSyn('pad', 45, t + 0.3, 1.8, 0.14, { out: AU.cx, att: 0.4, rel: 1 });
+      auSyn('pad', 52, t + 0.3, 1.8, 0.1, { out: AU.cx, att: 0.4, rel: 1 });
+      [69, 67, 64, 60].forEach((m, k) =>
+        auSyn('keys', m, t + 0.35 + k * 0.26, k === 3 ? 1.2 : 0.3, 0.45, { out: AU.cx })
+      );
+    } else if (ev === 'white') {
+      cinN(t, 0.9, 'highpass', 4000, 8000, 0.04, { a: 0.4 });
+      cinEndAll(t, 0.4);
+    } else if (ev === 'skip') {
+      cinWhoosh(t, 0.35, 0.12, { f0: 500, fp: 3000, f1: 1000 });
+      cinEndAll(t, 0.2);
+    } else if (ev === 'end') cinEndAll(t, 0.3);
+  },
+};
 let offer3d, jqWake3d, blast3d, qteFail3d;
 (function () {
   'use strict';
@@ -26,45 +848,8 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
   }
   // its sounds (the game's synth); the book's sounds are the opening's
   function offerSfx(ev, d) {
-    if (!AC) return;
-    const t = AC.currentTime,
-      o = { out: AU.mw };
-    if (ev === 'start') {
-      auSyn('pad', 57, t, 4, 0.14, o);
-      auSyn('pad', 64, t + 0.2, 4, 0.1, o);
-      auDrum('swell', t, 0.25, { d: 1.6 });
-    } else if (ev === 'chest') {
-      if (d && d.i % 2 === 0) auNz(t, 0.25, 'bandpass', 1200, 3800, 0.035, { a: 0.03 });
-    } else if (ev === 'chime') {
-      // a rising pentatonic scale, a bell per star (faster and higher as the star fills)
-      const P = [0, 2, 4, 7, 9],
-        i = d ? d.i : 0,
-        m = 72 + P[i % 5] + 12 * Math.min(2, Math.floor(i / 5) % 3);
-      auSyn('bell', m, t, 1.2, 0.13, Object.assign({ pan: Math.sin(i * 1.7) * 0.4 }, o));
-    } else if (ev === 'full') {
-      auDrum('crash', t, 0.45);
-      auDrum('timp', t, 0.5);
-      auDrum('swell', t, 0.5, { d: 1.6 });
-      [69, 76, 81, 85, 88, 93].forEach((m, i) => auSyn('bell', m, t + i * 0.07, 2.6, 0.14, o));
-      auSyn('pad', 69, t + 0.1, 3.2, 0.18, o);
-      auSyn('pad', 76, t + 0.1, 3.2, 0.14, o);
-    } else if (ev === 'step') {
-      const i = d ? d.i : 0;
-      auSyn('pluck', 76 + (((i / 3) | 0) % 12), t, 0.5, 0.12, o);
-    } else if (ev === 'stairs') {
-      [81, 85, 88, 93].forEach((m, i) => auSyn('bell', m, t + i * 0.18, 2, 0.1, o));
-    } else if (ev === 'book' || ev === 'open' || ev === 'close')
-      introSfx(ev === 'open' ? 'bookOpen' : ev === 'close' ? 'close' : 'book');
-    else if (ev === 'grip') {
-      auSyn('bell', 88, t, 1.6, 0.14, o);
-      auNz(t, 0.4, 'bandpass', 2400, 6000, 0.05, { a: 0.02 });
-    } else if (ev === 'walk' || ev === 'climb') {
-      auDrum('tom', t, 0.08);
-      if (ev === 'climb') auSyn('bell', 84 + Math.floor(Math.random() * 3) * 3, t, 0.9, 0.07, o);
-    } else if (ev === 'end') {
-      auDrum('swell', t, 0.4, { d: 1.2 });
-      auSyn('pad', 81, t, 2.4, 0.12, o);
-    }
+    // (the cinematics' sounds: CINSFX, at the top of this section)
+    CINSFX.offer(ev, d);
   }
   // the game's own wand drawing (paintWand), for the hand
   function drawWand(g, tt) {
@@ -161,12 +946,14 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
       }
       ensureAudio();
       if (AC && AC.state !== 'running') AC.resume();
-      INTRO.on = true; // (the map's music fades out: the scene has its own sounds)
+      cinMusStart('offer'); // (the map's music goes on under it, low and muffled)
+      INTRO.on = true;
       if (typeof musicTick === 'function') musicTick();
       MAP.stop = true; // (the map rests under the 3D: one canvas to draw, not two)
       window.SWIntro.scene('offer', OFFER.build(have)).then(how => {
         OFFER.on = false;
         INTRO.on = false;
+        cinMusEnd();
         if (typeof musicTick === 'function') musicTick();
         mapRestart();
         if (how === 'nogl' || how === 'busy') return shrine2D();
@@ -282,29 +1069,8 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
 
   // the scene's sounds: the 2D wake's own (crack + boom, roar, whoosh), and a few more with the game's synths
   function koSfx(ev) {
-    if (typeof AC === 'undefined' || !AC || OPT.mute) return;
-    const t = AC.currentTime,
-      o = { out: AU.sw };
-    try {
-      if (ev === 'open') {
-        auSyn('sub', 33, t, 2.2, 0.18, o);
-      } else if (ev === 'rise') {
-        dvSfx('crack');
-        sfx('boom');
-      } else if (ev === 'aim') {
-        dvSfx('roar');
-      } else if (ev === 'rush') {
-        sfx('whoosh');
-      } else if (ev === 'slow') {
-        auSyn('sub', 31, t, 1.6, 0.3, o);
-        auDrum('tom', t + 0.05, 0.5);
-        auDrum('tom', t + 0.7, 0.45);
-        auNz(t, 1.5, 'bandpass', 4500, 700, 0.1, Object.assign({ a: 1.1 }, o));
-      } else if (ev === 'impact') {
-        dvSfx('parry');
-        [76, 72, 69].forEach((m, k) => auSyn('bell', m, t + k * 0.12, 1.6, 0.12, o));
-      }
-    } catch (e) {}
+    // (the cinematics' sounds: CINSFX, at the top of this section)
+    CINSFX.ko(ev);
   }
 
   // the 2D way: let the game play its own 'black' and 'wake'
@@ -334,6 +1100,7 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
         if (done) return;
         done = true;
         G.paused = wasPaused;
+        cinMusEnd();
         if (G.sq === Q) {
           Q.ko3 = 3;
           Q.st = 'getup';
@@ -343,6 +1110,7 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
         }
       };
       G.paused = true;
+      cinMusStart('ko'); // (the fight's music goes on, muffled, under the wake)
       let p;
       try {
         p = window.SWIntro.scene('ko', {
@@ -365,6 +1133,7 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
         if (how === 'nogl') {
           G.paused = wasPaused;
           done = true;
+          cinMusEnd();
           return back2d(Q);
         }
         toGetup();
@@ -721,76 +1490,8 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
 
   // ---- the scene's sounds, with the game's own synths ----
   function blSfx(ev, i) {
-    if (typeof AC === 'undefined' || !AC || OPT.mute) return;
-    const t = AC.currentTime,
-      o = { out: AU.sw };
-    try {
-      if (ev === 'start') {
-        // the charge: a hum rising under a choir chord that builds note by note, wind gathering
-        const d = Math.max(0.8, i || 3);
-        auSyn('sub', 38, t, d + 0.6, 0.22, o);
-        auNz(t, d + 0.4, 'bandpass', 260, 3600, 0.09, Object.assign({ a: d * 0.8 }, o));
-        [50, 57, 62, 65, 69, 74].forEach((m, k) =>
-          auSyn('pad', m, t + (k * d) / 6, d - (k * d) / 6 + 0.5, 0.07 + k * 0.01, o)
-        );
-        const os = AC.createOscillator(),
-          gg = AC.createGain();
-        os.type = 'sawtooth';
-        os.frequency.setValueAtTime(70, t);
-        os.frequency.exponentialRampToValueAtTime(330, t + d);
-        gg.gain.setValueAtTime(0.0001, t);
-        gg.gain.exponentialRampToValueAtTime(0.05, t + d * 0.9);
-        gg.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.3);
-        const lp = AC.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 900;
-        os.connect(lp);
-        lp.connect(gg);
-        gg.connect(AU.sw);
-        os.start(t);
-        os.stop(t + d + 0.4);
-        dvSfx('charge');
-      } else if (ev === 'windup') {
-        dvSfx('inhale');
-        auNz(t, 0.9, 'bandpass', 900, 5000, 0.08, Object.assign({ a: 0.7 }, o));
-      } else if (ev === 'throw') {
-        sfx('whoosh');
-        auNz(t, 0.5, 'bandpass', 4000, 500, 0.14, Object.assign({ a: 0.03 }, o));
-      } else if (ev === 'beam') {
-        sfx('fireup');
-        dvSfx('beam');
-        auSyn('brass', 62, t, 1.2, 0.16, o);
-        auSyn('brass', 69, t + 0.05, 1.2, 0.12, o);
-        auNz(t, (i || 1.3) + 0.2, 'bandpass', 600, 2600, 0.08, Object.assign({ a: 0.05 }, o));
-      } else if (ev === 'impact') {
-        sfx('boom');
-        dvSfx('parry');
-        auDrum('timp', t, 0.9);
-        auDrum('crash', t + 0.02, 0.7);
-      } else if (ev === 'block') {
-        // (the clash goes on: his wand holds the angel's beam)
-        dvSfx('beam');
-        auNz(t, 2.4, 'bandpass', 500, 900, 0.05, Object.assign({ a: 0.2 }, o));
-      } else if (ev === 'blow') {
-        sfx('boom');
-        dvSfx('parry');
-        auDrum('timp', t, 0.6);
-      } else if (ev === 'rush') {
-        // he stops blocking: the angel's beam races back at him
-        dvSfx('roar');
-        dvSfx('beam');
-        auNz(t, 1.3, 'bandpass', 300, 2400, 0.09, Object.assign({ a: 1.1 }, o));
-      } else if (ev === 'cry') {
-        // (the game's own 'ash' step: the angel cries out in our light, then burns away)
-        dvSfx('roar');
-        sfx('horn');
-      } else if (ev === 'ash') {
-        sfx('evil');
-        auNz(t, 2.2, 'bandpass', 1800, 300, 0.06, Object.assign({ a: 0.3 }, o));
-      } else if (ev === 'skip') {
-        sfx('whoosh');
-      }
-    } catch (e) {}
+    // (the cinematics' sounds: CINSFX, at the top of this section)
+    CINSFX.blast(ev, i);
   }
 
   function play(Q) {
@@ -808,6 +1509,7 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
       resumed = true;
       G.paused = wasPaused;
       INTRO.on = false;
+      cinMusEnd();
       if (where === 'space' && G.sq === Q) {
         e.hp = 0;
         G.sq = { k: 'fin', t: 0, e, ev: {}, st: 'space', st_t: 0, scene: 1, p: 1 };
@@ -849,6 +1551,7 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
       try {
         wcol = spellCol(compW(WZ[0]));
       } catch (er) {}
+      cinMusStart('blast'); // (the Judgement's music goes on under the final blow, no stop, no restart)
       INTRO.on = true;
       if (typeof musicTick === 'function') musicTick();
       let p;
@@ -1190,49 +1893,8 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
 
   // ---- the scene's sounds, with the game's own synths ----
   function qfSfx(ev, i) {
-    if (typeof AC === 'undefined' || !AC || OPT.mute) return;
-    const t = AC.currentTime,
-      o = { out: AU.sw };
-    try {
-      if (ev === 'start') {
-        dvSfx('beam');
-        auSyn('sub', 33, t, 2.2, 0.22, o);
-        auNz(t, 2, 'bandpass', 2400, 500, 0.08, Object.assign({ a: 0.1 }, o));
-      } else if (ev === 'push') {
-        // each shove of its beam: a low thud and a crackle, higher and higher
-        auDrum('tom', t, 0.35 + 0.05 * (i || 0));
-        auNz(t, 0.25, 'bandpass', 1500 + 300 * (i || 0), 4200, 0.06, Object.assign({ a: 0.01 }, o));
-        if ((i || 0) % 2) dvSfx('beam');
-      } else if (ev === 'contact') {
-        sfx('boom');
-        dvSfx('roar');
-        auDrum('crash', t + 0.02, 0.6);
-      } else if (ev === 'xray') {
-        // the cartoon X-ray buzz: a square wave stuttering on and off
-        const os = AC.createOscillator(),
-          gg = AC.createGain();
-        os.type = 'square';
-        os.frequency.value = (i || 0) % 2 ? 196 : 247;
-        gg.gain.setValueAtTime(0.0001, t);
-        gg.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
-        gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-        os.connect(gg);
-        gg.connect(AU.sw);
-        os.start(t);
-        os.stop(t + 0.1);
-      } else if (ev === 'dark') {
-        auSyn('pad', 40, t, 2, 0.12, o);
-        sfx('sad');
-      } else if (ev === 'ash') {
-        // as the angel turned to ash (the same 'evil' sound), a long hiss of embers
-        sfx('evil');
-        auNz(t, 1.4, 'bandpass', 5000, 900, 0.09, Object.assign({ a: 0.2 }, o));
-      } else if (ev === 'white') {
-        [76, 72, 69, 64].forEach((m, k) => auSyn('bell', m, t + k * 0.2, 2, 0.1, o));
-      } else if (ev === 'skip') {
-        sfx('whoosh');
-      }
-    } catch (e) {}
+    // (the cinematics' sounds: CINSFX, at the top of this section)
+    CINSFX.qtefail(ev, i);
   }
 
   function play(Q) {
@@ -1249,6 +1911,7 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
       QF.on = false;
       G.paused = wasPaused;
       INTRO.on = false;
+      cinMusEnd();
       if (typeof musicTick === 'function') musicTick();
     };
     // the end of the 'lose' step, done under the white, with the plain "Perdu…" at once
@@ -1257,6 +1920,7 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
       resumed = true;
       G.paused = wasPaused;
       INTRO.on = false;
+      cinMusEnd();
       if (typeof musicTick === 'function') musicTick();
       if (G.sq !== Q) return;
       G.failNow = true; // (levelFail: « Perdu… » at once, not a second later)
@@ -1285,6 +1949,7 @@ let offer3d, jqWake3d, blast3d, qteFail3d;
       settled = true;
       clearTimeout(late);
       if (!ok || !window.SWIntro || !window.SWIntro.scene || G.sq !== Q) return resume2D();
+      cinMusStart('qtefail');
       INTRO.on = true;
       if (typeof musicTick === 'function') musicTick();
       let p;

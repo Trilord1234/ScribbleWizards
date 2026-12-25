@@ -80,8 +80,10 @@ function auGraph() {
   AU.lp.type = 'lowpass';
   AU.lp.frequency.value = 20000;
   AU.lp.Q.value = 0.5;
+  AU.dk = AC.createGain();
   AU.mb.connect(AU.lp);
-  AU.lp.connect(AU.mix);
+  AU.lp.connect(AU.dk);
+  AU.dk.connect(AU.mix); // (dk: the music ducks under the cinematics' big hits)
   AU.mws = AC.createGain();
   AU.mws.connect(AU.revIn); // music → reverb
   AU.mw = AC.createGain();
@@ -99,6 +101,46 @@ function auGraph() {
   AU.sw.connect(AU.sws);
   AU.sp = AC.createGain();
   AU.sp.connect(AU.sw); // spell sounds: their own volume, then the effects bus
+  // the finale's cinematics: their own input on the effects bus (so the effects slider and the mute rule them), a low-pass
+  // that can muffle the whole world (the bullet time) and a bigger hall; cxd goes round the muffle (heartbeats, our orb)
+  AU.cxlp = AC.createBiquadFilter();
+  AU.cxlp.type = 'lowpass';
+  AU.cxlp.frequency.value = 16000;
+  AU.cxlp.Q.value = 0.9;
+  // (cxc: their own compressor, so that their big layered hits never push the master limiter into clipping)
+  AU.cxc = AC.createDynamicsCompressor();
+  AU.cxc.threshold.value = -10;
+  AU.cxc.knee.value = 6;
+  AU.cxc.ratio.value = 4;
+  AU.cxc.attack.value = 0.003;
+  AU.cxc.release.value = 0.25;
+  AU.cx = AC.createGain();
+  AU.cx.connect(AU.cxlp);
+  AU.cxlp.connect(AU.cxc);
+  AU.cxd = AC.createGain();
+  AU.cxd.connect(AU.cxc);
+  AU.cxo = AC.createGain();
+  AU.cxo.gain.value = 0.5;
+  AU.cxc.connect(AU.cxo);
+  AU.cxo.connect(AU.sw); // (0.5: takes back the compressor's own make-up gain; each scene sets its own level, cinTrim)
+  AU.cxs = AC.createGain();
+  AU.cxo.connect(AU.cxs);
+  AU.cxs.connect(AU.revIn);
+  {
+    // a crackle (sparse sharp clicks of random size) for electricity and embers, made once
+    const n = sr * 1.5,
+      cb = AC.createBuffer(1, n, sr),
+      cd = cb.getChannelData(0);
+    for (let i = 0; i < n; ) {
+      const a = Math.pow(Math.random(), 2.2),
+        L = 20 + Math.random() * 160;
+      for (let k = 0; k < L && i + k < n; k++)
+        cd[i + k] += (Math.random() * 2 - 1) * a * Math.exp(-k / (L / 4));
+      i += 40 + Math.floor(Math.random() * Math.random() * 2600);
+    }
+    for (let i = n - 1; i > 0; i--) cd[i] = 0.55 * cd[i] + 0.45 * cd[i - 1]; // (a touch softer at the very top)
+    AU.crk = cb;
+  }
   auVol();
 }
 const auMv = () => (OPT.mute ? 0 : Math.pow(OPT.music / 100, 1.4) * 0.62);
@@ -115,6 +157,7 @@ function auVol() {
   SB.gain.setTargetAtTime(sv, t, 0.05);
   AU.sws.gain.setTargetAtTime(sv * 0.3, t, 0.05);
   AU.sp.gain.setTargetAtTime(OPT.spell == null ? 1 : Math.pow(OPT.spell / 100, 1.3), t, 0.05);
+  AU.cxs.gain.setTargetAtTime(sv * 0.42, t, 0.05); // (the cinematics' bigger hall)
 }
 function sfxBus() {
   return AU.sw;
@@ -1582,7 +1625,7 @@ function auStep(I) {
 }
 // which song should be playing right now
 function curSong() {
-  if (INTRO.on) return 'silence'; // (the opening plays its own little tune)
+  if (INTRO.on) return typeof CIN !== 'undefined' && CIN.keep && MUS.cur ? MUS.cur.name : 'silence'; // (the opening plays its own little tune; the finale's cinematics keep the song of the moment under them: cinMusStart)
   if (BG_.on)
     return BG_.B.game === 'chorale' || BG_.B.game === 'simon'
       ? 'silence'
@@ -1695,7 +1738,8 @@ function sched() {
     I.k++;
   }
   // muffle the music while the game is paused or the grimoire is open
-  const muff = G.paused && G.sub !== 'menu' ? 900 : 20000;
+  const muff =
+    (typeof CIN !== 'undefined' && CIN.mlp) || (G.paused && G.sub !== 'menu' ? 900 : 20000);
   if (Math.abs(AU.lp.frequency.value - muff) > 50) AU.lp.frequency.setTargetAtTime(muff, now, 0.12);
 }
 function startMusic() {

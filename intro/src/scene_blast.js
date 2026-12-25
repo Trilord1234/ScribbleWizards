@@ -24,7 +24,7 @@
 //   opts.drawSeraph (g, t, w, h, part): the angel (game region 1400 x 890 px, its eye at (700, 580)); part 'body'
 //                   (drawEnemy), 'ash' (as drawAsh draws it: its fused colours, no aura) or 'fx' (seraphFusedFx:
 //                   tentacles, wounds, maw)
-//   opts.event      (name, i): sounds — block, blow, windup, start(charge s), rush, impact, heartbeat (also played
+//   opts.event      (name, i): sounds — block, blow, windup, start(charge s), rush, crash, slow(s), impact, rings, eye, surge, heartbeat (also played
 //                   straight on the game's synth), throw, beam(travel s), cry, ash, white, end, skip
 //   opts.onWhite    (where): called once while the screen is fully white; where = 'space' (the angel has burnt away
 //                   in the scene: go on to the view from space) or 'win' (the game's own 'win' step)
@@ -928,7 +928,6 @@ function run(opts, resolve) {
   }
   function heartbeat() { // (the game's synths, when the game is there; the override may also take 'heartbeat')
     ev('heartbeat');
-    try { if (skipped || typeof AC === 'undefined' || !AC || (typeof OPT !== 'undefined' && OPT.mute) || typeof auSyn !== 'function') return; const t = AC.currentTime, o = { out: AU.sw }; auSyn('sub', 33, t, 0.2, 0.34, o); auSyn('sub', 30, t + 0.19, 0.28, 0.28, o) } catch (e) {}
   }
   function step(dtR) {
     Rr += dtR; const dt = dtR * rate(T); T += dt;
@@ -1028,13 +1027,13 @@ function run(opts, resolve) {
       strike(bP, bQ, 0.35 + rnd() * 0.3);
     }
     if (T >= TL.SL) fireOnce('sl', () => {
-      ev('rush'); ev('impact'); kick(RM ? 0 : 3.4, 0.9, 32); burst(vHead, low ? 40 : 110, 9, 2, 1.2);
+      ev('rush'); ev('crash'); kick(RM ? 0 : 3.4, 0.9, 32); burst(vHead, low ? 40 : 110, 9, 2, 1.2);
       if (!RM) for (let k = 0; k < 3; k++) { bP.set(vHead.x + 6 + rnd() * 14, vHead.y + 12 + rnd() * 10, vHead.z - 4 - rnd() * 12); bQ.copy(vHead).add(bA.set((rnd() - 0.5) * 1.5, (rnd() - 0.5) * 1.5, (rnd() - 0.5))); strike(bP, bQ, 0.22, 0.4) }
     });
     const bt = btK(); rainStep(dt, storm, dawn, bt);
     if (FULL && T >= TL.SL) fireOnce('dbs', () => { dbOn = true; debris(orbP) });
     if (FULL && T >= TL.SM0) fireOnce('hang', () => { for (let k = 0; k < 3; k++) burst(tmp.copy(vHead).lerp(SER, k * 0.08), low ? 25 : 60, 6, 2, 3) });
-    if (FULL && T >= TL.SM0 - 0.02 && T < TL.TH) { const R0 = R_SM0; if (Rr >= R0 + 0.12) fireOnce('hb1', heartbeat); if (Rr >= R0 + 0.82) fireOnce('hb2', heartbeat) }
+    if (FULL && T >= TL.SM0 - 0.02 && T < TL.TH) { const R0 = R_SM0; fireOnce('slow', () => ev('slow', R_TH - R_SM0)); if (Rr >= R0 + 0.12) fireOnce('hb1', heartbeat); if (Rr >= R0 + 0.82) fireOnce('hb2', heartbeat) }
     const litK = RM ? 0 : Math.min(1, lit) * (1 - 0.6 * vd);
     spin += dt * (RM ? 0.12 : 0.5) * storm * (1 - dawn * 0.8);
     skyU.uStorm.value = storm * (1 - seg(T, TL.BM + 0.55, TL.BM + 0.65)); skyU.uVoid.value = vd; skyU.uLit.value = litK; skyU.uDawn.value = dawn; skyU.uSpin.value = spin * 1.6;
@@ -1149,7 +1148,7 @@ function run(opts, resolve) {
       // the ring cracks with light, then its shards spin apart downstream
       const rc = e >= 0.55, sa = Math.max(0, e - 0.78), sd = seg(e, 0.9, 2.0);
       serM.uniforms.uRingCut.value = rc ? 1 : 0;
-      if (rc) fireOnce('crack', () => { kick(1.4, 0.4, 32); burst(SER, low ? 30 : 70, 9, 0.5); ev('blow') });
+      if (rc) fireOnce('crack', () => { kick(1.4, 0.4, 32); burst(SER, low ? 30 : 70, 9, 0.5); ev('rings') });
       shGM.opacity = rc ? 0.55 * (1 - seg(e, 1.2, 2.2)) * (0.75 + 0.25 * Math.sin(T * 40)) * (e < 0.78 ? 1.3 : 1) : 0;
       shM.color.setRGB(lerp(0.19, 0.03, sd), lerp(0.045, 0.02, sd), lerp(0.43, 0.03, sd));
       for (const q of shards) {
@@ -1181,7 +1180,7 @@ function run(opts, resolve) {
       feathers.instanceMatrix.needsUpdate = true; if (feathers.instanceColor) feathers.instanceColor.needsUpdate = true;
       // its eye glows... and shatters into light
       const eyK = seg(e, 0.95, 1.4), ex = e >= 1.4 ? 1 - seg(e, 1.4, 1.8) : 0, fl2 = 0.8 + 0.2 * Math.sin(T * 47);
-      if (e >= 1.4) fireOnce('eye', () => { ev('impact'); kick(2.6, 0.7, 30); burst(SER, low ? 70 : 170, 24, 0.2, 1.4) });
+      if (e >= 1.4) fireOnce('eye', () => { ev('eye'); kick(2.6, 0.7, 30); burst(SER, low ? 70 : 170, 24, 0.2, 1.4) });
       eyeGlow.scale.setScalar(e < 1.4 ? 1.5 + 6 * eyK : 7.5 + 34 * (1 - ex)); eyeGlow.material.opacity = e < 1.4 ? 0.85 * eyK * fl2 : 0.9 * ex;
       eyeWhite.scale.setScalar(e < 1.4 ? 0.6 + 2.6 * eyK * fl2 : 3 + 18 * (1 - ex)); eyeWhite.material.opacity = e < 1.4 ? eyK : ex;
       eyeStar.scale.setScalar(e < 1.4 ? 2 + 9 * eyK : 11 + 50 * (1 - ex)); eyeStar.material.opacity = e < 1.4 ? eyK : ex; eyeStar.material.rotation = T * 1.5;
@@ -1214,7 +1213,7 @@ function run(opts, resolve) {
       gmG.attributes.position.needsUpdate = true;
       // the beam surges, a last shockwave, then white
       if (e >= 2.25) {
-        fireOnce('surge', () => { kick(2.2, 0.6, 26); ev('blow') });
+        fireOnce('surge', () => { kick(2.2, 0.6, 26); ev('surge') });
         const u = e - 2.25; shock.position.copy(SER); shock.quaternion.copy(camera.quaternion); shock.scale.setScalar(3 + 70 * eOut(clamp(u / 0.5, 0, 1))); shockM.opacity = 0.95 * (1 - seg(u, 0.12, 0.5));
         flash.material.opacity = 0.7 * seg(u, 0, 0.08); flash.scale.setScalar(20 + 60 * seg(u, 0, 0.5));
       }
