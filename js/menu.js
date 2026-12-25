@@ -4346,7 +4346,7 @@ function renderOptions() {
     b.classList.toggle('on', !!OPT[key]);
     b.textContent = OPT[key] ? 'Oui' : 'Non';
   }
-  $('#o-reset').textContent = 'Effacer la progression';
+  $('#o-reset').textContent = 'Effacer toutes les données';
   $('#o-reset').dataset.sure = '';
 }
 $('#o-sfx').addEventListener('input', e => {
@@ -4423,30 +4423,27 @@ $('#o-reset').addEventListener('click', e => {
   const b = e.currentTarget;
   if (!b.dataset.sure) {
     b.dataset.sure = '1';
-    b.textContent = 'Sûr ? Clique encore';
+    b.textContent = 'Sûr ? Tout sera perdu !';
     sfx('remove');
     return;
   }
   ADV = { stars: {}, hstars: {}, unl5: 1 };
-  store.set('sw_adv', ADV);
   b.dataset.sure = '';
   sfx('break');
-  // a new game from the start: the story and the first-time scenes play again, and the wizard keeps only what is free
-  for (const k of ['sw_intro', 'sw_offer3d', 'sw_blast3d', 'sw_codex3d']) store.set(k, 0);
-  store.set('sw_w0h', null);
+  // everything goes: progress, spells, synergies, settings; the game then starts again as on its very first launch
+  const wipe = () => {
+    try {
+      for (const k of Object.keys(localStorage))
+        if (k.startsWith('sw_')) localStorage.removeItem(k);
+    } catch (e) {}
+  };
   MAP.at = 'home';
-  MAP.near = MAP.nearB = MAP.frog = null;
-  MAP.autoNext = MAP.fromLevel = false;
-  const w = WZ[0];
-  reloadW0();
-  dropLocked(w);
-  w.skin = null;
-  if (!ROBES.includes(w.robe)) w.robe = ROBES[0];
-  if (!wandOwned(w.wand)) w.wand = 'bois';
-  saveW(w);
-  buildPalette();
   toTitle();
-  renderWizard();
+  wipe();
+  setTimeout(() => {
+    wipe();
+    location.reload();
+  }, 350); // (again: nothing saved in between may come back)
 });
 $('#optback').addEventListener('click', () => {
   sfx('click');

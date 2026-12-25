@@ -151,7 +151,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The magic circle is larger**: its gold rings touch the edge of the disc.
 - **The Grimoire button of the map is at the top left on every screen.**
 - **The opening plays when the adventure starts for the first time**, no longer when the game opens: the title screen comes first.
-- **« Effacer la progression » goes back to the title** and really starts over: the story and the first-time scenes play again, and the wizard keeps only the drawings, robe and wand that are free. Discovered synergies, saved spells and settings are kept.
+- **« Effacer toutes les données »** (was « Effacer la progression ») erases everything, progress, spells, synergies and settings, after a second click, and the game starts again as on its very first launch.
 
 ### Fixed
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
