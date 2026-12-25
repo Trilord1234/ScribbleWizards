@@ -838,7 +838,8 @@ const store = {
     } catch (e) {}
   },
 };
-const PRESETS = [
+// the five spells that filled « Mes sorts » until 5.0.0: taken out of the saves too, unless the player changed them
+const OLD_PRESETS = [
   { n: 'Boule de feu', l: ['mountain', 'flame'], s: false, d: false },
   { n: 'Poisson-scie glouton', l: ['fish', 'bite', 'arrow'], s: true, d: false },
   { n: 'Fusil à flocons', l: ['dots', 'snow', 'arrow'], s: false, d: false },
@@ -847,5 +848,12 @@ const PRESETS = [
 ];
 const cleanL = l => (Array.isArray(l) ? l : []).filter(k => SM[k] && k !== 'saw').slice(0, MAXL);
 let discovered = new Set(store.get('sw_disc', []).filter(id => SYNM[id]));
-let grimoire = store.get('sw_grim2', PRESETS);
-if (!Array.isArray(grimoire)) grimoire = PRESETS.slice();
+let grimoire = store.get('sw_grim2', []);
+if (!Array.isArray(grimoire)) grimoire = [];
+if (!store.get('sw_nopre', 0)) {
+  const k = g => JSON.stringify([g.n, g.l, +g.s || 0, !!g.d]),
+    P = OLD_PRESETS.map(k);
+  grimoire = grimoire.filter(g => !g || !P.includes(k(g)));
+  store.set('sw_grim2', grimoire);
+  store.set('sw_nopre', 1);
+}

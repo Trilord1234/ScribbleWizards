@@ -498,7 +498,7 @@
     const w = CW(),
       eg = eggSkin(w);
     if (eg) return setCap(w.name + ' · ' + SKINS[eg].n, 'Un costume secret, rien que pour toi !');
-    setCap(w.name, lookName(w) + (w.dark ? ' · mage noir' : ''));
+    setCap(wName(w), lookName(w) + (w.dark ? ' · mage noir' : ''));
   }
   const cardOf = id => grid.querySelector(`.wr-card[data-id="${CSS.escape(id)}"]`);
 
@@ -1054,6 +1054,13 @@
     capCurrent();
   });
   // the name: typed here, given to the game's own field (its listener saves it, renames the tabs, finds the secret pyjamas)
+  cap.style.pointerEvents = 'auto';
+  cap.style.cursor = 'text';
+  cap.addEventListener('click', e => {
+    e.stopPropagation();
+    nameIn.focus();
+    nameIn.select();
+  }); // (touching the name on the label writes it too)
   nameIn.addEventListener('input', () => {
     const wn = Q('#wname'),
       w = CW(),
@@ -1071,6 +1078,7 @@
       else capCurrent();
       buildGrid();
     }
+    if (eg === before) capCurrent(); // (the new name under the mirror, letter by letter)
     updEntry();
   });
   nameIn.addEventListener('blur', () => {
@@ -1198,11 +1206,11 @@
     const e = ensureEntry();
     if (!e) return;
     const w = CW();
-    e.querySelector('.wr-nm').textContent = w.name;
+    e.querySelector('.wr-nm').textContent = wName(w);
     e.querySelector('.wr-lk').textContent = lookName(w) + (w.dark ? ' · mage noir' : '');
     e.setAttribute(
       'aria-label',
-      'Mon magicien, ' + w.name + ' : changer son nom, sa robe, sa baguette et ses pouvoirs'
+      'Mon magicien, ' + wName(w) + ' : changer son nom, sa robe, sa baguette et ses pouvoirs'
     );
     let n = 0;
     try {

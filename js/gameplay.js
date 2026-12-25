@@ -2,8 +2,7 @@
    5.0.0: a fairer game for the little ones (kinder wand, Petit sorcier mode, rotate prompt, spectres, Ghost hint, charmed monsters). */
 /* ---------- kids gameplay ---------- */
 // A fairer game for the little ones:
-//   2 a kinder wand in normal mode (10 % less heat per shot, a slower trigger above 70 % / 85 %, holding the finger no
-//     longer blows it, a « Ça chauffe ! » warning, firing resumes by itself once it is repaired; the « POUF ! » cloud
+//   2 a kinder wand in normal mode (10 % less heat per shot, a « Ça chauffe ! » warning, firing resumes by itself once it is repaired; the « POUF ! » cloud
 //     and the cool-down dial are drawn here, overheat() itself is in projectiles.js);
 //   3 the Petit sorcier mode (Options; offered after five defeats on a level): 10 hearts, no heat, slower enemy shots,
 //     bosses at 65 %;  4 « Tourne ton téléphone ! » in portrait;  5 the Ghost hint for the spectres' levels;
@@ -141,13 +140,11 @@ const GP = {};
   window.addEventListener('pointercancel', up, true);
   window.addEventListener('blur', () => (P.down = false));
 
-  /* ================= 2. the wand: more headroom, a slower trigger when it is hot, a clear warning, firing resumes ================= */
+  /* ================= 2. the wand: more headroom, a clear warning, firing resumes ================= */
   // (normal mode only; hard mode keeps the original rules; Petit sorcier has no heat at all)
   const kindHeat = () => G.mode === 'arena' && G.sub !== 'menu' && !G.hard;
   GP.kindHeat = kindHeat; // (read by overheat(), projectiles.js)
-  const HEAT_MUL = 0.9, // each shot heats 10 % less (Trilord: 20 % was too much)
-    BRAKE1 = 70, // above 70 %: one shot every 0.5 s (instead of 0.3 s): holding the finger no longer blows the wand
-    BRAKE2 = 85; // above 85 %: one shot every 0.7 s
+  const HEAT_MUL = 0.9; // each shot heats 10 % less (Trilord: 20 % was too much)
   {
     const inFire = fire;
     fire = function (w, ang) {
@@ -162,8 +159,6 @@ const GP = {};
             w.heat = 0;
           } else if (kindHeat() && added > 0) {
             w.heat = h0 + added * HEAT_MUL;
-            if (w.heat >= BRAKE2) w.cd = Math.max(w.cd, w.haste > 0 ? 0.35 : 0.7);
-            else if (w.heat >= BRAKE1) w.cd = Math.max(w.cd, w.haste > 0 ? 0.25 : 0.5);
           }
         }
       } catch (e) {}

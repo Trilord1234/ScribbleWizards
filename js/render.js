@@ -342,9 +342,9 @@ function drawWizard0(w, gy, e) {
   ctx.textAlign = 'center';
   ctx.lineWidth = 4;
   ctx.strokeStyle = 'rgba(10,6,30,.8)';
-  ctx.strokeText(w.name, x, g - (dk ? 150 : 180));
+  ctx.strokeText(wName(w), x, g - (dk ? 150 : 180));
   ctx.fillStyle = dk ? '#d9a6ff' : '#fff';
-  ctx.fillText(w.name, x, g - (dk ? 150 : 180));
+  ctx.fillText(wName(w), x, g - (dk ? 150 : 180));
   if (!ko && G.sub !== 'menu') {
     drawHeat(w, x, g);
     if (w.surp > 0) {
@@ -11603,7 +11603,7 @@ function drawHUD() {
         bx = L ? 30 : W - 30 - bw,
         ratio = Math.max(0, e.hp / e.max);
       outlined(
-        w.name + (w.dark ? ' · mage noir' : ''),
+        wName(w) + (w.dark ? ' · mage noir' : ''),
         L ? 30 : W - 30,
         44,
         w.dark ? '#d9a6ff' : '#fff',

@@ -6,6 +6,17 @@ const hardProf = () => {
   const a = store.get('sw_adv', null);
   return !!(a && a.hard && a.stars && (a.stars.l16 || 0) > 0);
 };
+// the first wizard was called Merlin until 5.0.0: a save that kept that default name becomes Titi, once
+if (!store.get('sw_titi', 0)) {
+  const d = store.get('sw_w0', null);
+  if (d && d.name === 'Merlin') {
+    d.name = 'Titi';
+    store.set('sw_w0', d);
+  }
+  store.set('sw_titi', 1);
+}
+// the name on screen: Titi as the dark mage is « Dark Titi »; a name chosen by the player never changes
+const wName = w => (w.dark && w.name === 'Titi' ? 'Dark Titi' : w.name);
 function mkWiz(i) {
   let d = store.get('sw_w' + i, null) || {};
   if (!i && hardProf()) {
@@ -28,7 +39,7 @@ function mkWiz(i) {
     side: i ? -1 : 1,
     robe: d.robe || (i ? '#e0457b' : '#6b4cff'),
     skin: typeof d.skin === 'string' ? d.skin : null,
-    name: d.name || (i ? 'Morgane' : 'Merlin'),
+    name: d.name || (i ? 'Morgane' : 'Titi'),
     layers: cleanL(d.layers || []),
     saw: clamp(Number(d.saw) || 0, 0, 3),
     dark: !!d.dark,

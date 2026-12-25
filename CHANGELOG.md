@@ -5,8 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **The gold ring with its eight gems**, around the spell in a fight, now also frames the magic circle of the grimoire.
+
 ### Changed
 - **The story is told without the synthetic voice**, in the opening, on the pages after the bosses and in the ending: the words still appear one by one, at the same pace, with the music and the sounds.
+- **The wizard is called Titi** by default (he was Merlin), and **Dark Titi** as the dark mage. A save that kept the name Merlin becomes Titi, once; a name chosen by the player never changes.
+- **« Mes sorts » starts empty**: the five ready-made spells are gone, from the existing saves too (the player's own spells stay).
+- **The wand can blow up again**: it no longer shoots slower when it is hot. It still warns with « Ça chauffe ! ».
+
+### Fixed
+- **The wizard's name in the wardrobe**: the label under the mirror kept the old name while a new one was typed. It now changes letter by letter, and touching it lets you write the name.
 
 ## [5.0.0]
 

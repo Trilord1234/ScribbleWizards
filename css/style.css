@@ -6650,23 +6650,26 @@ body {
   font-weight: 900;
 }
 #tome .circlebox {
-  box-shadow:
-    0 0 0 3px #f0c860,
-    0 0 0 6px #5a2e08,
-    0 0 0 8px #d9a640,
-    0 0 0 9px #7a4a08,
-    0 0 26px 10px rgba(246, 196, 83, 0.35);
+  box-shadow: 0 0 26px 10px rgba(246, 196, 83, 0.35);
 }
-#tome .circlebox::after {
-  content: '';
-  position: absolute;
-  inset: -22px;
+#tome .circlebox canvas.gv-ring {
+  inset: -7%;
+  width: 114%;
+  height: 114%;
   pointer-events: none;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 3%, #ffe9a8 0 4px, #b8862e 5px, transparent 6px),
-    radial-gradient(circle at 97% 50%, #ffe9a8 0 4px, #b8862e 5px, transparent 6px),
-    radial-gradient(circle at 50% 97%, #ffe9a8 0 4px, #b8862e 5px, transparent 6px),
-    radial-gradient(circle at 3% 50%, #ffe9a8 0 4px, #b8862e 5px, transparent 6px);
+}
+.gv-glow {
+  animation: gvtw 2.2s ease-in-out infinite alternate;
+}
+@keyframes gvtw {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gv-glow {
+    animation: none;
+  }
 }
 #tome .layers li {
   background: linear-gradient(180deg, #221a55, #120d2b);

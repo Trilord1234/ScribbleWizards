@@ -312,7 +312,7 @@ function readSpell() {
   el.textContent = '';
   const h = document.createElement('div');
   h.style.fontWeight = '800';
-  h.textContent = 'Lecture du sort de ' + w.name + (w.dark ? ' (mage noir)' : '');
+  h.textContent = 'Lecture du sort de ' + wName(w) + (w.dark ? ' (mage noir)' : '');
   el.append(h);
   if (!w.layers.length && !w.saw) {
     const p = document.createElement('div');
@@ -1986,7 +1986,7 @@ function renderGrim() {
           lost + ' dessin(s) de ce sort ne sont pas encore débloqués : ils ont été retirés.';
         return;
       }
-      $('#hint').textContent = 'Sort « ' + g.n + ' » chargé pour ' + w.name + '.';
+      $('#hint').textContent = 'Sort « ' + g.n + ' » chargé pour ' + wName(w) + '.';
     });
     const x = document.createElement('button');
     x.type = 'button';
@@ -2111,7 +2111,7 @@ document.querySelectorAll('.tab').forEach(t =>
 function renderTabs() {
   document.querySelectorAll('.tab').forEach(t => {
     const i = +t.dataset.i;
-    t.textContent = 'Sorcier ' + (i + 1) + ' · ' + WZ[i].name;
+    t.textContent = 'Sorcier ' + (i + 1) + ' · ' + wName(WZ[i]);
     t.classList.toggle('on', i === ed);
     t.hidden = i === 1 && G.mode !== 'duel';
   });
@@ -2178,7 +2178,7 @@ function renderWizard() {
   renderLayers();
   renderReading();
   renderMana();
-  $('#covername').textContent = w.name;
+  $('#covername').textContent = wName(w);
   renderCodex();
 }
 // the monsters of the next wave, drawn small in the wave tab
