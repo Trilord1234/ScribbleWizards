@@ -1563,6 +1563,17 @@ function mapSfx(k) {
         nz(t, 0.07, 'lowpass', 700 * vr(), 0, 0.12);
         auThump(t, 180, 120, 0.06, 0.08, P);
         break;
+      case 'door':
+        auTone(
+          t,
+          210,
+          330,
+          0.34,
+          0.06,
+          Object.assign({ w: 'sawtooth', lp: 1100, q: 5, vib: 22, vd: 45 }, P)
+        );
+        auThump(t + 0.36, 150, 90, 0.1, 0.16, P);
+        break;
       case 'arrive':
         auNote('harp', 79, t, 0.7, 0.55, P);
         auNote('harp', 86, t + 0.08, 0.9, 0.55, P);

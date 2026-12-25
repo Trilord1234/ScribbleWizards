@@ -839,6 +839,7 @@ function renderLevels() {
   MAP.liftT = 0.6;
   MAP.autoWalk = MAP.autoNext ? 'next' : !ADV.mapPos;
   MAP.autoNext = false;
+  MAP.exit = null;
   mapSize();
   mapCard();
   mapEggs();
@@ -918,9 +919,99 @@ function mapWalkTo(id) {
   W.way = way;
   W.tx = null;
 }
+// after the opening: the cottage's door opens, Titi comes out, then walks to the first level
+const DOOR = [229, 802];
+function mapLeaveHome() {
+  const W = MAP.wiz;
+  if (!W || !mapOpen('l1') || matchMedia('(prefers-reduced-motion:reduce)').matches) return; // (he then just walks from home)
+  MAP.exit = { t: 0, out: false };
+  MAP.autoWalk = false;
+  W.x = DOOR[0];
+  W.y = DOOR[1];
+  W.sc = 0;
+  MAP.cam = null;
+  MAP.zk = 4.6;
+}
+function mapExitUp(dt) {
+  const X = MAP.exit,
+    W = MAP.wiz,
+    t0 = X.t;
+  X.t += dt;
+  if (t0 < 0.8 && X.t >= 0.8) mapSfx('door');
+  if (X.t > 3.8) {
+    MAP.exit = null;
+    return false;
+  }
+  if (X.out) return false; // (he is on his way: only the door still has to close)
+  const k = clamp((X.t - 1.3) / 1.5, 0, 1);
+  W.sc = k > 0 ? 0.33 + 0.67 * k : 0;
+  W.x = DOOR[0] + 8 * k;
+  W.y = DOOR[1] + 26 * k;
+  W.moving = k > 0;
+  W.dir = 1;
+  if (W.moving) {
+    W.walk += dt * 11;
+    if (Math.floor(W.walk / Math.PI) !== Math.floor((W.walk - dt * 11) / Math.PI)) mapSfx('step');
+  }
+  if (k >= 1) {
+    X.out = true;
+    W.sc = 1;
+    W.tx = null;
+    mapSay([W.x, W.y - 10], 'En route !');
+    const S = mapSeg('home', 'l1');
+    W.way = [];
+    for (let i = 7; i <= 12; i++) W.way.push(bez(S, i / 12));
+  }
+  return !X.out;
+}
+function mapDoor(c) {
+  // the door ajar, drawn over the one of the village (art-map.js): warm light inside
+  const X = MAP.exit,
+    o = clamp((X.t - 0.8) / 0.4, 0, 1) * clamp((3.7 - X.t) / 0.4, 0, 1);
+  if (o <= 0) return;
+  const [x, y] = DOOR,
+    arch = () => {
+      c.beginPath();
+      c.moveTo(x - 7, y);
+      c.lineTo(x - 7, y - 16);
+      c.arc(x, y - 16, 7, Math.PI, 0);
+      c.lineTo(x + 7, y);
+      c.closePath();
+    };
+  c.save();
+  c.lineJoin = 'round';
+  c.strokeStyle = '#2a1405';
+  c.lineWidth = 1.3;
+  const g = c.createRadialGradient(x, y - 6, 1, x, y - 6, 17);
+  g.addColorStop(0, '#fff0b0');
+  g.addColorStop(1, '#d9822e');
+  arch();
+  c.fillStyle = g;
+  c.fill();
+  c.stroke();
+  c.globalAlpha = 0.35 * o;
+  c.fillStyle = '#ffd98a';
+  c.beginPath();
+  c.moveTo(x - 7, y);
+  c.lineTo(x + 7, y);
+  c.lineTo(x + 13, y + 13);
+  c.lineTo(x - 11, y + 13);
+  c.closePath();
+  c.fill();
+  c.globalAlpha = 1;
+  c.translate(x - 7, 0);
+  c.scale(1 - 1.55 * o, 1);
+  c.translate(7 - x, 0); // (it turns on its left hinge)
+  arch();
+  c.fillStyle = '#7a4a28';
+  c.fill();
+  c.stroke();
+  c.restore();
+}
 function mapUp(dt) {
   const W = MAP.wiz;
   if (!W || MAP.suck) return;
+  if (MAP.exit && mapExitUp(dt)) return;
   const K = MAP.keys || {},
     sp = 115;
   let vx = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.q || K.a ? 1 : 0),
@@ -3799,7 +3890,7 @@ $('#o-dev').addEventListener('click', () => {
 renderDev();
 // ---- The opening of the game (5.0.0): a grimoire opens on an alchemist's bench and the story begins ----
 // The 3D scene lives in js/intro.js (three.js, bundled as one classic script so that it also works with the game opened
-// straight from the disk); it is loaded only when it plays. New players see it once, before anything else; everyone can
+// straight from the disk); it is loaded only when it plays. New players see it once, when they start the adventure; everyone can
 // see it again from the options.
 const INTRO = { on: false, tick: 0 };
 // js/intro.js (the opening, the boss pages and the 3D scenes of the finale), loaded once: whoever asks while it is on
@@ -4042,15 +4133,26 @@ $('#o-intro').addEventListener('click', () => {
   sfx('click');
   introPlay(true);
 });
-// a new player (no tutorial seen, no star won): the opening first, then the usual questions
-const introFirst =
-  !store.get('sw_intro', 0) && !store.get('sw_tuto', 0) && !Object.keys(ADV.stars || {}).length;
-const afterIntro = () =>
-  devAsk(() => {
-    if (!store.get('sw_tuto', 0)) setTimeout(tuOpen, 600);
+// the first time the adventure starts (no star won yet): the opening, then Titi comes out of his house on the map
+let advWait = false; // (js/intro.js may still be loading: one click is enough)
+function advStart() {
+  if (advWait || INTRO.on) return;
+  if (store.get('sw_intro', 0) || Object.keys(ADV.stars || {}).length) {
+    showScr('levels');
+    return;
+  }
+  advWait = true;
+  introPlay(true, () => {
+    advWait = false;
+    MAP.at = 'home';
+    delete ADV.mapPos;
+    showScr('levels');
+    mapLeaveHome();
   });
-if (introFirst) introPlay(false, afterIntro);
-else afterIntro();
+}
+devAsk(() => {
+  if (!store.get('sw_tuto', 0)) setTimeout(tuOpen, 600);
+});
 // the web fonts (Nunito, Cinzel Decorative) can arrive after the first words were painted into the text caches with the
 // fallback font (a slow connection): when they arrive, those caches are emptied so the words are painted again
 if (document.fonts && document.fonts.addEventListener)
@@ -4328,8 +4430,23 @@ $('#o-reset').addEventListener('click', e => {
   ADV = { stars: {}, hstars: {}, unl5: 1 };
   store.set('sw_adv', ADV);
   b.dataset.sure = '';
-  b.textContent = 'Progression effacée';
   sfx('break');
+  // a new game from the start: the story and the first-time scenes play again, and the wizard keeps only what is free
+  for (const k of ['sw_intro', 'sw_offer3d', 'sw_blast3d', 'sw_codex3d']) store.set(k, 0);
+  store.set('sw_w0h', null);
+  MAP.at = 'home';
+  MAP.near = MAP.nearB = MAP.frog = null;
+  MAP.autoNext = MAP.fromLevel = false;
+  const w = WZ[0];
+  reloadW0();
+  dropLocked(w);
+  w.skin = null;
+  if (!ROBES.includes(w.robe)) w.robe = ROBES[0];
+  if (!wandOwned(w.wand)) w.wand = 'bois';
+  saveW(w);
+  buildPalette();
+  toTitle();
+  renderWizard();
 });
 $('#optback').addEventListener('click', () => {
   sfx('click');
@@ -4346,7 +4463,7 @@ document.querySelectorAll('[data-act]').forEach(b =>
     sfx('click');
     const a = b.dataset.act;
     if (a === 'adv') {
-      showScr('levels');
+      advStart();
       return;
     }
     hideMenu();

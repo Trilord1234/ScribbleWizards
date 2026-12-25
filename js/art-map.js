@@ -460,6 +460,8 @@ let mapHome, mapWizard;
     wb += ((W.moving ? 1 : 0) - wb) * Math.min(1, dt * 9);
     face += ((W.dir < 0 ? -1 : 1) - face) * Math.min(1, dt * 16);
     if (W.hide || MAP.ascend || MAP.suck) return;
+    if (MAP.exit) mapDoor(c);
+    if (W.sc === 0) return; // (still inside)
     if (MAP.rainbow) {
       // the Konami rainbow mode keeps the old tiny Titi
       const walking = true, // (in its walking pose, as before)
@@ -499,7 +501,7 @@ let mapHome, mapWizard;
       }
       return;
     }
-    const ws = Math.min(0.72, 1.6 / (1 + (MAP.zk - 1) * 0.45)), // capped in the overview: no bigger than the "Toi" ring
+    const ws = Math.min(0.72, 1.6 / (1 + (MAP.zk - 1) * 0.45)) * (W.sc || 1), // (sc: coming out of the house) capped in the overview: no bigger than the "Toi" ring
       H = 86 * ws,
       k = H / 172,
       ph = W.walk || 0,

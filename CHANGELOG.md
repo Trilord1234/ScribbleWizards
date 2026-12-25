@@ -86,6 +86,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A camera for the duel**: it frames the two wizards and the potion, and the final blow plays in slow motion, close to the loser.
 - **« Ton sort », a card at the top of the drawings page**: the real projectile of the spell, drawn by the game (a fish on fire, a rain of hearts, a skull for the dark mage…), and four bars, Attaque, Vitesse, Taille and Synergies. When a drawing is added or removed, the bars move, the difference is shown (« +9 »), and a few words say what the drawing brings. Hovering a drawing, or holding a finger on it, previews the change.
 - **A link between two drawings that make a synergy**, in the list under the circle: a « ? » while it is secret, its medallion once found. When a synergy is discovered, the « ? » cracks like stained glass and the medallion appears.
+- **Titi leaves home.** After the opening, on the map, the door of his cottage opens, he comes out (« En route ! ») and walks to the first level.
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
   - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
@@ -149,6 +150,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **All the drawings are in one list**, « Les dessins des cousins ».
 - **The magic circle is larger**: its gold rings touch the edge of the disc.
 - **The Grimoire button of the map is at the top left on every screen.**
+- **The opening plays when the adventure starts for the first time**, no longer when the game opens: the title screen comes first.
+- **« Effacer la progression » goes back to the title** and really starts over: the story and the first-time scenes play again, and the wizard keeps only the drawings, robe and wand that are free. Discovered synergies, saved spells and settings are kept.
 
 ### Fixed
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
