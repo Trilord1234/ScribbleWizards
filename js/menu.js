@@ -5458,7 +5458,22 @@ function introSfx(ev) {
     auNz(t + 0.05, 0.2, 'lowpass', 900, 300, 0.1, { a: 0.01 });
   } else if (ev === 'yawn') {
     auSyn('pad', 62, t, 1.4, 0.12, { out: AU.mw });
-  } else if (ev === 'sleep') {
+  } else if (ev === 'close') {
+    auNz(t, 0.35, 'lowpass', 900, 200, 0.14, { a: 0.01 });
+    auDrum('tom', t + 0.05, 0.3);
+  } // (the book closes)
+  else if (ev === 'lift') {
+    auDrum('swell', t, 0.5, { d: 1.2 });
+    [72, 79, 84].forEach((m, i) => auSyn('bell', m, t + 0.6 + i * 0.12, 2, 0.12, { out: AU.mw }));
+  } else if (ev === 'land') {
+    auDrum('tom', t, 0.25);
+    auNz(t, 0.15, 'lowpass', 600, 200, 0.08, { a: 0.005 });
+  } else if (ev === 'fin') {
+    [69, 72, 76, 81, 76, 72, 69].forEach((m, i) =>
+      auSyn('bell', m, t + i * 0.35, 2.6, 0.13, { out: AU.mw })
+    );
+  } // (a little lullaby, to end)
+  else if (ev === 'sleep') {
     [79, 76, 72, 69, 72].forEach((m, i) => auSyn('bell', m, t + i * 0.4, 2, 0.12, { out: AU.mw }));
   }
 }

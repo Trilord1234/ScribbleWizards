@@ -183,10 +183,10 @@ export const BOSS_PAGES = {
       if (r >= 0) bubble(g, 150, 250, 'Au feu !', pop(P, 'react') * (1 - clamp((wa - 2) / 0.4, 0, 1)), 1);
       if (wa >= 1.6) bubble(g, 150, 250, 'Ouf…', clamp((wa - 2) / 0.35, 0, 1), 1);
     } },
-  devourer: { title: 'L’étoile trop forte', caption: 'Mais là-haut…', num: 18, lines: [
+  devourer: { title: 'L’étoile trop forte', caption: 'Suivre les étoiles…', num: 18, lines: [
     { t: 'Enfin, il rapporta une étoile que le Dévoreur avait avalée. Elle brillait de mille feux…', ev: 'l1', cues: [['étoile', 'bring'], ['brillait', 'glow']] },
     { t: 'Beaucoup trop ! Impossible de fermer les yeux…', ev: 'l2', cues: [['Beaucoup', 'react'], ['Impossible', 'blind']] },
-    { t: 'Alors Titi la cacha dans une chaussette, et leva les yeux : tout là-haut, quelque chose brillait doucement.', ev: 'l3', cues: [['chaussette', 'sock'], ['leva', 'sky']] }],
+    { t: 'Alors Titi la cacha dans une chaussette, et regarda les étoiles par la fenêtre… Et si, en les suivant toutes, il trouvait enfin la bonne lumière ?', ev: 'l3', cues: [['chaussette', 'sock'], ['étoiles', 'sky']] }],
     pic: (g, w, h, P, t, wiz) => {
       const b = since(P, 'bring'), gl = on(P, 'glow', 1.5), r = since(P, 'react'), bl = since(P, 'blind'), so = since(P, 'sock'), sk = on(P, 'sky', 1.6);
       const hide = so < 0 ? 0 : clamp(so / 0.5, 0, 1); // (hidden in a sock: the light is gone)
@@ -213,9 +213,12 @@ export const BOSS_PAGES = {
         g.fillStyle = 'rgba(255,240,180,.7)'; for (let i = 0; i < 3; i++) g.fillRect(-14 + i * 12, 30 + Math.sin(t * 5 + i) * 2, 3, 3); g.restore(); // (a little light still leaks out)
       }
       if (r >= 0) { bubble(g, 150, 250, 'Trop fort !', pop(P, 'react') * (1 - hide), 1); if (bl >= 0) bubble(g, 410, 300, 'J’y vois plus rien !', pop(P, 'blind') * (1 - hide), -1) }
-      if (sk > 0) { // a tiny golden ring, far away in the sky
-        const hx = 228, hy = 118; g.save(); rrect(g, 198, 72, 136, 166, 9); g.clip(); glow(g, hx, hy, 40, '255,210,90', 0.8 * sk); g.strokeStyle = `rgba(255,215,100,${sk})`; g.lineWidth = 3.5; g.beginPath(); g.ellipse(hx, hy, 17, 5, 0, 0, TAU); g.stroke();
-        g.lineWidth = 1.6; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * 0.5, r0 = 22, r1 = 30 + Math.sin(t * 4 + i) * 3; g.beginPath(); g.moveTo(hx + Math.cos(a) * r0, hy + Math.sin(a) * r0 * 0.7); g.lineTo(hx + Math.cos(a) * r1, hy + Math.sin(a) * r1 * 0.7); g.stroke() }
+      if (sk > 0) { // the stars in the window light up one by one, and a dotted golden trail links them, up and away (collect them all…)
+        const P5 = [[214, 214], [236, 176], [262, 196], [290, 150], [314, 112], [326, 70]];
+        g.save(); rrect(g, 198, 72, 136, 166, 9); g.clip();
+        g.strokeStyle = `rgba(255,220,120,${0.9 * sk})`; g.lineWidth = 2.4; g.setLineDash([5, 6]); g.lineDashOffset = -t * 12; g.beginPath();
+        const n = Math.min(P5.length, 1 + Math.floor(sk * (P5.length - 1) * 1.2)); P5.slice(0, n).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]);
+        P5.slice(0, n).forEach(([x, y], i) => { const tw = 0.75 + 0.25 * Math.sin(t * 5 + i * 1.7); glow(g, x, y, 22, '255,225,140', 0.8 * sk * tw); g.fillStyle = `rgba(255,244,200,${sk})`; star(g, x, y, 7 * tw, 3); g.fill() });
         g.restore();
       }
     } },

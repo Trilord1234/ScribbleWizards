@@ -13,6 +13,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { leftPage, rightPage, ROW_LINES, fontsReady } from './pages.js';
 import { SPREADS, leftStory, rightStory } from './story.js';
 import { bossPage, BOSS_PAGES } from './bosspages.js';
+import { buildRoom } from './room.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -274,6 +275,9 @@ function run(opts, resolve) {
   turner.position.set(0.0, COV + HALF + 0.012, 0); turner.visible = false; book.add(turner);
   book.traverse(o => { if (o.isMesh) { o.castShadow = !low; o.receiveShadow = true } });
   const bookLight = new THREE.PointLight(0xc9a0ff, 0, 7, 2); bookLight.position.set(0, 1.6, 0.2); scene.add(bookLight);
+  // the end of the whole story (after the Seraph): the cousins' bedroom, where the book is set down
+  const room = PAGE && opts.page === 'seraph' ? buildRoom(keep, low) : null; if (room) scene.add(room.group);
+  const end = { t0: null, room: 0, said: 0, fin: null };
 
   // ---- props of the alchemist ----
   const mGlass = new THREE.MeshStandardMaterial({ color: 0xd8ecff, transparent: true, opacity: 0.22, roughness: 0.04, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide });
@@ -433,7 +437,7 @@ function run(opts, resolve) {
   }
   function nextLine() {
     const i = story.line + 1;
-    if (i >= LINES.length) { story.done = true; if (PAGE) { later(0.8, () => { skip.textContent = 'Continuer ▶'; skip.classList.add('go'); skip.focus() }); return } story.endAt = T + 3.2; return } // (the path is drawn, then the camera dives in; after a boss, the player goes on when ready)
+    if (i >= LINES.length) { story.done = true; if (room) { later(1.6, () => { end.t0 = T; opts.event && opts.event('close') }); return } if (PAGE) { later(0.8, () => { skip.textContent = 'Continuer ▶'; skip.classList.add('go'); skip.focus() }); return } story.endAt = T + 3.2; return } // (the path is drawn, then the camera dives in; after a boss, the player goes on when ready)
     if (LINES[i].sp !== story.sp) { // a new spread: the picture is finished first, then the page turns
       const hold = story.sp === 0 ? Math.max(T + 1.2, (story.tCou || T) + 6.4) : T + 2.6;
       story.turn = { at: hold, to: LINES[i].sp, next: i, t0: null }; return;
@@ -479,11 +483,49 @@ function run(opts, resolve) {
       ov.remove(); css.remove(); resolve(how);
     }, 950);
   }
-  skip.addEventListener('click', () => { if (PAGE && story.done) { if (story.endAt == null) story.endAt = T; return } finish('skip') });
+  skip.addEventListener('click', () => { if (end.fin) { fade.style.transition = 'opacity .9s'; fade.style.background = '#05030a'; fade.style.opacity = '1'; setTimeout(() => finish('end'), 950); return } if (PAGE && story.done && !room) { if (story.endAt == null) story.endAt = T; return } finish('skip') });
   const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish('skip') } else if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); begin() } };
   addEventListener('keydown', onKey, true);
 
   const tmpV = new THREE.Vector3();
+  // ---- the end: the book closes, rises, and is set down on the cousins' night table; they sleep under the halo ----
+  const finEl = document.createElement('div');
+  finEl.style.cssText = 'position:absolute;left:0;right:0;top:2%;text-align:center;pointer-events:none;opacity:0;transition:opacity 2s;color:#f6d670;text-shadow:0 3px 0 #3a2208,0 0 30px rgba(246,214,112,.5)';
+  finEl.innerHTML = '<div style="font:700 clamp(54px,9vw,120px)/1 \'SW Cinzel\',Georgia,serif">Fin</div>';
+  function sayExtra(text) { // a last line, said in the bedroom (not written in the book)
+    sub.textContent = ''; band.style.opacity = '1'; sub.style.opacity = '1'; const words = text.split(' ').map(w => { const sp = document.createElement('span'); sp.textContent = w + ' '; sub.append(sp); return sp });
+    const show = n => words.slice(0, n).forEach(w => w.classList.add('on'));
+    if (!(window.speechSynthesis && voice && !opts.mute)) { words.forEach((w, k) => later(0.3 * k, () => show(k + 1))); return }
+    const u = new SpeechSynthesisUtterance(text.replace(/…/g, '.')); u.voice = voice; u.lang = voice.lang; u.rate = 0.82; u.pitch = 0.86;
+    u.onboundary = e => { if (!e.name || e.name === 'word') show(text.slice(0, e.charIndex + 1).split(' ').length) }; u.onend = () => show(words.length); setTimeout(() => show(words.length), 9000); speechSynthesis.speak(u);
+  }
+  const endCam = new THREE.Vector3(), endLook = new THREE.Vector3();
+  function endStep(t) {
+    const e = T - end.t0, R = room;
+    if (e < 2.7) { // closed, the book rises towards us; a warm light fills everything
+      const k = seg(e, 1.4, 2.7); book.position.y = k * k * 6; book.rotation.x = -k * 0.35;
+      if (e > 1.4 && !end.lift) { end.lift = 1; opts.event && opts.event('lift') }
+      sub.style.opacity = band.style.opacity = String(1 - seg(e, 1.2, 1.8));
+      fade.style.transition = 'none'; fade.style.background = 'radial-gradient(ellipse at 50% 50%,#fff8e6 30%,#f0d8a0 100%)'; fade.style.opacity = String(seg(e, 2.0, 2.7));
+      return;
+    }
+    if (!end.room) { // the bedroom: the book above the night table
+      end.room = 1; R.group.visible = true; book.scale.setScalar(0.28); book.rotation.set(0, 0.25, 0); flutters.forEach(f => f.piv.visible = false); turner.visible = false;
+      for (const c of candleLights) c.L.visible = false; bookLight.visible = false; glowIn.visible = glowHalo.visible = false;
+    }
+    const BWs = BW * 0.28, drop = seg(e, 2.9, 3.9), bounce = drop < 1 ? (1 - drop) * (1 - drop) * 2.2 : 0;
+    book.position.set(R.nightTop.x - BWs / 2, R.nightTop.y + bounce + Math.abs(Math.sin(drop * Math.PI * 2)) * 0.12 * (1 - drop), R.nightTop.z);
+    if (drop >= 1 && !end.landed) { end.landed = 1; opts.event && opts.event('land') }
+    fade.style.opacity = String(1 - seg(e, 2.7, 3.5));
+    // the camera: close over the night table, then it draws back to show the whole room, the beds, the halo
+    const k = seg(e, 4.0, 10.5);
+    endCam.set(lerp(R.nightTop.x + 0.6, R.nightTop.x + 0.3, k), lerp(3.4, 4.5, k), lerp(-1.6, 6.4, k));
+    endLook.set(R.nightTop.x, lerp(1.4, 2.3, k), lerp(-3.5, -2.6, k));
+    camera.position.copy(endCam); camera.lookAt(endLook);
+    R.update(t, seg(e, 4, 7), camera);
+    if (e > 6.2 && !end.said) { end.said = 1; sayExtra('Et c’est ainsi que se termine l’histoire… Bonne nuit, les petits cousins.') }
+    if (e > 10.5 && !end.fin) { end.fin = 1; ov.append(finEl); requestAnimationFrame(() => finEl.style.opacity = '1'); opts.event && opts.event('fin'); later(2.2, () => { skip.textContent = 'Continuer ▶'; skip.classList.add('go'); skip.focus() }) }
+  }
   // things that happen later on the story's clock (it can be paused, and tested frame by frame)
   const tq = []; const later = (d, fn) => tq.push({ at: T + d, fn });
   let manual = false, tm = 0;
@@ -506,7 +548,7 @@ function run(opts, resolve) {
     astro.userData.rings.forEach((r, i) => { r.rotation.x = t * (0.3 + i * 0.17); r.rotation.y = t * (0.21 + i * 0.11) })
 
     // the circle wakes up (2 → 3.5 s), the book opens (3 → 4.8 s), the pages flutter (3.6 → 6 s)
-    const gl = seg(T, 2, 3.5) * (story.endAt ? 1 : 1), op = seg(T, 3.0, 4.8);
+    const gl = seg(T, 2, 3.5) * (story.endAt ? 1 : 1), op = seg(T, 3.0, 4.8) * (end.t0 == null ? 1 : 1 - seg(T, end.t0, end.t0 + 1.4)); // (at the very end, the book closes)
     glowIn.material.opacity = gl * (0.72 + 0.18 * Math.sin(t * 2.2)); glowHalo.material.opacity = gl * 0.22; inlay.rotation.z = glowIn.rotation.z = T * 0.03;
     if (gl > 0 && !beats.glow) { beats.glow = 1; opts.event && opts.event('glow') }
     left.rotation.z = op * Math.PI; // (around the spine, over to the left)
@@ -577,10 +619,11 @@ function run(opts, resolve) {
     if (endK > 0.05) { sub.style.opacity = String(Math.max(0, 1 - endK * 3)); band.style.opacity = sub.style.opacity }
     if (endK > 0.75) fade.style.opacity = String((endK - 0.75) * 4), fade.style.background = 'radial-gradient(ellipse at 50% 50%,#f8eed6 35%,#e9cf98 100%)', fade.style.transition = 'none';
     if (story.endAt && T > story.endAt + 1.9) finish('end');
+    if (end.t0 != null) endStep(t);
     if (draw) renderer.render(scene, camera);
   }
   raf = requestAnimationFrame(frame);
-  if (opts.debug) Object.assign(opts.debug, { seek: s => { if (!started) begin(); T = s }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, px: renderer.domElement.width + 'x' + renderer.domElement.height }), finish, manual: () => { manual = true; tm = performance.now() / 1000 }, advance: (sec, st = 0.05) => { for (let a = 0; a < sec - 1e-6; a += st) { tm += st; step(st, tm, a + st >= sec - 1e-6) } }, jump: i => { story.turn = null; story.sp = LINES[i].sp; story.spAt = T; story.line = i - 1; turner.visible = false; story.say = { i, at: T + 0.2 } }, state: () => ({ T, sp: story.sp, line: story.line, turn: !!story.turn, ev: story.ev }), page: (side, st, tt) => (side < 0 ? leftPage(st, tt || 0) : rightPage(st, opts.drawWiz, tt || 0)).toDataURL('image/jpeg', .9) })
+  if (opts.debug) Object.assign(opts.debug, { seek: s => { if (!started) begin(); T = s }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, px: renderer.domElement.width + 'x' + renderer.domElement.height }), finish, manual: () => { manual = true; tm = performance.now() / 1000 }, advance: (sec, st = 0.05) => { for (let a = 0; a < sec - 1e-6; a += st) { tm += st; step(st, tm, a + st >= sec - 1e-6) } }, jump: i => { story.turn = null; story.sp = LINES[i].sp; story.spAt = T; story.line = i - 1; turner.visible = false; story.say = { i, at: T + 0.2 } }, state: () => ({ T, sp: story.sp, line: story.line, turn: !!story.turn, ev: Object.assign({}, story.ev, end.t0 != null ? { E: end.t0 } : {}) }), page: (side, st, tt) => (side < 0 ? leftPage(st, tt || 0) : rightPage(st, opts.drawWiz, tt || 0)).toDataURL('image/jpeg', .9) })
 }
 
 window.SWIntro = { play, bossPage };
