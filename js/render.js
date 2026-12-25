@@ -56,13 +56,16 @@ function drawWizard0(w, gy, e) {
   ctx.translate(x, g);
   if (ko) ctx.rotate(((-s * Math.PI) / 2) * Math.min(1, e.koT * 3));
   ctx.scale(s, 1);
-  const robe = dk ? '#211630' : robeCol(w),
-    trim = robeCol(w),
+  const dks = dk ? dSkin(w) : null,
+    DK = dks ? DSKINS[dks] : null,
+    robe = DK ? DK.c : dk ? '#211630' : robeCol(w),
+    trim = DK ? DK.trim : dk ? w.robe || '#6b4cff' : robeCol(w),
     skn = !dk ? wSkin(w) : null;
+  if (dks && !ko) DKROBE.back(ctx, dks, G.time); // (the costumes of the Mage noir: dark-robes.js)
   if (skn && !ko) skinBack(ctx, skn, G.time);
   if (!ko) {
     const cw = Math.sin(G.time * 3 + w.x) * 5;
-    ctx.fillStyle = skn && SKINS[skn].cape ? SKINS[skn].cape : shade(robe, -0.5);
+    ctx.fillStyle = DK ? DK.cape : skn && SKINS[skn].cape ? SKINS[skn].cape : shade(robe, -0.5);
     ctx.beginPath();
     ctx.moveTo(-12, -80);
     ctx.quadraticCurveTo(
@@ -90,7 +93,8 @@ function drawWizard0(w, gy, e) {
   ctx.closePath();
   ctx.fill();
   inkStroke(3);
-  if (dk) {
+  if (dks) DKROBE.decor(ctx, dks, G.time);
+  else if (dk) {
     ctx.strokeStyle = trim;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -131,7 +135,8 @@ function drawWizard0(w, gy, e) {
     ctx.fillStyle = '#f6c453';
     ctx.fillRect(-20, -48, 40, 5);
   }
-  if (dk) {
+  if (dks) DKROBE.head(ctx, dks, G.time, e && e.loveT > 0 ? '#ff6fae' : '#9dff6a');
+  else if (dk) {
     const hood = shade('#211630', 0.1);
     ctx.fillStyle = hood;
     ctx.beginPath();
@@ -214,6 +219,7 @@ function drawWizard0(w, gy, e) {
     }
   }
   if (skn && !ko) skinAura(ctx, skn, G.time);
+  if (dks && !ko) DKROBE.aura(ctx, dks, G.time);
   if (ko) {
     ctx.fillStyle = '#fff07a';
     for (let i = 0; i < 3; i++) {
@@ -238,7 +244,7 @@ function drawWizard0(w, gy, e) {
       ctx.moveTo(0, 0);
       ctx.lineTo(26, 0);
       ctx.stroke();
-      ctx.fillStyle = dk ? '#cfc6dc' : '#ffd9b8';
+      ctx.fillStyle = DK ? DK.hand : dk ? '#cfc6dc' : '#ffd9b8';
       ctx.beginPath();
       ctx.arc(30, 0, 7, 0, TAU);
       ctx.fill();
@@ -259,8 +265,8 @@ function drawWizard0(w, gy, e) {
       ctx.moveTo(0, 0);
       ctx.lineTo(26, 0);
       ctx.stroke();
-      if (skn) {
-        ctx.strokeStyle = SKINS[skn].cuff;
+      if (skn || DK) {
+        ctx.strokeStyle = DK ? DK.cuff : SKINS[skn].cuff;
         ctx.lineWidth = 13;
         ctx.lineCap = 'butt';
         ctx.beginPath();
@@ -269,7 +275,7 @@ function drawWizard0(w, gy, e) {
         ctx.stroke();
         ctx.lineCap = 'round';
       }
-      ctx.fillStyle = dk ? '#cfc6dc' : '#ffd9b8';
+      ctx.fillStyle = DK ? DK.hand : dk ? '#cfc6dc' : '#ffd9b8';
       ctx.beginPath();
       ctx.arc(30, 0, 6, 0, TAU);
       ctx.fill();
@@ -302,15 +308,18 @@ function drawWizard0(w, gy, e) {
         ctx.moveTo(26, 0);
         ctx.lineTo(58, 0);
         ctx.stroke();
-        ctx.fillStyle = '#e8e2d0';
-        ctx.beginPath();
-        ctx.arc(60, 0, 7, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = col;
-        ctx.shadowColor = col;
-        ctx.shadowBlur = glowOn() ? 14 : 0;
-        ctx.fillRect(57, -3, 2.5, 2.5);
-        ctx.fillRect(61.5, -3, 2.5, 2.5);
+        if (dks) DKROBE.staff(ctx, dks, col);
+        else {
+          ctx.fillStyle = '#e8e2d0';
+          ctx.beginPath();
+          ctx.arc(60, 0, 7, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = col;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = glowOn() ? 14 : 0;
+          ctx.fillRect(57, -3, 2.5, 2.5);
+          ctx.fillRect(61.5, -3, 2.5, 2.5);
+        }
       } else {
         ctx.save();
         ctx.translate(26, 0);
@@ -342,9 +351,9 @@ function drawWizard0(w, gy, e) {
   ctx.textAlign = 'center';
   ctx.lineWidth = 4;
   ctx.strokeStyle = 'rgba(10,6,30,.8)';
-  ctx.strokeText(wName(w), x, g - (dk ? 150 : 180));
+  ctx.strokeText(wName(w), x, g - (dks ? 172 : dk ? 150 : 180));
   ctx.fillStyle = dk ? '#d9a6ff' : '#fff';
-  ctx.fillText(wName(w), x, g - (dk ? 150 : 180));
+  ctx.fillText(wName(w), x, g - (dks ? 172 : dk ? 150 : 180));
   if (!ko && G.sub !== 'menu') {
     drawHeat(w, x, g);
     if (w.surp > 0) {

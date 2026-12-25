@@ -335,7 +335,16 @@ let mapHome, mapWizard;
     const W = WZ[0],
       sk = wSkin(W),
       res = Math.min(2, window.devicePixelRatio || 1) * 0.8,
-      key = [robeCol(W), sk, W.wand, W.name, !!ADV.halo, fr, res].join('|');
+      key = [
+        robeCol(W),
+        sk,
+        !!W.dark && 'dk' + dSkin(W) + W.robe,
+        W.wand,
+        W.name,
+        !!ADV.halo,
+        fr,
+        res,
+      ].join('|');
     let S = SPR.get(key);
     if (S) return S;
     if (SPR.size > 240) SPR.clear();
@@ -357,7 +366,7 @@ let mapHome, mapWizard;
         hurt: 0,
         surp: 0,
         recoil: 0,
-        dark: false,
+        dark: W.dark,
         broke: 0,
         heat: 0,
         demoA: -0.35,

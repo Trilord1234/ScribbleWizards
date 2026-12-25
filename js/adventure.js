@@ -4991,7 +4991,11 @@ function bgPanel(kind, res) {
         S.n +
         ' ! Ta baguette supporte maintenant ' +
         Math.round((heatCap() - 1) * 100) +
-        ' % de chaleur en plus.';
+        ' % de chaleur en plus.' +
+        Object.values(DSKINS)
+          .filter(q => q.of === B.skin)
+          .map(q => ' Et le mage noir gagne un costume : « ' + q.n + ' » ' + q.ic)
+          .join('');
       p.append(r);
       btn(
         '👗 Porter la robe',

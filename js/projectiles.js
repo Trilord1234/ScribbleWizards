@@ -1772,8 +1772,8 @@ function end0(p, x, y, why) {
     if (chick) fs.shape = 'chick';
     const n = Math.min(6 + 2 * (c('egg') - 1), 12);
     if (dk)
-      for (let i = 0; i < Math.min(1 + c('egg'), 3); i++)
-        summon('spider', x + rnd(-40, 40), GROUND, own);
+      for (let i = 0; i < Math.min(c('egg'), 2); i++)
+        summon('spider', x + rnd(-50, 50), GROUND, own); // (each one is a family of four)
     for (let i = 0; i < (dk ? Math.ceil(n / 2) : n); i++) {
       let f2 = fs;
       if (LV(k, 'egg') >= 3) {
@@ -2375,13 +2375,23 @@ function unshrink(e) {
   }
 }
 // the creatures of the dark mage (5.0.0: a summoner; dark-army.js). zombie: Arbre zombie, giant: Géant d'os (Montagne)
+// the creatures of the Mage noir: speed, damage, seconds between two attacks, life, flies, and max = how many of this kind at
+// once for one wizard (the weaker the creature, the more of them; a spider is a family of four that counts as one)
 const MK = {
-  skeleton: { spd: 75, dmg: 8, rate: 0.7, life: 9, fly: 0 },
-  bat: { spd: 200, dmg: 9, rate: 0.7, life: 7, fly: 1 },
-  spider: { spd: 130, dmg: 5, rate: 0.5, life: 7, fly: 0 },
-  ghost: { spd: 110, dmg: 4, rate: 0.6, life: 7, fly: 1 },
-  zombie: { spd: 45, dmg: 9, rate: 1, life: 10, fly: 0 },
-  giant: { spd: 55, dmg: 15, rate: 1.25, life: 8, fly: 0 },
+  spider: { spd: 125, dmg: 3, rate: 0.62, life: 9, fly: 0, max: 6, far: 1 },
+  bat: { spd: 210, dmg: 9, rate: 0.75, life: 8, fly: 1, max: 4 },
+  skeleton: { spd: 78, dmg: 7, rate: 1.05, life: 10, fly: 0, max: 3, far: 1 },
+  ghost: { spd: 120, dmg: 9, rate: 1.7, life: 9, fly: 1, max: 3 },
+  imp: { spd: 90, dmg: 11, rate: 1.35, life: 9, fly: 0, max: 3, far: 1 },
+  wolf: { spd: 200, dmg: 15, rate: 1.1, life: 9, fly: 0, max: 3 },
+  piranha: { spd: 220, dmg: 3.2, rate: 0.32, life: 8, fly: 1, max: 3 },
+  slime: { spd: 0, dmg: 9, rate: 0.55, life: 9, fly: 0, max: 3 },
+  plant: { spd: 0, dmg: 9, rate: 1.25, life: 11, fly: 0, max: 3, far: 1 },
+  zombie: { spd: 48, dmg: 16, rate: 1, life: 11, fly: 0, max: 2 },
+  mimic: { spd: 70, dmg: 17, rate: 1.3, life: 10, fly: 0, max: 2 },
+  eye: { spd: 130, dmg: 6, rate: 1.7, life: 9, fly: 1, max: 2 },
+  knight: { spd: 100, dmg: 17, rate: 1.15, life: 12, fly: 0, max: 1 },
+  giant: { spd: 55, dmg: 26, rate: 1.25, life: 9, fly: 0, max: 1 },
 };
 // summoning and the AI of the creatures: the dark army (dark-army.js)
 function summon(kind, x, y, own, opt) {

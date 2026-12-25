@@ -6,6 +6,8 @@ let scrCur = 'title',
   optFrom = 'title';
 function showScr(id) {
   if (id === 'pause' && levelEnding()) return;
+  if (id === 'pause')
+    $('#quit').textContent = G.sub === 'adv' ? 'Quitter vers la carte' : 'Quitter vers le menu';
   if (id === 'options') optFrom = scrCur === 'options' ? optFrom : scrCur;
   scrCur = id;
   menuEl.hidden = false;
@@ -3473,7 +3475,7 @@ function drawRelicDark(c, R) {
   if (R.st >= 2) {
     rlWrap(
       c,
-      'Tes sorts deviennent maudits et invoquent squelettes, chauves-souris, araignées et fantômes. 18 dessins ont leur version sombre.',
+      'Tes sorts deviennent maudits et invoquent 14 créatures, chacune avec son attaque. 18 dessins ont leur version sombre.',
       500,
       575,
       800,
@@ -4077,7 +4079,7 @@ setTimeout(() => {
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
-const GAME_VERSION = '5.1.1',
+const GAME_VERSION = '5.2.0',
   GAME_REPO = 'Trilord1234/ScribbleWizards';
 const verNum = v =>
   String(v || '')
@@ -4392,9 +4394,13 @@ $('#restart').addEventListener('click', () => {
   if (G.sub === 'adv' && G.level) startLevel(G.level.i);
   else setMode(G.mode, G.sub);
 });
+// from a level: back to the map; from a duel or the training: to the title
 $('#quit').addEventListener('click', () => {
   sfx('click');
-  toTitle();
+  if (G.sub === 'adv') {
+    setMode('arena', 'menu');
+    showScr('levels');
+  } else toTitle();
 });
 $('#res-next').addEventListener('click', () => {
   sfx('click');

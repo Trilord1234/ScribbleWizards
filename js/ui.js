@@ -78,6 +78,7 @@ function buildPalette() {
         '.');
     b.addEventListener('click', () => addLayer(s.k));
     b.addEventListener('mouseenter', show);
+    b.addEventListener('mouseleave', () => dispatchEvent(new Event('hintoff')));
     b.addEventListener('focus', show);
     GSPELL.tile(b, s.k);
     el.append(b);
@@ -432,7 +433,7 @@ function renderDarkBook() {
     r.textContent = 'règle du mage noir';
     const p = document.createElement('p');
     p.textContent =
-      "Un monstre battu par ta magie noire (ou par tes créatures) peut se relever en squelette pour t'aider — en chauve-souris s'il volait. 6 créatures au plus : les petits crânes sous tes pieds.";
+      "Un monstre battu par ta magie noire (ou par tes créatures) peut se relever en squelette pour t'aider — en chauve-souris s'il volait. Chaque sorte de créature a son maximum : 6 familles d'araignées, 4 chauves-souris, 3 squelettes… et 1 seul géant. Les ronds sous tes pieds les comptent, et deviennent dorés quand c'est plein !";
     d.append(b, r, p);
     el.append(d);
   }
@@ -2031,9 +2032,10 @@ ROBES.forEach(c => {
   b.style.background = c;
   b.setAttribute('aria-label', 'Couleur ' + c);
   b.addEventListener('click', () => {
-    CW().robe = c;
-    CW().skin = null;
-    saveW(CW());
+    const w = CW();
+    w.robe = c;
+    w[w.dark ? 'dskin' : 'skin'] = null;
+    saveW(w);
     renderWizard();
   });
   $('#robes').append(b);

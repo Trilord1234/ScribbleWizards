@@ -2,18 +2,16 @@
    5.0.0: the Mage noir as a summoner: his army of creatures (summon, AI, raising, power-ups) and its drawing. */
 /* ---------- dark army ---------- */
 // The Mage noir is a summoner (5.0.0): his spells raise and power up a little army of creatures.
-// - « Armée des morts »: at most 6 creatures per wizard (+ 1 Géant d'os), shown as 6 little skulls under his feet;
-//   a monster beaten by dark magic (or by a creature) sometimes stands up again as a skeleton (a bat if it flew).
-// - creatures rise in 0.45 s (dark circle on the ground + pop); skeletons march and guard the wizard, bats dive,
-//   spiders web, ghosts haunt; two more creatures: Zombie (Arbre zombie) and Géant d'os (Montagne); dark spells power
-//   them up (fire, ice, life, rally, haste, longer life).
+// - « Armée des morts »: a limit for each kind (MK.max: 6 families of spiders, 4 bats, 3 skeletons… 1 giant), shown by the round
+//   badges under his feet; a monster beaten by dark magic (or by a creature) sometimes stands up again as a skeleton (a bat if it flew).
+// - each creature has its own attack (ATK, below), and each summoning drawing its own creature (CALL).
+// - creatures rise in 0.45 s (dark circle on the ground + pop); dark spells power them up (fire, ice, life, rally, haste, longer life).
 // The creature numbers are in MK (projectiles.js), the texts in DARK / DSTK (data.js), the rest of the tuning in BAL.
 // The game calls DKM by name: summon / upMinion (projectiles.js), dmgEnemy (died), hitEnemy (tag), chew (chew), end
 // (goes / impact), the minion loop of the render (onGround: ground creatures are drawn behind the monsters) and
 // drawWizard (pips). drawMinion is defined here (its creature drawings are drawMinionArt, art-creatures.js).
 const DKM = (function () {
   const BAL = {
-    cap: 6, // creatures per wizard (the Géant d'os is apart: 1 at a time)
     raiseP: 0.25, // chance that a monster beaten by dark magic stands up again
     biteRaise: 1, // … beaten by the Crâne mordeur (or while it bites)
     raiseWin: 1.5, // s: the dark hit must be this recent
@@ -27,9 +25,9 @@ const DKM = (function () {
     hasteT: 4,
     hasteMul: 1.5,
     frozenMul: 1.5, // creatures hit frozen monsters harder
-    zombieGap: 1, // s between two zombies of the same wizard
+    callGap: 0.6, // s between two creatures called by the same drawing (CALL)
     zombieStun: 0.5,
-    giantDmg: 15, // (= MK.giant.dmg: its stamp)
+    giantDmg: 26, // (= MK.giant.dmg: its stamp)
     giantR: 105,
     mageMul: 0.08, // creatures hit a wizard (duel) for 8 % (their numbers stay near the old duel range)
   };
@@ -65,35 +63,76 @@ const DKM = (function () {
         tn(t + 0.16, 262, 262, 0.26, 0.11, { w: 'square', lp: 1200 });
       },
     });
-    for (const k of ['summon', 'rattle', 'gstomp', 'rally']) SPELL_SFX.add(k);
+    // the attacks: a web, a bone, a shout, a flame, a howl, a ray, a splash, a tongue, a gulp (short and soft: they come often)
+    Object.assign(SFX, {
+      webshot: t => {
+        nz(t, 0.09, 'bandpass', 2600 * vr(), 900, 0.07, { q: 3 });
+        tn(t, 900 * vr(), 300, 0.07, 0.035, { w: 'triangle' });
+      },
+      bonet: t => {
+        nz(t, 0.05, 'bandpass', 1900 * vr(), 1200, 0.13, { q: 5 });
+        tn(t, 640 * vr(), 480, 0.05, 0.05, { w: 'triangle' });
+      },
+      boo: t => {
+        tn(t, 300 * vr(), 520, 0.16, 0.1, { w: 'sine' });
+        tn(t + 0.15, 520, 240, 0.4, 0.11, { w: 'sine' });
+      },
+      impf: t => {
+        nz(t, 0.22, 'bandpass', 700 * vr(), 1900, 0.12, { a: 0.03, q: 1.4 });
+      },
+      howl: t => {
+        tn(t, 330 * vr(), 620, 0.14, 0.06, { w: 'triangle' });
+        tn(t + 0.13, 620, 520, 0.26, 0.06, { w: 'triangle' });
+      },
+      dkray: t => {
+        tn(t, 1300 * vr(), 260, 0.42, 0.07, { w: 'sawtooth', lp: 2200 });
+        nz(t, 0.4, 'bandpass', 3000, 800, 0.06, { q: 2 });
+      },
+      splosh: t => {
+        nz(t, 0.16, 'lowpass', 1100 * vr(), 260, 0.15);
+        tn(t, 260 * vr(), 120, 0.12, 0.09, { w: 'sine' });
+      },
+      tongue: t => {
+        tn(t, 220 * vr(), 900, 0.16, 0.08, { w: 'sine' });
+        nz(t + 0.16, 0.06, 'bandpass', 1500, 700, 0.12, { q: 2 });
+      },
+      gulp: t => {
+        tn(t, 420 * vr(), 130, 0.12, 0.16, { w: 'sine' });
+        tn(t + 0.12, 150, 90, 0.12, 0.14, { w: 'sine' });
+      },
+    });
+    for (const k of [
+      'summon',
+      'rattle',
+      'gstomp',
+      'rally',
+      'webshot',
+      'bonet',
+      'boo',
+      'impf',
+      'howl',
+      'dkray',
+      'splosh',
+      'tongue',
+      'gulp',
+    ])
+      SPELL_SFX.add(k);
   }
 
   // (the texts are in DARK / DSTK, data.js, renderDarkBook, ui.js, the page and the wardrobe card)
 
   /* ======================= army: count, summon, feedback ======================= */
   let slotN = 0;
-  function army(own) {
-    let n = 0;
-    for (const m of G.minions) if (m.own === own && m.life > 0 && m.kind !== 'giant') n++;
-    return n;
-  }
-  function oldest(own, kind) {
-    let o = null;
+  // the creatures of one kind that a wizard has (and the oldest of them)
+  function ofKind(own, kind) {
+    let n = 0,
+      o = null;
     for (const m of G.minions)
-      if (
-        m.own === own &&
-        m.life > 0 &&
-        m.kind !== 'giant' &&
-        (!kind || m.kind === kind) &&
-        (!o || m.born < o.born)
-      )
-        o = m;
-    return o;
-  }
-  function fullTxt(own) {
-    if (own._fullT > G.time) return;
-    own._fullT = G.time + 4;
-    txt(own.ent ? own.ent.x : own.x, GROUND - 250, 'Armée pleine !', '#d9a6ff', 20);
+      if (m.own === own && m.kind === kind && m.life > 0) {
+        n++;
+        if (!o || m.born < o.born) o = m;
+      }
+    return [n, o];
   }
   function poof(m) {
     for (let i = 0; i < 8; i++)
@@ -136,38 +175,14 @@ const DKM = (function () {
         if (++own._pcN > BAL.perCast) return null;
       }
     }
-    if (kind !== 'giant' && army(own) >= BAL.cap && opt && opt.raised) {
-      // a raised monster takes the place of the oldest creature that was not raised itself
-      let o = null;
-      for (const q of G.minions)
-        if (
-          q.own === own &&
-          q.life > 0 &&
-          q.kind !== 'giant' &&
-          !q.raised &&
-          (!o || q.born < o.born)
-        )
-          o = q;
-      if (!o) o = oldest(own);
-      if (o) {
-        o.life = 0;
-        poof(o);
-      }
-    } else if (kind !== 'giant' && army(own) >= BAL.cap) {
-      // army full: the oldest creature of the SAME kind gets its full life back (no churn, no new rise);
-      // a new kind replaces the oldest creature (so changing spell changes the army)
-      const s = oldest(own, kind);
-      if (s) {
-        s.life = Math.max(s.life, s.ml);
-        burst(s.x, s.y - (D.fly ? 0 : 28), '#c27bff', 6, 120);
-        return s;
-      }
-      const o = oldest(own);
-      if (o) {
-        o.life = 0;
-        poof(o);
-      }
-      fullTxt(own);
+    // as many of this kind as there can be: the oldest one gets its full life back (no churn, no new rise)
+    const [n, o] = ofKind(own, kind);
+    if (n >= (D.max || 1)) {
+      if (opt && opt.raised) return null;
+      o.life = Math.max(o.life, o.ml);
+      o.pow = Math.max(o.pow, (opt && opt.pow) || 1);
+      burst(o.x, o.y - (D.fly ? 0 : 28), '#c27bff', 5, 110);
+      return o;
     }
     const m = {
       kind,
@@ -182,7 +197,7 @@ const DKM = (function () {
       swing: 0,
       rise: BAL.rise,
       born: G.time,
-      slot: slotN++ % BAL.cap,
+      slot: slotN++ % 6,
       st: 0,
       stT: 0,
       vx: 0,
@@ -203,25 +218,19 @@ const DKM = (function () {
 
   /* ======================= creature AI ======================= */
   const wx = w => (w.ent ? w.ent.x : w.x);
-  function hit(m, e, dmg) {
+  // far: hit by something it threw (the creature itself does not move)
+  function hit(m, e, dmg, far) {
     if (guarded(e)) return;
     if (e.kind === 'mage') dmg *= BAL.mageMul;
     if (e.freeze > 0) dmg *= BAL.frozenMul;
     e.dkT = G.time;
     e.dkOwn = m.own;
     dmgEnemy(e, dmg * m.pow, e.x, true);
-    m.swing = 1;
+    if (!far) m.swing = 1;
     const ty = e.y - e.h / 2;
     part('spark', e.x - m.dir * e.rad * 0.5, ty, rnd(-60, 60), rnd(-60, 60), 0.3, 4, '#c27bff');
     if (m.fireT > 0 && !(e.burn > 0) && !e.dead) addBurn(e, 1, true, false, true);
     if (m.iceT > 0) e.slowT = Math.max(e.slowT || 0, 1.2);
-    if (m.kind === 'ghost') e.slowT = Math.max(e.slowT || 0, 1.5);
-    if (m.kind === 'spider') {
-      e.pois = Math.max(e.pois || 0, 1.5);
-      e.slowT = Math.max(e.slowT || 0, 1.5);
-      for (let i = 0; i < 3; i++)
-        part('spark', e.x + rnd(-14, 14), ty + rnd(-14, 14), 0, 0, 0.5, 3, '#f4eef8');
-    }
     if (
       m.kind === 'zombie' &&
       e !== m.grab &&
@@ -242,7 +251,7 @@ const DKM = (function () {
     return !!(e.kind === 'seraph' && B && (B.lock || B.trans > 0 || B.sw4 || B.sealed));
   }
   const reachable = (m, e) =>
-    MK[m.kind].fly || e.y > GROUND - e.h - 40 || !(EK[e.kind] && EK[e.kind].fly);
+    MK[m.kind].fly || MK[m.kind].far || e.y > GROUND - e.h - 40 || !(EK[e.kind] && EK[e.kind].fly);
   // things that remove a protection (the guardian eyes) come first
   const prio = e => (EK[e.kind] && EK[e.kind].sEye) || e.kind === 'sEye';
   function ok(m, e) {
@@ -271,6 +280,490 @@ const DKM = (function () {
     // keep the same target while it can be hurt (no jitter), unless a guardian eye is there
     if (ok(m, m.tgt) && Math.abs(m.tgt.x - m.x) < 900 && (prio(m.tgt) || !G.boss)) return m.tgt;
     return nearest(m, m.x, m.y - 20, 2000);
+  }
+  /* ======================= one attack each (5.1.2) ======================= */
+  // ATK[kind](m, e, dt, spd, rate, D): moves the creature and makes its attack; the kinds that are not here (zombie: grabs,
+  // giant: stamps) keep the plain walk and hit below. Shots are zones 't: dks' (k = bone, web, fire, seed), drawn by DKART.shot.
+  const mid = e => e.y - e.h / 2;
+  const top = m => m.y - (MK[m.kind].fly ? 0 : 26);
+  const walkTo = (m, x, spd, dt) => {
+    const d = x - m.x;
+    if (Math.abs(d) > 3)
+      m.x = clamp(m.x + Math.sign(d) * Math.min(Math.abs(d), spd * dt), 10, W - 10);
+    return Math.abs(d);
+  };
+  const flyTo = (m, x, y, spd, dt) => {
+    const dx = x - m.x,
+      dy = y - m.y,
+      d = Math.hypot(dx, dy) || 1,
+      s = Math.min(d, spd * dt);
+    m.x = clamp(m.x + (dx / d) * s, 10, W - 10);
+    m.y = clamp(m.y + (dy / d) * s, 100, GROUND - 20);
+    return d;
+  };
+  // the shooters stop at their own distance, one behind the other
+  const keep = (m, e, spd, dt, range) => {
+    const r = range * (0.62 + 0.06 * m.slot),
+      d = Math.abs(e.x - m.x);
+    if (d > r) walkTo(m, e.x, spd, dt);
+    return d < range;
+  };
+  const soft = e => !heavy(e) && e.kind !== 'mage' && !e.boss && !(EK[e.kind] && EK[e.kind].boss);
+  function throwIt(m, k, tx, ty, o) {
+    const x = m.x + m.dir * 14 + (o.dx || 0),
+      y = o.y == null ? top(m) : o.y,
+      g = o.g || 0;
+    let vx, vy;
+    if (g) {
+      const T = o.T || clamp(Math.abs(tx - x) / 420, 0.45, 1.1);
+      vx = (tx - x) / T;
+      vy = (ty - y - 0.5 * g * T * T) / T;
+    } else {
+      const d = Math.hypot(tx - x, ty - y) || 1;
+      vx = ((tx - x) / d) * o.v;
+      vy = ((ty - y) / d) * o.v;
+    }
+    const z = {
+      t: 'dks',
+      k,
+      x,
+      y,
+      vx,
+      vy,
+      g,
+      own: m.own,
+      m,
+      dmg: o.dmg,
+      r: o.r || 9,
+      l: o.l || 2.5,
+      ml: 99,
+      hits: new Set(),
+    };
+    G.zones.push(z);
+    return z;
+  }
+  function boom(m, x, y, R, d, fx) {
+    for (const e of G.enemies)
+      if (isFoe(e, m.own) && !guarded(e) && Math.hypot(e.x - x, mid(e) - y) < R + e.rad) {
+        hit(m, e, d, true);
+        if (fx) fx(e);
+      }
+  }
+  SYNX.zup.dks = (z, dt) => {
+    if (z.k === 'splat' || z.l <= 0) return;
+    const m = z.m;
+    if (z.k === 'bone') {
+      // a boomerang: out, then back to its skeleton (it hits both ways)
+      z.bt = (z.bt || 0) + dt;
+      if (!z.back && z.bt > z.turn) {
+        z.back = 1;
+        z.hits.clear();
+      }
+      if (z.back) {
+        const dx = m.x - z.x,
+          dy = top(m) - z.y,
+          d = Math.hypot(dx, dy) || 1,
+          v = 520;
+        z.vx += ((dx / d) * v - z.vx) * Math.min(1, dt * 9);
+        z.vy += ((dy / d) * v - z.vy) * Math.min(1, dt * 9);
+        if (d < 24 || m.life <= 0) {
+          z.l = 0;
+          m.away = 0;
+          m.swing = 0.6;
+          return;
+        }
+      }
+    }
+    z.vy += z.g * dt;
+    z.x += z.vx * dt;
+    z.y += z.vy * dt;
+    if (z.k === 'fire' && Math.random() < 0.6)
+      part('fire', z.x, z.y, rnd(-20, 20), rnd(-20, 20), 0.3, rnd(5, 9), '#c34dff');
+    for (const e of G.enemies) {
+      if (
+        !isFoe(e, z.own) ||
+        guarded(e) ||
+        e.hp <= 0 ||
+        z.hits.has(e) ||
+        Math.hypot(e.x - z.x, mid(e) - z.y) > e.rad + z.r + 6
+      )
+        continue;
+      z.hits.add(e);
+      if (z.k === 'bone') {
+        hit(m, e, z.dmg, true);
+        sfx('bonet');
+        continue;
+      }
+      z.l = 0;
+      if (z.k === 'web') webHit(z, e);
+      else burstShot(z);
+      return;
+    }
+    if (z.y > GROUND - 6 && z.vy > 0) {
+      if (z.k === 'bone') {
+        z.y = GROUND - 7;
+        z.vy = 0;
+        return;
+      }
+      z.l = 0;
+      if (z.k === 'web') {
+        G.zones.push({
+          t: 'dks',
+          k: 'splat',
+          x: z.x,
+          y: GROUND - 2,
+          r: 20,
+          vx: 0,
+          vy: 0,
+          own: z.own,
+          l: 0.6,
+          ml: 99,
+        });
+      } else burstShot(z);
+    } else if (z.x < -40 || z.x > W + 40 || z.y < -200) z.l = 0;
+  };
+  function burstShot(z) {
+    const y = Math.min(z.y, GROUND - 20);
+    if (z.k === 'fire') {
+      boom(z.m, z.x, y, 40, z.dmg, e => {
+        if (!(e.burn > 0)) addBurn(e, 1, true, false, true);
+      });
+      burst(z.x, y, '#c34dff', 10, 220);
+      part('sring', z.x, y, 0, 0, 0.25, 42, '#e0a6ff');
+      if (z.y > GROUND - 60)
+        G.zones.push({
+          t: 'fire',
+          x: z.x,
+          y: GROUND,
+          r: 34,
+          l: 1.8,
+          ml: 1.8,
+          own: z.own,
+          dk: true,
+          once: 1,
+        });
+    } else {
+      boom(z.m, z.x, y, 42, z.dmg, e => (e.pois = Math.max(e.pois || 0, 2)));
+      burst(z.x, y, '#a8e04a', 9, 200);
+      part('sring', z.x, y, 0, 0, 0.25, 40, '#d9f0a0');
+    }
+    sfx('pop');
+  }
+  // a web sticks: slow and poisoned; four webs wrap the monster in a cocoon
+  function webHit(z, e) {
+    hit(z.m, e, z.dmg, true);
+    e.slowT = Math.max(e.slowT || 0, 1.6);
+    e.pois = Math.max(e.pois || 0, 1.5);
+    e.webN = e.webNT > G.time ? e.webN + 1 : 1;
+    e.webNT = G.time + 3;
+    for (let i = 0; i < 4; i++)
+      part('spark', e.x + rnd(-14, 14), mid(e) + rnd(-14, 14), 0, 10, 0.5, 3, '#fbf6ff');
+    if (e.webN >= 4 && soft(e)) {
+      e.webN = 0;
+      e.webNT = 0;
+      e.cocoon = Math.max(e.cocoon || 0, 1);
+      sfx('webshot');
+    }
+  }
+  const ATK = {
+    // Squelette: throws a bone that comes back
+    skeleton(m, e, dt, spd, rate, D) {
+      const near = keep(m, e, spd, dt, 250);
+      if (m.away > 0) {
+        m.away -= dt;
+        return;
+      }
+      if (near && m.atk <= 0) {
+        const d = Math.hypot(e.x - m.x, mid(e) - top(m)),
+          z = throwIt(m, 'bone', e.x, mid(e), { v: 430, dmg: D.dmg, r: 10, l: 4 });
+        z.turn = (d + 50) / 430;
+        m.away = 3;
+        m.atk = rate;
+        m.swing = 1;
+        sfx('bonet');
+      }
+    },
+    // Araignées (a family of four): each spits its web in turn, from afar
+    spider(m, e, dt, spd, rate, D) {
+      if (keep(m, e, spd, dt, 330) && m.atk <= 0) {
+        m.shotI = ((m.shotI == null ? -1 : m.shotI) + 1) % 4;
+        m.atk = rate;
+        m.swing = 1;
+        throwIt(m, 'web', e.x, mid(e), {
+          v: 470,
+          dmg: D.dmg,
+          y: GROUND - 18,
+          dx: -m.dir * 20 + m.shotI * 12 * m.dir,
+          r: 8,
+        });
+        sfx('webshot');
+      }
+    },
+    // Fantôme: hangs over its monster and shouts « BOUH ! »: everyone around runs away
+    ghost(m, e, dt, spd, rate, D) {
+      const d = flyTo(
+        m,
+        e.x - m.dir * e.rad * 0.3 + Math.sin(m.t * 4) * 10,
+        e.y - e.h - 24 + Math.cos(m.t * 3) * 6,
+        spd,
+        dt
+      );
+      if (d < 60 && m.atk <= 0) {
+        m.atk = rate;
+        m.swing = 1;
+        part('ring', m.x, m.y, 0, 0, 0.35, 110, '#b8ffb8');
+        part('ring', m.x, m.y, 0, 0, 0.5, 70, '#eaffea');
+        sfx('boo');
+        if (!(m.own._booT > G.time)) {
+          m.own._booT = G.time + 1.6;
+          txt(m.x, m.y - 34, 'BOUH !', '#c8ffc8', 22);
+        }
+        boom(m, m.x, m.y + 20, 90, D.dmg, q => {
+          q.slowT = Math.max(q.slowT || 0, 1.5);
+          if (soft(q) && G.mode === 'arena' && q.x > WZ[0].x) q.fear = Math.max(q.fear || 0, 0.7);
+        });
+      }
+    },
+    // Diablotin: lobs fireballs that leave a little fire
+    imp(m, e, dt, spd, rate, D) {
+      if (keep(m, e, spd, dt, 380) && m.atk <= 0) {
+        m.atk = rate;
+        m.swing = 1;
+        throwIt(m, 'fire', e.x, mid(e), { g: 1100, dmg: D.dmg, y: GROUND - 44, r: 10 });
+        sfx('impf');
+      }
+    },
+    // Loup de givre: a great leap, then a freezing bite
+    wolf(m, e, dt, spd, rate, D) {
+      const dx = e.x - m.x,
+        d = Math.abs(dx);
+      if (m.st === 1) {
+        m.stT += dt;
+        m.vy += 1500 * dt;
+        m.x = clamp(m.x + m.vx * dt, 10, W - 10);
+        m.y += m.vy * dt;
+        if (Math.random() < 0.7)
+          part('snow', m.x, m.y - 20, rnd(-30, 30), rnd(-30, 30), 0.5, 3, '#d9fff3');
+        if (!m.bit && Math.hypot(e.x - m.x, mid(e) - (m.y - 28)) < e.rad + 34) {
+          m.bit = 1;
+          hit(m, e, D.dmg);
+          if (soft(e)) e.freeze = Math.max(e.freeze || 0, 0.7);
+          else e.slowT = Math.max(e.slowT || 0, 1.5);
+          burst(e.x, mid(e), '#9dffd6', 12, 240);
+          m.vx *= -0.25;
+        }
+        if (m.y >= GROUND) {
+          m.y = GROUND;
+          m.st = 0;
+          m.vy = 0;
+          m.atk = rate;
+        }
+        return;
+      }
+      if (d > 150) walkTo(m, e.x, spd, dt);
+      else if (d < 70) walkTo(m, m.x - Math.sign(dx || 1) * 60, spd * 0.6, dt);
+      if (d < 210 && m.atk <= 0) {
+        const T = 0.42;
+        m.st = 1;
+        m.stT = 0;
+        m.bit = 0;
+        m.vx = dx / T;
+        m.vy = clamp((mid(e) + 28 - m.y - 0.5 * 1500 * T * T) / T, -900, -250);
+        sfx('howl');
+      }
+    },
+    // Piranhas (a school of three): turn around the monster; smelling a hurt one makes them frantic
+    piranha(m, e, dt, spd, rate, D) {
+      m.fr = e.hp < (e.max || e.hp) * 0.5 ? 1 : 0;
+      if (
+        flyTo(
+          m,
+          e.x + Math.cos(m.t * 3) * 8,
+          clamp(mid(e), 120, GROUND - 34) + Math.sin(m.t * 5) * 6,
+          spd * (m.fr ? 1.3 : 1),
+          dt
+        ) <
+          e.rad + 30 &&
+        m.atk <= 0
+      ) {
+        m.atk = rate / (m.fr ? 1.7 : 1);
+        hit(m, e, D.dmg);
+        if (Math.random() < 0.4) sfx('bonet');
+      }
+    },
+    // Œil des ténèbres: looks, gathers its light, then a ray that goes through everybody
+    eye(m, e, dt, spd, rate, D) {
+      if (m.beam > 0) {
+        m.beam -= dt;
+        m.bk = (m.bk || 0) - dt;
+        if (m.bk <= 0) {
+          m.bk = 0.1;
+          const ux = Math.cos(m.ba),
+            uy = Math.sin(m.ba);
+          for (const q of G.enemies) {
+            if (!isFoe(q, m.own) || guarded(q)) continue;
+            const px = q.x - m.x,
+              py = mid(q) - m.y,
+              al = px * ux + py * uy;
+            if (al > 0 && al < 650 && Math.abs(px * uy - py * ux) < q.rad + 12)
+              hit(m, q, D.dmg, true);
+          }
+        }
+        return;
+      }
+      const side = Math.sign(m.x - e.x) || -m.dir;
+      flyTo(
+        m,
+        clamp(e.x + side * (190 + m.slot * 14), 20, W - 20),
+        clamp(Math.min(mid(e) - 70, GROUND - 190 - (m.slot % 3) * 24), 110, GROUND - 60) +
+          Math.sin(m.t * 2.5) * 6,
+        spd,
+        dt
+      );
+      if (m.ch > 0) {
+        m.ch -= dt;
+        if (m.ch <= 0) {
+          m.beam = 0.45;
+          m.bk = 0;
+          m.atk = rate;
+          sfx('dkray');
+        } else if (m.ch > 0.12) m.ba = Math.atan2(mid(e) - m.y, e.x - m.x);
+        return;
+      }
+      m.ba = Math.atan2(mid(e) - m.y, e.x - m.x);
+      if (Math.abs(e.x - m.x) < 420 && m.atk <= 0) m.ch = 0.55;
+    },
+    // Gloubi toxique: hops; each landing splashes and leaves a poison puddle
+    slime(m, e, dt, spd, rate, D) {
+      m.sq = Math.max(0, (m.sq || 0) - dt * 4);
+      if (m.st === 1) {
+        m.vy -= 1500 * dt;
+        m.hy = Math.max(0, (m.hy || 0) + m.vy * dt);
+        m.x = clamp(m.x + m.vx * dt, 10, W - 10);
+        if (m.hy <= 0) {
+          m.st = 0;
+          m.sq = 1;
+          m.atk = rate;
+          m.swing = 1;
+          boom(m, m.x, GROUND - 25, 48, D.dmg);
+          burst(m.x, GROUND - 8, '#8ddc4a', 9, 200);
+          part('sring', m.x, GROUND - 6, 0, 0, 0.25, 50, '#c8ff8a');
+          G.zones.push({
+            t: 'poison',
+            x: m.x,
+            y: GROUND - 26,
+            r: 42,
+            l: 1.8,
+            ml: 1.8,
+            own: m.own,
+            pow: 0.5,
+          });
+          sfx('splosh');
+        }
+        return;
+      }
+      if (m.atk <= 0) {
+        const T = 0.5;
+        m.st = 1;
+        m.vy = 375;
+        m.vx = clamp((e.x - m.x) / T, -260, 260);
+        m.hy = 0.1;
+      }
+    },
+    // Coffre glouton: its tongue catches a monster from afar and swallows the little ones whole
+    mimic(m, e, dt, spd, rate, D) {
+      if (m.tl > 0) {
+        m.tl -= dt;
+        const q = m.te;
+        if (q && !q.dead && m.tl > 0.21) {
+          m.tx = Math.abs(q.x - m.x);
+          m.ty = mid(q) - m.y;
+        } else if (q && !m.done) {
+          m.done = 1;
+          if (!q.dead) gulp(m, q, D.dmg);
+        }
+        return;
+      }
+      const d = Math.abs(e.x - m.x);
+      if (d > 150) {
+        walkTo(m, e.x, spd, dt);
+        m.hy = Math.abs(Math.sin(m.t * 9)) * 9;
+      } else m.hy = 0;
+      if (d < 210 && m.atk <= 0 && Math.abs(mid(e) - m.y) < 260) {
+        m.tl = 0.42;
+        m.te = e;
+        m.done = 0;
+        m.atk = rate;
+        m.hy = 0;
+        m.tx = d;
+        m.ty = mid(e) - m.y;
+        sfx('tongue');
+      }
+    },
+    // Plante carnivore: rooted; spits spiky seeds far away, bites what comes close
+    plant(m, e, dt, spd, rate, D) {
+      const d = Math.abs(e.x - m.x);
+      if (m.atk > 0) return;
+      if (d < e.rad + 62 && Math.abs(mid(e) - (GROUND - 40)) < 90) {
+        m.atk = rate * 0.8;
+        m.bite = 1;
+        hit(m, e, D.dmg * 2.2);
+        m.swing = 1;
+        sfx('gulp');
+      } else if (d < 620) {
+        m.atk = rate;
+        m.bite = 0;
+        m.swing = 1;
+        throwIt(m, 'seed', e.x + rnd(-14, 14), mid(e), {
+          g: 1000,
+          y: GROUND - 60,
+          dmg: D.dmg,
+          r: 9,
+        });
+        sfx('pop');
+      }
+    },
+    // Armure hantée: stays by the wizard, spins its sword, and its shield stops the shots (guard)
+    knight(m, e, dt, spd, rate, D) {
+      const w = m.own,
+        hx = clamp(wx(w) + (w.side || 1) * 105, 20, W - 20),
+        far = Math.abs(e.x - wx(w)) > 360;
+      walkTo(m, far ? hx : e.x - Math.sign(e.x - m.x) * (e.rad + 40), spd, dt);
+      if (far && Math.abs(hx - m.x) > 8) m.dir = Math.sign(hx - m.x);
+      if (Math.abs(e.x - m.x) < e.rad + 84 && !PVP.tooHigh(m, e) && m.atk <= 0) {
+        m.atk = rate;
+        m.spin = 0.35;
+        m.swing = 1;
+        boom(m, m.x, GROUND - 34, 78, D.dmg, q => {
+          if (soft(q)) q.vx = (q.vx || 0) + (q.x < wx(w) ? -1 : 1) * 150;
+        });
+        sfx('whoosh');
+      }
+    },
+  };
+  function gulp(m, e, d) {
+    if (soft(e) && !EK[e.kind].dummy && e.hp <= 30) {
+      hit(m, e, 9999);
+      txt(m.x, m.y - 66, 'GLOUPS !', '#ff9ac8', 24);
+      burst(m.x + m.dir * 20, m.y - 24, '#ff7ab0', 12, 200);
+      m.life = Math.min(m.ml * BAL.lifeMax, m.life + 2);
+      sfx('gulp');
+    } else {
+      hit(m, e, d);
+      if (soft(e)) e.stun = Math.max(e.stun || 0, 0.4);
+    }
+  }
+  // the haunted armour's shield, even with nobody to fight
+  function guard(m, dt) {
+    m.spin = Math.max(0, (m.spin || 0) - dt);
+    m.blk = Math.max(0, (m.blk || 0) - dt);
+    if (m.blk > 0 || G.mode !== 'arena' || !G.eprojs.length) return;
+    for (const s of G.eprojs)
+      if (!s.dead && Math.hypot(s.x - m.x, s.y - (m.y - 40)) < s.r + 62) {
+        breakShot(s);
+        m.blk = 0.7;
+        return;
+      }
   }
   function upMinion(m, dt) {
     const D = MK[m.kind];
@@ -333,9 +826,14 @@ const DKM = (function () {
       spd = D.spd * Math.min(1.6, hs * rush * (m.hasteT > 0 && rush > 1 ? 0.85 : 1)),
       rate = D.rate / hs;
     m.atk -= dt;
-    const e = pick(m);
+    if (m.kind === 'knight') guard(m, dt);
+    const e = m.st === 1 && ok(m, m.tgt) ? m.tgt : pick(m);
     m.tgt = e;
     if (!e) {
+      m.hy = m.tl = m.ch = m.beam = 0;
+      if (m.away > 0) m.away -= dt;
+      if (m.kind === 'wolf') m.y = GROUND;
+      if (m.kind === 'plant') return;
       // nothing to fight: back to the wizard, in a little line in front of him
       const w = m.own,
         side = w.side || 1,
@@ -363,7 +861,9 @@ const DKM = (function () {
       ty = e.y - e.h / 2,
       dx = tx - m.x,
       reach = e.rad + (m.kind === 'giant' ? 40 : 16);
-    m.dir = Math.sign(dx) || m.dir;
+    if (!(m.beam > 0) && m.st !== 1) m.dir = Math.sign(dx) || m.dir;
+    const atk = ATK[m.kind];
+    if (atk) return atk(m, e, dt, spd, rate, D);
     if (m.kind === 'bat') {
       // hover above the target, then dive (st 1), hit, climb back (st 2)
       m.stT += dt;
@@ -392,6 +892,9 @@ const DKM = (function () {
         m.y += m.vy * dt;
         if (Math.hypot(tx - m.x, ty - m.y) < reach + 6) {
           hit(m, e, D.dmg);
+          // (a little vampire: what it drinks keeps it alive)
+          m.life = Math.min(m.ml * BAL.lifeMax, m.life + 0.8);
+          part('heart', m.x, m.y - 12, 0, -50, 0.6, 6, '#d1337a');
           m.atk = rate;
           m.st = 2;
           m.stT = 0;
@@ -410,26 +913,10 @@ const DKM = (function () {
       return;
     }
     let close = false;
-    if (D.fly) {
-      // the ghost: flies through everything and stays on its monster (haunts it)
-      const hx = tx - m.dir * (e.rad * 0.3) + Math.sin(m.t * 4) * 10,
-        hy = e.y - e.h - 22 + Math.cos(m.t * 3) * 6,
-        ddx = hx - m.x,
-        ddy = hy - m.y,
-        d = Math.hypot(ddx, ddy) || 1;
-      if (d > 10) {
-        const s = Math.min(d, spd * dt);
-        m.x += (ddx / d) * s;
-        m.y += (ddy / d) * s;
-      }
-      close = Math.abs(tx - m.x) < reach + 20 && m.y < ty + 10 && m.y > e.y - e.h - 60;
-    } else {
-      // each creature stops at its own distance: they line up instead of piling on one pixel
-      const stop = reach - 8 + (m.slot % 3) * 16 + (m.slot > 2 ? 8 : 0);
-      if (Math.abs(dx) > stop) m.x += Math.sign(dx) * Math.min(spd * dt, Math.abs(dx) - stop);
-      close =
-        Math.abs(dx) <= Math.max(stop + 6, reach + 40) && reachable(m, e) && !PVP.tooHigh(m, e);
-    }
+    // each creature stops at its own distance: they line up instead of piling on one pixel
+    const stop = reach - 8 + (m.slot % 3) * 16 + (m.slot > 2 ? 8 : 0);
+    if (Math.abs(dx) > stop) m.x += Math.sign(dx) * Math.min(spd * dt, Math.abs(dx) - stop);
+    close = Math.abs(dx) <= Math.max(stop + 6, reach + 40) && reachable(m, e) && !PVP.tooHigh(m, e);
     m.x = clamp(m.x, 10, W - 10);
     if (close && m.atk <= 0) {
       m.atk = rate;
@@ -535,15 +1022,39 @@ const DKM = (function () {
       }
     return n;
   }
+  // the drawings that call a creature where the ball bursts (the armour: next to the wizard); more of the same drawing = stronger.
+  // Skeletons come out of the tombs (props.js), spiders out of the eggs, bats and ghosts out of their balls (projectiles.js).
+  const CALL = {
+    tree: 'zombie',
+    flame: 'imp',
+    snow: 'wolf',
+    fish: 'piranha',
+    star: 'eye',
+    bubble: 'slime',
+    coin: 'mimic',
+    potion: 'plant',
+    shield: 'knight',
+  };
   function darkImpact(p, x, y) {
     const k = p.spec,
       c = n => k.n[n] || 0,
       own = p.owner;
     if (c('mountain')) summon('giant', x, GROUND, own, { pow: 1 + 0.3 * (c('mountain') - 1) });
-    if (c('tree') && !(own._zT > G.time)) {
-      own._zT = G.time + BAL.zombieGap;
-      summon('zombie', x + rnd(-30, 30), GROUND, own);
-    }
+    for (const s in CALL)
+      if (c(s)) {
+        const g = own._callT || (own._callT = {});
+        if (g[s] > G.time) continue;
+        g[s] = G.time + BAL.callGap;
+        const kind = CALL[s],
+          home = kind === 'knight';
+        summon(
+          kind,
+          home ? wx(own) + (own.side || 1) * 105 : x + rnd(-30, 30),
+          MK[kind].fly ? y - 30 : GROUND,
+          own,
+          { pow: 1 + 0.2 * (c(s) - 1) }
+        );
+      }
     if (c('flame'))
       each(own, x, y, BAL.buffR, m => {
         if (!(m.fireT > 0)) burst(m.x, m.y - 25, '#c34dff', 6, 140);
@@ -800,7 +1311,32 @@ const DKM = (function () {
     PX.swing = swing || 0;
     return PX;
   }
-  const NEW = { zombie: drawZombie, giant: drawGiant };
+  const PX2 = { kind: 'spider', x: 0, y: 0, dir: 1, t: 0, life: 9, swing: 0 };
+  // (up to 24 little spiders at once: each one is a picture, eight steps of its legs, painted once)
+  const SPID = [];
+  const oneSpider = o => {
+    const i = ((Math.floor(((o.t * 25) / TAU) * 8) % 8) + 8) % 8;
+    let c = SPID[i];
+    if (!c) {
+      c = SPID[i] = document.createElement('canvas');
+      c.width = 180;
+      c.height = 96;
+      const old = ctx;
+      try {
+        ctx = c.getContext('2d');
+        ctx.setTransform(3, 0, 0, 3, 90, 90);
+        PX2.t = ((i + 0.5) / 8) * (TAU / 25) + (TAU / 25) * 4;
+        drawMinionArt(PX2);
+      } finally {
+        ctx = old;
+      }
+    }
+    ctx.drawImage(c, -30, -30, 60, 32);
+  };
+  const NEW = { zombie: drawZombie, giant: drawGiant, spider: m => DKART.spider(m, oneSpider) };
+  for (const k of ['imp', 'wolf', 'piranha', 'eye', 'slime', 'mimic', 'plant', 'knight'])
+    NEW[k] = DKART[k];
+  ZONE_ART.dks = z => DKART.shot(z);
   const easeBack = k => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
   // ground creatures are drawn behind the monsters (render loop), fliers in front
   const onGround = m => !!(MK[m.kind] && !MK[m.kind].fly);
@@ -837,83 +1373,130 @@ const DKM = (function () {
     }
     drawMinionArt(m);
   };
-  // drawWizard (render.js): the army under the wizard's feet: 6 little skulls, lit for each creature (and a crowned one
-  // for the giant)
+  // drawWizard (render.js): the army under the wizard's feet, one round badge per kind of creature: its portrait, and around it
+  // as many arcs as there can be of that kind, lit for each one that is there (all lit: the ring turns gold)
+  const FACE = new Map();
+  function face(kind) {
+    let c = FACE.get(kind);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = c.height = 96;
+    FACE.set(kind, c);
+    const big = document.createElement('canvas'),
+      old = ctx,
+      keep = G.time;
+    big.width = big.height = 320;
+    try {
+      ctx = big.getContext('2d', { willReadFrequently: true });
+      ctx.translate(160, MK[kind].fly ? 160 : 240);
+      ctx.scale(kind === 'giant' ? 0.95 : 1.8, kind === 'giant' ? 0.95 : 1.8);
+      if (kind === 'spider') drawMinionArt(proxy('spider', 1.2, 9, 0));
+      else if (NEW[kind])
+        NEW[kind](Object.assign({ kind, x: 0, y: 0, dir: 1, life: 9, swing: 0 }, { t: 1.2 }));
+      else drawMinionArt(proxy(kind, 1.2, 9, 0));
+      const d = ctx.getImageData(0, 0, 320, 320).data;
+      let x0 = 320,
+        y0 = 320,
+        x1 = 0,
+        y1 = 0;
+      for (let i = 3, n = 0; i < d.length; i += 4, n++)
+        if (d[i] > 130) {
+          const x = n % 320,
+            y = (n / 320) | 0;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      // the tall ones: only their head and shoulders
+      let w = x1 - x0 + 1,
+        h = y1 - y0 + 1;
+      if (h > w * 1.25 && !MK[kind].fly) h = w * 1.05;
+      const s = 78 / Math.max(w, h),
+        g = c.getContext('2d');
+      g.beginPath();
+      g.arc(48, 48, 46, 0, TAU);
+      g.clip();
+      g.drawImage(big, x0, y0, w, h, 48 - (w * s) / 2, 50 - (h * s) / 2, w * s, h * s);
+    } catch (er) {
+      console.warn('army portrait', er);
+    } finally {
+      ctx = old;
+      G.time = keep;
+    }
+    return c;
+  }
   function pips(w, gy, e) {
     if (!w.dark || G.sub === 'menu' || !(G.mode === 'arena' || G.mode === 'duel') || (e && e.ko))
       return;
-    let n = 0,
-      gi = false;
+    const L = w._pip || (w._pip = new Map()); // (kind → how many, and when it last grew)
+    for (const v of L.values()) v.n = 0;
     for (const m of G.minions)
       if (m.own === w && m.life > 0) {
-        if (m.kind === 'giant') gi = true;
-        else n++;
+        let v = L.get(m.kind);
+        if (!v) L.set(m.kind, (v = { n: 0, was: 0, t: 0 }));
+        v.n++;
       }
-    if (n !== w._pipN) {
-      if (n > (w._pipN || 0)) w._pipT = G.time;
-      w._pipN = n;
+    const K = [];
+    for (const [k, v] of L) {
+      if (v.n > v.was) v.t = G.time;
+      v.was = v.n;
+      if (v.n) K.push([k, v]);
     }
-    if (!n && !gi && !(w._fullT > G.time)) return;
-    // size in screen pixels: at least ~19 px per skull, whatever the screen (phone landscape included)
+    if (!K.length) return;
+    // size in screen pixels: a badge is at least ~30 px wide, whatever the screen (phone landscape included)
     const cw = (ctx.canvas && ctx.canvas.clientWidth) || W,
-      k = W / Math.max(200, cw),
-      r = Math.max(10.5, 9.5 * k),
-      S = r * 2.5,
-      wx0 = w.ent ? w.ent.x : w.x,
-      span = (BAL.cap - 1) * S + (gi ? S * 1.2 : 0),
-      x0 = clamp(wx0 - span / 2, r + 6, W - span - r - 6),
-      y = gy + r * 2.6,
-      pop = Math.max(0, 1 - (G.time - (w._pipT || -9)) / 0.3),
-      flash = n >= BAL.cap && w._fullT > G.time ? 0.5 + 0.5 * Math.sin(G.time * 12) : 0;
-    ctx.save();
-    ctx.fillStyle = 'rgba(20,8,40,.45)';
-    ctx.beginPath();
-    ctx.ellipse(x0 + span / 2, y + r * 0.2, span / 2 + r * 1.4, r * 1.45, 0, 0, TAU);
-    ctx.fill();
-    for (let i = 0; i < BAL.cap; i++)
-      skull(x0 + i * S, y, i < n, r * (i === n - 1 ? 1 + 0.35 * pop : 1), false, flash);
-    if (gi) skull(x0 + BAL.cap * S + S * 0.2, y - 1, true, r * 1.25, true, 0);
-    ctx.restore();
-  }
-  function skull(x, y, on, r, crown, flash) {
-    ctx.globalAlpha = on ? 1 : 0.6;
-    ctx.beginPath();
-    ctx.arc(x, y - r * 0.2, r, Math.PI * 0.85, Math.PI * 2.15);
-    ctx.lineTo(x + r * 0.55, y + r * 0.85);
-    ctx.lineTo(x - r * 0.55, y + r * 0.85);
-    ctx.closePath();
-    ctx.fillStyle = on
-      ? flash
-        ? `rgb(242,${Math.round(234 - 60 * flash)},255)`
-        : '#f2ead6'
-      : 'rgba(170,140,220,.55)';
-    ctx.fill();
-    ctx.lineWidth = Math.max(1.6, r * 0.2);
-    ctx.strokeStyle = OL;
-    ctx.stroke();
-    if (on) {
-      ctx.fillStyle = '#7a3cff';
+      r = Math.max(21, (17 * W) / Math.max(200, cw)),
+      S = r * 2.65,
+      span = (K.length - 1) * S,
+      x0 = clamp((w.ent ? w.ent.x : w.x) - span / 2, r + 8, Math.max(r + 8, W - span - r - 8)),
+      y = Math.min(gy + r * 1.55, H - r - 5);
+    K.forEach(([k, v], i) => {
+      const max = MK[k].max || 1,
+        full = v.n >= max,
+        pop = 1 + 0.28 * Math.max(0, 1 - (G.time - v.t) / 0.3);
+      ctx.save();
+      ctx.translate(x0 + i * S, y);
+      ctx.scale(pop, pop);
       ctx.beginPath();
-      ctx.arc(x - r * 0.38, y - r * 0.15, r * 0.26, 0, TAU);
-      ctx.arc(x + r * 0.38, y - r * 0.15, r * 0.26, 0, TAU);
+      ctx.arc(0, 0, r * 1.06, 0, TAU);
+      ctx.fillStyle = '#160b28';
       ctx.fill();
-    }
-    if (crown) {
       ctx.beginPath();
-      ctx.moveTo(x - r * 0.7, y - r * 1.05);
-      ctx.lineTo(x - r * 0.7, y - r * 1.6);
-      ctx.lineTo(x - r * 0.25, y - r * 1.3);
-      ctx.lineTo(x, y - r * 1.75);
-      ctx.lineTo(x + r * 0.25, y - r * 1.3);
-      ctx.lineTo(x + r * 0.7, y - r * 1.6);
-      ctx.lineTo(x + r * 0.7, y - r * 1.05);
-      ctx.closePath();
-      ctx.fillStyle = '#c9a23a';
+      ctx.arc(0, 0, r * 0.84, 0, TAU);
+      ctx.fillStyle = full ? '#d9a64a' : '#9a80d0';
       ctx.fill();
-      ctx.lineWidth = 1.3;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+      ctx.drawImage(face(k), -r * 0.82, -r * 0.82, r * 1.64, r * 1.64);
+      const gap = max > 1 ? 0.2 : 0;
+      ctx.lineCap = 'butt';
+      for (let j = 0; j < max; j++) {
+        const a = -Math.PI / 2 + (j / max) * TAU + gap / 2,
+          b = a + TAU / max - gap;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.95, a, b);
+        ctx.lineWidth = r * 0.2;
+        ctx.strokeStyle = j < v.n ? (full ? '#ffd76e' : '#c77dff') : 'rgba(255,255,255,.2)';
+        ctx.stroke();
+      }
+      if (max > 1) {
+        // how many, in a corner
+        const s = r * 0.46;
+        ctx.beginPath();
+        ctx.arc(r * 0.74, r * 0.72, s, 0, TAU);
+        ctx.fillStyle = full ? '#ffd76e' : '#f4eaff';
+        ctx.fill();
+        ctx.lineWidth = r * 0.1;
+        ctx.strokeStyle = '#160b28';
+        ctx.stroke();
+        ctx.fillStyle = '#2a0f4a';
+        ctx.font = `900 ${Math.round(s * 1.6)}px Nunito, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(v.n, r * 0.74, r * 0.76);
+        ctx.textBaseline = 'alphabetic';
+      }
+      ctx.restore();
+    });
   }
 
   return { summon, upMinion, died, tag, chew: chewTag, goes, impact, onGround, pips };
