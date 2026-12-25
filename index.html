@@ -429,7 +429,7 @@
                 </div>
                 <div class="opt">
                   <span>Tutoriel</span
-                  ><button class="btn" id="o-tuto" type="button">🎓 Revoir le tuto</button>
+                  ><button class="btn" id="o-tuto" type="button">🎓 Rejouer le tuto</button>
                 </div>
                 <div class="opt">
                   <span
@@ -703,19 +703,20 @@
       <b>☰</b> pause
     </div>
     <div id="gpcur" aria-hidden="true" hidden></div>
-    <div class="tuov" id="tuov" hidden>
-      <div class="tucard" role="dialog" aria-modal="true" aria-labelledby="tutitle">
-        <div class="tuic" id="tuic" aria-hidden="true"></div>
-        <h2 id="tutitle"></h2>
-        <div class="tutext" id="tutext"></div>
-        <div class="tudots" id="tudots"></div>
-        <div class="tubtns">
-          <button class="btn" id="tuskip" type="button">Passer</button
-          ><button class="btn" id="tuprev" type="button">◂</button
-          ><button class="btn primary" id="tunext" type="button">Suivant ▸</button>
-        </div>
+    <div class="tutc" id="tutc" role="status" hidden>
+      <span class="tutic" id="tutic" aria-hidden="true"></span>
+      <div class="tuttx">
+        <p id="tutsay"></p>
+        <div class="tutbar" id="tutbar" aria-hidden="true"></div>
+      </div>
+      <div class="tutbt">
+        <button class="btn primary" id="tutnext" type="button" hidden>Suivant ▸</button
+        ><button class="btn" id="tutskip" type="button">Passer</button>
       </div>
     </div>
+    <div class="tuthl" id="tuthl" aria-hidden="true" hidden></div>
+    <div class="tutarr" id="tutarr" aria-hidden="true" hidden>👉</div>
+
     <div class="cxov" id="cxov" hidden>
       <div class="cxtome" id="cxtome" role="dialog" aria-modal="true" aria-label="Codex Interdit">
         <div class="cxcov" aria-hidden="true">
@@ -786,6 +787,7 @@
     <script src="js/art-wardrobe.js"></script>
     <script src="js/art-hud.js"></script>
     <script src="js/gamepad.js"></script>
+    <script src="js/tutorial.js"></script>
     <script src="js/gameplay.js"></script>
     <script src="js/finale3d.js"></script>
     <script src="js/main.js"></script>

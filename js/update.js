@@ -5,6 +5,7 @@
 function update(dt) {
   update0(dt);
   SYNFX2.step(dt);
+  if (TUT.on) TUT.step();
 }
 function update0(dt) {
   G.crowd =

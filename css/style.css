@@ -2348,6 +2348,163 @@ header {
 .tuov[hidden] {
   display: none;
 }
+/* the playable tutorial of the first level (tutorial.js): shots go through the card */
+.tutc {
+  position: fixed;
+  z-index: 68;
+  left: 50%;
+  top: max(10px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: min(560px, 54vw);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #2c2070f2, #17113df2);
+  border: 2px solid #f6c453;
+  box-shadow: 0 8px 30px #0009;
+  pointer-events: none;
+}
+.tutc[hidden],
+.tutarr[hidden] {
+  display: none;
+}
+.tutic {
+  font-size: 34px;
+  line-height: 1;
+}
+.tuttx {
+  flex: 1;
+  min-width: 0;
+}
+.tutc p {
+  margin: 0;
+  font:
+    700 clamp(14px, 1.5vw, 18px) / 1.35 Nunito,
+    sans-serif;
+  color: #efe8ff;
+}
+.tutc b {
+  color: #ffd76e;
+}
+.tutbar {
+  height: 5px;
+  margin-top: 7px;
+  border-radius: 3px;
+  background: linear-gradient(#f6c453, #f6c453) 0 0 / var(--p, 0%) 100% no-repeat #3d3080;
+  transition: background-size 0.3s;
+}
+.tutc b.g {
+  color: #7fe08a;
+}
+.tutc b.r {
+  color: #ff8a8a;
+}
+.tutbt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tutc .btn {
+  pointer-events: auto;
+  font-size: 14px;
+  min-height: 44px;
+  margin: 0;
+}
+.tutc .btn[hidden] {
+  display: none;
+}
+.tutc.pop {
+  animation: tutpop 0.35s ease-out;
+}
+@keyframes tutpop {
+  0% {
+    transform: translateX(-50%) scale(0.92);
+  }
+  60% {
+    transform: translateX(-50%) scale(1.03);
+  }
+}
+.tutc.low {
+  top: auto;
+  bottom: max(10px, env(safe-area-inset-bottom));
+}
+.tutc.side {
+  left: max(8px, env(safe-area-inset-left));
+  transform: none;
+  animation: none;
+  width: min(460px, 41vw);
+  flex-wrap: wrap;
+}
+.tutc.side .tuttx {
+  flex: 1 1 60%;
+}
+.tutc.side .tutbt {
+  flex: 1 1 100%;
+  flex-direction: row;
+  justify-content: center;
+}
+.tuton #hint,
+.tuton .wr-hintbub {
+  visibility: hidden;
+}
+.tuthl {
+  position: fixed;
+  z-index: 67;
+  border-radius: 14px;
+  border: 3px solid #f6c453;
+  box-shadow:
+    0 0 0 200vmax rgba(8, 5, 20, 0.5),
+    0 0 24px #f6c453;
+  pointer-events: none;
+  animation: tuthl 0.9s ease-in-out infinite alternate;
+}
+@keyframes tuthl {
+  to {
+    border-color: #fff3b8;
+  }
+}
+.tuthl[hidden] {
+  display: none;
+}
+.tutarr {
+  position: fixed;
+  z-index: 68;
+  font-size: 36px;
+  line-height: 40px;
+  pointer-events: none;
+  animation: tutarr 0.6s ease-in-out infinite alternate;
+}
+@keyframes tutarr {
+  to {
+    transform: translateX(9px);
+  }
+}
+@media (max-height: 520px) {
+  .tutbt {
+    flex-direction: row;
+  }
+  .tutc {
+    padding: 6px 10px;
+    gap: 8px;
+    width: min(560px, 60vw);
+  }
+  .tutic {
+    font-size: 26px;
+  }
+  .tutc p {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutc.pop,
+  .tutarr,
+  .tuthl {
+    animation: none;
+  }
+}
 .tucard {
   position: relative;
   width: min(560px, 100%);

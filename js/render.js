@@ -11905,6 +11905,7 @@ function render() {
     ctx.fillRect(0, 0, W, H);
   }
   drawHUD();
+  if (TUT.on) TUT.draw();
   drawComboAndBoss();
   if (G.banner && G.sub !== 'menu') {
     const b = G.banner,

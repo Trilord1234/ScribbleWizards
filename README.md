@@ -33,7 +33,7 @@ python3 -m http.server 8000
 | Codex call ✦ (after the secret boss) | <kbd>E</kbd>, right-click or the ✦ button |
 | Choose your circle (normal or Codex) | « Je joue avec » in the grimoire, or in the 📕 Codex |
 
-The game pauses while the grimoire is open. A short tutorial opens the first time you play (Options → « Revoir le tuto » to see it again).
+The game pauses while the grimoire is open. A tutorial is played in the first fight, then on the map (Options → « Rejouer le tuto » to play it again).
 
 ### Updating
 
@@ -98,6 +98,7 @@ js/fx.js            Lights, ground marks, hit-stop, combos, boss bar
 js/render.js        Background, props, monsters, wizards, spells, HUD
 js/input.js         Canvas sizing, mouse, touch, keyboard
 js/grimoire.js      The grimoire's « Ton sort » card, synergy links, drawing previews
+js/tutorial.js      The playable tutorial: targets, guided tour of the grimoire and of the map
 js/gamepad.js       The whole game with a gamepad: arm, triggers, menus, map, rumble
 js/ui.js            Grimoire, buttons, settings, fullscreen
 js/synergies.js     The newer synergies, the medallions of every synergy, the discovery medal
