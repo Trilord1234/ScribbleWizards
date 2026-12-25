@@ -1186,7 +1186,8 @@ function mapCard() {
   b.className = 'mbtn';
   b.textContent = (ADV.hard && hardUnlocked() ? '💀 ' : '') + 'Jouer ▶';
   b.addEventListener('click', () => mapPlay());
-  el.append(th, h, n, s, r, b);
+  const we = GP.ethCard(L);
+  el.append(th, h, n, s, ...(we ? [we] : []), r, b);
   el.hidden = false;
 }
 /* ----- l'étoile vide (v3.4) : elle se remplit avec les étoiles des niveaux, en mode normal et Difficile ----- */

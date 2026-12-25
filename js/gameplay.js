@@ -730,6 +730,65 @@ const GP = {};
     } catch (e) {}
     return false;
   }
+  // the drawings that hurt a spectre at any time, as small pictures: bright when owned, with a frame when in the circle
+  function ethRow(px) {
+    const d = document.createElement('span'),
+      w = WZ[0];
+    d.className = 'gp-weak';
+    for (const k of ETH_OK) {
+      const i = document.createElement('i'),
+        own = unlocked(k);
+      i.className = (own ? '' : 'no') + (w && w.layers.includes(k) ? ' on' : '');
+      i.title = symName(k, false) + (own ? '' : ' (pas encore gagné)');
+      i.append(icon(k, px, false));
+      d.append(i);
+    }
+    d.setAttribute('role', 'img');
+    d.setAttribute(
+      'aria-label',
+      'Contre les spectres : ' + ETH_OK.map(k => symName(k, false)).join(', ')
+    );
+    return d;
+  }
+  GP.ethCard = L => {
+    // the map's card (mapCard)
+    if (!levelHasEth(L)) return null;
+    const p = document.createElement('div'),
+      t = document.createElement('span');
+    p.className = 'mc-eth';
+    t.textContent = '👻 Contre les spectres :';
+    p.append(t, ethRow(24));
+    return p;
+  };
+  // in the fight: the same list under the hearts, for the whole level; in the book, a small ghost on these drawings
+  let weakEl = null,
+    weakKey = '';
+  setInterval(() => {
+    const on = G.sub === 'adv' && !!G.level && !G.over && levelHasEth(G.level),
+      show = on && menuEl.hidden && !bookOpen && !G.sq && !G.qte && !TUT.on;
+    document.body.classList.toggle('ethlv', on);
+    if (!show) {
+      if (weakEl) weakEl.hidden = true;
+      return;
+    }
+    if (!weakEl) {
+      weakEl = document.createElement('div');
+      weakEl.className = 'gp-weakbox';
+      document.body.append(weakEl);
+    }
+    const key = WZ[0].layers.join() + ETH_OK.map(k => +unlocked(k)).join('');
+    if (key !== weakKey) {
+      weakKey = key;
+      weakEl.textContent = '';
+      const t = document.createElement('span');
+      t.textContent = '👻 craint';
+      weakEl.append(t, ethRow(24));
+    }
+    const r = cvs.getBoundingClientRect();
+    weakEl.style.left = r.left + r.width * 0.014 + 'px';
+    weakEl.style.top = r.top + Math.max(r.height * 0.1, 40) + 'px';
+    weakEl.hidden = false;
+  }, 300);
   function canGhost() {
     try {
       return unlocked('ghost');
@@ -810,11 +869,12 @@ const GP = {};
     const p = popup(
       `<div class="gp-ic" aria-hidden="true"></div>
        <h2>Des spectres arrivent !</h2>
-       <p>Tes boules passent à <b>travers</b> les spectres 👻.<br>Le dessin <b>Fantôme</b> les touche toujours.<br>${G.hard ? 'La foudre, les étoiles, la musique et les bombes aussi.' : 'Sinon, tire quand ils <b>brillent</b>&nbsp;!'}</p>
+       <p>Tes boules passent à <b>travers</b> les spectres 👻.<br>Pour les toucher, il te faut un de ces dessins :</p><p class="gp-wk"></p><p>${G.hard ? 'En mode Difficile, rien d’autre ne marche !' : 'Sinon, tire quand ils <b>brillent</b>&nbsp;!'}</p>
        <div class="gp-row"><button class="btn gp-yes" type="button">✨ Équiper le Fantôme</button><button class="btn gp-no" type="button">Plus tard</button></div>`,
       'gp-ghost'
     );
     p.querySelector('.gp-ic').appendChild(ghostIcon(64));
+    p.querySelector('.gp-wk').append(ethRow(26));
     // a hand pointing at the book button, so the child sees where the Ghost lives
     const bb = document.getElementById('bookbtn');
     let arrow = null;
