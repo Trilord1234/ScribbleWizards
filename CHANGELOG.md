@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
-- **What hurts the spectres**, in every level where some appear: the five drawings (Fantôme, Éclair, Étoile, Note de musique, Bombe) show on the level's card on the map, under the hearts during the fight and in the « Des spectres arrivent ! » window. Those not won yet have a padlock, those in the circle shine, and a small ghost marks them in the grimoire.
+- **What hurts the spectres**, in every level where some appear: the five drawings (Fantôme, Éclair, Étoile, Note de musique, Bombe) show on the level's card on the map, under the hearts before the first wave and in the « Des spectres arrivent ! » window. Those not won yet have a padlock, those in the circle shine, and a small ghost marks them in the grimoire.
+
+### Changed
+- **The reminder about the spectres comes once**, before the first wave. The bubble that offered to equip the Fantôme in the middle of the fight is gone, since the circle cannot change during a wave.
 
 ### Fixed
 - **« Le Panier à Gloubis » with a gamepad**: the left stick runs left and right, Ⓐ (or a right trigger) dashes, and the cursor is hidden while playing.

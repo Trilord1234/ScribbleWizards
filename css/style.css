@@ -5774,59 +5774,6 @@ body {
   filter: drop-shadow(0 2px 0 #2a1400);
   animation: gpPoint 0.8s ease-in-out infinite;
 }
-/* in-level hint bubble (does not block the game) */
-.gp-tip {
-  position: fixed;
-  z-index: 10030;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(94vw, 640px);
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: #2c2070ee;
-  border: 2px solid #f6c453;
-  color: #fff;
-  font:
-    800 clamp(13px, 2.4vmin, 18px) Nunito,
-    sans-serif;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-  animation: gpPopX 0.4s cubic-bezier(0.2, 1.5, 0.4, 1);
-}
-.gp-tip[hidden] {
-  display: none;
-}
-.gp-tip .gp-tic {
-  flex: none;
-  display: grid;
-  place-items: center;
-}
-.gp-tip .gp-ttx {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: center;
-  text-wrap: balance;
-}
-.gp-tip .btn {
-  flex: none;
-  min-height: 40px;
-  padding: 0 12px;
-  font:
-    900 15px Nunito,
-    sans-serif;
-  background: #f6c453;
-  color: #2a1400;
-  border-color: #fff1b8;
-}
-.gp-tip canvas {
-  width: 36px;
-  height: 36px;
-}
 /* 4. the « turn your phone » screen */
 .gp-rot {
   position: fixed;
