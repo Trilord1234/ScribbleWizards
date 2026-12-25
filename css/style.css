@@ -289,6 +289,13 @@ body.induel .tools {
 body.waving .bookbtn {
   display: none;
 }
+body.lvend #menubtn {
+  visibility: hidden;
+}
+#scr-levels.busy :is(.back, .bookbtn, #hardbtn) {
+  opacity: 0.35;
+  cursor: default;
+}
 @media (prefers-reduced-motion: reduce) {
   .wavetab .wt-a {
     animation: none;

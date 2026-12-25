@@ -10518,6 +10518,7 @@ function levelWin() {
     G.newSyms.push('halo:');
   }
   G.over = true;
+  updUI();
   G.flash = 0.6;
   for (let i = 0; i < 30; i++)
     part(
@@ -10614,6 +10615,7 @@ function storyPage(kind, then) {
 }
 const STORYP = { on: false };
 function levelFail() {
+  updUI();
   if (G.failNow) showResult(false, 0);
   else later(1, () => showResult(false, 0));
 } // (G.failNow: after the 3D defeat, at once)

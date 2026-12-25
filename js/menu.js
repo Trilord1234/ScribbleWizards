@@ -5,6 +5,7 @@ const menuEl = $('#menu');
 let scrCur = 'title',
   optFrom = 'title';
 function showScr(id) {
+  if (id === 'pause' && levelEnding()) return;
   if (id === 'options') optFrom = scrCur === 'options' ? optFrom : scrCur;
   scrCur = id;
   menuEl.hidden = false;
@@ -4432,6 +4433,7 @@ $('#res-map').addEventListener('click', () => {
   showScr('levels');
 });
 $('#menubtn').addEventListener('click', () => {
+  if (levelEnding()) return;
   sfx('click');
   showScr('pause');
 });
@@ -4448,6 +4450,7 @@ window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || bookOpen || e.defaultPrevented) return;
   e.preventDefault();
   if (G.sub === 'menu') {
+    if (scrCur === 'levels' && MAP.cardHeld) return;
     if (scrCur && scrCur !== 'title')
       showScr(scrCur === 'levels' ? 'solo' : scrCur === 'options' ? optFrom : 'title');
     return;

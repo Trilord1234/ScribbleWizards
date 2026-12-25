@@ -2292,7 +2292,8 @@ function updUI() {
     : 'Sortir le mannequin';
   const lab = $('#wavelab'),
     mobs = $('#wavemobs');
-  document.body.classList.toggle('waving', adv && G.waveActive && !G.over);
+  document.body.classList.toggle('waving', adv && (G.waveActive || G.over));
+  document.body.classList.toggle('lvend', levelEnding());
   document.body.classList.toggle('induel', duel);
   if (duel) {
     const s = G.duel.state;
@@ -2413,8 +2414,10 @@ window.addEventListener(
   true
 );
 new ResizeObserver(() => GSPELL.layerLinks()).observe($('#layers'));
+// the level is over and its result is not there yet, or is showing: neither the grimoire nor the pause can open
+const levelEnding = () => G.sub === 'adv' && !!G.level && G.over;
 function openBook(i) {
-  if (G.sub === 'adv' && G.waveActive && !G.over) return; // no grimoire during a wave
+  if ((G.sub === 'adv' && G.waveActive) || levelEnding()) return; // no grimoire during a wave
   if (!bookOpen) GSPELL.reset();
   if (i != null && (i === 0 || G.mode === 'duel')) ed = i;
   if (bookOpen) {

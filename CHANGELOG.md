@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **« Le Panier à Gloubis » with a gamepad**: the left stick runs left and right, Ⓐ (or a right trigger) dashes, and the cursor is hidden while playing.
 - **The spells that pull no longer bring the monsters closer to the wizard** in the adventure: Aimant ×2 and ×3, Deux traits, Trou noir and Aspirateur à fantômes gather them on the far side, or only slow them down. The blasts (Bombe, Deux traits…) throw them away from the wizard, even those hit from behind.
 - **The wave tab shows the monsters of the world you are in**: fire yetis and ember bats in the lava, ice bats in the snow… Every monster now fits whole in its picture.
+- **Nothing interrupts the stars any more**: while they land on the level, on the map, the grimoire, « Retour » and the hard mode button wait for the end of the show (a tap elsewhere still skips it). At the end of a fight too, the grimoire and the pause stay closed until the result.
 
 ## [5.1.0]
 
