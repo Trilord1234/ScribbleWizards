@@ -561,6 +561,8 @@ function upEProjs(dt) {
   }
   G.eprojs = G.eprojs.filter(s => !s.dead);
 }
+// the slime spit's jelly gradient, one per radius
+const EPROJ_GRAD = new Map();
 function drawEProjs() {
   // warnings for attacks falling from the sky: a red mark where they will land, and a "!" at the top of the screen
   if (G.boss && G.boss.boss && G.boss.boss.mega && G.boss.jy < 0) {
@@ -642,20 +644,60 @@ function drawEProjs() {
     ctx.rotate(s.rot);
     if (s.kind === 'arrow') {
       ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx));
-      ctx.strokeStyle = '#6b4220';
-      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // fletching (red and white feathers)
+      for (const [sd, col] of [
+        [-1, '#e04040'],
+        [1, '#ffffff'],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(-19, sd * 7);
+        ctx.lineTo(-26, sd * 7);
+        ctx.lineTo(-22, 0);
+        ctx.closePath();
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = '#1d1530';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      // shaft
+      ctx.strokeStyle = '#1d1530';
+      ctx.lineWidth = 5.5;
       ctx.beginPath();
-      ctx.moveTo(-22, 0);
-      ctx.lineTo(14, 0);
+      ctx.moveTo(-23, 0);
+      ctx.lineTo(13, 0);
       ctx.stroke();
-      ctx.fillStyle = '#cfd6e6';
+      ctx.strokeStyle = '#8a5a2a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = '#b07a44';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(22, 0);
-      ctx.lineTo(12, -6);
-      ctx.lineTo(12, 6);
+      ctx.moveTo(-20, -0.8);
+      ctx.lineTo(11, -0.8);
+      ctx.stroke();
+      // steel head
+      ctx.beginPath();
+      ctx.moveTo(23, 0);
+      ctx.lineTo(10, -7);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(10, 7);
+      ctx.closePath();
+      ctx.fillStyle = '#cfd8e0';
       ctx.fill();
-      ctx.fillStyle = '#ff6464';
-      ctx.fillRect(-24, -4, 6, 8);
+      ctx.strokeStyle = '#1d1530';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#8a98a8';
+      ctx.beginPath();
+      ctx.moveTo(23, 0);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(10, 7);
+      ctx.closePath();
+      ctx.fill();
     } else if (s.kind === 'void' && s.star) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = 'rgba(200,140,255,.35)';
@@ -812,16 +854,52 @@ function drawEProjs() {
       ctx.stroke();
     } else if (s.kind === 'ice') {
       ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx) - Math.PI / 2);
-      ctx.fillStyle = '#d8f4ff';
+      // tiny frost trail
+      ctx.fillStyle = 'rgba(223,246,255,.8)';
+      for (let i = 0; i < 3; i++) {
+        ctx.globalAlpha *= 0.75;
+        ctx.beginPath();
+        ctx.arc(Math.sin(G.time * 9 + i * 2) * 3, -28 - i * 9, 3 - i * 0.7, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // two facets
+      ctx.fillStyle = '#dff6ff';
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.lineTo(-9, -14);
+      ctx.lineTo(0, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#8fd0f5';
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.lineTo(9, -14);
+      ctx.lineTo(0, -22);
+      ctx.closePath();
+      ctx.fill();
       ctx.beginPath();
       ctx.moveTo(0, 30);
       ctx.lineTo(-9, -14);
       ctx.lineTo(0, -22);
       ctx.lineTo(9, -14);
       ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#6fb8e8';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#4a8ac0';
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(74,138,192,.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, 28);
+      ctx.lineTo(0, -20);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-5, -11);
+      ctx.lineTo(-2, 12);
       ctx.stroke();
     } else if (s.kind === 'laser') {
       // a short red bolt of light
@@ -847,16 +925,43 @@ function drawEProjs() {
       ctx.lineTo(10, 0);
       ctx.stroke();
     } else if (s.kind === 'slime') {
-      const g = ctx.createRadialGradient(-5, -5, 2, 0, 0, s.r);
-      g.addColorStop(0, '#d8ffc8');
-      g.addColorStop(1, '#3aa83a');
-      ctx.fillStyle = g;
+      const r = s.r;
+      ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx));
+      const wob = 1 + 0.06 * Math.sin(G.time * 16);
+      ctx.scale(wob, 2 - wob);
+      ctx.strokeStyle = '#1f5a24';
+      // the jelly drop: round front, tapered back
       ctx.beginPath();
-      ctx.ellipse(0, 0, s.r * 1.1, s.r * 0.9, 0, 0, TAU);
+      ctx.moveTo(-r * 1.4, 0);
+      ctx.bezierCurveTo(-r * 1.0, -r * 0.6, -r * 0.6, -r * 0.95, 0, -r * 0.95);
+      ctx.arc(0, 0, r * 0.95, -Math.PI / 2, Math.PI / 2);
+      ctx.bezierCurveTo(-r * 0.6, r * 0.95, -r * 1.0, r * 0.6, -r * 1.4, 0);
+      ctx.closePath();
+      let g = EPROJ_GRAD.get(r);
+      if (!g) {
+        g = ctx.createRadialGradient(r * 0.1, -r * 0.35, 2, 0, 0, r * 1.4);
+        g.addColorStop(0, '#c8ffb8');
+        g.addColorStop(0.45, '#7cff6a');
+        g.addColorStop(1, '#3fbf4a');
+        EPROJ_GRAD.set(r, g);
+      }
+      ctx.fillStyle = g;
       ctx.fill();
-      ctx.strokeStyle = '#185a20';
       ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
       ctx.stroke();
+      // glint
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.2, -r * 0.55, r * 0.22, r * 0.12, 0.2, 0, TAU);
+      ctx.fill();
+      // two tiny eyes looking ahead (kept upright-ish)
+      const up = Math.cos(Math.atan2(s.vy, s.vx)) < 0 ? -1 : 1;
+      ctx.fillStyle = '#123a14';
+      ctx.beginPath();
+      ctx.arc(r * 0.45, -r * 0.05 * up, r * 0.13, 0, TAU);
+      ctx.arc(r * 0.45, r * 0.38 * up, r * 0.13, 0, TAU);
+      ctx.fill();
     } else if (s.kind === 'snow') {
       const g = ctx.createRadialGradient(-7, -7, 3, 0, 0, s.r);
       g.addColorStop(0, '#ffffff');
@@ -895,9 +1000,416 @@ function bossIntro(e) {
   }
   G.boss = e;
   G.letterbox = 2.6;
-  banner(bossName(e), '');
-  sfx('horn');
-  G.shake = 18;
+  // 5.0: the three bosses of the world arrive in a short cinematic, with a title card; the two of the sky keep theirs
+  if (BIN[e.kind]) {
+    G.sq = { k: 'bin', e, t: 0, ev: {}, x0: e.x };
+    G.letterbox = 0;
+    G.banner = null;
+    bossCard(e, 1.5);
+  } else {
+    banner(bossName(e), '');
+    sfx('horn');
+    G.shake = 18;
+  } // (the Devourer and the Seraph keep their own entrance, which names them)
+}
+// ---- the entrance of a boss (5.0) ----
+const BIN_LEN = 4.6;
+const BOSS_TITLE = {
+  slimeKing: 'Souverain de la Gelée',
+  yetiKing: 'Maître des Montagnes gelées',
+  dragon: 'Gardien du Feu éternel',
+  devourer: 'Celui qui mange les étoiles',
+  seraph: 'L’Ange des Cieux',
+};
+// where each one ends up: x on the ground (or in the air), and its cinematic
+const BIN = {
+  slimeKing: { x: W - 430 },
+  yetiKing: { x: W - 400 },
+  dragon: { x: W - 430, y: 380 },
+};
+function bossCard(e, delay) {
+  G.bossCard = {
+    n: bossName(e),
+    sub: hardSkin(e) ? 'Version cauchemar' : BOSS_TITLE[e.kind] || '',
+    at: G.time + delay,
+    col: EK[e.kind].col,
+  };
+}
+function upBossIn(dt) {
+  const Q = G.sq,
+    e = Q.e,
+    B = BIN[e.kind];
+  let T = Q.t;
+  const once = k => (Q.ev[k] ? false : (Q.ev[k] = 1)),
+    ez = k => k * k * (3 - 2 * k);
+  G.letterbox = T < 0.25 ? 2.6 - T : Math.min(2.3, BIN_LEN - T); // (the black bars of the cinema)
+  if (Q.skip && T < BIN_LEN - 0.4) {
+    Q.t = T = BIN_LEN - 0.4;
+    G.bossCard && (G.bossCard.at = Math.min(G.bossCard.at, G.time - 2.6));
+  }
+  if (e.kind === 'slimeKing') {
+    // he falls from the sky, lands with a splash, bounces, and his crown flashes
+    e.x = B.x;
+    if (T < 0.25) e.jy = -1400;
+    else if (T < 0.95) {
+      const k = (T - 0.25) / 0.7;
+      e.jy = -1400 * (1 - k * k);
+    } else {
+      e.jy =
+        T < 2.2
+          ? -70 * Math.abs(Math.sin((T - 0.95) * 7.5)) * Math.max(0, 1 - (T - 0.95) / 1.2)
+          : 0;
+    }
+    e.y = GROUND + e.jy;
+    if (T > 0.25 && once('whistle')) sfx('whoosh');
+    if (T >= 0.95 && once('land')) {
+      G.shake = 30;
+      G.flash = 0.25;
+      sfx('thud');
+      sfx('splash');
+      sfx('boom');
+      part('sring', e.x, GROUND, 0, 0, 0.6, 420, '#9dff9d');
+      part('ring', e.x, GROUND, 0, 0, 0.5, 220, '#d8ffd0');
+      for (let i = 0; i < 26; i++)
+        part(
+          'chunk',
+          e.x + rnd(-60, 60),
+          GROUND - 40,
+          rnd(-620, 620),
+          rnd(-820, -260),
+          1.6,
+          0,
+          ['#6fe36b', '#9dff9d', '#3fb83a'][i % 3],
+          { g: 1400, w: rnd(10, 22), h: rnd(10, 18), vr: rnd(-6, 6) }
+        );
+      for (let i = 0; i < 16; i++)
+        part(
+          'smoke',
+          e.x + rnd(-180, 180),
+          GROUND - 8,
+          rnd(-260, 260),
+          rnd(-80, -10),
+          0.9,
+          rnd(18, 34),
+          'rgba(140,230,140,.45)'
+        );
+    }
+    if (T > 1.9 && once('crown')) {
+      sfx('fanfare');
+      const cy = GROUND - e.h - 30;
+      burst(e.x, cy, '#ffe28a', 30, 420);
+      part('sring', e.x, cy, 0, 0, 0.5, 120, '#ffe28a');
+      for (let i = 0; i < 8; i++)
+        part(
+          'star',
+          e.x + rnd(-60, 60),
+          cy + rnd(-30, 20),
+          rnd(-80, 80),
+          rnd(-160, -40),
+          1,
+          6,
+          '#fff3b0'
+        );
+    }
+  } else if (e.kind === 'yetiKing') {
+    // out of a blizzard, he stomps in; his roar blows frost over the arena and brings down icicles
+    const k = clamp(T / 1.9, 0, 1);
+    e.x = Q.x0 + (B.x - Q.x0) * ez(k);
+    if (T < 2.4 && Math.random() < 0.9)
+      for (let i = 0; i < 3; i++)
+        part(
+          'spark',
+          W + 20,
+          rnd(60, GROUND),
+          rnd(-1500, -900),
+          rnd(-60, 120),
+          1.4,
+          rnd(3, 6),
+          '#ffffff'
+        );
+    if (T < 1.9) {
+      const st = Math.floor(T / 0.42);
+      if (once('st' + st)) {
+        G.shake = Math.max(G.shake, 12);
+        sfx('thud');
+        for (let i = 0; i < 6; i++)
+          part(
+            'smoke',
+            e.x + rnd(-50, 50),
+            GROUND - 6,
+            rnd(-120, 120),
+            rnd(-60, -10),
+            0.8,
+            rnd(14, 24),
+            'rgba(235,245,255,.6)'
+          );
+      }
+    }
+    if (T > 2.0 && once('roar')) {
+      G.shake = 34;
+      G.flash = 0.2;
+      sfx('horn');
+      sfx('wind');
+      sfx('rumble');
+    }
+    if (T > 2.0 && T < 3.0) {
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI + rnd(-0.35, 0.35),
+          v = rnd(700, 1200);
+        part(
+          'smoke',
+          e.x - 50,
+          GROUND - e.h + 50,
+          Math.cos(a) * v,
+          Math.sin(a) * v,
+          0.9,
+          rnd(16, 30),
+          'rgba(150,215,255,.55)',
+          { drag: 1.5 }
+        );
+        part(
+          'spark',
+          e.x - 50,
+          GROUND - e.h + 50,
+          Math.cos(a) * v * 1.2,
+          Math.sin(a) * v * 1.2,
+          0.8,
+          rnd(3, 6),
+          '#e8f8ff'
+        );
+      }
+    } // (an icy blue breath, full of frost)
+    if (T > 2.2 && T < 3.4 && Math.random() < 0.35)
+      part('chunk', rnd(120, W - 120), -30, 0, rnd(200, 400), 2, 0, '#e8f8ff', {
+        g: 1600,
+        w: 7,
+        h: 26,
+        vr: 0,
+      });
+  } else if (e.kind === 'dragon') {
+    // the ground shakes, the dragon rises out of the lava, roars and breathes fire
+    e.x = B.x;
+    const k = ez(clamp((T - 0.3) / 1.8, 0, 1));
+    e.y = GROUND + 380 - (GROUND + 380 - B.y) * k + (T > 2.1 ? Math.sin((T - 2.1) * 3) * 8 : 0);
+    if (T < 2.1) {
+      G.shake = Math.max(G.shake, 6 + 8 * k);
+      if (Math.random() < 0.6)
+        part(
+          'fire',
+          e.x + rnd(-260, 120),
+          GROUND + 4,
+          rnd(-60, 60),
+          rnd(-520, -240),
+          rnd(0.6, 1.1),
+          rnd(8, 16),
+          'orange'
+        );
+    }
+    if (T > 0.1 && once('rumble')) sfx('rumble');
+    if (T > 1.0 && once('rise')) {
+      sfx('whoosh');
+      sfx('splash');
+    }
+    if (T > 2.2 && once('roar')) {
+      G.shake = 30;
+      sfx('horn');
+      sfx('fireup');
+      G.lights.push({ x: e.x - 320, y: e.y + 40, r: 360, c: '#ff8a3d', l: 1.2, ml: 1.2 });
+    }
+    if (T > 2.2 && T < 3.3) {
+      G.shake = Math.max(G.shake, 8);
+      const w0 = WZ[0],
+        aim = Math.atan2(GROUND - 120 - (e.y + 10), w0.x + 160 - (e.x - 120));
+      for (let i = 0; i < 9; i++) {
+        const a = aim + rnd(-0.1, 0.1),
+          v = rnd(900, 1300);
+        part(
+          'fire',
+          e.x - 120,
+          e.y + 10,
+          Math.cos(a) * v,
+          Math.sin(a) * v,
+          rnd(0.35, 0.6),
+          rnd(8, 18),
+          'orange',
+          { drag: 1.6 }
+        );
+      }
+      for (let i = 0; i < 2; i++) {
+        const a = aim + rnd(-0.06, 0.06),
+          v = rnd(1300, 1700);
+        part('spark', e.x - 120, e.y + 10, Math.cos(a) * v, Math.sin(a) * v, 0.4, 5, '#fff2a0');
+      }
+    } // (a stream of fire, aimed at the wizard: it stops short of him)
+    if (Math.random() < 0.5)
+      part(
+        'fire',
+        rnd(0, W),
+        GROUND + 10,
+        rnd(-20, 20),
+        rnd(-260, -120),
+        rnd(0.8, 1.6),
+        rnd(3, 6),
+        'orange'
+      );
+  }
+  if (T >= BIN_LEN) {
+    // the fight begins
+    if (B.y) {
+      e.y = B.y;
+      e.cruise = B.y;
+    } else {
+      e.jy = 0;
+      e.y = GROUND;
+    }
+    e.x = B.x;
+    e.boss.t = 0;
+    e.boss.atk = 1.6;
+    e.boss.hop = 0.8;
+    G.sq = null;
+    G.letterbox = 0;
+  }
+}
+function drawBossIn() {
+  const Q = G.sq,
+    e = Q.e,
+    T = Q.t;
+  // a dark vignette, the colour of the boss's land
+  const a = Math.min(1, T * 3, (BIN_LEN - T) * 2.5) * 0.5,
+    g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(8,4,20,${a})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  if (e.kind === 'yetiKing' && T > 2.0) {
+    const f = clamp((T - 2.0) * 3, 0, 1) * clamp((BIN_LEN - T) * 1.5, 0, 1),
+      fg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.9);
+    fg.addColorStop(0, 'rgba(220,240,255,0)');
+    fg.addColorStop(1, `rgba(220,240,255,${0.55 * f})`);
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 0, W, H);
+  } // (frost on the screen)
+  if (e.kind === 'dragon' && T > 2.2 && T < 3.4) {
+    const f = Math.sin(((T - 2.2) / 1.2) * Math.PI) * 0.22;
+    ctx.fillStyle = `rgba(255,120,30,${f})`;
+    ctx.fillRect(0, 0, W, H);
+  } // (the heat of its breath)
+  if (e.kind === 'slimeKing' && T > 0.2 && T < 0.95) {
+    const k = (T - 0.2) / 0.75,
+      r = 40 + 120 * k;
+    ctx.fillStyle = `rgba(0,0,0,${0.35 * k})`;
+    ctx.beginPath();
+    ctx.ellipse(BIN.slimeKing.x, GROUND + 4, r * 1.6, r * 0.25, 0, 0, TAU);
+    ctx.fill();
+  } // (his shadow grows on the ground)
+  if (T > 0.6 && T < BIN_LEN - 0.3) {
+    ctx.save();
+    ctx.globalAlpha = 0.65 * Math.min(1, (T - 0.6) * 2);
+    ctx.font = '700 22px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText('Touche l’écran pour passer ⏭', W / 2, H - 22);
+    ctx.restore();
+  }
+}
+// the title card: an ink swash, the name in gold, its title, a gold line
+function drawBossCard() {
+  const C = G.bossCard;
+  if (!C) return;
+  const T = G.time - C.at;
+  if (T < 0) return;
+  if (T > 3.4) {
+    G.bossCard = null;
+    return;
+  }
+  const out = T > 2.8 ? 1 - (T - 2.8) / 0.6 : 1,
+    sw = Math.min(1, T / 0.35),
+    ez = 1 - Math.pow(1 - sw, 3),
+    cx = W / 2,
+    cy = H * 0.3;
+  ctx.save();
+  ctx.globalAlpha = out;
+  // the swash of ink, with ragged ends
+  const hw = 520 * ez;
+  ctx.fillStyle = 'rgba(12,6,24,.82)';
+  ctx.beginPath();
+  ctx.moveTo(cx - hw, cy - 6);
+  for (let i = 0; i <= 20; i++) {
+    const x = cx - hw + (2 * hw * i) / 20;
+    ctx.lineTo(x, cy - 62 + Math.sin(i * 2.3) * 5);
+  }
+  ctx.lineTo(cx + hw + 30 * ez, cy + 4);
+  for (let i = 20; i >= 0; i--) {
+    const x = cx - hw + (2 * hw * i) / 20;
+    ctx.lineTo(x, cy + 66 + Math.sin(i * 1.7) * 6);
+  }
+  ctx.lineTo(cx - hw - 30 * ez, cy + 8);
+  ctx.closePath();
+  ctx.fill();
+  // the name, coming in big then settling
+  const k = clamp((T - 0.15) / 0.35, 0, 1),
+    sc = 1 + (1 - k) * 0.5 + Math.max(0, Math.sin(k * Math.PI)) * 0.06;
+  if (k > 0) {
+    ctx.save();
+    ctx.translate(cx, cy + 4);
+    ctx.scale(sc, sc);
+    ctx.globalAlpha = out * k;
+    ctx.font = '900 66px "Cinzel Decorative", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const gg = ctx.createLinearGradient(0, -30, 0, 30);
+    gg.addColorStop(0, '#fff6c8');
+    gg.addColorStop(0.5, '#f6c453');
+    gg.addColorStop(1, '#b07a1a');
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#1a0a2a';
+    ctx.strokeText(C.n, 0, 0);
+    ctx.fillStyle = gg;
+    ctx.fillText(C.n, 0, 0);
+    ctx.restore();
+  }
+  // its title, and a gold line drawn from the middle
+  const s2 = clamp((T - 0.5) / 0.4, 0, 1);
+  if (s2 > 0) {
+    ctx.globalAlpha = out * s2;
+    ctx.font = 'italic 700 28px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e8dcff';
+    ctx.fillText(C.sub, cx, cy + 50);
+    ctx.strokeStyle = '#f6c453';
+    ctx.lineWidth = 2.5;
+    const lw = 300 * s2;
+    ctx.beginPath();
+    ctx.moveTo(cx - lw, cy + 30);
+    ctx.lineTo(cx + lw, cy + 30);
+    ctx.stroke();
+    ctx.fillStyle = '#f6c453';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 24);
+    ctx.lineTo(cx + 7, cy + 30);
+    ctx.lineTo(cx, cy + 36);
+    ctx.lineTo(cx - 7, cy + 30);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // a gleam passes over it, and a few sparks
+  if (T > 0.6 && T < 1.4) {
+    const gx = cx - 600 + ((T - 0.6) / 0.8) * 1200;
+    ctx.globalCompositeOperation = 'lighter';
+    const gl = ctx.createLinearGradient(gx - 80, 0, gx + 80, 0);
+    gl.addColorStop(0, 'rgba(255,240,200,0)');
+    gl.addColorStop(0.5, `rgba(255,240,200,${0.35 * out})`);
+    gl.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(cx - 560, cy - 70, 1120, 140);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+  if (T > 0.2 && T < 0.25 && !C.snd) {
+    C.snd = 1;
+    sfx('clash');
+  }
 }
 function upBoss(e, dt, sf) {
   const D = EK[e.kind],
@@ -1918,7 +2430,20 @@ LEVELS.forEach((L, i) => {
 let ADV = store.get('sw_adv', { stars: {} });
 if (!ADV || !ADV.stars) ADV = { stars: {} };
 if (!ADV.hstars) ADV.hstars = {};
-const codexUnlocked = () => (ADV.stars.l16 || 0) > 0;
+// 5.0.0 unlocks (flag unl5 in the save): the Mage noir comes with the Devourer of stars (l16) in normal mode, the Codex
+// after the end credits (cxGot, set by finEnd). An old save keeps what it had: l16 beaten in normal or the credits seen
+// (halo) → the Codex; l16 beaten in hard → the Mage noir, its scene already seen (dkScene). l16 beaten in normal only:
+// the Mage noir now, and its reward scene once, back on the map (darkSceneOnce, menu.js).
+function unlocks5(A) {
+  if (A.unl5) return;
+  A.cxGot = (A.stars.l16 || 0) > 0 || !!A.halo;
+  A.finSeen = !!A.halo;
+  A.dkScene = ((A.hstars || {}).l16 || 0) > 0;
+  A.unl5 = 1;
+  store.set('sw_adv', A);
+}
+unlocks5(ADV);
+const codexUnlocked = () => !!ADV.cxGot;
 const hardUnlocked = () => (ADV.stars.l16 || 0) > 0;
 const curStars = () => (ADV.hard && hardUnlocked() ? ADV.hstars : ADV.stars);
 /* ----- défis bonus et robes (v4.6) ----- */
@@ -1929,8 +2454,18 @@ const SKINS = {
   givre: { n: 'Robe de givre', c: '#6fb8e8', ic: '❄️', cuff: '#ffffff' },
   magma: { n: 'Robe de magma', c: '#3a1712', ic: '🌋', cuff: '#ff8a2a' },
   cosmos: { n: 'Robe cosmique', c: '#24124a', ic: '🌌', cuff: '#ffe28a' },
-  celeste: { n: 'Robe céleste', c: '#efe6cc', ic: '🪽', cuff: '#d8b04a' },
+  celeste: { n: 'Robe céleste', c: '#fff3d6', ic: '🪽', cuff: '#d8b04a', cape: '#9cc8f0' },
   devore: { n: 'Robe du Séraphin dévoré', c: '#3a1a5c', ic: '👁️', cuff: '#c9a6ff' }, // (4.7.3: the choir's bonus level)
+  // two secret pyjamas, for the little cousins: a wizard named Amélia (or Amelia) wears the unicorn, one named Robin the blue monster
+  licorne: {
+    n: 'Pyjama licorne d’Amélia',
+    c: '#f2d8ef',
+    ic: '🦄',
+    cuff: '#f59ac4',
+    cape: '#c9a8ec',
+    egg: 'amelia',
+  },
+  monstre: { n: 'Pyjama monstre de Robin', c: '#5aa6ef', ic: '👾', cuff: '#2f6cb8', egg: 'robin' },
 };
 const BONUS = [
   {
@@ -2009,10 +2544,23 @@ const robesOwned = () => Object.keys(ADV.robes || {}).filter(k => SKINS[k]).leng
 const heatCap = () => 1 + 0.1 * robesOwned();
 // the heat a shot adds, for this wizard: every robe owned lets the player's wand take a little more
 const heatMul = w => (w === WZ[0] && G.mode !== 'duel' ? 1 / heatCap() : 1);
-const robeCol = w =>
-  w && w.skin && SKINS[w.skin] && (ADV.robes || {})[w.skin]
-    ? SKINS[w.skin].c
-    : (w && w.robe) || '#6b4cff';
+// the secret pyjama a wizard's name gives (accents and capitals do not matter), or null
+const eggSkin = w => {
+  const n = ((w && w.name) || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+  for (const k in SKINS) if (SKINS[k].egg && SKINS[k].egg === n) return k;
+  return null;
+};
+// the robe a wizard wears: a secret pyjama first, then a bonus robe that was won
+const wSkin = w =>
+  eggSkin(w) || (w && w.skin && SKINS[w.skin] && (ADV.robes || {})[w.skin] ? w.skin : null);
+const robeCol = w => {
+  const k = wSkin(w);
+  return k ? SKINS[k].c : (w && w.robe) || '#6b4cff';
+};
 const bonusOpen = B =>
   B.parent
     ? !!(ADV.robes || {})[BONUS.find(p => p.id === B.parent).skin]
@@ -2079,18 +2627,18 @@ function skinBack(c, k, t) {
     // two feathered wings, beating slowly
     for (const sd of [-1, 1]) {
       c.save();
-      c.translate(sd * 6, -68);
-      c.scale(sd * 1.3, 1.3);
+      c.translate(sd * 10, -52);
+      c.scale(sd * 1.45, 1.4);
       c.rotate(Math.sin(t * 2.4) * 0.12);
       // long flight feathers fanning out, then a row of small round ones over their roots
-      for (let f = 0; f < 6; f++) {
-        const a = Math.PI - 0.3 + f * 0.25,
-          L = 50 - Math.abs(f - 2.5) * 5; // from out-and-down to out-and-up
+      for (let f = 0; f < 5; f++) {
+        const a = Math.PI - 0.5 + f * 0.32,
+          L = 50 - Math.abs(f - 2) * 6; // from out-and-down to out-and-up
         c.save();
         c.rotate(a);
-        c.fillStyle = f % 2 ? '#fffaf0' : '#f6ead0';
+        c.fillStyle = f % 2 ? '#fff6dc' : '#f8e6b8';
         c.strokeStyle = '#b88a2e';
-        c.lineWidth = 1.3;
+        c.lineWidth = 2;
         c.beginPath();
         c.moveTo(0, -3);
         c.bezierCurveTo(L * 0.35, -13, L * 0.8, -11, L, -2);
@@ -2106,9 +2654,9 @@ function skinBack(c, k, t) {
         c.stroke();
         c.restore();
       }
-      c.fillStyle = '#fffdf6';
-      c.strokeStyle = '#c9a24a';
-      c.lineWidth = 1.2;
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#b88a2e';
+      c.lineWidth = 1.8;
       for (let f = 0; f < 4; f++) {
         const a = Math.PI - 0.15 + f * 0.32;
         c.beginPath();
@@ -2264,6 +2812,57 @@ function skinBack(c, k, t) {
       c.fill();
     }
     c.restore();
+  } else if (k === 'licorne') {
+    // a rainbow tail, swishing
+    const sw = Math.sin(t * 2.4) * 4;
+    ['#f59ac4', '#f9d46a', '#b9a0f0', '#8cc8f2'].forEach((col, i) => {
+      const o = i * 4;
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(-20, -32 + o);
+      c.quadraticCurveTo(-46 - sw, -36 + o, -52 - sw, -8 + o * 0.6);
+      c.quadraticCurveTo(-40, -16 + o * 0.7, -20, -22 + o);
+      c.closePath();
+      c.fill();
+    });
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-20, -32);
+    c.quadraticCurveTo(-46 - sw, -36, -52 - sw, -8);
+    c.moveTo(-20, -10);
+    c.quadraticCurveTo(-36, -6, -52 - sw, 2);
+    c.stroke();
+  } else if (k === 'monstre') {
+    // a spiky monster tail
+    const sw = Math.sin(t * 2) * 3,
+      P0 = [-20, -28],
+      P1 = [-48 - sw, -30],
+      P2 = [-56 - sw, -4];
+    c.fillStyle = '#5aa6ef';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(...P0);
+    c.quadraticCurveTo(...P1, ...P2);
+    c.quadraticCurveTo(-42, -14, -20, -14);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#7a5ad0';
+    c.lineWidth = 1.6;
+    for (const u of [0.3, 0.55, 0.8]) {
+      const q = (a, b, cc) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * cc,
+        x = q(P0[0], P1[0], P2[0]),
+        y = q(P0[1], P1[1], P2[1]);
+      c.beginPath();
+      c.moveTo(x - 4, y + 1);
+      c.lineTo(x - 1 - u * 4, y - 9);
+      c.lineTo(x + 4, y - 1);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
   } else if (k === 'givre') {
     // cold mist at the feet
     const g = c.createRadialGradient(0, -2, 4, 0, -2, 58);
@@ -2743,6 +3342,97 @@ function skinDecor(c, k, t) {
       c.lineTo(x + 2.4, -5);
       c.fill();
     }
+  } else if (k === 'licorne') {
+    const sh = c.createLinearGradient(-36, 0, 36, 0);
+    sh.addColorStop(0, 'rgba(150,120,200,.35)');
+    sh.addColorStop(0.6, 'rgba(255,255,255,0)');
+    c.fillStyle = sh;
+    c.fillRect(-40, -76, 80, 78);
+    // little stars, a rainbow hem, and the heart with the A
+    c.fillStyle = '#f7b6d2';
+    for (const [x, y] of [
+      [-18, -24],
+      [17, -18],
+      [-15, -60],
+      [14, -64],
+      [2, -14],
+    ]) {
+      c.save();
+      c.translate(x, y);
+      starPath(c, 3.4, 1.4, 5);
+      c.fill();
+      c.restore();
+    }
+    ['#f59ac4', '#f9d46a', '#b9a0f0', '#8cc8f2'].forEach((col, i) => {
+      c.fillStyle = col;
+      c.fillRect(-40, -11 + i * 2.8, 80, 2.8);
+    });
+    c.fillStyle = '#e2468e';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(0, -33);
+    c.bezierCurveTo(-14, -42, -10, -55, 0, -49);
+    c.bezierCurveTo(10, -55, 14, -42, 0, -33);
+    c.fill();
+    c.stroke();
+    c.font = 'italic 700 12px Georgia, serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#fff';
+    c.fillText('A', 0, -43);
+  } else if (k === 'monstre') {
+    const sh = c.createLinearGradient(-36, 0, 36, 0);
+    sh.addColorStop(0, 'rgba(20,40,110,.35)');
+    sh.addColorStop(0.6, 'rgba(255,255,255,0)');
+    c.fillStyle = sh;
+    c.fillRect(-40, -76, 80, 78);
+    // a light belly, little tufts of fur, the R badge and two clawed paws at the hem
+    c.fillStyle = '#bfe0ff';
+    c.beginPath();
+    c.ellipse(1, -24, 16, 20, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#2f6cb8';
+    c.lineWidth = 1.2;
+    for (const [x, y] of [
+      [-24, -14],
+      [-18, -46],
+      [22, -30],
+      [16, -60],
+      [-10, -66],
+    ]) {
+      c.beginPath();
+      c.moveTo(x - 3, y + 2);
+      c.lineTo(x, y - 2);
+      c.lineTo(x + 3, y + 2);
+      c.stroke();
+    }
+    c.fillStyle = '#f8d264';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.arc(0, -30, 8.5, 0, TAU);
+    c.fill();
+    c.stroke(); /* (under the beard) */
+    c.font = 'italic 700 12px Georgia, serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#173f8f';
+    c.fillText('R', 0, -29.5);
+    for (const x of [-17, 17]) {
+      c.fillStyle = '#2f6cb8';
+      c.beginPath();
+      c.ellipse(x, -2, 12, 7, 0, Math.PI, TAU);
+      c.fill();
+      c.strokeStyle = '#fff';
+      c.lineWidth = 1.4;
+      for (let k2 = -1; k2 <= 1; k2++) {
+        c.beginPath();
+        c.moveTo(x + k2 * 4, -3);
+        c.lineTo(x + k2 * 4, 0);
+        c.stroke();
+      }
+    }
   } else if (k === 'celeste') {
     const sh = c.createLinearGradient(-36, 0, 36, 0);
     sh.addColorStop(0, 'rgba(255,255,255,0)');
@@ -3055,6 +3745,142 @@ function skinHat(c, k, t, hat) {
       c.ellipse(tx + 2, hy + dy, 15, 4.5, rot, a0, a1);
       c.stroke();
     }
+  } else if (k === 'licorne') {
+    // the hood of a unicorn: a rainbow mane down the back, two ears, a golden horn
+    c.fillStyle = '#efe6fb';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.ellipse(2, -98, 30, 7, 0, 0, TAU);
+    c.fill();
+    c.beginPath();
+    c.moveTo(-18, -100);
+    c.quadraticCurveTo(-4, -130, tx, ty);
+    c.quadraticCurveTo(6, -140, 22, -100);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    hat = '#efe6fb'; // (a white hood, not a grey hat)
+    c.lineCap = 'round';
+    ['#f59ac4', '#f9d46a', '#b9a0f0', '#8cc8f2'].forEach((col, i) => {
+      c.strokeStyle = col;
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(-6 - i * 4, -126 + i * 4);
+      c.quadraticCurveTo(-24 - i * 4, -114 + i * 3, -24 - i * 3.5, -86 + i * 2);
+      c.stroke();
+    });
+    c.lineCap = 'butt'; // (a rainbow mane, band by band)
+    for (const [x0, xt, x1] of [
+      [-14, -22, -6],
+      [14, 26, 20],
+    ]) {
+      c.fillStyle = hat;
+      c.strokeStyle = '#1a0a2a';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x0, -103);
+      c.lineTo(xt, -126);
+      c.lineTo(x1, -106);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#f7b6d2';
+      c.beginPath();
+      c.moveTo(x0 * 0.85 + x1 * 0.15, -105);
+      c.lineTo(xt * 0.85 + x0 * 0.15, -120);
+      c.lineTo(x1 * 0.8 + x0 * 0.2, -107);
+      c.closePath();
+      c.fill();
+    }
+    const hg = c.createLinearGradient(0, -146, 10, -114);
+    hg.addColorStop(0, '#fff3b0');
+    hg.addColorStop(0.5, '#f3c94a');
+    hg.addColorStop(1, '#b8861c');
+    c.fillStyle = hg;
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-3, -114);
+    c.lineTo(14, -148);
+    c.lineTo(9, -111);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.strokeStyle = '#9a6a10';
+    c.lineWidth = 1.1;
+    for (let i = 1; i < 4; i++) {
+      const u = i / 4;
+      c.beginPath();
+      c.moveTo(-3 + 17 * u - 4 * (1 - u), -114 - 34 * u);
+      c.lineTo(9 + 5 * u, -111 - 37 * u + 3);
+      c.stroke();
+    }
+  } else if (k === 'monstre') {
+    // the hood of a monster: one big eye that looks around, two horns, spines down the back, teeth along the brim
+    const P0 = [-18, -100],
+      P1 = [-4, -130],
+      P2 = [tx, ty];
+    c.fillStyle = '#7a5ad0';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 1.6;
+    for (const u of [0.25, 0.5, 0.72]) {
+      const q = (a, b, cc) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * cc,
+        x = q(P0[0], P1[0], P2[0]),
+        y = q(P0[1], P1[1], P2[1]);
+      c.beginPath();
+      c.moveTo(x + 1, y - 5);
+      c.lineTo(x - 9, y - 1);
+      c.lineTo(x + 1, y + 4);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    for (const [x0, xt, yt, x1] of [
+      [-12, -28, -130, -4],
+      [14, 32, -128, 22],
+    ]) {
+      c.fillStyle = '#f6ead0';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x0, -104);
+      c.quadraticCurveTo((x0 + xt) / 2 - (xt < 0 ? 6 : -6), -114, xt, yt);
+      c.quadraticCurveTo((x1 + xt) / 2, -114, x1, -106);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    const ix = Math.sin(t * 0.9) * 3,
+      iy = Math.cos(t * 1.3) * 1.2;
+    c.fillStyle = '#fff';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(2, -122, 10, 8.5, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#3a86e0';
+    c.beginPath();
+    c.arc(2 + ix, -122 + iy, 4.6, 0, TAU);
+    c.fill();
+    c.fillStyle = '#10122a';
+    c.beginPath();
+    c.arc(2 + ix, -122 + iy, 2.3, 0, TAU);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(0.8 + ix, -123.4 + iy, 1.2, 0, TAU);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.lineWidth = 1;
+    for (const x of [-10, -4, 2, 15, 21]) {
+      c.beginPath();
+      c.moveTo(x - 2.4, -95.5);
+      c.lineTo(x, -90.5);
+      c.lineTo(x + 2.4, -95.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
   } else if (k === 'celeste') {
     c.fillStyle = '#d8b04a';
     c.beginPath();
@@ -3135,7 +3961,18 @@ function skinAura(c, k, t) {
     } else if (k === 'celeste') {
       c.fillStyle = `rgba(255,220,120,${fade})`;
       skSpark(c, bx + Math.sin(t * 1.5 + i) * 10, -160 + ph * 150, 2.6 + (i % 2));
-    } else if (k === 'devore') {
+    } else if (k === 'licorne') {
+      c.fillStyle = `rgba(${['245,154,196', '249,212,106', '185,160,240', '140,200,242'][i % 4]},${fade})`;
+      skSpark(c, bx + Math.sin(t * 1.5 + i) * 10, -10 - ph * 150, 2.6 + (i % 2));
+    } // (rainbow sparkles rising)
+    else if (k === 'monstre') {
+      c.strokeStyle = `rgba(150,200,255,${0.8 * fade})`;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(bx + Math.sin(t * 2 + i) * 6, -8 - ph * 120, 2 + (i % 3), 0, TAU);
+      c.stroke();
+    } // (little bubbles)
+    else if (k === 'devore') {
       // golden sparks falling on one side, motes of void rising on the other
       if (i % 2) {
         c.fillStyle = `rgba(255,220,120,${fade})`;
@@ -3418,15 +4255,10 @@ function mapBonusProp(c, B, x, y, t) {
     // one big note puffing out
     const ph = (t * 0.45) % 1;
     c.globalAlpha = Math.min(1, (1 - ph) * 1.6);
-    c.font = '900 18px sans-serif';
-    c.textAlign = 'center';
-    c.lineWidth = 3;
-    c.strokeStyle = ink;
+    // a drawn note (was a text glyph)
     const nx = x + 6 + Math.sin(ph * 5) * 4,
       ny = y - 44 - ph * 18;
-    c.strokeText('♪', nx, ny);
-    c.fillStyle = '#ffffff';
-    c.fillText('♪', nx, ny);
+    MAP2.note(c, nx, ny, ink);
     c.globalAlpha = 1;
     h = 68;
   } else if (B.game === 'billard') {
@@ -3590,7 +4422,8 @@ function mapBonusDraw(c, t) {
     const ph = mapBonusProp(c, B, x, y, t);
     c.font = '18px sans-serif';
     c.textAlign = 'center';
-    c.fillText(won ? SKINS[B.skin].ic : B.ic, x, y - ph - 8 + bob);
+    c.fillStyle = '#fff';
+    MAP2.bonusIcon(c, won ? B.skin : null, x, y - ph - 14 + bob); // drawn badge instead of an emoji
     if (!won) {
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -3604,13 +4437,19 @@ function mapBonusDraw(c, t) {
       c.restore();
     }
     if (near || won || kid) {
-      c.font = '900 11px Nunito, sans-serif';
-      c.lineWidth = 3;
+      // at least ~12 px on screen (they were ~8 px in the overview)
+      const C2 = MAP.cam,
+        dk = MAP.cv.width / (MAP.cv.getBoundingClientRect().width || MAP.cv.width),
+        fs = clamp((12.5 * dk) / ((C2 && C2.s) || 1), 11, 24),
+        ly = y + 7 + fs;
+      c.font = `900 ${fs.toFixed(1)}px Nunito, sans-serif`;
+      c.lineWidth = Math.max(3, fs * 0.28);
+      c.lineJoin = 'round';
       c.strokeStyle = 'rgba(20,10,40,.8)';
       const s = kid ? '👁️ Niveau bonus !' : won ? '✔ Robe gagnée' : 'Défi bonus !';
-      c.strokeText(s, x, y + 18);
+      c.strokeText(s, x, ly);
       c.fillStyle = kid ? '#d9a6ff' : won ? '#9dffb0' : '#ffd76e';
-      c.fillText(s, x, y + 18);
+      c.fillText(s, x, ly);
     }
     c.textAlign = 'left';
   }
@@ -3730,7 +4569,7 @@ function bgWiz(c, x, y, s, t, skin, noHat) {
   // noHat: (the basket game) no shadow of its own; his hat stays, behind the basket
   const w = WZ[0],
     col = skin ? SKINS[skin].c : robeCol(w),
-    sk = skin || ((ADV.robes || {})[w.skin] ? w.skin : null);
+    sk = skin || wSkin(w);
   c.save();
   c.translate(x, y);
   c.scale(s, s);
@@ -7918,6 +8757,7 @@ function biBG(c, W, H) {
   }
   c.restore();
 }
+// Billard cosmique (5.0.0 art): the planet ring goes behind and in front of the planet
 function biPlanet(c, p, t, i) {
   c.save();
   c.translate(p.x, p.y);
@@ -7938,6 +8778,23 @@ function biPlanet(c, p, t, i) {
     c.stroke();
   }
   c.setLineDash([]);
+  const ring = (a0, a1) => {
+    c.save();
+    c.rotate(-0.3);
+    for (const [rx, ry, lw, col] of [
+      [1.75, 0.4, 11, 'rgba(120,100,70,.55)'],
+      [1.75, 0.4, 7, '#e0d0a0'],
+      [1.5, 0.33, 3, 'rgba(255,248,220,.75)'],
+    ]) {
+      c.strokeStyle = col;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.ellipse(0, 0, p.r * rx, p.r * ry, 0, a0, a1);
+      c.stroke();
+    }
+    c.restore();
+  };
+  if (i === 0) ring(Math.PI, TAU); // back half, behind the planet
   c.save();
   c.beginPath();
   c.arc(0, 0, p.r, 0, TAU);
@@ -7948,20 +8805,302 @@ function biPlanet(c, p, t, i) {
   g.addColorStop(1, shade(p.col, -0.6));
   c.fillStyle = g;
   c.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
-  c.fillStyle = 'rgba(255,255,255,.12)';
+  c.fillStyle = 'rgba(255,255,255,.16)';
   for (let k = -2; k <= 2; k++) {
     c.beginPath();
-    c.ellipse(0, k * p.r * 0.38 + Math.sin(t * 0.5 + k) * 3, p.r * 1.2, p.r * 0.09, 0.15, 0, TAU);
+    c.ellipse(0, k * p.r * 0.38 + Math.sin(t * 0.5 + k) * 3, p.r * 1.2, p.r * 0.1, 0.15, 0, TAU);
     c.fill();
   }
+  // terminator: night side
+  const sh = c.createLinearGradient(-p.r, -p.r, p.r, p.r);
+  sh.addColorStop(0.45, 'rgba(10,0,30,0)');
+  sh.addColorStop(1, 'rgba(10,0,30,.55)');
+  c.fillStyle = sh;
+  c.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
   c.restore();
-  if (i === 0) {
-    c.strokeStyle = 'rgba(255,240,200,.55)';
-    c.lineWidth = 5;
+  c.strokeStyle = 'rgba(26,16,48,.9)';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.arc(0, 0, p.r, 0, TAU);
+  c.stroke();
+  if (i === 0) ring(0, Math.PI); // front half, over the planet
+  c.restore();
+}
+
+// the launcher: an outlined asteroid with craters, a tiny Titi (or the bonus-robe wizard) and a wooden slingshot
+function biLauncher(c, L, t) {
+  const OL = '#1a1030';
+  c.save();
+  c.translate(L.x - 30, L.y + 80);
+  c.lineJoin = 'round';
+  const pts = [];
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU,
+      r = i % 3 ? 100 : 88;
+    pts.push([Math.cos(a) * r, Math.sin(a) * r * 0.45]);
+  }
+  const rock = () => {
     c.beginPath();
-    c.ellipse(0, 0, p.r * 1.7, p.r * 0.35, -0.35, Math.PI * 1.02, Math.PI * 1.98);
+    for (let i = 0; i <= 14; i++) {
+      const p = pts[i % 14],
+        q = pts[(i + 1) % 14],
+        m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      i ? c.quadraticCurveTo(p[0], p[1], m[0], m[1]) : c.moveTo(m[0], m[1]);
+    }
+    c.closePath();
+  };
+  // underside (thickness) then the top face
+  c.save();
+  c.translate(0, 16);
+  rock();
+  c.fillStyle = '#3a3050';
+  c.fill();
+  c.strokeStyle = OL;
+  c.lineWidth = 4;
+  c.stroke();
+  c.restore();
+  rock();
+  const ag = c.createLinearGradient(0, -45, 0, 45);
+  ag.addColorStop(0, '#9a90b4');
+  ag.addColorStop(1, '#6a6080');
+  c.fillStyle = ag;
+  c.fill();
+  c.strokeStyle = OL;
+  c.lineWidth = 4;
+  c.stroke();
+  for (const [x, y, r] of [
+    [-48, 6, 13],
+    [24, 16, 9],
+    [58, -8, 7],
+    [-10, -22, 6],
+  ]) {
+    c.fillStyle = '#4a4060';
+    c.beginPath();
+    c.ellipse(x, y, r, r * 0.5, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#b8b0cc';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(x, y, r, r * 0.5, 0, 0.2, Math.PI - 0.2);
     c.stroke();
   }
+  c.restore();
+  if (typeof wSkin === 'function' && wSkin(WZ[0])) bgWiz(c, L.x - 78, L.y + 64, 0.86, t);
+  else {
+    // no bonus robe: a tiny Titi (face, beard, arm and wand) instead of the plain cone
+    c.save();
+    c.translate(L.x - 82, L.y + 66);
+    c.scale(2.1, 2.1);
+    c.fillStyle = 'rgba(0,0,0,.25)';
+    c.beginPath();
+    c.ellipse(0, 2, 17, 4, 0, 0, TAU);
+    c.fill();
+    const rob = robeCol(WZ[0]);
+    tinyTiti(c, t, rob, shade(rob, -0.35), false, 0, Math.sin(t * 2) * 1.2, '#c39bff');
+    c.restore();
+  }
+  // slingshot: outlined wooden fork with a red grip
+  const fork = () => {
+    c.beginPath();
+    c.moveTo(L.x, L.y + 72);
+    c.lineTo(L.x, L.y + 26);
+    c.quadraticCurveTo(L.x - 16, L.y + 18, L.x - 18, L.y - 6);
+    c.moveTo(L.x, L.y + 26);
+    c.quadraticCurveTo(L.x + 16, L.y + 18, L.x + 18, L.y - 6);
+  };
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  fork();
+  c.strokeStyle = OL;
+  c.lineWidth = 14;
+  c.stroke();
+  fork();
+  c.strokeStyle = '#8a5a2a';
+  c.lineWidth = 8;
+  c.stroke();
+  c.strokeStyle = '#b8844a';
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.moveTo(L.x - 2, L.y + 70);
+  c.lineTo(L.x - 2, L.y + 30);
+  c.stroke();
+  c.fillStyle = '#e05a5a';
+  c.strokeStyle = OL;
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.roundRect(L.x - 7, L.y + 40, 14, 18, 3);
+  c.fill();
+  c.stroke();
+  c.strokeStyle = '#a83a3a';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  for (const y of [46, 52]) {
+    c.moveTo(L.x - 6, L.y + y);
+    c.lineTo(L.x + 6, L.y + y + 2);
+  }
+  c.stroke();
+  for (const k of [-1, 1]) {
+    c.fillStyle = '#8a5a2a';
+    c.strokeStyle = OL;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(L.x + k * 18, L.y - 6, 5, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
+  c.lineCap = 'butt';
+}
+function tinyStar(c, x, y, r) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5,
+      q = i % 2 ? r * 0.45 : r;
+    c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  c.closePath();
+  c.fill();
+}
+// a tiny Titi (map wizard / billiard): feet at (0,0), ~70 units tall, facing +x
+function tinyTiti(c, t, rob, dark, walking, walk, bob, orb) {
+  const OL = '#1a1030';
+  c.save();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  c.translate(0, -bob);
+  // little feet peeking under the hem while walking
+  if (walking) {
+    const s = Math.sin(walk) * 4;
+    c.fillStyle = '#3a2418';
+    c.strokeStyle = OL;
+    c.lineWidth = 1.5;
+    for (const [fx, fy] of [
+      [-5 + s, 3],
+      [5 - s, 3],
+    ]) {
+      c.beginPath();
+      c.ellipse(fx, fy, 4.5, 2.6, 0, 0, TAU);
+      c.fill();
+      c.stroke();
+    }
+  }
+  const sw = walking ? Math.sin(walk) * 1.5 : 0;
+  // back cape
+  c.fillStyle = dark;
+  c.strokeStyle = OL;
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.moveTo(-6, -27);
+  c.quadraticCurveTo(-16, -10, -18 + sw, 2);
+  c.lineTo(-6, 2);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  // robe (bell)
+  c.fillStyle = rob;
+  c.beginPath();
+  c.moveTo(-6, -28);
+  c.lineTo(6, -28);
+  c.quadraticCurveTo(10, -12, 15 - sw, 2);
+  c.quadraticCurveTo(0, 5, -14 + sw, 2);
+  c.quadraticCurveTo(-9, -12, -6, -28);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  // belt + stars
+  c.fillStyle = '#ffd76e';
+  c.fillRect(-9, -13, 18, 2.6);
+  c.fillStyle = '#ffd76e';
+  tinyStar(c, -4, -5, 2.6);
+  tinyStar(c, 7, -2, 2.2);
+  tinyStar(c, 3, -20, 2);
+  // head
+  c.fillStyle = '#ffdcb8';
+  c.beginPath();
+  c.arc(1, -33, 7.5, 0, TAU);
+  c.fill();
+  c.stroke();
+  // eye + rosy cheek + nose
+  c.fillStyle = '#1a1030';
+  c.beginPath();
+  c.ellipse(4.2, -33.2, 1.4, 1.9, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.arc(4.6, -33.9, 0.55, 0, TAU);
+  c.fill();
+  c.fillStyle = 'rgba(255,120,120,.45)';
+  c.beginPath();
+  c.arc(6.2, -30.2, 1.6, 0, TAU);
+  c.fill();
+  // beard
+  c.fillStyle = '#f4f4f8';
+  c.beginPath();
+  c.moveTo(-5, -30);
+  c.quadraticCurveTo(-3, -16, 3, -12);
+  c.quadraticCurveTo(6, -20, 8.5, -28.5);
+  c.quadraticCurveTo(2, -26, -5, -30);
+  c.fill();
+  c.lineWidth = 1.6;
+  c.stroke();
+  c.fillStyle = '#ff9a9a';
+  c.beginPath();
+  c.arc(8.6, -30.6, 1.9, 0, TAU);
+  c.fill();
+  c.lineWidth = 1.2;
+  c.stroke();
+  // arm + wand
+  c.lineWidth = 2.2;
+  c.fillStyle = rob;
+  c.beginPath();
+  c.moveTo(3, -25);
+  c.quadraticCurveTo(10, -24, 15, -21);
+  c.lineTo(14, -16.5);
+  c.quadraticCurveTo(8, -18, 3, -19);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.strokeStyle = '#6a3a1a';
+  c.lineWidth = 2.4;
+  c.beginPath();
+  c.moveTo(15, -19);
+  c.lineTo(24, -30);
+  c.stroke();
+  c.fillStyle = '#ffdcb8';
+  c.strokeStyle = OL;
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.arc(15.5, -19, 2.6, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.fillStyle = orb;
+  c.beginPath();
+  c.arc(24, -31, 2.8 + Math.sin(t * 5) * 0.8, 0, TAU);
+  c.fill();
+  c.stroke();
+  // hat: wide brim + bent cone
+  const sway = Math.sin(t * 3) * 0.12 + (walking ? Math.sin(walk) * 0.08 : 0);
+  c.save();
+  c.translate(0, -39);
+  c.fillStyle = rob;
+  c.strokeStyle = OL;
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.ellipse(1, 1, 14, 3.6, 0, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.rotate(-sway);
+  c.beginPath();
+  c.moveTo(-8, 0);
+  c.quadraticCurveTo(-4, -14, -2, -26);
+  c.quadraticCurveTo(2, -31, -6, -33);
+  c.quadraticCurveTo(4, -32, 4, -24);
+  c.quadraticCurveTo(7, -12, 10, 0);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#ffd76e';
+  tinyStar(c, 2, -11, 2.8);
+  c.restore();
   c.restore();
 }
 function biDraw(c, S, t) {
@@ -8041,46 +9180,9 @@ function biDraw(c, S, t) {
     c.stroke();
     c.restore();
   }
-  // the launcher: the wizard on an asteroid, and a slingshot
+  // the launcher: the wizard on an asteroid, and a slingshot (biLauncher)
   const L = BI_L;
-  c.save();
-  c.translate(L.x - 30, L.y + 80);
-  const ag = c.createRadialGradient(-20, -20, 6, 0, 0, 110);
-  ag.addColorStop(0, '#9a8aa8');
-  ag.addColorStop(1, '#3a3048');
-  c.fillStyle = ag;
-  c.beginPath();
-  for (let i = 0; i <= 14; i++) {
-    const a = (i / 14) * TAU,
-      r = i % 3 ? 100 : 86;
-    c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.45);
-  }
-  c.closePath();
-  c.fill();
-  c.fillStyle = 'rgba(0,0,0,.25)';
-  for (const [x, y, r] of [
-    [-40, 4, 12],
-    [20, 14, 9],
-    [50, -6, 7],
-  ]) {
-    c.beginPath();
-    c.ellipse(x, y, r, r * 0.5, 0, 0, TAU);
-    c.fill();
-  }
-  c.restore();
-  bgWiz(c, L.x - 70, L.y + 62, 0.62, t);
-  c.strokeStyle = '#6a3a1a';
-  c.lineWidth = 8;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(L.x, L.y + 70);
-  c.lineTo(L.x, L.y + 26);
-  c.moveTo(L.x, L.y + 26);
-  c.lineTo(L.x - 18, L.y - 6);
-  c.moveTo(L.x, L.y + 26);
-  c.lineTo(L.x + 18, L.y - 6);
-  c.stroke();
-  c.lineCap = 'butt';
+  biLauncher(c, L, t);
   const aiming = S.aim && !S.com,
     dx = aiming ? S.aim.x0 - S.aim.x : 0,
     dy = aiming ? S.aim.y0 - S.aim.y : 0,
@@ -9274,7 +10376,7 @@ const unlockAt = k => {
 const unlocked = k =>
   START_SYMS.includes(k) ||
   Object.keys(UNLOCKS).some(id => UNLOCKS[id].includes(k) && (progStars()[id] || 0) > 0);
-const darkUnlocked = () => ((ADV.hstars || {}).l16 || 0) > 0;
+const darkUnlocked = () => (ADV.stars.l16 || 0) > 0 || ((ADV.hstars || {}).l16 || 0) > 0;
 function dropLocked(w) {
   if (!darkUnlocked()) w.dark = false;
   const n = w.layers.length;
@@ -9401,8 +10503,14 @@ function levelWin() {
   G.newWand = old ? null : WANDS.find(w => w.at === L.id) || null;
   S[L.id] = Math.max(old, stars);
   store.set('sw_adv', ADV);
-  if (!old && !G.hard && L.id === 'l16') G.newSyms.push('codex:', 'hard:');
-  if (!old && G.hard && L.id === 'l16') G.newSyms.push('dark:');
+  // the Devourer gives the Mage noir (its scene once, before the hard mode's) and, in normal mode, the hard mode
+  if (L.id === 'l16' && !ADV.dkScene && darkUnlocked()) {
+    ADV.dkScene = 1;
+    store.set('sw_adv', ADV);
+    G.newSyms.push('dark:');
+    setTimeout(renderWizard, 0);
+  }
+  if (!old && !G.hard && L.id === 'l16') G.newSyms.push('hard:');
   if (L.secret && !ADV.halo) {
     ADV.halo = true;
     store.set('sw_adv', ADV);
@@ -9423,7 +10531,7 @@ function levelWin() {
       { g: 300 }
     );
   sfx('win');
-  later(1.2, () => {
+  const res = () => {
     showResult(true, stars, stars > old && old > 0);
     if (G.newSyms.length) buildPalette();
     if (G.newWand) {
@@ -9431,11 +10539,83 @@ function levelWin() {
       saveW(WZ[0]);
       renderWands();
     }
+  };
+  // 5.0: after a boss of the world, the next page of the story (the first time only, and not in hard mode)
+  const bk = L.waves
+    .flat()
+    .map(w => w[0])
+    .find(k => STORY_BOSS.includes(k));
+  if (bk && !old && !G.hard) {
+    later(1.1, () => {
+      G.flash = 0.5;
+      sfx('magic');
+      for (let i = 0; i < 40; i++)
+        part(
+          'star',
+          W / 2 + rnd(-500, 500),
+          H / 2 + rnd(-300, 300),
+          rnd(-60, 60),
+          rnd(-160, -40),
+          1.4,
+          rnd(6, 12),
+          '#ffe8a0'
+        );
+    });
+    later(1.6, () => storyPage(bk, res));
+  } else later(1.2, res); // (golden sparkles, and the book comes)
+}
+const STORY_BOSS = ['slimeKing', 'yetiKing', 'dragon', 'devourer'];
+// a page of the story, drawn over the game by the opening's script (loaded when needed); then « then »
+function storyPage(kind, then) {
+  introLoad(ok => {
+    if (!ok || !window.SWIntro || !window.SWIntro.bossPage) {
+      then && then();
+      return;
+    }
+    STORYP.on = true;
+    const drawWiz = (g, ...a) => {
+      const o = ctx;
+      ctx = g;
+      try {
+        bgWiz(g, ...a);
+      } finally {
+        ctx = o;
+      }
+    };
+    const done = () => {
+      STORYP.on = false;
+      INTRO.on = false;
+      clearInterval(INTRO.tick);
+      then && then();
+    };
+    // the grimoire of the opening, on its bench, opens on this page (in 3D); without 3D, the same page in 2D
+    INTRO.on = true;
+    if (typeof musicTick === 'function') musicTick();
+    window.SWIntro.play({
+      page: kind,
+      gate: false,
+      drawWiz,
+      low: qLvl === 'eco' || qLvl === 'rapide',
+      mute: !!OPT.mute,
+      start: () => {
+        ensureAudio();
+        if (AC && AC.state !== 'running') AC.resume();
+        introMusic();
+      },
+      event: introSfx,
+    }).then(how => {
+      if (how !== 'nogl') return done();
+      INTRO.on = false;
+      clearInterval(INTRO.tick);
+      window.SWIntro.bossPage(kind, { drawWiz, mute: !!OPT.mute, event: introSfx }).then(done);
+    });
   });
 }
+const STORYP = { on: false };
 function levelFail() {
-  later(1, () => showResult(false, 0));
-}
+  if (G.failNow) showResult(false, 0);
+  else later(1, () => showResult(false, 0));
+} // (G.failNow: after the 3D defeat, at once)
 
 /* bonus stage: the Star Devourer (eldritch horror). The wizard stands in the middle, monsters come from both sides,
    eyes and tentacles must be broken to expose the core. Beating it unlocks the Forbidden Codex and the hard mode. */

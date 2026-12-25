@@ -1,7 +1,12 @@
 /* Scribble Wizards — update.js
    Main simulation step. */
 /* ---------- update ---------- */
+// one step of the game, then the effects of the synergies (their particle pool)
 function update(dt) {
+  update0(dt);
+  SYNFX2.step(dt);
+}
+function update0(dt) {
   G.crowd =
     G.enemies.length + G.projs.length * 0.5 + G.zones.length * 0.25 + G.minions.length * 0.5 >
     (Q().lite ? 12 : 26);

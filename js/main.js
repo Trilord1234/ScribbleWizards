@@ -95,25 +95,30 @@ function capAuto() {
     CX.CAP.alive = Math.max(CX_CAPMIN, CX.CAP.alive - 25);
 }
 // Auto quality: one step down when the game is slow; one step up when it has room again (in Économie, by the time a frame takes)
+// a quality change resizes (so clears) the canvases: it is applied at the start of the next frame, before it is drawn
+// (applied right here, at the end of a drawn frame, it showed one black frame)
+let qPend = false;
+function qApply() {
+  if (!qPend) return;
+  qPend = false;
+  ccClear();
+  resize();
+  if (BG_.on) bgSize();
+  qLabel();
+}
 function fpsAuto() {
   if (qMode !== 'auto') return;
   const i = QORDER.indexOf(qLvl);
   if (FPS.fps < (Q().fps ? 27 : 48) && i < QORDER.length - 1) {
     qLvl = QORDER[i + 1];
     FPS.good = -3;
-    ccClear();
-    resize();
-    if (BG_.on) bgSize();
-    qLabel();
+    qPend = true;
   } else if (Q().fps ? FPS.busy / Math.max(1, FPS.bn) < 9 : FPS.fps > 58.5) {
     FPS.good++;
     if (FPS.good >= 4 && i > 0) {
       qLvl = QORDER[i - 1];
       FPS.good = -6;
-      ccClear();
-      resize();
-      if (BG_.on) bgSize();
-      qLabel();
+      qPend = true;
     }
   } else FPS.good = Math.min(FPS.good, 0);
 }
@@ -403,9 +408,10 @@ function loop(now) {
     return;
   } // Économie: 30 images per second
   const raw = (now - last) / 1000,
-    dt = Math.min(Q().fps ? 0.05 : 0.033, raw);
+    dt = Math.max(0, Math.min(Q().fps ? 0.05 : 0.033, raw));
   last = now;
-  const t0 = performance.now();
+  qApply();
+  const t0 = performance.now(); // (never a negative dt: hideMenu() resets « last »)
   // the adventure map is its own screen: the demo fight behind the menu stops while it is open
   const onMap = G.sub === 'menu' && scrCur === 'levels' && !menuEl.hidden;
   let t1 = t0;

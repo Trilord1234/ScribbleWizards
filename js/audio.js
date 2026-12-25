@@ -6,20 +6,22 @@
 //              ├─► glue compressor ─► limiter ─► speakers
 //   sfx bus  ──┘        ▲
 //   reverb (a generated concert-hall echo) ─┘
-// Instruments are real recordings (tonejs-instruments by Nicholaus Brosowsky, CC BY 3.0), loaded the first time a song
-// needs them: from the game's sounds/ folder (trimmed mono copies, 2.4 MB in all), or from the jsDelivr CDN when that
-// folder cannot be read (page opened straight from the disk). Until they arrive (or offline, or with "Vrais instruments"
+// Instruments are real recordings (tonejs-instruments by Nicholaus Brosowsky, CC BY 3.0), fetched ahead while the title is
+// up (auPreload): from the game's sounds/ folder (trimmed mono copies, 2.4 MB in all), from js/sounds.js when the page
+// is opened straight from the disk, or from the jsDelivr CDN when neither can be read. Until they arrive (or offline, or with "Vrais instruments"
 // off) each instrument is played by a soft synthesized stand-in, so the game is never silent.
 let AC = null,
   noiseBuf = null,
   SB = null;
-const AU = { vo: 0, max: 90, smpOn: true };
+const AU = { vo: 0, max: 90, smpOn: true },
+  AU_PL = { st: 0 }; // (AU_PL: the preload of the recordings, below auLoad)
 const auHas = () => !!AC;
 function ensureAudio() {
   try {
     if (!AC) {
       AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       auGraph();
+      if (AU_PL.st) auWarm();
     }
     if (AC.state === 'suspended' && !document.hidden) AC.resume();
   } catch (e) {}
@@ -80,8 +82,10 @@ function auGraph() {
   AU.lp.type = 'lowpass';
   AU.lp.frequency.value = 20000;
   AU.lp.Q.value = 0.5;
+  AU.dk = AC.createGain();
   AU.mb.connect(AU.lp);
-  AU.lp.connect(AU.mix);
+  AU.lp.connect(AU.dk);
+  AU.dk.connect(AU.mix); // (dk: the music ducks under the cinematics' big hits)
   AU.mws = AC.createGain();
   AU.mws.connect(AU.revIn); // music → reverb
   AU.mw = AC.createGain();
@@ -99,6 +103,46 @@ function auGraph() {
   AU.sw.connect(AU.sws);
   AU.sp = AC.createGain();
   AU.sp.connect(AU.sw); // spell sounds: their own volume, then the effects bus
+  // the finale's cinematics: their own input on the effects bus (so the effects slider and the mute rule them), a low-pass
+  // that can muffle the whole world (the bullet time) and a bigger hall; cxd goes round the muffle (heartbeats, our orb)
+  AU.cxlp = AC.createBiquadFilter();
+  AU.cxlp.type = 'lowpass';
+  AU.cxlp.frequency.value = 16000;
+  AU.cxlp.Q.value = 0.9;
+  // (cxc: their own compressor, so that their big layered hits never push the master limiter into clipping)
+  AU.cxc = AC.createDynamicsCompressor();
+  AU.cxc.threshold.value = -10;
+  AU.cxc.knee.value = 6;
+  AU.cxc.ratio.value = 4;
+  AU.cxc.attack.value = 0.003;
+  AU.cxc.release.value = 0.25;
+  AU.cx = AC.createGain();
+  AU.cx.connect(AU.cxlp);
+  AU.cxlp.connect(AU.cxc);
+  AU.cxd = AC.createGain();
+  AU.cxd.connect(AU.cxc);
+  AU.cxo = AC.createGain();
+  AU.cxo.gain.value = 0.5;
+  AU.cxc.connect(AU.cxo);
+  AU.cxo.connect(AU.sw); // (0.5: takes back the compressor's own make-up gain; each scene sets its own level, cinTrim)
+  AU.cxs = AC.createGain();
+  AU.cxo.connect(AU.cxs);
+  AU.cxs.connect(AU.revIn);
+  {
+    // a crackle (sparse sharp clicks of random size) for electricity and embers, made once
+    const n = sr * 1.5,
+      cb = AC.createBuffer(1, n, sr),
+      cd = cb.getChannelData(0);
+    for (let i = 0; i < n; ) {
+      const a = Math.pow(Math.random(), 2.2),
+        L = 20 + Math.random() * 160;
+      for (let k = 0; k < L && i + k < n; k++)
+        cd[i + k] += (Math.random() * 2 - 1) * a * Math.exp(-k / (L / 4));
+      i += 40 + Math.floor(Math.random() * Math.random() * 2600);
+    }
+    for (let i = n - 1; i > 0; i--) cd[i] = 0.55 * cd[i] + 0.45 * cd[i - 1]; // (a touch softer at the very top)
+    AU.crk = cb;
+  }
   auVol();
 }
 const auMv = () => (OPT.mute ? 0 : Math.pow(OPT.music / 100, 1.4) * 0.62);
@@ -115,6 +159,7 @@ function auVol() {
   SB.gain.setTargetAtTime(sv, t, 0.05);
   AU.sws.gain.setTargetAtTime(sv * 0.3, t, 0.05);
   AU.sp.gain.setTargetAtTime(OPT.spell == null ? 1 : Math.pow(OPT.spell / 100, 1.3), t, 0.05);
+  AU.cxs.gain.setTargetAtTime(sv * 0.42, t, 0.05); // (the cinematics' bigger hall)
 }
 function sfxBus() {
   return AU.sw;
@@ -346,19 +391,138 @@ function auTrim(b, cut) {
   if (k < 0) k = 0;
   return { o: Math.max(0, k * 0.01 - (cut ? 0.012 : 0.004)), n: 0.75 / Math.max(pk, 0.05) };
 }
+// The bytes of every recording are fetched ahead, at a calm moment (auPreload, a few seconds after the title is up,
+// lowest network priority, a few at a time): no AudioContext is needed for that, so they are there before the first tap.
+// They are decoded once the sound is on, one instrument at a time between frames (auWarm). A page opened straight from
+// the disk cannot fetch files: it reads js/sounds.js instead (every recording in one script tag, which a disk page can
+// load), and only if that file is missing goes to the jsDelivr CDN.
+const AU_PRE = new Map(),
+  AU_FILE = location.protocol === 'file:';
+let AU_PACK = null;
+function auPack() {
+  return (
+    AU_PACK ||
+    (AU_PACK = new Promise((ok, ko) => {
+      const s = document.createElement('script');
+      s.src = 'js/sounds.js';
+      s.onload = () => (window.SW_SOUNDS ? ok(window.SW_SOUNDS) : ko(new Error('pack')));
+      s.onerror = () => {
+        s.remove();
+        ko(new Error('pack'));
+      };
+      document.head.appendChild(s);
+    }))
+  );
+}
+function auGet(name, nn, low) {
+  const I = INST[name],
+    cdn = () =>
+      fetch(`${AU_CDN}${I.pk}-mp3@${I.v}/${nn}.mp3`).then(r => {
+        if (!r.ok) throw new Error(r.status);
+        return r.arrayBuffer();
+      });
+  if (AU_FILE)
+    return auPack()
+      .then(P => {
+        const k = name + '/' + nn,
+          b64 = P[k];
+        if (!b64) throw new Error('pack ' + k);
+        delete P[k];
+        const bin = atob(b64),
+          u = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        return u.buffer;
+      })
+      .catch(cdn);
+  return fetch(`${AU_DIR}${name}/${nn}.mp3`, low ? { priority: 'low' } : undefined)
+    .then(r => {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    })
+    .catch(e => {
+      if (e && e.name === 'AbortError') throw e;
+      return cdn();
+    }); // (a fetch cut by leaving the page does not go to the CDN)
+}
+// the bytes of one recording: the prefetched ones if they are there (taken once: decoding detaches them), else fetched now
+function auBytes(name, nn, low) {
+  const k = name + '/' + nn;
+  let p = AU_PRE.get(k);
+  if (p && !low) AU_PRE.delete(k);
+  if (!p) {
+    p = auGet(name, nn, low);
+    if (low) AU_PRE.set(k, p);
+  }
+  p.catch(() => AU_PRE.delete(k));
+  return p;
+}
+// the order of need: the title song, the map song, then the rest (the music of the levels and of the finale)
+function auOrder() {
+  const o = [];
+  for (const n of ['title', 'map'])
+    if (SONG[n]) for (const i of SONG[n].inst) if (!o.includes(i)) o.push(i);
+  for (const i in INST) if (!o.includes(i)) o.push(i);
+  return o;
+}
+function auPreload(then) {
+  if (AU_PL.st || !AU.smpOn || OPT.smp === false || typeof fetch !== 'function')
+    return then && then();
+  AU_PL.st = 1;
+  const q = [];
+  for (const name of auOrder()) for (const nn of INST[name].n) q.push([name, nn]);
+  let run = 0,
+    left = q.length;
+  const next = () => {
+    while (run < 3 && q.length) {
+      const [name, nn] = q.shift();
+      run++;
+      const I = INST[name];
+      (I.st ? Promise.resolve() : auBytes(name, nn, true))
+        .catch(() => {})
+        .then(() => {
+          run--;
+          left--;
+          if (!left) {
+            AU_PL.st = 2;
+            then && then();
+          } else next();
+        });
+    }
+  };
+  next();
+  auWarm();
+}
+// decode ahead, one instrument at a time, at idle moments, once the sound is on (the AudioContext exists)
+function auWarm() {
+  if (AU_PL.w || !AC) return;
+  const o = auOrder().filter(n => !INST[n].st);
+  if (!o.length || !AU.smpOn || OPT.smp === false) return;
+  AU_PL.w = 1;
+  const idle = window.requestIdleCallback
+    ? f => requestIdleCallback(f, { timeout: 1500 })
+    : f => setTimeout(f, 200);
+  const step = () => {
+    const n = o.find(k => !INST[k].st);
+    if (!n || !AC || OPT.smp === false) {
+      AU_PL.w = 0;
+      return;
+    }
+    auLoad(n);
+    const I = INST[n];
+    let w = 0;
+    const wait = () =>
+      I.s.length + (I.fail || 0) >= I.n.length || ++w > 150 ? idle(step) : setTimeout(wait, 100);
+    wait();
+  };
+  idle(step);
+}
 function auLoad(name) {
   const I = INST[name];
   if (!I || I.st || !AC || !AU.smpOn || OPT.smp === false || typeof fetch !== 'function') return;
   I.st = 1;
   I.s = [];
-  const get = url =>
-    fetch(url).then(r => {
-      if (!r.ok) throw new Error(r.status);
-      return r.arrayBuffer();
-    });
   for (const nn of I.n)
-    get(`${AU_DIR}${name}/${nn}.mp3`)
-      .catch(() => get(`${AU_CDN}${I.pk}-mp3@${I.v}/${nn}.mp3`))
+    auBytes(name, nn)
       .then(ab => new Promise((ok, ko) => AC.decodeAudioData(ab, ok, ko)))
       .then(b => {
         const tr = auTrim(b, I.cut);
@@ -1177,6 +1341,66 @@ const SFX = {};
     },
   });
 }
+// the sounds of the six newer synergies (Plante carnivore … Lance-filet) and of their discovery medal
+{
+  const P = () => ({ out: AU.o || AU.sw }),
+    nz = (t, d, ty, f0, f1, v, o) => auNz(t, d, ty, f0, f1, v, Object.assign(P(), o)),
+    th = (t, f0, f1, d, v, o) => auThump(t, f0, f1, d, v, Object.assign(P(), o)),
+    tn = (t, f0, f1, d, v, o) => auTone(t, f0, f1, d, v, Object.assign(P(), o)),
+    bell = (m, t, d, v) => auSyn('bell', m, t, d, v, P()),
+    vr = () => 0.9 + Math.random() * 0.2;
+  Object.assign(SFX, {
+    // a big wet « CHOMP »: two jaw clacks + a gulp drop
+    chomp: t => {
+      const k = vr();
+      nz(t, 0.06, 'bandpass', 2400 * k, 900, 0.32, { q: 2.2 });
+      th(t, 240 * k, 70, 0.16, 0.42);
+      nz(t + 0.09, 0.05, 'bandpass', 1900 * k, 700, 0.26, { q: 2.5 });
+      tn(t + 0.05, 380 * k, 140, 0.16, 0.08, { w: 'triangle' });
+    },
+    // eel spark: a short crackle and a buzzing saw
+    eelzap: t => {
+      nz(t, 0.09, 'highpass', 5200, 2600, 0.2, { q: 0.7 });
+      tn(t, 1150 * vr(), 320, 0.11, 0.05, { w: 'sawtooth', lp: 3600 });
+      nz(t + 0.04, 0.05, 'bandpass', 3400, 0, 0.12, { q: 4 });
+    },
+    // firework launch: a rising whistle and a hiss
+    fwlaunch: t => {
+      tn(t, 700 * vr(), 2300, 0.55, 0.05, { w: 'sine', vib: 14, vd: 30 });
+      nz(t, 0.5, 'highpass', 2600, 6000, 0.1, { a: 0.05 });
+    },
+    // firework burst: a soft boom, crackles, a sparkle bell
+    fwburst: t => {
+      th(t, 130 * vr(), 45, 0.45, 0.42);
+      nz(t, 0.35, 'lowpass', 1800, 300, 0.25);
+      for (let i = 0; i < 6; i++)
+        nz(t + 0.08 + i * 0.045 + Math.random() * 0.03, 0.03, 'highpass', 4500, 0, 0.12);
+      bell(PENT[(Math.random() * PENT.length) | 0] + 12, t + 0.03, 0.6, 0.18);
+    },
+    // vacuum: a long rising whoosh with a wobble
+    vacuum: t => {
+      nz(t, 1.5, 'bandpass', 300, 2400, 0.3, { q: 1.6, a: 0.15, hold: 1.0 });
+      tn(t, 110, 260, 1.4, 0.07, { w: 'triangle', vib: 7, vd: 25, lp: 900 });
+      bell(84, t + 1.2, 0.5, 0.12);
+    },
+    // a popcorn « pok »
+    popcorn: t => {
+      const k = vr();
+      th(t, 1100 * k, 320, 0.05, 0.3);
+      nz(t, 0.035, 'bandpass', 2800 * k, 0, 0.2, { q: 3 });
+    },
+    // the net: a swish and a soft rope thump
+    net: t => {
+      nz(t, 0.22, 'bandpass', 900, 2600, 0.22, { q: 1.2, a: 0.02 });
+      th(t + 0.12, 150, 60, 0.18, 0.32);
+      tn(t + 0.12, 420, 300, 0.2, 0.05, { w: 'triangle', vib: 10, vd: 25 });
+    },
+    // discovery sting for a new synergy (played after the game's « win »)
+    synnew: t => {
+      [79, 83, 86, 91].forEach((m, i) => bell(m, t + 0.18 + i * 0.07, 0.7, 0.16));
+    },
+  });
+}
 const lastS = {};
 // sounds made by the spells: they have their own volume slider ("Sorts")
 const SPELL_SFX = new Set([
@@ -1205,6 +1429,13 @@ const SPELL_SFX = new Set([
   'clash',
   'break',
   'sring',
+  'chomp',
+  'eelzap',
+  'fwlaunch',
+  'fwburst',
+  'vacuum',
+  'popcorn',
+  'net',
 ]);
 function sfx(type, arg = 1) {
   // behind the menus only the buttons make sounds: the demo fight in the background stays silent
@@ -1331,6 +1562,17 @@ function mapSfx(k) {
       case 'step':
         nz(t, 0.07, 'lowpass', 700 * vr(), 0, 0.12);
         auThump(t, 180, 120, 0.06, 0.08, P);
+        break;
+      case 'door':
+        auTone(
+          t,
+          210,
+          330,
+          0.34,
+          0.06,
+          Object.assign({ w: 'sawtooth', lp: 1100, q: 5, vib: 22, vd: 45 }, P)
+        );
+        auThump(t + 0.36, 150, 90, 0.1, 0.16, P);
         break;
       case 'arrive':
         auNote('harp', 79, t, 0.7, 0.55, P);
@@ -1582,6 +1824,7 @@ function auStep(I) {
 }
 // which song should be playing right now
 function curSong() {
+  if (INTRO.on) return typeof CIN !== 'undefined' && CIN.keep && MUS.cur ? MUS.cur.name : 'silence'; // (the opening plays its own little tune; the finale's cinematics keep the song of the moment under them: cinMusStart)
   if (BG_.on)
     return BG_.B.game === 'chorale' || BG_.B.game === 'simon'
       ? 'silence'
@@ -1595,7 +1838,11 @@ function curSong() {
   if (G.sq) {
     // the Last Judgement keeps its music until after the view from space; silence for the halo; the ending theme at home
     if (G.sq.k === 'fin')
-      return G.sq.st === 'home' ? 'ending' : G.sq.st === 'halo' ? 'silence' : 'judgement';
+      return G.sq.st === 'home' || G.sq.st === 'book'
+        ? 'ending'
+        : G.sq.st === 'halo'
+          ? 'silence'
+          : 'judgement';
     if (G.sq.k === 'fall') return 'fall';
     if (G.sq.k === 'jq') return G.sq.mode === 'sword' ? 'seraph' : 'judgement';
   }
@@ -1690,7 +1937,8 @@ function sched() {
     I.k++;
   }
   // muffle the music while the game is paused or the grimoire is open
-  const muff = G.paused && G.sub !== 'menu' ? 900 : 20000;
+  const muff =
+    (typeof CIN !== 'undefined' && CIN.mlp) || (G.paused && G.sub !== 'menu' ? 900 : 20000);
   if (Math.abs(AU.lp.frequency.value - muff) > 50) AU.lp.frequency.setTargetAtTime(muff, now, 0.12);
 }
 function startMusic() {
@@ -1699,8 +1947,20 @@ function startMusic() {
   auVol();
   if (!MUS.timer) MUS.timer = setInterval(sched, 25);
 }
-document.addEventListener('pointerdown', startMusic, { once: true });
-document.addEventListener('keydown', startMusic, { once: true });
+// the first tap or key starts the sound. On a slow connection the page can be tapped before its last scripts are there
+// (the settings, OPT, come later than this file): such a tap is let go (it used to throw, and the music never started
+// for the whole session), and the sound starts on the next one, or as soon as the page is loaded if it was tapped.
+function musicGesture() {
+  if (typeof OPT === 'undefined' || document.readyState === 'loading') return;
+  document.removeEventListener('pointerdown', musicGesture);
+  document.removeEventListener('keydown', musicGesture);
+  startMusic();
+}
+document.addEventListener('pointerdown', musicGesture);
+document.addEventListener('keydown', musicGesture);
+addEventListener('load', () => {
+  if (navigator.userActivation && navigator.userActivation.hasBeenActive) musicGesture();
+});
 // stop the sound when the game is in the background (saves the battery on phones)
 document.addEventListener('visibilitychange', () => {
   if (!AC) return;

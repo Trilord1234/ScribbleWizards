@@ -347,30 +347,103 @@ const CCS = [
   'poss',
   'hug',
   'shrink',
+  'frogT',
+  'netT',
 ];
+/* ======================= resistance: the game's shared rule (enemies.js ccLock), changed for the WHOLE game =======
+   Before (5.0 base): once a control effect (freeze, stun, bubble, dance, cocoon, moonwalk, fear, happy, poss, hug,
+   shrink) ENDS, the same effect is blocked on that monster for 6 s.
+   Now (Trilord): the lock is 3 s, and each new application of the same effect lasts less: 100 % → 70 % → 50 %
+   (floor 50 %) of its normal (capped) duration; back to 100 % once the monster stayed free of that effect for 3 s
+   after the lock (6 s after it ended). A shortened or blocked application shows a small « Résiste ! » puff.
+   ccDR keeps its hard caps; its anti-lock (controlled 1.3 s in a row, ccAcc / ccImm) now frees the monster for 3 s. Bosses / dummies never go through
+   ccLock (they keep their own immunities), wizards neither (duel: their cooldowns stay).
+   The frog (frogT) and the net (netT) are in CCS, so the same rule handles them. The sand and the vortex hold a monster
+   by position, not by a status: they follow the same numbers with their own counters (ccHoldF / ccHoldEnd). */
+const CC_LOCK = 3,
+  CC_RESET = 3,
+  CC_STEP = [1, 0.7, 0.5];
+// the hard caps of ccDR (enemies.js), so that the 70 % / 50 % apply to the duration the monster really gets
+const CC_CAPS = {
+  freeze: 1,
+  stun: 0.6,
+  cocoon: 1,
+  bubble: 1.2,
+  dance: 1.2,
+  happy: 1.2,
+  moonwalk: 1.2,
+  fear: 1.2,
+  hug: 1.2,
+};
+const ccLocked = (e, k) => !!(e.ccL && e.ccL[k] > G.time);
 function ccLock(e) {
   const L = e.ccL || (e.ccL = {}),
-    A = e.ccA || (e.ccA = {});
-  let blocked = false;
+    A = e.ccA || (e.ccA = {}),
+    N = e.ccN || (e.ccN = {}),
+    E = e.ccE || (e.ccE = {}),
+    M = e.ccM || (e.ccM = {});
+  let blocked = false,
+    short = false;
   for (const k of CCS) {
     const v = e[k] > 0;
-    if (v && L[k] > G.time && !A[k]) {
-      if (k === 'shrink') unshrink(e);
-      if (k === 'bubble') {
-        e.bubble = 0.01;
+    if (v && !A[k]) {
+      if (L[k] > G.time) {
+        // still locked (3 s after the last one ended): as before, it does not land
+        if (k === 'shrink') unshrink(e);
+        if (k === 'bubble') {
+          if (e.bubble > 0.02) blocked = true;
+          e.bubble = 0.01;
+          continue;
+        }
+        e[k] = 0;
+        if (k === 'freeze') e.brittle = false;
+        blocked = true;
         continue;
       }
-      e[k] = 0;
-      if (k === 'freeze') e.brittle = false;
-      blocked = true;
-    } else if (v) A[k] = 1;
-    else if (A[k]) {
+      if (!(G.time - (E[k] == null ? -1e9 : E[k]) <= CC_LOCK + CC_RESET)) N[k] = 0;
+      const f = CC_STEP[Math.min(N[k] || 0, CC_STEP.length - 1)];
+      N[k] = (N[k] || 0) + 1;
+      A[k] = 1;
+      // this application ends at M[k] at the latest: new hits while it lasts do not stretch it any more
+      const d = Math.min(e[k], CC_CAPS[k] || 1e9) * f;
+      M[k] = G.time + d;
+      e[k] = d;
+      if (f < 1) short = true;
+    } else if (v) {
+      const rem = M[k] - G.time;
+      if (e[k] > rem) e[k] = Math.max(rem, 0.001); // (its own timer ends it next frame: the bubble still pops)
+    } else if (A[k]) {
       A[k] = 0;
-      L[k] = G.time + 6;
+      L[k] = G.time + CC_LOCK;
+      E[k] = G.time;
     }
   }
-  if (blocked && !(e.immT > 0)) {
-    e.immT = 1;
+  if (blocked && !(e.immT > 0)) e.immT = 1;
+  if (blocked || short) ccResist(e);
+}
+// same numbers for the sand and the vortex: how long this monster can be held now, and the end of a hold
+function ccHoldF(e, k, base) {
+  const N = e.ccN || (e.ccN = {}),
+    E = e.ccE || (e.ccE = {});
+  if (!(G.time - (E[k] == null ? -1e9 : E[k]) <= CC_LOCK + CC_RESET)) N[k] = 0;
+  return base * CC_STEP[Math.min(N[k] || 0, CC_STEP.length - 1)];
+}
+function ccHoldEnd(e, k) {
+  const N = e.ccN || (e.ccN = {}),
+    E = e.ccE || (e.ccE = {}),
+    L = e.ccL || (e.ccL = {});
+  N[k] = (N[k] || 0) + 1;
+  E[k] = G.time;
+  L[k] = G.time + CC_LOCK;
+}
+let ccResTxtT = -1;
+function ccResist(e, word) {
+  if (e.resT > G.time && e.resT <= G.time + 1.5) return;
+  e.resT = G.time + 1.5;
+  burst(e.x, e.y - (e.h || 60) / 2, '#ffe7a8', 8, 160, 'spark', 4);
+  if (!(ccResTxtT > G.time - 0.3 && ccResTxtT <= G.time)) {
+    ccResTxtT = G.time;
+    txt(e.x, e.y - (e.h || 60) - 24, word || 'Résiste !', '#ffe7a8', 18);
   }
 }
 function ccDR(e, dt) {
@@ -417,12 +490,22 @@ function ccDR(e, dt) {
     e.ccAcc = (e.ccAcc || 0) + dt;
     if (e.ccAcc > 1.3) {
       e.ccAcc = 0;
-      e.ccImm = 5;
+      e.ccImm = CC_LOCK;
       burst(e.x, e.y - e.h / 2, '#ffe7a8', 12, 200);
+      ccResist(e);
     }
-  } else e.ccAcc = Math.max(0, (e.ccAcc || 0) - dt * 0.5);
+  } // (frees it for 3 s, the same as the lock)
+  else e.ccAcc = Math.max(0, (e.ccAcc || 0) - dt * 0.5);
 }
+// the zones around a monster: the speed factor of the game zones, then the quicksand pit (synergies: three more)
+// (a wizard on a floor of a duel arena feels the zones of that floor: PVP.zoneFx)
 function zoneFx(e, dt, isMage) {
+  return isMage && PVP.on() ? PVP.zoneFx(e, dt) : zoneFxAll(e, dt, isMage);
+}
+function zoneFxAll(e, dt, isMage) {
+  return SYN3.sand(e, dt, isMage, zoneFx0(e, dt, isMage));
+}
+function zoneFx0(e, dt, isMage) {
   let sf = 1;
   for (const z of G.zones) {
     if (isMage && z.own === e.wz) continue;
@@ -516,7 +599,10 @@ function zoneFx(e, dt, isMage) {
   }
   return Math.max(sf, EK[e.kind] && EK[e.kind].boss ? 0.8 : 0.6);
 }
+// a wizard's step in a duel. The vertical part (floors, ladders, jumps, falls) is PVP.stepBody, the resistance to the
+// controls PVP.wizCC (duel-arenas.js)
 function upMage(e, dt) {
+  const b = PVP.body(e);
   const w = e.wz;
   e.t += dt;
   e.hug = Math.max(0, (e.hug || 0) - dt);
@@ -531,8 +617,19 @@ function upMage(e, dt) {
   e.dance = Math.max(0, (e.dance || 0) - dt);
   e.cocoon = Math.max(0, (e.cocoon || 0) - dt);
   e.flash = Math.max(0, e.flash - dt);
+  // (a last ball may still land on a beaten wizard: no bubble or ice block on it; beaten in mid-air, it falls to the floor)
   if (e.ko) {
     e.koT += dt;
+    e.bubble = 0;
+    e.freeze = 0;
+    if (b.st !== 'floor') {
+      if (b.st === 'climb') {
+        b.st = 'air';
+        b.vy = 0;
+        b.vx = 0;
+      }
+      PVP.stepBody(e, dt);
+    }
     return;
   }
   if (e.burn > 0) {
@@ -558,44 +655,32 @@ function upMage(e, dt) {
     e.loveT -= dt;
     if (Math.random() < 0.1) part('heart', e.x, e.y - e.h, rnd(-20, 20), -60, 0.8, 10, '#ff6fae');
   }
+  PVP.wizCC(e, dt);
+  // a bubble floats up from where it caught the wizard
   if (e.bubble > 0) {
+    if (!b.bub) {
+      b.bub = true;
+      b.by = e.y;
+      b.st = 'air';
+      b.vx = 0;
+      b.vy = 0;
+    }
     e.bubble -= dt;
-    e.y += (GROUND - 230 - e.y) * 2 * dt;
+    e.y += (Math.max(340, b.by - 230) - e.y) * 2 * dt;
+    b.vy = 0;
+    e.wz.x = e.x;
     if (e.bubble <= 0) {
       burst(e.x, e.y - e.h / 2, '#a6f6ff', 16, 220);
       sfx('pop');
       e.air = true;
       e.vy = 0;
     }
-  } else if (e.air) {
-    e.vy += 1600 * dt;
-    e.y += e.vy * dt;
-    if (e.y >= GROUND) {
-      e.y = GROUND;
-      e.air = false;
-      dmgEnemy(e, 20, e.x);
-    }
   } else {
-    if (e.jvy || e.jy < 0) {
-      e.jvy += 1900 * dt;
-      e.jy += e.jvy * dt;
-      if (e.jy >= 0) {
-        e.jy = 0;
-        e.jvy = 0;
-        for (let i = 0; i < 4; i++)
-          part(
-            'smoke',
-            e.x + rnd(-20, 20),
-            GROUND - 4,
-            rnd(-60, 60),
-            -20,
-            0.5,
-            10,
-            'rgba(200,190,170,.5)'
-          );
-      }
+    if (b.bub) {
+      b.bub = false;
+      b.fy0 = b.by;
     }
-    e.y = GROUND + (e.jy || 0);
+    PVP.stepBody(e, dt);
   }
   if (e.freeze > 0) e.freeze -= dt;
   if (e.stun > 0) {
@@ -627,7 +712,13 @@ function keepIn(e) {
     e.y = e.h - 10;
   }
 }
+// a monster's step, then the hold of the Lance-filet (synergies)
 function upEnemy(e, dt) {
+  stepEnemy(e, dt);
+  if (e.netT > 0) SYNX.netHold(e, dt);
+  SYN3.step(e, dt);
+}
+function stepEnemy(e, dt) {
   if (e.kind === 'mage') {
     upMage(e, dt);
     return;
@@ -1004,6 +1095,7 @@ function upEnemy(e, dt) {
         e.vx = sd * (w.shieldBounce ? 950 : 380);
       }
       sfx(w.shieldBounce ? 'boing' : 'shield');
+      SYNFX2.shield(w, e);
       if (w.shieldLv >= 3) dmgEnemy(e, 30, e.x);
       else if (w.shieldDark) dmgEnemy(e, 12, e.x);
       if (w.shieldIce) e.freeze = Math.max(e.freeze || 0, 2);

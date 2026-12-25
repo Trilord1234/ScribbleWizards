@@ -395,6 +395,10 @@
                   >
                 </div>
                 <div class="opt">
+                  <span>Introduction</span
+                  ><button class="btn" id="o-intro" type="button">🎬 Revoir l’introduction</button>
+                </div>
+                <div class="opt">
                   <span>Écran</span><button class="btn" id="fs" type="button">Plein écran</button>
                 </div>
                 <div class="opt">
@@ -428,9 +432,9 @@
                   ><button class="btn" id="o-tuto" type="button">🎓 Revoir le tuto</button>
                 </div>
                 <div class="opt">
-                  <span>Aventure</span
+                  <span>Repartir de zéro</span
                   ><button class="btn danger" id="o-reset" type="button">
-                    Effacer la progression
+                    Effacer toutes les données
                   </button>
                 </div>
               </div>
@@ -576,8 +580,6 @@
           <div class="pview" id="p-draw">
             <h3>Les dessins des cousins</h3>
             <div class="palette" id="palette"></div>
-            <h3>Dessins bonus</h3>
-            <div class="palette" id="palette2"></div>
             <p class="hint" id="hint">
               Touche un dessin pour l'ajouter à l'intérieur du cercle (de l'extérieur vers
               l'intérieur).
@@ -591,8 +593,9 @@
             <div class="synb" id="synbook"></div>
             <h3>Les dessins du mage noir</h3>
             <p class="small">
-              Le mage noir fait 25 % de dégâts en moins, mais il invoque des créatures (squelettes,
-              chauves-souris, araignées, fantômes) qui se battent pour lui.
+              Le mage noir est un invocateur : presque tous ses dessins appellent ou rendent plus
+              forts ses monstres amis (6 au plus, les petits crânes sous ses pieds). Sa magie fait
+              25 % de dégâts en moins, mais son armée se bat pour lui !
             </p>
             <div class="synb" id="darkbook"></div>
           </div>
@@ -743,11 +746,31 @@
     <script src="js/adventure.js"></script>
     <script src="js/update.js"></script>
     <script src="js/themes.js"></script>
+    <script src="js/art-backgrounds.js"></script>
     <script src="js/fx.js"></script>
     <script src="js/render.js"></script>
+    <script src="js/art-creatures.js"></script>
+    <script src="js/art-bosses.js"></script>
+    <script src="js/art-yetis.js"></script>
+    <script src="js/art-magic.js"></script>
+    <script src="js/art-props.js"></script>
+    <script src="js/synergies.js"></script>
+    <script src="js/dark-army.js"></script>
+    <script src="js/duel-arenas.js"></script>
     <script src="js/input.js"></script>
+    <script src="js/grimoire.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/menu.js"></script>
+    <script src="js/art-map2.js"></script>
+    <script src="js/art-map.js"></script>
+    <script src="js/art-relics.js"></script>
+    <script src="js/art-map-bonus.js"></script>
+    <script src="js/art-celebrations.js"></script>
+    <script src="js/art-micro.js"></script>
+    <script src="js/art-wardrobe.js"></script>
+    <script src="js/art-hud.js"></script>
+    <script src="js/gameplay.js"></script>
+    <script src="js/finale3d.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>
