@@ -1285,6 +1285,12 @@
       }).observe(hint, { childList: true, characterData: true, subtree: true });
     // (the same text written twice in a row still shows: forget it once the bubble is gone)
     document.addEventListener('pointerdown', () => (hintKeep = ''), true);
+    // the mouse has left the drawing: its bubble goes too
+    addEventListener('hintoff', () => {
+      clearTimeout(bubT);
+      bub.classList.remove('on');
+      hintKeep = '';
+    });
   }
   // the reading of the spell goes under the drawings on phones (it pushed them a screen down)
   const narrowMQ = matchMedia('(max-width: 880px) and (min-height: 521px), (max-width: 599px)');

@@ -78,6 +78,7 @@ function buildPalette() {
         '.');
     b.addEventListener('click', () => addLayer(s.k));
     b.addEventListener('mouseenter', show);
+    b.addEventListener('mouseleave', () => dispatchEvent(new Event('hintoff')));
     b.addEventListener('focus', show);
     GSPELL.tile(b, s.k);
     el.append(b);

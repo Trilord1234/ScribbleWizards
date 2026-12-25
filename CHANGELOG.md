@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - « Quitter » in the pause menu of a level goes back to the map (« Quitter vers la carte ») instead of the title screen.
+- The help bubble at the bottom of the grimoire goes away as soon as the mouse leaves the drawing.
 
 ## [5.1.1]
 
