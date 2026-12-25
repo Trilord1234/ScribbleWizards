@@ -6,6 +6,8 @@ let scrCur = 'title',
   optFrom = 'title';
 function showScr(id) {
   if (id === 'pause' && levelEnding()) return;
+  if (id === 'pause')
+    $('#quit').textContent = G.sub === 'adv' ? 'Quitter vers la carte' : 'Quitter vers le menu';
   if (id === 'options') optFrom = scrCur === 'options' ? optFrom : scrCur;
   scrCur = id;
   menuEl.hidden = false;
@@ -4392,9 +4394,13 @@ $('#restart').addEventListener('click', () => {
   if (G.sub === 'adv' && G.level) startLevel(G.level.i);
   else setMode(G.mode, G.sub);
 });
+// from a level: back to the map; from a duel or the training: to the title
 $('#quit').addEventListener('click', () => {
   sfx('click');
-  toTitle();
+  if (G.sub === 'adv') {
+    setMode('arena', 'menu');
+    showScr('levels');
+  } else toTitle();
 });
 $('#res-next').addEventListener('click', () => {
   sfx('click');

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [5.1.2]
+
+### Fixed
+- « Quitter » in the pause menu of a level goes back to the map (« Quitter vers la carte ») instead of the title screen.
+
 ## [5.1.1]
 
 ### Added
