@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { leftPage, rightPage, ROW_LINES, fontsReady } from './pages.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -119,53 +120,6 @@ function parchment0(W, H, seed) {
   const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(110,70,20,.38)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   return c;
 }
-// the pages: left, the beginning of the story written by hand; right, the drawing (painted by the game)
-function leftPage(rows) { // rows: how many of the 9 rows are written (a fraction: the row being written shows in part)
-  const W = 768, H = 1024, [c, g] = parchment(W, H, 3), ink = '#3a2410';
-  g.strokeStyle = 'rgba(90,60,20,.55)'; g.lineWidth = 3; g.strokeRect(46, 46, W - 92, H - 92); g.lineWidth = 1.2; g.strokeRect(58, 58, W - 116, H - 116);
-  const lines = ['Laissez-moi', 'vous raconter', 'une histoire…', '', 'celle d’un sorcier', 'du nom de Tit,', '', 'et de ses deux', 'petits cousins.'];
-  const rowY = i => 200 + i * 70 + (i ? 40 : 0);
-  g.save(); g.beginPath();
-  for (let i = 0; i < lines.length; i++) { const f = clamp(rows - i, 0, 1); if (f > 0 && lines[i]) g.rect(0, rowY(i) - 64, i === 0 ? 250 + f * 400 : 100 + f * 560, 84) }
-  if (rows > 0) g.rect(80, 100, 160, 190); // (the big letter comes with the first row)
-  g.clip();
-  // the big letter of a fairy tale
-  g.fillStyle = '#7a3a9a'; g.font = 'italic 700 170px Georgia, serif'; g.textAlign = 'left'; g.fillText('L', 96, 260);
-  g.strokeStyle = '#c8962e'; g.lineWidth = 3; g.strokeRect(84, 110, 150, 170);
-  g.fillStyle = ink; g.font = 'italic 50px Georgia, serif';
-  lines.forEach((l, i) => { if (i === 0) g.fillText(l.slice(1), 250, 200); else g.fillText(l, 110, rowY(i)) });
-  g.restore();
-  // little ink stars and a quill line at the bottom
-  g.fillStyle = 'rgba(58,36,16,.7)'; for (const [x, y] of [[620, 140], [660, 190], [600, 900], [150, 920]]) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, R = i % 2 ? 5 : 13; g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R) } g.fill() }
-  return c;
-}
-function rightPage(drawWiz, tit, cousins, t) {
-  const W = 768, H = 1024, [c, g] = parchment(W, H, 5);
-  g.strokeStyle = 'rgba(90,60,20,.55)'; g.lineWidth = 3; g.strokeRect(46, 46, W - 92, H - 92); g.lineWidth = 1.2; g.strokeRect(58, 58, W - 116, H - 116);
-  // the picture: a little night scene painted in a frame (the wizards' white beards show on a dark sky, as in the game)
-  const X0 = 96, Y0 = 104, X1 = W - 96, Y1 = 800, A = Math.max(tit, cousins), r = rng(12);
-  g.save(); g.globalAlpha = A;
-  g.beginPath(); g.moveTo(X0 + 18, Y0); g.arcTo(X1, Y0, X1, Y1, 18); g.arcTo(X1, Y1, X0, Y1, 18); g.arcTo(X0, Y1, X0, Y0, 18); g.arcTo(X0, Y0, X1, Y0, 18); g.closePath();
-  g.save(); g.clip();
-  const sky = g.createLinearGradient(0, Y0, 0, Y1); sky.addColorStop(0, '#141038'); sky.addColorStop(0.65, '#3a2a78'); sky.addColorStop(1, '#5a3a8a'); g.fillStyle = sky; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
-  for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,248,220,${0.3 + r() * 0.7})`; const x = X0 + r() * (X1 - X0), y = Y0 + r() * 420, s2 = r() < 0.15 ? 3 : 1.6; g.fillRect(x, y, s2, s2) }
-  g.fillStyle = '#fff3c8'; g.beginPath(); g.arc(560, 210, 50, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,240,190,.18)'; g.beginPath(); g.arc(560, 210, 90, 0, TAU); g.fill();
-  g.fillStyle = '#1c2a3a'; g.beginPath(); g.moveTo(X0, 700); g.quadraticCurveTo(250, 600, 420, 690); g.quadraticCurveTo(560, 640, X1, 690); g.lineTo(X1, Y1); g.lineTo(X0, Y1); g.fill(); // the far hills
-  g.fillStyle = '#243f2c'; g.beginPath(); g.moveTo(X0, 770); g.quadraticCurveTo(384, 690, X1, 770); g.lineTo(X1, Y1); g.lineTo(X0, Y1); g.fill(); // the hill they stand on
-  g.restore();
-  g.strokeStyle = '#3a2410'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#c8962e'; g.lineWidth = 2; g.stroke();
-  g.restore();
-  if (drawWiz) {
-    try {
-      if (tit > 0) { g.save(); g.globalAlpha = tit; drawWiz(g, 384, 752, 2.4, t, 'cosmos'); g.restore() } // Tit
-      if (cousins > 0) { g.save(); g.globalAlpha = cousins; drawWiz(g, 205, 772, 1.45, t + 1.3, 'mousse'); drawWiz(g, 568, 772, 1.45, t + 2.1, 'givre'); g.restore() } // his two little cousins
-    } catch (e) { /* the game's drawing is not there: the page stays an empty landscape */ }
-  }
-  g.fillStyle = '#3a2410'; g.textAlign = 'center'; g.font = 'italic 44px Georgia, serif';
-  g.save(); g.globalAlpha = Math.min(tit, 1); g.fillText('Tit', 384, 862); g.restore();
-  g.save(); g.globalAlpha = cousins; g.font = 'italic 34px Georgia, serif'; g.fillText('et ses deux petits cousins', 384, 912); g.restore();
-  return c;
-}
 function glowTexture(rgb) {
   const [c, g] = cnv(128, 128), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.3, `rgba(${rgb},.45)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c);
@@ -202,10 +156,10 @@ function run(opts, resolve) {
   #swintro .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 45%,rgba(0,0,0,.65) 100%)}
   #swintro .band{position:absolute;left:0;right:0;bottom:0;height:30%;pointer-events:none;background:linear-gradient(rgba(5,3,10,0),rgba(5,3,10,.78));opacity:0;transition:opacity .8s}
   #swintro .fade{position:absolute;inset:0;pointer-events:none;background:#05030a;opacity:1;transition:opacity 1.6s}
-  #swintro .sub{transition:opacity .4s;position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);width:min(92vw,900px);text-align:center;font:italic 600 clamp(20px,3.2vw,38px)/1.35 Georgia,"Times New Roman",serif;color:#f6ecd0;text-shadow:0 2px 8px #000,0 0 22px rgba(120,80,200,.5);pointer-events:none}
+  #swintro .sub{transition:opacity .4s;position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);width:min(92vw,900px);text-align:center;font:italic 400 clamp(22px,3.4vw,42px)/1.35 "SW Fell",Georgia,serif;color:#f6ecd0;text-shadow:0 2px 8px #000,0 0 22px rgba(120,80,200,.5);pointer-events:none}
   #swintro .sub span{opacity:.0;transition:opacity .35s}
   #swintro .sub span.on{opacity:1}
-  #swintro .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:700 16px Nunito,sans-serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:pointer}
+  #swintro .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:pointer}
   #swintro .skip:hover,#swintro .skip:focus-visible{background:rgba(60,30,110,.8);outline:2px solid #d9a6ff}
   #swintro .gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(ellipse at 50% 55%,rgba(40,20,70,.35),rgba(5,3,10,.86));transition:opacity .8s}
   #swintro .gate h1{margin:0;font:italic 700 clamp(38px,7vw,86px) Georgia,serif;color:#f3d36c;text-shadow:0 3px 0 #5a3a0a,0 0 30px rgba(243,211,108,.45)}
@@ -259,7 +213,7 @@ function run(opts, resolve) {
   const mCover = new THREE.MeshStandardMaterial({ map: cov.map, normalMap: cov.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.62, metalness: 0.05 });
   const mLeather = new THREE.MeshStandardMaterial({ map: keep(tex(leatherBack.c, [3, 3])), normalMap: keep(tex(leatherBack.n, [3, 3], false)), roughness: 0.66 });
   const [edgeC, edgeG] = cnv(64, 256); edgeG.fillStyle = '#e8d7b0'; edgeG.fillRect(0, 0, 64, 256); for (let i = 0; i < 256; i += 3) { edgeG.fillStyle = `rgba(120,90,40,${0.15 + (i % 7) * 0.03})`; edgeG.fillRect(0, i, 64, 1) }
-  const mEdge = new THREE.MeshStandardMaterial({ map: keep(tex(edgeC)), roughness: 0.9 });
+  const mEdge = new THREE.MeshStandardMaterial({ map: keep(tex(edgeC)), color: 0xf4d88a, metalness: 0.45, roughness: 0.42 }); // (gilded edges)
   const mGold = new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 1, roughness: 0.28 });
   const book = new THREE.Group(); book.position.set(-BW / 2, 0, 0.2); scene.add(book);
   // right half: back cover + its half of the pages (stays)
@@ -279,7 +233,9 @@ function run(opts, resolve) {
   const corners = []; for (const sz of [-1, 1]) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.3, COV + 0.012, 0.3), mGold); k.position.set(BW + 0.06 - 0.15, frontCov.position.y + 0.002, sz * (BD / 2 + 0.08 - 0.15)); left.add(k); corners.push(k) } // (the corners of the fore-edge, flush with it)
   // the open pages' faces (curved near the spine), painted as the story goes
   const pageGeo = (w, flip) => { const g = new THREE.PlaneGeometry(w, BD - 0.14, 24, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), u = (x + w / 2) / w, d = flip ? u : 1 - u; p.setZ(i, 0.09 * Math.pow(d, 3)) } g.computeVertexNormals(); return g };
-  const [lpC] = [leftPage(0)], lpT = keep(tex(lpC)); lpT.center.set(0.5, 0.5); lpT.rotation = Math.PI; /* (this page is seen once its half has turned over) */ const [rpC] = [rightPage(null, 0, 0, 0)], rpT = keep(tex(rpC));
+  const PG0 = { frame: 0, cap: 0, rows: 0, quill: 0, box: 0, sky: 0, tit: 0, kidsLine: 0, kidsColor: 0, caption: 0 };
+  const copyC = src => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); return c }; /* (the painters reuse their canvases) */
+  const [lpC] = [copyC(leftPage(PG0, 0))], lpT = keep(tex(lpC)); lpT.center.set(0.5, 0.5); lpT.rotation = Math.PI; /* (this page is seen once its half has turned over) */ const [rpC] = [copyC(rightPage(PG0, null, 0))], rpT = keep(tex(rpC));
   // (the paper keeps a little of its own warm light: under violet and moonlight it would turn grey and muddy)
   const pageMatL = new THREE.MeshLambertMaterial({ map: lpT, color: 0xf6ead6, emissive: 0xfff2dc, emissiveMap: lpT, emissiveIntensity: 0.42 }), pageMatR = new THREE.MeshLambertMaterial({ map: rpT, color: 0xf6ead6, emissive: 0xfff2dc, emissiveMap: rpT, emissiveIntensity: 0.42 });
   const faceR = new THREE.Mesh(pageGeo(BW - 0.08, false), pageMatR); faceR.rotation.x = -Math.PI / 2; faceR.position.set(BW / 2 - 0.02, COV + HALF + 0.002, 0); faceR.receiveShadow = true; right.add(faceR);
@@ -291,6 +247,15 @@ function run(opts, resolve) {
     const g = new THREE.PlaneGeometry(BW - 0.1, BD - 0.16, 20, 1), m = new THREE.Mesh(g, pMat), piv = new THREE.Group();
     m.rotation.x = -Math.PI / 2; m.position.x = (BW - 0.1) / 2; piv.add(m); piv.position.set(0, COV + HALF + 0.01 + i * 0.002, 0); piv.visible = false; book.add(piv);
     flutters.push({ piv, g, base: g.attributes.position.array.slice() });
+  }
+  // a ribbon of violet silk: it lies in the gutter, falls over the foot of the book and ends on the bench in a fork
+  {
+    const top = COV + HALF + 0.012, curve = new THREE.CatmullRomCurve3([[0.14, top, -BD / 2 + 0.3], [0.14, top, BD / 2 - 0.1], [0.16, top - 0.06, BD / 2 + 0.06], [0.2, 0.1, BD / 2 + 0.2], [0.28, 0.012, BD / 2 + 0.42], [0.46, 0.012, BD / 2 + 1.05]].map(a => new THREE.Vector3(...a)));
+    const N = 48, w = 0.17, pos = [], idx = [], pts = curve.getSpacedPoints(N);
+    pts.forEach((q, i) => { const notch = i === N ? 0.1 : 0; pos.push(q.x - w / 2, q.y, q.z, q.x, q.y, q.z - notch, q.x + w / 2, q.y, q.z) });
+    for (let i = 0; i < N; i++) { const a = i * 3; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5) }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const rib = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x6a2ad0, roughness: 0.32, metalness: 0.15, side: THREE.DoubleSide })); rib.castShadow = !low; right.add(rib);
   }
   book.traverse(o => { if (o.isMesh) { o.castShadow = !low; o.receiveShadow = true } });
   const bookLight = new THREE.PointLight(0xc9a0ff, 0, 7, 2); bookLight.position.set(0, 1.6, 0.2); scene.add(bookLight);
@@ -421,7 +386,7 @@ function run(opts, resolve) {
     voice = fr.find(v => pref.some(p => v.name.includes(p)) && /fr-FR/i.test(v.lang)) || fr.find(v => /fr-FR/i.test(v.lang)) || fr[0] || null;
   };
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice) }
-  const story = { line: -1, titA: 0, couA: 0, tit: 0, cou: 0, done: false, endAt: null, frac: 0, rows: 0 };
+  const story = { line: -1, done: false, endAt: null, frac: 0, rows: 0, t1: null, tTit: null, tCou: null };
   function showLine(i) {
     sub.textContent = ''; band.style.opacity = '1';
     const words = LINES[i].t.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w + ' '; sub.append(s); return s });
@@ -429,7 +394,7 @@ function run(opts, resolve) {
   }
   function sayLine(i, after) {
     const words = showLine(i); story.line = i; opts.event && opts.event(LINES[i].ev);
-    if (LINES[i].ev === 'tit') story.titA = 1; if (LINES[i].ev === 'cousins') story.couA = 1;
+    if (i === 0) story.t1 = T; if (LINES[i].ev === 'tit') story.tTit = T; if (LINES[i].ev === 'cousins') story.tCou = T;
     let shown = 0; story.frac = 0; const reveal = n => { for (; shown < Math.min(n, words.length); shown++) words[shown].classList.add('on'); story.frac = shown / words.length };
     const fallback = () => { // without a voice: the words appear at a storyteller's pace
       words.forEach((w, k) => setTimeout(() => { if (!finished) reveal(k + 1) }, 300 * k)); setTimeout(() => { if (!finished) after() }, 300 * words.length + 1100);
@@ -446,11 +411,12 @@ function run(opts, resolve) {
   }
   function nextLine() {
     const i = story.line + 1;
-    if (i >= LINES.length) { story.done = true; story.endAt = T + 1.8; return }
+    if (i >= LINES.length) { story.done = true; story.endAt = Math.max(T + 1.8, (story.tCou || T) + 6.2); return } // (the picture and its caption are finished before the camera dives in)
     sayLine(i, nextLine);
   }
 
   // ---- the timeline ----
+  const pageClk = { l: 0, r: 0 };
   let T = 0, last = performance.now(), started = false, finished = false, raf = 0, pageClock = -1, beats = { glow: 0, open: 0, page: 0 };
   const gate = document.createElement('div'); gate.className = 'gate';
   const h1 = document.createElement('h1'); h1.textContent = 'Scribble Wizards';
@@ -513,14 +479,20 @@ function run(opts, resolve) {
       if (a > 0.05 && pageClock < i) { pageClock = i; opts.event && opts.event('page') }
     });
     // the words on the left page write themselves; the drawing appears on the right page
-    { // the rows of the line being said are written as its words are heard: line 1 → rows 0-2, line 2 → 4-5, line 3 → 7-8
-      const R0 = [0, 4, 7], RN = [3, 2, 2], target = story.line < 0 ? 0 : story.done ? 9 : R0[story.line] + RN[story.line] * story.frac;
+    { // the pages, painted as the story goes (repainted about 20 times a second while something moves on them)
+      const R0 = ROW_LINES.start, RN = ROW_LINES.count, target = story.line < 0 ? 0 : story.done ? ROW_LINES.total : R0[story.line] + RN[story.line] * story.frac;
       story.rows += (target - story.rows) * Math.min(1, dt * 5);
-      if (Math.abs(story.rows - (lpT.userData.r || 0)) > 0.03) { lpT.userData.r = story.rows; const nc = leftPage(story.rows); lpC.getContext('2d').drawImage(nc, 0, 0); lpT.needsUpdate = true }
-    }
-    story.tit += (story.titA - story.tit) * Math.min(1, dt * 1.6); story.cou += (story.couA - story.cou) * Math.min(1, dt * 1.6);
-    if (T > 4.6 && (Math.abs(story.titA - story.tit) > 0.005 || Math.abs(story.couA - story.cou) > 0.005 || (T % 0.1 < dt && (story.tit > 0.5)))) {
-      const nc = rightPage(opts.drawWiz, story.tit, story.cou, t); rpC.getContext('2d').drawImage(nc, 0, 0); rpT.needsUpdate = true;
+      const since = x => x == null ? 0 : T - x;
+      const L = { frame: seg(T, 4.3, 6.4), cap: seg(T, 5.0, 7.4), rows: story.rows, quill: story.done && Math.abs(story.rows - ROW_LINES.total) < 0.05 ? 0 : 1 };
+      const kd = since(story.tCou);
+      const R = { frame: seg(T, 4.5, 6.6), box: seg(T, 4.9, 6.6), sky: clamp(since(story.t1) / 2.6, 0, 1), tit: clamp(since(story.tTit) / 2.8, 0, 1), kidsLine: clamp(kd / 2.2, 0, 1), kidsColor: clamp((kd - 1.6) / 2.4, 0, 1), caption: clamp((kd - 3.6) / 1.8, 0, 1) };
+      const busyL = L.frame < 1 || L.cap < 1 || Math.abs(story.rows - target) > 0.01 || (L.rows > 0 && L.rows < ROW_LINES.total);
+      const busyR = R.frame < 1 || (R.sky > 0 && R.sky < 1) || (R.tit > 0 && R.tit < 1) || (R.kidsLine > 0 && R.kidsLine < 1) || (R.kidsColor > 0 && R.kidsColor < 1) || (R.caption > 0 && R.caption < 1);
+      if (T > 4.2) {
+        pageClk.l += dt; pageClk.r += dt;
+        if (pageClk.l > (busyL ? 0.05 : 0.12)) { pageClk.l = 0; lpC.getContext('2d').drawImage(leftPage(L, t), 0, 0); lpT.needsUpdate = true } // (the gold letter keeps gleaming)
+        if (pageClk.r > (busyR ? 0.05 : 0.2)) { pageClk.r = 0; rpC.getContext('2d').drawImage(rightPage(R, opts.drawWiz, t), 0, 0); rpT.needsUpdate = true } // (the monster's eye keeps looking around)
+      }
     }
     if (T > 5.2 && story.line < 0) nextLine();
     // sparks
@@ -537,7 +509,7 @@ function run(opts, resolve) {
     renderer.render(scene, camera);
   }
   raf = requestAnimationFrame(frame);
-  if (opts.debug) Object.assign(opts.debug, { seek: s => { if (!started) begin(); T = s }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, px: renderer.domElement.width + 'x' + renderer.domElement.height }), finish })
+  if (opts.debug) Object.assign(opts.debug, { seek: s => { if (!started) begin(); T = s }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, px: renderer.domElement.width + 'x' + renderer.domElement.height }), finish, page: (side, st, tt) => (side < 0 ? leftPage(st, tt || 0) : rightPage(st, opts.drawWiz, tt || 0)).toDataURL('image/jpeg', .9) })
 }
 
 window.SWIntro = { play };

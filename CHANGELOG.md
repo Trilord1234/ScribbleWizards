@@ -19,6 +19,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - The scene is in `intro/src/intro.js`. It is bundled with esbuild into one classic script, `js/intro.js`, so that it also runs with the game opened straight from the disk. The game loads it only when the opening plays. `intro/README.md` explains how to rebuild it.
   - The renders were reviewed in three rounds by a separate critic.
 
+### Changed
+- **The pages of the grimoire, in the opening**, are redone as a real storybook, and everything on them draws itself while the story is told.
+  - Left page: « Chapitre premier » and the text in a storybook font (IM Fell English, italic). The big L is an illuminated letter: a violet panel with a gold vine, a double gold border, a gilded L (Cinzel Decorative) with a gleam running across it. A real quill writes each word as the voice says it, the name « Tit » in violet ink. A little crescent and stars close the text.
+  - Right page: the picture of Tit and his two little cousins, with its caption written under it.
+    - The girl, the bigger one, wears a unicorn pyjama: a golden horn, pink ears, a rainbow mane and tail, and an « A » on a heart.
+    - The boy, the smaller one, wears a blue monster pyjama: one big eye on the hood that looks around, horns, teeth around his face, a tail, claws, and an « R » on his chest.
+  - Live drawing: the borders, corners and fleurons are traced with the pen; the night sky is laid in with watercolour dabs; Tit is first a pencil sketch, then painted; the cousins are inked, then coloured.
+  - The book has gilded page edges and a violet silk ribbon bookmark. The subtitles and the « Passer » button use the storybook font.
+  - The fonts are packed inside `js/intro.js`, so they work offline (SIL Open Font License). The pages are painted in the new `intro/src/pages.js`.
+  - The renders were reviewed in two rounds by a separate critic.
+
 ## [4.7.4]
 
 ### Added
