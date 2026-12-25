@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **The gold ring with its eight gems**, around the spell in a fight, now also frames the magic circle of the grimoire.
+- **Play with a gamepad**: in a fight the left stick turns the wizard's arm (the cross moves it finely), the right triggers shoot, Ⓐ starts the wave, Ⓧ raises the shield, Ⓨ opens the grimoire. On the map the left stick walks and Ⓐ plays the level. In the menus Ⓐ chooses and Ⓑ goes back. It also works in the mini-games, in the choir (the cross or the four buttons) and in the 3D scenes, with a little rumble. The buttons are listed in the Options.
+- **Cursors of the game's own**: a little wand, brighter on what can be clicked, and a ring to aim.
 
 ### Changed
 - **The story is told without the synthetic voice**, in the opening, on the pages after the bosses and in the ending: the words still appear one by one, at the same pace, with the music and the sounds.

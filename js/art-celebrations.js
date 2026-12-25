@@ -2152,7 +2152,7 @@
       fired: {},
     };
     ROBE = st;
-    cv.style.cursor = 'pointer';
+    cv.style.cursor = 'var(--c-ptr)';
     robeFit(p, cv);
     cv.addEventListener('pointerdown', () => {
       if (st.t < st.TL.end - 0.3) {

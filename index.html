@@ -432,6 +432,16 @@
                   ><button class="btn" id="o-tuto" type="button">🎓 Revoir le tuto</button>
                 </div>
                 <div class="opt">
+                  <span
+                    >Manette
+                    <small
+                      >Branche-la et appuie sur un bouton. Stick gauche : orienter le bras, marcher
+                      sur la carte · RT (R2) tirer · Ⓐ (✕) choisir, lancer la vague · Ⓑ (○) retour ·
+                      Ⓧ (□) bouclier · Ⓨ (△) grimoire · ☰ pause</small
+                    ></span
+                  >
+                </div>
+                <div class="opt">
                   <span>Repartir de zéro</span
                   ><button class="btn danger" id="o-reset" type="button">
                     Effacer toutes les données
@@ -687,6 +697,12 @@
         </div>
       </div>
     </div>
+    <div id="gphello" role="status" hidden>
+      <b>🎮 Manette prête !</b> <b>Stick gauche</b> : le bras de Titi, marcher · <b>RT</b> tirer ·
+      <b>Ⓐ</b> choisir, lancer la vague · <b>Ⓑ</b> retour · <b>Ⓧ</b> bouclier · <b>Ⓨ</b> grimoire ·
+      <b>☰</b> pause
+    </div>
+    <div id="gpcur" aria-hidden="true" hidden></div>
     <div class="tuov" id="tuov" hidden>
       <div class="tucard" role="dialog" aria-modal="true" aria-labelledby="tutitle">
         <div class="tuic" id="tuic" aria-hidden="true"></div>
@@ -769,6 +785,7 @@
     <script src="js/art-micro.js"></script>
     <script src="js/art-wardrobe.js"></script>
     <script src="js/art-hud.js"></script>
+    <script src="js/gamepad.js"></script>
     <script src="js/gameplay.js"></script>
     <script src="js/finale3d.js"></script>
     <script src="js/main.js"></script>

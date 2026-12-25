@@ -84,7 +84,7 @@ main {
   aspect-ratio: 16/9;
   overflow: hidden;
   touch-action: none;
-  cursor: crosshair;
+  cursor: var(--c-aim);
   background: #0b0826;
 }
 .arena canvas {
@@ -110,7 +110,7 @@ main {
   font:
     900 max(14px, 1.5cqw) Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   box-shadow: 0 0.4cqw 1.4cqw #0009;
   z-index: 4;
 }
@@ -156,7 +156,7 @@ main {
   font:
     900 max(18px, 2.3cqw) / 1 Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   display: grid;
   place-items: center;
   box-shadow: 0 0.4cqw 1.4cqw #0009;
@@ -223,7 +223,7 @@ body.induel .tools {
   border-right: 0;
   background: linear-gradient(180deg, rgba(74, 46, 12, 0.94), rgba(34, 20, 6, 0.94));
   color: #ffe9b0;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   box-shadow: -0.4cqw 0.4cqw 1.6cqw #000a;
   font:
     900 max(11px, 1.1cqw) / 1.15 Nunito,
@@ -305,14 +305,14 @@ button {
   background: #2a2068;
   color: var(--ink);
   font: 800 15px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .btn:hover {
   border-color: var(--gold);
 }
 .btn:disabled {
   opacity: 0.55;
-  cursor: default;
+  cursor: var(--c-def);
 }
 .btn.primary {
   background: linear-gradient(180deg, #ffd76e, #e8a92a);
@@ -337,7 +337,7 @@ button {
   background: #191340;
   color: var(--mute);
   font: 900 15px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .segb.on {
   background: var(--gold);
@@ -704,7 +704,7 @@ button {
   background: #7a2a2a;
   color: #ffe9c8;
   font: 900 14px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   box-shadow: 0 4px 10px #0007;
   transform: translateY(-6px);
 }
@@ -726,7 +726,7 @@ button {
   background: #3a1a0a;
   color: #ffe7a8;
   font: 900 22px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   z-index: 3;
   box-shadow: 0 6px 16px #0009;
 }
@@ -764,7 +764,7 @@ input[type='text'] {
   height: 32px;
   border-radius: 50%;
   border: 2px solid #0004;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .robe.on {
   border-color: #fff;
@@ -784,7 +784,7 @@ input[type='text'] {
     rgba(18, 13, 43, 0) 73%
   );
   flex: none;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .is-dark .circlebox {
   background: radial-gradient(
@@ -865,7 +865,7 @@ input[type='text'] {
   background: #f2e2b8;
   color: var(--brown);
   font: 900 15px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   flex: none;
 }
 .is-dark .mini {
@@ -968,7 +968,7 @@ input[type='text'] {
   background: #f2e2b8;
   color: #5a3a1a;
   font: 900 15px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   padding: 0 12px;
 }
 .ptab.on {
@@ -1012,7 +1012,7 @@ input[type='text'] {
   font:
     800 13px/1.15 Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   text-align: center;
   min-height: 74px;
   box-shadow: 0 2px 0 #0003;
@@ -1080,7 +1080,7 @@ input[type='text'] {
   border-radius: 10px;
   border: 2px solid #b8925a;
   background: #fff6dc;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .wandb canvas {
   width: 100%;
@@ -1207,7 +1207,7 @@ input[type='text'] {
   color: var(--brown);
   font: 800 14px Nunito;
   padding: 8px 12px;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   min-height: 40px;
 }
 .chip button.x {
@@ -1280,7 +1280,7 @@ input[type='text'] {
   padding: 3cqw;
   background: radial-gradient(circle at 50% 40%, rgba(30, 18, 80, 0.35), rgba(8, 5, 22, 0.82) 75%);
   overflow: auto;
-  cursor: default;
+  cursor: var(--c-def);
 }
 .menu[hidden] {
   display: none;
@@ -1391,7 +1391,7 @@ input[type='text'] {
   font:
     900 max(15px, 1.9cqw) Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   box-shadow:
     0 0.5cqw 0 #1e0c04,
     0 0 0 4px #00000033;
@@ -1505,7 +1505,7 @@ input[type='text'] {
   border: 2px solid #57449f;
   background: linear-gradient(180deg, #2a2068, #17113d);
   color: var(--ink);
-  cursor: pointer;
+  cursor: var(--c-ptr);
   transition:
     transform 0.15s,
     border-color 0.15s,
@@ -1607,7 +1607,7 @@ input[type='text'] {
     800 max(11px, 1.3cqw) Nunito,
     sans-serif;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   transition:
     transform 0.12s,
     border-color 0.12s;
@@ -1694,7 +1694,7 @@ input[type='text'] {
   font:
     800 max(10px, 1.05cqw) Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .bgb i {
   display: block;
@@ -1716,7 +1716,7 @@ input[type='text'] {
   font:
     900 max(12px, 1.3cqw) Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .tog.on {
   background: #f6c453;
@@ -1756,7 +1756,7 @@ input[type='text'] {
   font:
     900 max(13px, 1.5cqw) Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   box-shadow: 0 0 1.6cqw #ffd76e88;
   animation: updglow 1.4s ease-in-out infinite alternate;
 }
@@ -1858,14 +1858,14 @@ input[type='text'] {
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   animation:
     scrIn 0.5s both,
     wiggle 1.6s 1.5s ease-in-out infinite;
 }
 .scroll.open {
   animation: none;
-  cursor: default;
+  cursor: var(--c-def);
 }
 .scroll.codexscroll .paper {
   background: linear-gradient(90deg, #3a1a5a, #5a2a7a 22%, #6a3a8a 50%, #5a2a7a 78%, #3a1a5a);
@@ -1905,7 +1905,7 @@ input[type='text'] {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   touch-action: none;
 }
 #relic canvas {
@@ -2182,7 +2182,7 @@ header {
   box-shadow:
     0 0 0 6px rgba(255, 255, 255, 0.12),
     0 10px 30px rgba(0, 0, 0, 0.5);
-  cursor: pointer;
+  cursor: var(--c-ptr);
   transition: transform 0.06s;
 }
 .calpad.hit {
@@ -2634,7 +2634,7 @@ header {
   background: #241338;
   color: #cdb2f0;
   font: 900 15px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxtabs button.on {
   background: linear-gradient(#c88bff, #7a2ed0);
@@ -2650,7 +2650,7 @@ header {
   background: #2a0f40;
   color: #ffd76e;
   font: 900 20px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxview {
   flex: 1;
@@ -2736,7 +2736,7 @@ header {
   background: #2a1640;
   color: #efe4ff;
   padding: 2px 8px;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxpal {
   display: flex;
@@ -2752,14 +2752,14 @@ header {
   background: #120a1e;
   display: grid;
   place-items: center;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxsym:hover {
   border-color: #ffd76e;
 }
 .cxsym:disabled {
   opacity: 0.35;
-  cursor: default;
+  cursor: var(--c-def);
 }
 .cxshotprev {
   width: 100%;
@@ -2792,7 +2792,7 @@ header {
   background: #120a1e;
   color: #cdb2f0;
   font: 800 13px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxsg.on {
   background: linear-gradient(#c88bff, #7a2ed0);
@@ -2840,7 +2840,7 @@ header {
   border-radius: 9px;
   border: 1.5px solid;
   font: 800 13px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   color: #fff;
   background: #120a1e;
 }
@@ -2884,11 +2884,11 @@ header {
   background: #241338;
   color: #efe4ff;
   font: 800 13px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxtool:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: var(--c-def);
 }
 .cxtool.warn {
   background: #7a1a2a;
@@ -3027,7 +3027,7 @@ header {
   background: #0f0819;
   color: #fff;
   font: 900 12px Nunito;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   padding: 0;
   display: grid;
   place-items: center;
@@ -3118,7 +3118,7 @@ header {
   background: #120a1e;
   color: #aaa;
   padding: 0 8px;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxnot.on {
   background: #7a1a2a;
@@ -3153,7 +3153,7 @@ header {
   background: #241338;
   color: #efe4ff;
   padding: 0 10px;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxmini.danger {
   border-color: #ff6b6b;
@@ -3172,7 +3172,7 @@ header {
   border: 1.5px solid #4a2475;
   background: #120a1e;
   font-size: 18px;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 .cxpg.on {
   background: linear-gradient(#c88bff, #7a2ed0);
@@ -3580,7 +3580,7 @@ header {
   border: 2px solid #f6c453;
   background: rgba(18, 13, 43, 0.88);
   color: #ffe9b0;
-  cursor: pointer;
+  cursor: var(--c-ptr);
 }
 #scr-levels .mapview:hover {
   background: #2a1f5e;
@@ -4110,7 +4110,7 @@ header {
   border: 2px solid #b8925a;
   background: linear-gradient(180deg, #fff8e6, #f1dfb4);
   color: var(--brown);
-  cursor: pointer;
+  cursor: var(--c-ptr);
   text-align: left;
   box-shadow:
     0 3px 0 #b8925a66,
@@ -4411,7 +4411,7 @@ header {
   font:
     900 22px Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   z-index: 6;
   box-shadow: 0 6px 16px #0009;
 }
@@ -4466,7 +4466,7 @@ header {
   min-height: 150px;
   border-radius: 48% 48% 18px 18px / 24% 24% 18px 18px;
   overflow: hidden;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   background: radial-gradient(ellipse 60% 55% at 50% 42%, #4a3aa0 0%, #241a5c 55%, #120d2b 100%);
   box-shadow:
     0 0 0 4px #f6c453,
@@ -4579,7 +4579,7 @@ header {
   font:
     900 15px Nunito,
     sans-serif;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   transition:
     transform 0.12s,
     background 0.15s;
@@ -4671,7 +4671,7 @@ header {
   border: 2px solid #4a3c8c;
   background: linear-gradient(180deg, #2a2068, #17113f);
   color: #f4eeff;
-  cursor: pointer;
+  cursor: var(--c-ptr);
   font: inherit;
   text-align: center;
   box-shadow: 0 3px 0 #0b0826;
@@ -5829,7 +5829,7 @@ body {
 }
 .tog:disabled {
   opacity: 0.6;
-  cursor: default;
+  cursor: var(--c-def);
 }
 @media (prefers-reduced-motion: reduce) {
   .gp-rot .gp-phone,
@@ -7198,4 +7198,81 @@ body {
   .gs-orb.pop {
     animation: none;
   }
+}
+
+/* the cursors (5.0.1): a little wand whose star does the clicking, brighter on what can be clicked; a ring to aim */
+:root {
+  --i-def: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2238%22 height=%2238%22 viewBox=%220 0 38 38%22%3E%3Cpath d=%22M14 14L34 34%22 stroke=%22%232a1405%22 stroke-width=%227.5%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M14 14L34 34%22 stroke=%22%238a4fe0%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M28.5 28.5L34 34%22 stroke=%22%23ffd76e%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M15 13.4l9 9%22 stroke=%22%23d9c2ff%22 stroke-width=%221.2%22 stroke-linecap=%22round%22/%3E%3Cg transform=%22translate%28-.5 -.5%29 scale%28.85%29%22%3E%3Cpath d=%22M12 1.5l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 15.7l-5.8 3.6 1.6-6.6L2.6 8.3l6.8-.5z%22 fill=%22%23ffd76e%22 stroke=%22%232a1405%22 stroke-width=%222.4%22 stroke-linejoin=%22round%22/%3E%3C/g%3E%3C/svg%3E');
+  --i-ptr: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2238%22 height=%2238%22 viewBox=%220 0 38 38%22%3E%3Cpath d=%22M14 14L34 34%22 stroke=%22%232a1405%22 stroke-width=%227.5%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M14 14L34 34%22 stroke=%22%238a4fe0%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M28.5 28.5L34 34%22 stroke=%22%23ffd76e%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M15 13.4l9 9%22 stroke=%22%23d9c2ff%22 stroke-width=%221.2%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%2210.5%22 fill=%22%23ffe89a%22 opacity=%22.45%22/%3E%3Cpath d=%22M12 1.5l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 15.7l-5.8 3.6 1.6-6.6L2.6 8.3l6.8-.5z%22 transform=%22translate%28-1.2 -1.2%29 scale%281.02%29%22 fill=%22%23fff3b8%22 stroke=%22%232a1405%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22/%3E%3Cg fill=%22%238ff0e0%22 stroke=%22%232a1405%22 stroke-width=%22.8%22%3E%3Cpath d=%22M28 5l1.3 3.2 3.2 1.3-3.2 1.3L28 14l-1.3-3.2-3.2-1.3 3.2-1.3z%22/%3E%3Cpath d=%22M6 24l1 2.4 2.4 1L7 28.4l-1 2.4-1-2.4-2.4-1 2.4-1z%22/%3E%3C/g%3E%3C/svg%3E');
+  --i-aim: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2238%22 height=%2238%22 viewBox=%220 0 38 38%22%3E%3Cg fill=%22none%22 stroke-linecap=%22round%22%3E%3Cg stroke=%22%232a1405%22 stroke-width=%225.5%22%3E%3Ccircle cx=%2219%22 cy=%2219%22 r=%2212%22/%3E%3Cpath d=%22M19 2.5v5M19 30.5v5M2.5 19h5M30.5 19h5%22/%3E%3C/g%3E%3Cg stroke=%22%23ffd76e%22 stroke-width=%222.6%22%3E%3Ccircle cx=%2219%22 cy=%2219%22 r=%2212%22/%3E%3Cpath d=%22M19 2.5v5M19 30.5v5M2.5 19h5M30.5 19h5%22/%3E%3C/g%3E%3C/g%3E%3Cpath d=%22M19 14.5l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z%22 fill=%22%23fff3b8%22 stroke=%22%232a1405%22 stroke-width=%221.2%22/%3E%3C/svg%3E');
+  --c-def: var(--i-def) 10 10, default;
+  --c-ptr: var(--i-ptr) 11 11, pointer;
+  --c-aim: var(--i-aim) 19 19, crosshair;
+}
+html {
+  cursor: var(--c-def);
+}
+/* the cursor of the gamepad (gamepad.js) */
+.gpmode,
+.gpmode * {
+  cursor: none !important;
+}
+#gpcur {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10060;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+#gpcur::before {
+  content: '';
+  position: absolute;
+  left: -15px;
+  top: -15px;
+  width: 57px;
+  height: 57px;
+  background: var(--i-def) 0 0/57px 57px no-repeat;
+}
+#gpcur.ptr::before {
+  left: -16px;
+  top: -16px;
+  background-image: var(--i-ptr);
+}
+#gpcur.aim::before {
+  left: -28px;
+  top: -28px;
+  background-image: var(--i-aim);
+}
+.gpmode .gphov {
+  outline: 3px solid #ffd76e;
+  outline-offset: 2px;
+  box-shadow: 0 0 16px #ffd76e;
+}
+#gphello {
+  position: fixed;
+  z-index: 10050;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: 94vw;
+  padding: 10px 18px;
+  border-radius: 16px;
+  background: #17113df2;
+  border: 2px solid #f6c453;
+  color: #efe8ff;
+  font:
+    700 clamp(13px, 1.6vw, 17px) / 1.4 Nunito,
+    sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+#gpcur[hidden],
+#gphello[hidden] {
+  display: none;
+}
+#gphello b {
+  color: #ffd76e;
 }

@@ -767,7 +767,7 @@ function mapEnsure() {
   cv.addEventListener('pointermove', e => {
     const p = mapPt(e);
     MAP.hover = mapHit(p[0], p[1]);
-    cv.style.cursor = MAP.hover ? 'pointer' : 'default';
+    cv.style.cursor = MAP.hover ? 'var(--c-ptr)' : 'var(--c-def)';
   });
   window.addEventListener('keydown', mapKey);
   window.addEventListener('keyup', e => {
