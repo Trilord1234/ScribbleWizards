@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **A little secret** for two special wizards: some names give a costume of their own, worn everywhere (in the fights, on the map, in the menu), without changing anything else. Accents and capitals do not matter. (The names are in `SKINS`, with `egg`.)
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
   - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.

@@ -443,11 +443,11 @@ function drawWizard0(w, gy, e) {
   ctx.scale(s, 1);
   const robe = dk ? '#211630' : robeCol(w),
     trim = robeCol(w),
-    skn = !dk && w.skin && (ADV.robes || {})[w.skin] ? w.skin : null;
+    skn = !dk ? wSkin(w) : null;
   if (skn && !ko) skinBack(ctx, skn, G.time);
   if (!ko) {
     const cw = Math.sin(G.time * 3 + w.x) * 5;
-    ctx.fillStyle = shade(robe, -0.5);
+    ctx.fillStyle = skn && SKINS[skn].cape ? SKINS[skn].cape : shade(robe, -0.5);
     ctx.beginPath();
     ctx.moveTo(-12, -80);
     ctx.quadraticCurveTo(-44 - cw, -46, -52 - cw * 1.6, 0);
@@ -456,6 +456,7 @@ function drawWizard0(w, gy, e) {
     ctx.fill();
     inkStroke(2.5);
   }
+  if (skn === 'licorne' && !ko) skinBack(ctx, skn, G.time); // (her rainbow tail in front of the cape)
   const gr = ctx.createLinearGradient(-34, 0, 34, 0);
   gr.addColorStop(0, shade(robe, -0.35));
   gr.addColorStop(0.6, robe);

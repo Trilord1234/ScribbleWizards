@@ -2012,6 +2012,7 @@ ROBES.forEach(c => {
 });
 // the robes won in the bonus challenges (v4.6)
 for (const k in SKINS) {
+  if (SKINS[k].egg) continue;
   const S = SKINS[k],
     B = BONUS.find(x => x.skin === k),
     b = document.createElement('button');
@@ -2051,6 +2052,13 @@ wn.addEventListener('input', () => {
   saveW(CW());
   renderTabs();
   renderReading();
+  const eg = eggSkin(CW());
+  if (eg && eg !== wn.egg) {
+    $('#hint').textContent =
+      SKINS[eg].ic + ' ' + SKINS[eg].n + ' ! Un costume secret, rien que pour toi.';
+    sfx('shield');
+  }
+  wn.egg = eg;
 });
 $('#darkbtn').addEventListener('click', () => {
   const w = CW();

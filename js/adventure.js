@@ -1931,6 +1931,16 @@ const SKINS = {
   cosmos: { n: 'Robe cosmique', c: '#24124a', ic: '🌌', cuff: '#ffe28a' },
   celeste: { n: 'Robe céleste', c: '#efe6cc', ic: '🪽', cuff: '#d8b04a' },
   devore: { n: 'Robe du Séraphin dévoré', c: '#3a1a5c', ic: '👁️', cuff: '#c9a6ff' }, // (4.7.3: the choir's bonus level)
+  // two secret pyjamas, for the little cousins: a wizard named Amélia (or Amelia) wears the unicorn, one named Robin the blue monster
+  licorne: {
+    n: 'Pyjama licorne d’Amélia',
+    c: '#f2d8ef',
+    ic: '🦄',
+    cuff: '#f59ac4',
+    cape: '#c9a8ec',
+    egg: 'amelia',
+  },
+  monstre: { n: 'Pyjama monstre de Robin', c: '#5aa6ef', ic: '👾', cuff: '#2f6cb8', egg: 'robin' },
 };
 const BONUS = [
   {
@@ -2009,10 +2019,23 @@ const robesOwned = () => Object.keys(ADV.robes || {}).filter(k => SKINS[k]).leng
 const heatCap = () => 1 + 0.1 * robesOwned();
 // the heat a shot adds, for this wizard: every robe owned lets the player's wand take a little more
 const heatMul = w => (w === WZ[0] && G.mode !== 'duel' ? 1 / heatCap() : 1);
-const robeCol = w =>
-  w && w.skin && SKINS[w.skin] && (ADV.robes || {})[w.skin]
-    ? SKINS[w.skin].c
-    : (w && w.robe) || '#6b4cff';
+// the secret pyjama a wizard's name gives (accents and capitals do not matter), or null
+const eggSkin = w => {
+  const n = ((w && w.name) || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+  for (const k in SKINS) if (SKINS[k].egg && SKINS[k].egg === n) return k;
+  return null;
+};
+// the robe a wizard wears: a secret pyjama first, then a bonus robe that was won
+const wSkin = w =>
+  eggSkin(w) || (w && w.skin && SKINS[w.skin] && (ADV.robes || {})[w.skin] ? w.skin : null);
+const robeCol = w => {
+  const k = wSkin(w);
+  return k ? SKINS[k].c : (w && w.robe) || '#6b4cff';
+};
 const bonusOpen = B =>
   B.parent
     ? !!(ADV.robes || {})[BONUS.find(p => p.id === B.parent).skin]
@@ -2264,6 +2287,57 @@ function skinBack(c, k, t) {
       c.fill();
     }
     c.restore();
+  } else if (k === 'licorne') {
+    // a rainbow tail, swishing
+    const sw = Math.sin(t * 2.4) * 4;
+    ['#f59ac4', '#f9d46a', '#b9a0f0', '#8cc8f2'].forEach((col, i) => {
+      const o = i * 4;
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(-20, -32 + o);
+      c.quadraticCurveTo(-46 - sw, -36 + o, -52 - sw, -8 + o * 0.6);
+      c.quadraticCurveTo(-40, -16 + o * 0.7, -20, -22 + o);
+      c.closePath();
+      c.fill();
+    });
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-20, -32);
+    c.quadraticCurveTo(-46 - sw, -36, -52 - sw, -8);
+    c.moveTo(-20, -10);
+    c.quadraticCurveTo(-36, -6, -52 - sw, 2);
+    c.stroke();
+  } else if (k === 'monstre') {
+    // a spiky monster tail
+    const sw = Math.sin(t * 2) * 3,
+      P0 = [-20, -28],
+      P1 = [-48 - sw, -30],
+      P2 = [-56 - sw, -4];
+    c.fillStyle = '#5aa6ef';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(...P0);
+    c.quadraticCurveTo(...P1, ...P2);
+    c.quadraticCurveTo(-42, -14, -20, -14);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#7a5ad0';
+    c.lineWidth = 1.6;
+    for (const u of [0.3, 0.55, 0.8]) {
+      const q = (a, b, cc) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * cc,
+        x = q(P0[0], P1[0], P2[0]),
+        y = q(P0[1], P1[1], P2[1]);
+      c.beginPath();
+      c.moveTo(x - 4, y + 1);
+      c.lineTo(x - 1 - u * 4, y - 9);
+      c.lineTo(x + 4, y - 1);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
   } else if (k === 'givre') {
     // cold mist at the feet
     const g = c.createRadialGradient(0, -2, 4, 0, -2, 58);
@@ -2743,6 +2817,97 @@ function skinDecor(c, k, t) {
       c.lineTo(x + 2.4, -5);
       c.fill();
     }
+  } else if (k === 'licorne') {
+    const sh = c.createLinearGradient(-36, 0, 36, 0);
+    sh.addColorStop(0, 'rgba(150,120,200,.35)');
+    sh.addColorStop(0.6, 'rgba(255,255,255,0)');
+    c.fillStyle = sh;
+    c.fillRect(-40, -76, 80, 78);
+    // little stars, a rainbow hem, and the heart with the A
+    c.fillStyle = '#f7b6d2';
+    for (const [x, y] of [
+      [-18, -24],
+      [17, -18],
+      [-15, -60],
+      [14, -64],
+      [2, -14],
+    ]) {
+      c.save();
+      c.translate(x, y);
+      starPath(c, 3.4, 1.4, 5);
+      c.fill();
+      c.restore();
+    }
+    ['#f59ac4', '#f9d46a', '#b9a0f0', '#8cc8f2'].forEach((col, i) => {
+      c.fillStyle = col;
+      c.fillRect(-40, -11 + i * 2.8, 80, 2.8);
+    });
+    c.fillStyle = '#e2468e';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(0, -33);
+    c.bezierCurveTo(-14, -42, -10, -55, 0, -49);
+    c.bezierCurveTo(10, -55, 14, -42, 0, -33);
+    c.fill();
+    c.stroke();
+    c.font = 'italic 700 12px Georgia, serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#fff';
+    c.fillText('A', 0, -43);
+  } else if (k === 'monstre') {
+    const sh = c.createLinearGradient(-36, 0, 36, 0);
+    sh.addColorStop(0, 'rgba(20,40,110,.35)');
+    sh.addColorStop(0.6, 'rgba(255,255,255,0)');
+    c.fillStyle = sh;
+    c.fillRect(-40, -76, 80, 78);
+    // a light belly, little tufts of fur, the R badge and two clawed paws at the hem
+    c.fillStyle = '#bfe0ff';
+    c.beginPath();
+    c.ellipse(1, -24, 16, 20, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#2f6cb8';
+    c.lineWidth = 1.2;
+    for (const [x, y] of [
+      [-24, -14],
+      [-18, -46],
+      [22, -30],
+      [16, -60],
+      [-10, -66],
+    ]) {
+      c.beginPath();
+      c.moveTo(x - 3, y + 2);
+      c.lineTo(x, y - 2);
+      c.lineTo(x + 3, y + 2);
+      c.stroke();
+    }
+    c.fillStyle = '#f8d264';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.arc(0, -30, 8.5, 0, TAU);
+    c.fill();
+    c.stroke(); /* (under the beard) */
+    c.font = 'italic 700 12px Georgia, serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#173f8f';
+    c.fillText('R', 0, -29.5);
+    for (const x of [-17, 17]) {
+      c.fillStyle = '#2f6cb8';
+      c.beginPath();
+      c.ellipse(x, -2, 12, 7, 0, Math.PI, TAU);
+      c.fill();
+      c.strokeStyle = '#fff';
+      c.lineWidth = 1.4;
+      for (let k2 = -1; k2 <= 1; k2++) {
+        c.beginPath();
+        c.moveTo(x + k2 * 4, -3);
+        c.lineTo(x + k2 * 4, 0);
+        c.stroke();
+      }
+    }
   } else if (k === 'celeste') {
     const sh = c.createLinearGradient(-36, 0, 36, 0);
     sh.addColorStop(0, 'rgba(255,255,255,0)');
@@ -3055,6 +3220,142 @@ function skinHat(c, k, t, hat) {
       c.ellipse(tx + 2, hy + dy, 15, 4.5, rot, a0, a1);
       c.stroke();
     }
+  } else if (k === 'licorne') {
+    // the hood of a unicorn: a rainbow mane down the back, two ears, a golden horn
+    c.fillStyle = '#efe6fb';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.ellipse(2, -98, 30, 7, 0, 0, TAU);
+    c.fill();
+    c.beginPath();
+    c.moveTo(-18, -100);
+    c.quadraticCurveTo(-4, -130, tx, ty);
+    c.quadraticCurveTo(6, -140, 22, -100);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    hat = '#efe6fb'; // (a white hood, not a grey hat)
+    c.lineCap = 'round';
+    ['#f59ac4', '#f9d46a', '#b9a0f0', '#8cc8f2'].forEach((col, i) => {
+      c.strokeStyle = col;
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(-6 - i * 4, -126 + i * 4);
+      c.quadraticCurveTo(-24 - i * 4, -114 + i * 3, -24 - i * 3.5, -86 + i * 2);
+      c.stroke();
+    });
+    c.lineCap = 'butt'; // (a rainbow mane, band by band)
+    for (const [x0, xt, x1] of [
+      [-14, -22, -6],
+      [14, 26, 20],
+    ]) {
+      c.fillStyle = hat;
+      c.strokeStyle = '#1a0a2a';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x0, -103);
+      c.lineTo(xt, -126);
+      c.lineTo(x1, -106);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#f7b6d2';
+      c.beginPath();
+      c.moveTo(x0 * 0.85 + x1 * 0.15, -105);
+      c.lineTo(xt * 0.85 + x0 * 0.15, -120);
+      c.lineTo(x1 * 0.8 + x0 * 0.2, -107);
+      c.closePath();
+      c.fill();
+    }
+    const hg = c.createLinearGradient(0, -146, 10, -114);
+    hg.addColorStop(0, '#fff3b0');
+    hg.addColorStop(0.5, '#f3c94a');
+    hg.addColorStop(1, '#b8861c');
+    c.fillStyle = hg;
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-3, -114);
+    c.lineTo(14, -148);
+    c.lineTo(9, -111);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.strokeStyle = '#9a6a10';
+    c.lineWidth = 1.1;
+    for (let i = 1; i < 4; i++) {
+      const u = i / 4;
+      c.beginPath();
+      c.moveTo(-3 + 17 * u - 4 * (1 - u), -114 - 34 * u);
+      c.lineTo(9 + 5 * u, -111 - 37 * u + 3);
+      c.stroke();
+    }
+  } else if (k === 'monstre') {
+    // the hood of a monster: one big eye that looks around, two horns, spines down the back, teeth along the brim
+    const P0 = [-18, -100],
+      P1 = [-4, -130],
+      P2 = [tx, ty];
+    c.fillStyle = '#7a5ad0';
+    c.strokeStyle = '#1a0a2a';
+    c.lineWidth = 1.6;
+    for (const u of [0.25, 0.5, 0.72]) {
+      const q = (a, b, cc) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * cc,
+        x = q(P0[0], P1[0], P2[0]),
+        y = q(P0[1], P1[1], P2[1]);
+      c.beginPath();
+      c.moveTo(x + 1, y - 5);
+      c.lineTo(x - 9, y - 1);
+      c.lineTo(x + 1, y + 4);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    for (const [x0, xt, yt, x1] of [
+      [-12, -28, -130, -4],
+      [14, 32, -128, 22],
+    ]) {
+      c.fillStyle = '#f6ead0';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x0, -104);
+      c.quadraticCurveTo((x0 + xt) / 2 - (xt < 0 ? 6 : -6), -114, xt, yt);
+      c.quadraticCurveTo((x1 + xt) / 2, -114, x1, -106);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    const ix = Math.sin(t * 0.9) * 3,
+      iy = Math.cos(t * 1.3) * 1.2;
+    c.fillStyle = '#fff';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(2, -122, 10, 8.5, 0, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#3a86e0';
+    c.beginPath();
+    c.arc(2 + ix, -122 + iy, 4.6, 0, TAU);
+    c.fill();
+    c.fillStyle = '#10122a';
+    c.beginPath();
+    c.arc(2 + ix, -122 + iy, 2.3, 0, TAU);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(0.8 + ix, -123.4 + iy, 1.2, 0, TAU);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.lineWidth = 1;
+    for (const x of [-10, -4, 2, 15, 21]) {
+      c.beginPath();
+      c.moveTo(x - 2.4, -95.5);
+      c.lineTo(x, -90.5);
+      c.lineTo(x + 2.4, -95.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
   } else if (k === 'celeste') {
     c.fillStyle = '#d8b04a';
     c.beginPath();
@@ -3135,7 +3436,18 @@ function skinAura(c, k, t) {
     } else if (k === 'celeste') {
       c.fillStyle = `rgba(255,220,120,${fade})`;
       skSpark(c, bx + Math.sin(t * 1.5 + i) * 10, -160 + ph * 150, 2.6 + (i % 2));
-    } else if (k === 'devore') {
+    } else if (k === 'licorne') {
+      c.fillStyle = `rgba(${['245,154,196', '249,212,106', '185,160,240', '140,200,242'][i % 4]},${fade})`;
+      skSpark(c, bx + Math.sin(t * 1.5 + i) * 10, -10 - ph * 150, 2.6 + (i % 2));
+    } // (rainbow sparkles rising)
+    else if (k === 'monstre') {
+      c.strokeStyle = `rgba(150,200,255,${0.8 * fade})`;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(bx + Math.sin(t * 2 + i) * 6, -8 - ph * 120, 2 + (i % 3), 0, TAU);
+      c.stroke();
+    } // (little bubbles)
+    else if (k === 'devore') {
       // golden sparks falling on one side, motes of void rising on the other
       if (i % 2) {
         c.fillStyle = `rgba(255,220,120,${fade})`;
@@ -3730,7 +4042,7 @@ function bgWiz(c, x, y, s, t, skin, noHat) {
   // noHat: (the basket game) no shadow of its own; his hat stays, behind the basket
   const w = WZ[0],
     col = skin ? SKINS[skin].c : robeCol(w),
-    sk = skin || ((ADV.robes || {})[w.skin] ? w.skin : null);
+    sk = skin || wSkin(w);
   c.save();
   c.translate(x, y);
   c.scale(s, s);
