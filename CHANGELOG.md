@@ -29,6 +29,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - The book has gilded page edges and a violet silk ribbon bookmark. The subtitles and the « Passer » button use the storybook font.
   - The fonts are packed inside `js/intro.js`, so they work offline (SIL Open Font License). The pages are painted in the new `intro/src/pages.js`.
   - The renders were reviewed in two rounds by a separate critic.
+- **The big L and the cousins, redrawn** in the opening's book.
+  - The L is now a medieval illuminated letter: a raised, burnished gold L on a blue ground patterned with little white quatrefoils, an arched crimson panel with a gold lattice in its bend, blue lozenges down its stem, a studded gold frame, and an ivy tendril running out under it. It makes itself as if by hand: the frame, the ground, the gold, the pattern, the ivy, then a gleam passes over the gold.
+  - The two cousins are drawn like the game's wizards (simple shapes, the same dark outline): the girl, taller, in her unicorn pyjama (golden horn, ears, rainbow mane and tail, a heart with an « A »), the boy, smaller, in his blue monster pyjama (one big eye on the hood, horns, teeth, spines, a tail, clawed paws, an « R »). Like Tit, they appear as a pencil sketch, then in colour.
+  - The drawings are in the new `intro/src/art.js`.
 
 ## [4.7.4]
 
