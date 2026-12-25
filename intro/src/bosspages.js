@@ -11,8 +11,8 @@ const O = '#1a0a2a';
 const LAMP = [269, 430], FACE = { A: [127, 385, 2.1], R: [369, 428, 1.85] }, EYES = { A: [[116.5, 389], [137.5, 389]], R: [[360.7, 432], [377.3, 432]] };
 function bubble(g, x, y, txt, k, tail = -1) {
   if (k <= 0) return; g.save(); g.translate(x, y); g.scale(k, k);
-  g.font = '700 30px "SW Fell", Georgia, serif'; const w = g.measureText(txt).width + 36;
-  rrect(g, -w / 2, -28, w, 56, 26); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = O; g.stroke();
+  g.font = '700 36px "SW Fell", Georgia, serif'; const w = g.measureText(txt).width + 40;
+  rrect(g, -w / 2, -32, w, 64, 30); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = O; g.stroke();
   g.beginPath(); g.moveTo(tail * 10, 26); g.lineTo(tail * 24, 50); g.lineTo(tail * 26, 24); g.fill(); g.stroke();
   g.fillStyle = '#fff'; g.fillRect(tail * 8 - 2, 20, tail * 18 + 4 * Math.sign(-tail), 8);
   g.fillStyle = O; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 2); g.restore();

@@ -12,7 +12,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { leftPage, rightPage, ROW_LINES, fontsReady } from './pages.js';
 import { SPREADS, leftStory, rightStory } from './story.js';
-import { bossPage } from './bosspages.js';
+import { bossPage, BOSS_PAGES } from './bosspages.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -150,6 +150,9 @@ export function play(opts = {}) {
 
 function run(opts, resolve) {
   const low = !!opts.low, host = document.body;
+  // a page of the story after a boss (opts.page): the same bench and book, the book opens on that page
+  const PAGE = opts.page ? BOSS_PAGES[opts.page] : null, SP = PAGE ? [null, PAGE] : SPREADS;
+  const pnum = (sp, side) => PAGE ? PAGE.num + (side < 0 ? -1 : 0) : sp * 2 + (side < 0 ? 1 : 2);
   // ---- the overlay: canvas, captions, skip, the start gate ----
   const css = document.createElement('style');
   css.textContent = `
@@ -162,7 +165,9 @@ function run(opts, resolve) {
   #swintro .sub span{opacity:.0;transition:opacity .35s}
   #swintro .sub span.on{opacity:1}
   #swintro .skip{position:absolute;right:max(14px,2vw);bottom:max(14px,2vw);font:italic 400 19px "SW Fell",Georgia,serif;color:#e8dcff;background:rgba(20,10,40,.6);border:1px solid rgba(200,170,255,.45);border-radius:999px;padding:10px 18px;cursor:pointer}
+  #swintro .skip.go{font-size:24px;padding:12px 26px;color:#1a0d30;background:linear-gradient(#ffe9a6,#e0b54a);border-color:#fff3c8}
   #swintro .skip:hover,#swintro .skip:focus-visible{background:rgba(60,30,110,.8);outline:2px solid #d9a6ff}
+  #swintro .skip.go:hover,#swintro .skip.go:focus-visible{background:linear-gradient(#fff3c0,#f0c850);color:#1a0d30;outline:3px solid #fff}
   #swintro .gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(ellipse at 50% 55%,rgba(40,20,70,.35),rgba(5,3,10,.86));transition:opacity .8s}
   #swintro .gate h1{margin:0;font:italic 700 clamp(38px,7vw,86px) Georgia,serif;color:#f3d36c;text-shadow:0 3px 0 #5a3a0a,0 0 30px rgba(243,211,108,.45)}
   #swintro .gate button{font:800 clamp(18px,2.4vw,26px) Nunito,sans-serif;color:#1a0d30;background:linear-gradient(#ffe9a6,#e0b54a);border:0;border-radius:999px;padding:16px 34px;cursor:pointer;box-shadow:0 6px 0 #8a6418,0 10px 30px rgba(0,0,0,.5)}
@@ -379,7 +384,7 @@ function run(opts, resolve) {
     // (high enough for the open book, 6.8 units wide with its margins, to fit across: a phone held upright goes higher)
     camera.fov = 34; camera.updateProjectionMatrix();
     const need = 3.95 / (Math.tan(17 * Math.PI / 180) * camera.aspect); view.port = camera.aspect < 0.85;
-    view.y1 = Math.max(9.4, need * 0.97); view.y0 = view.y1 + 5.6; placeProps(camera.aspect < 0.85);
+    view.y1 = PAGE ? Math.max(8.7, need * 0.97 * 3.35 / 3.95) : Math.max(9.4, need * 0.97); /* (after a boss, the camera comes closer: the page fills the screen) */ view.y0 = view.y1 + 5.6; placeProps(camera.aspect < 0.85);
   }
   resize(); addEventListener('resize', resize);
 
@@ -389,7 +394,8 @@ function run(opts, resolve) {
     { t: 'celle d’un sorcier du nom de Titi,', ev: 'tit', sp: 0, li: 1 },
     { t: 'et de ses deux petits cousins.', ev: 'cousins', sp: 0, li: 2 },
   ];
-  SPREADS.forEach((S, sp) => S && S.lines.forEach((ln, li) => LINES.push(Object.assign({ sp, li }, ln))));
+  if (PAGE) LINES.length = 0;
+  SP.forEach((S, sp) => S && S.lines.forEach((ln, li) => LINES.push(Object.assign({ sp, li }, ln))));
   let voice = null;
   const pickVoice = () => {
     const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], fr = vs.filter(v => /^fr/i.test(v.lang));
@@ -397,7 +403,7 @@ function run(opts, resolve) {
     voice = fr.find(v => pref.some(p => v.name.includes(p)) && /fr-FR/i.test(v.lang)) || fr.find(v => /fr-FR/i.test(v.lang)) || fr[0] || null;
   };
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice) }
-  const story = { line: -1, done: false, endAt: null, frac: 0, rows: 0, t1: null, tTit: null, tCou: null, sp: 0, spAt: 0, ev: {}, chars: {}, turn: null, lineEnd: {} };
+  const story = { line: -1, done: false, endAt: null, frac: 0, rows: 0, t1: null, tTit: null, tCou: null, sp: PAGE ? 1 : 0, spAt: PAGE ? 4.4 : 0, ev: {}, chars: {}, turn: null, lineEnd: {} };
   function showLine(i) {
     sub.textContent = ''; band.style.opacity = '1';
     const words = LINES[i].t.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w + ' '; sub.append(s); return s });
@@ -427,7 +433,7 @@ function run(opts, resolve) {
   }
   function nextLine() {
     const i = story.line + 1;
-    if (i >= LINES.length) { story.done = true; story.endAt = T + 3.2; return } // (the path is drawn, then the camera dives in)
+    if (i >= LINES.length) { story.done = true; if (PAGE) { later(0.8, () => { skip.textContent = 'Continuer ▶'; skip.classList.add('go'); skip.focus() }); return } story.endAt = T + 3.2; return } // (the path is drawn, then the camera dives in; after a boss, the player goes on when ready)
     if (LINES[i].sp !== story.sp) { // a new spread: the picture is finished first, then the page turns
       const hold = story.sp === 0 ? Math.max(T + 1.2, (story.tCou || T) + 6.4) : T + 2.6;
       story.turn = { at: hold, to: LINES[i].sp, next: i, t0: null }; return;
@@ -437,13 +443,13 @@ function run(opts, resolve) {
   // what the pages of a spread look like now
   const since = x => x == null ? -1 : T - x;
   function spreadState(sp) {
-    const a = T - story.spAt, S = SPREADS[sp], first = LINES.findIndex(l => l.sp === sp), n = S.lines.length;
+    const a = T - story.spAt, S = SP[sp], first = LINES.findIndex(l => l.sp === sp), n = S.lines.length;
     const chars = S.lines.map((l, li) => story.chars[first + li] || 0);
     const lastEnd = story.lineEnd[first + n - 1], P = { start: a };
     for (const l of S.lines) { P[l.ev] = since(story.ev[l.ev]); for (const c of l.cues || []) P[c[1]] = since(story.ev[c[1]]) }
     const writing = story.line >= first && story.line < first + n && chars[story.line - first] < S.lines[story.line - first].t.length;
-    return { L: { frame: 1, cap: seg(a, 0, 2.2), chars, quill: writing ? 1 : 0 },
-      R: { frame: 1, box: seg(a, 0, 1.4), reveal: seg(a, 0.4, 2.6), P, caption: lastEnd == null ? 0 : clamp((T - lastEnd - 0.4) / 1.6, 0, 1) } };
+    return { L: { frame: PAGE ? seg(a, 0, 1.6) : 1, cap: seg(a, PAGE ? 0.4 : 0, 2.4), chars, quill: writing ? 1 : 0 },
+      R: { frame: PAGE ? seg(a, 0.1, 1.7) : 1, box: seg(a, PAGE ? 0.3 : 0, 1.6), reveal: seg(a, 0.4, 2.6), P, caption: lastEnd == null ? 0 : clamp((T - lastEnd - 0.4) / 1.6, 0, 1) } };
   }
 
   // ---- the timeline ----
@@ -473,7 +479,7 @@ function run(opts, resolve) {
       ov.remove(); css.remove(); resolve(how);
     }, 950);
   }
-  skip.addEventListener('click', () => finish('skip'));
+  skip.addEventListener('click', () => { if (PAGE && story.done) { if (story.endAt == null) story.endAt = T; return } finish('skip') });
   const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish('skip') } else if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); begin() } };
   addEventListener('keydown', onKey, true);
 
@@ -533,10 +539,10 @@ function run(opts, resolve) {
       }
     }
     // the later spreads
-    if (story.sp > 0 && !(story.turn && story.turn.t0 != null)) {
+    if (story.sp > 0 && T > 4.2 && !(story.turn && story.turn.t0 != null)) {
       const S = spreadState(story.sp); pageClk.l += dt; pageClk.r += dt;
-      if (pageClk.l > 0.06) { pageClk.l = 0; lpC.getContext('2d').drawImage(leftStory(SPREADS[story.sp], S.L, t, story.sp * 2 + 1), 0, 0); lpT.needsUpdate = true }
-      if (pageClk.r > 0.05) { pageClk.r = 0; rpC.getContext('2d').drawImage(rightStory(SPREADS[story.sp], S.R, opts.drawWiz, t, story.sp * 2 + 2), 0, 0); rpT.needsUpdate = true }
+      if (pageClk.l > 0.06) { pageClk.l = 0; lpC.getContext('2d').drawImage(leftStory(SP[story.sp], S.L, t, pnum(story.sp, -1)), 0, 0); lpT.needsUpdate = true }
+      if (pageClk.r > 0.05) { pageClk.r = 0; rpC.getContext('2d').drawImage(rightStory(SP[story.sp], S.R, opts.drawWiz, t, pnum(story.sp, 1)), 0, 0); rpT.needsUpdate = true }
     }
     // the page turns: 1.5 s, over to the left
     if (story.turn && T >= story.turn.at) {
@@ -544,8 +550,8 @@ function run(opts, resolve) {
       if (tr.t0 == null) {
         tr.t0 = T; opts.event && opts.event('page');
         tfC.getContext('2d').drawImage(rpC, 0, 0); tfT.needsUpdate = true;
-        const blankL = leftStory(SPREADS[tr.to], { frame: 1, cap: 0, chars: [], quill: 0 }, t, tr.to * 2 + 1); tbC.getContext('2d').drawImage(blankL, 0, 0); tbT.needsUpdate = true;
-        rpC.getContext('2d').drawImage(rightStory(SPREADS[tr.to], { frame: 1, box: 0, reveal: 0, P: {}, caption: 0 }, null, t, tr.to * 2 + 2), 0, 0); rpT.needsUpdate = true;
+        const blankL = leftStory(SP[tr.to], { frame: 1, cap: 0, chars: [], quill: 0 }, t, pnum(tr.to, -1)); tbC.getContext('2d').drawImage(blankL, 0, 0); tbT.needsUpdate = true;
+        rpC.getContext('2d').drawImage(rightStory(SP[tr.to], { frame: 1, box: 0, reveal: 0, P: {}, caption: 0 }, null, t, pnum(tr.to, 1)), 0, 0); rpT.needsUpdate = true;
         turner.visible = true;
       }
       const k = seg(T, tr.t0, tr.t0 + 1.5); turner.rotation.z = k * Math.PI;
@@ -567,7 +573,7 @@ function run(opts, resolve) {
     const d = seg(T, 0, 7.5), endK = story.endAt ? seg(T, story.endAt, story.endAt + 1.8) : 0;
     const cy = lerp(view.y0, view.y1, d), cz = cy * 0.36; // (about 20° off straight down: flasks, candles and rings show in profile)
     camera.position.set(lerp(Math.sin(t * 0.15) * 0.15, 1.45, endK), lerp(cy, 1.6, endK * endK), lerp(cz, 0.3, endK));
-    camera.lookAt(tmpV.set(lerp(0, 1.45, endK), 0, lerp(view.port ? 1.1 : 0.35, 0.2, endK))); // (on a phone, the book sits a little higher)
+    camera.lookAt(tmpV.set(lerp(0, 1.45, endK), 0, lerp(view.port ? 1.1 : PAGE ? 0.75 : 0.35, 0.2, endK))); /* (after a boss the book sits higher, above the subtitles) */ // (on a phone, the book sits a little higher)
     if (endK > 0.05) { sub.style.opacity = String(Math.max(0, 1 - endK * 3)); band.style.opacity = sub.style.opacity }
     if (endK > 0.75) fade.style.opacity = String((endK - 0.75) * 4), fade.style.background = 'radial-gradient(ellipse at 50% 50%,#f8eed6 35%,#e9cf98 100%)', fade.style.transition = 'none';
     if (story.endAt && T > story.endAt + 1.9) finish('end');

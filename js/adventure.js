@@ -10193,9 +10193,32 @@ function storyPage(kind, then) {
         ctx = o;
       }
     };
-    window.SWIntro.bossPage(kind, { drawWiz, mute: !!OPT.mute, event: introSfx }).then(() => {
+    const done = () => {
       STORYP.on = false;
+      INTRO.on = false;
+      clearInterval(INTRO.tick);
       then && then();
+    };
+    // the grimoire of the opening, on its bench, opens on this page (in 3D); without 3D, the same page in 2D
+    INTRO.on = true;
+    if (typeof musicTick === 'function') musicTick();
+    window.SWIntro.play({
+      page: kind,
+      gate: false,
+      drawWiz,
+      low: qLvl === 'eco' || qLvl === 'rapide',
+      mute: !!OPT.mute,
+      start: () => {
+        ensureAudio();
+        if (AC && AC.state !== 'running') AC.resume();
+        introMusic();
+      },
+      event: introSfx,
+    }).then(how => {
+      if (how !== 'nogl') return done();
+      INTRO.on = false;
+      clearInterval(INTRO.tick);
+      window.SWIntro.bossPage(kind, { drawWiz, mute: !!OPT.mute, event: introSfx }).then(done);
     });
   });
 }

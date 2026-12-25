@@ -5363,8 +5363,9 @@ function introMusic() {
   ];
   INTRO.tick = setInterval(() => {
     if (!INTRO.on || !AC) return;
-    for (; t0 + (k * b) / 2 < AC.currentTime + 0.6 && k < 40; k++) {
-      const bar = Math.min(4, (k / 8) | 0),
+    for (; t0 + (k * b) / 2 < AC.currentTime + 0.6; k++) {
+      // (5.0: it loops, the story is longer now)
+      const bar = ((k / 8) | 0) % 5,
         c = CH[bar],
         t = t0 + (k * b) / 2,
         s = k % 8;
