@@ -20,7 +20,7 @@ python3 -m http.server 8000
 
 | Action | Control |
 |---|---|
-| Play with a gamepad | Left stick: the arm, walking · RT: shoot · Ⓐ: choose, start the wave · Ⓑ: back · Ⓧ: shield · Ⓨ: grimoire · ☰: pause |
+| Play with a gamepad | Left stick: the arm, walking · RT: shoot · Ⓐ: choose, start the wave · Ⓑ: back · Ⓧ: shield · Ⓨ: grimoire · ☰: pause · the mini-games show their own buttons |
 | Open the grimoire (spell book) | **Grimoire** button, the small circle in the top corner, or <kbd>G</kbd> (not during a wave) |
 | Add a drawing | Click it on the right page of the grimoire |
 | Reorder / remove | Arrows and ✕ on the left page, or click the circle to remove the last drawing |

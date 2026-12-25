@@ -8,7 +8,12 @@
 //   menus   the left stick moves a cursor or the cross jumps from button to button, Ⓐ chooses, Ⓑ goes back,
 //           the right stick scrolls (also the mini-games and the 3D scenes)
 //   choir   the cross or the four buttons are the four arrows
-//   Gloubis (basket mini-game)   the left stick or the cross runs, Ⓐ or a right trigger dashes, no cursor
+//   mini-games   no cursor; Ⓐ, RT or RB is the action:
+//     Gloubis   the left stick or the cross runs, the action dashes
+//     curling   the left stick turns the arrow, hold the action for the strength, let go to throw, hold again to sweep
+//     volcanoes   left / right choose a volcano, the action makes it sing
+//     billiards   the left stick points the comet, the right stick or up / down give the strength, the action shoots
+//     panels   the cursor waits on the main button; Ⓑ or ☰ goes back to a paused game
 // Events are sent as if they came from the mouse or the keyboard: the rest of the game does not know about the gamepad.
 const GPAD = (function () {
   const P = { on: false, x: innerWidth / 2, y: innerHeight / 2 },
@@ -27,6 +32,11 @@ const GPAD = (function () {
     told = false,
     arm = -0.3,
     sh = false;
+  let mbWas = null,
+    mbT = 0,
+    mbStay = false,
+    lives = 0,
+    repD = 0;
   const pad = () => {
     try {
       return [...navigator.getGamepads()].find(p => p && p.connected && p.buttons.length > 3);
@@ -95,6 +105,7 @@ const GPAD = (function () {
       relKeys();
       lift();
       hover(null);
+      if (BG_.S && BG_.S.aim && BG_.S.aim.gp) BG_.S.aim = null;
     }
   }
   function hover(el) {
@@ -157,8 +168,83 @@ const GPAD = (function () {
     !MAP.suck &&
     !MAP.ascend;
   const choir = () => BG_.on && BG_.S && BG_.S.st === 'play' && BG_.g === BG_CHORALE;
-  const runner = () =>
-    BG_.on && BG_.S && BG_.g === BG_JONGLE && (BG_.S.st === 'play' || BG_.S.st === 'count');
+  const mini = () =>
+    BG_.on && BG_.S && (BG_.S.st === 'count' || (BG_.S.st === 'play' && BG_.g !== BG_CHORALE));
+  // the mini-games: what the stick, the cross and the action button (Ⓐ, RT or RB) do in each; act = pressed just now, held = still down
+  let fresh = false; // (the button that closed the panel does not count: it must be let go first)
+  function miniStep(ax, L, R, now_, act, held, dt) {
+    const S = BG_.S,
+      g = BG_.g;
+    if (S.st !== 'play') {
+      relKeys();
+      fresh = false;
+      return;
+    }
+    if (!held) fresh = true;
+    const x = now_[15] - now_[14],
+      y = now_[13] - now_[12];
+    if (g === BG_JONGLE) {
+      holdKey('ArrowLeft', now_[14] || L[0] < -0.45);
+      holdKey('ArrowRight', now_[15] || L[0] > 0.45);
+      if (act) tapKey(' ');
+    } else if (g === BG_CURLING) {
+      // the stick (or, slower, the cross) turns the arrow; hold for the strength, let go to throw, hold again to sweep
+      if (S.ph === 'aim' || S.ph === 'charge')
+        S.ang = clamp(S.ang + (L[1] * 0.26 + y * 0.09) * dt, -0.2, 0.2);
+      BG_.mx = CU.sx + 700;
+      BG_.my = CU.sy + Math.tan(S.ang) * 700;
+      holdKey(' ', held && fresh);
+      if (!keys[' ']) {
+        S.keyDown = false;
+        if (S.ph === 'charge') {
+          S.ph = 'aim';
+          S.pow = 0;
+        }
+      } // (let go during a pause)
+    } else if (g === BG_SIMON) {
+      // left and right choose a volcano, the button makes it sing
+      const d = x || (Math.abs(L[0]) > 0.45 ? Math.sign(L[0]) : 0);
+      if (S.gp == null) S.gp = 2;
+      if (d && (rep <= 0 || d !== repD)) {
+        S.gp = (S.gp + d + 5) % 5;
+        rep = d !== repD ? 0.36 : 0.17;
+        sfx('pop');
+      }
+      rep = d ? rep - dt : 0;
+      repD = d;
+      if (act && fresh) tapKey(String(S.gp + 1));
+    } else if (g === BG_BILLARD) {
+      // the stick points where the comet goes (the cross: small steps), the right stick or up / down give the strength
+      if (S.gpA == null) {
+        S.gpA = 0;
+        S.gpP = 0.6;
+      }
+      const m = Math.hypot(ax[0] || 0, ax[1] || 0);
+      if (m > 0.5) {
+        const a = Math.atan2(ax[1], ax[0]) - S.gpA;
+        S.gpA += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 9);
+      }
+      S.gpA += x * 0.3 * dt;
+      S.gpP = clamp(S.gpP - (R[1] * 0.7 + y * 0.35) * dt, 0.08, 1);
+      if (S.com) S.aim = null;
+      else {
+        S.aim = {
+          x0: 0,
+          y0: 0,
+          x: -Math.cos(S.gpA) * 260 * S.gpP,
+          y: -Math.sin(S.gpA) * 260 * S.gpP,
+          gp: 1,
+        };
+        if (act && fresh) g.rel(S);
+      }
+    }
+  }
+  // the main button of the panel on screen (rules, pause, result, rhythm setting)
+  const mainBtn = () => {
+    if (vis('#calov')) return ['#cal-ok', '#cal-go'].map(q => $(q)).find(b => !b.hidden) || null;
+    if (!BG_.on || !vis('#bgpanel')) return null;
+    return $('#bgpanel').querySelector('.btn.primary') || $('#bgpanel').querySelector('.btn');
+  };
   // the cross: the nearest button in that direction, only among those that can really be pressed
   function jump(dx, dy) {
     let best = null,
@@ -283,8 +369,30 @@ const GPAD = (function () {
     const F = fight(),
       M = onMap(),
       C = choir(),
-      J = runner(),
+      J = mini(),
       dir = [now_[15] - now_[14], now_[13] - now_[12]];
+    // a panel of the mini-games has just opened: the cursor is already on its main button
+    const mb = mainBtn();
+    if (mb !== mbWas) {
+      mbWas = mb;
+      mbT = now;
+      mbStay = true;
+    }
+    if (L[0] || L[1] || dir[0] || dir[1]) mbStay = false;
+    if (mb && mbStay && !press) {
+      // (and it stays on it when the row of buttons moves: « Préparation de la musique… »)
+      const r = mb.getBoundingClientRect(),
+        x = r.left + r.width / 2,
+        y = r.top + r.height / 2;
+      if (r.width && Math.hypot(x - P.x, y - P.y) > 2) {
+        P.x = x;
+        P.y = y;
+        moved();
+      }
+    }
+    if (J || C) $('#gphello').hidden = true; // (it would hide the game's own help)
+    const paused = mb && BG_.on && BG_.S && BG_.S.st === 'pause' && !vis('#calov'),
+      tapping = vis('#calov') && !mb; // (tapping: the rhythm test is running)
     // the cursor
     let v = M ? R : L;
     if (F || C || J) v = [0, 0];
@@ -319,8 +427,8 @@ const GPAD = (function () {
         ['ArrowDown', 13, now_[0] || L[1] > 0.6],
       ])
         holdKey(k, now_[b] || s);
-    else if (BG_.on && BG_.S && BG_.S.st === 'play')
-      for (const [k, b, s] of ar) holdKey(k, now_[b] || (J && s));
+    else if (J)
+      miniStep(ax, L, R, now_, hit(0) || hit(7) || hit(5), now_[0] || now_[7] || now_[5], dt);
     else {
       relKeys();
       if (!F && (dir[0] || dir[1])) {
@@ -336,9 +444,14 @@ const GPAD = (function () {
       if (hit(0)) {
         const nx = $('#tutnext'),
           wv = $('#wave');
-        if (J)
-          tapKey(' '); // (dash)
-        else if (F && (G.qte || G.sq)) strike();
+        if (J);
+        else if (tapping)
+          // (miniStep)
+          tapKey(' ');
+        else if (mb && now - mbT < (vis('#calov') && BG_.on ? 1200 : 450));
+        else if (F && (G.qte || G.sq))
+          // (still pressing the button of the game that has just ended)
+          strike();
         else if (F) {
           if (nx && !nx.hidden && nx.offsetParent) nx.click();
           else if (!G.waveActive && wv && !wv.hidden) wv.click();
@@ -346,14 +459,13 @@ const GPAD = (function () {
         else if (M && nx && nx.offsetParent) nx.click();
         else down();
       }
-      if (J && (hit(7) || hit(5))) tapKey(' ');
       if (rel(0)) lift();
       if (F && (hit(2) || hit(4) || hit(6))) starCall(WZ[0]);
-      if (hit(1) && !F) tapKey('Escape');
+      if (hit(1) && !F) paused ? mb.click() : tapKey('Escape'); // (in a paused mini-game: back to the game)
       if (hit(3)) tapKey('g');
       if (hit(4) && M) tapKey('m');
     }
-    if (hit(9)) tapKey('Escape');
+    if (hit(9)) paused ? mb.click() : tapKey('Escape');
     cur.style.opacity = F || C || J || (M && now - seen > 2500) ? 0 : 1;
     if (now - (P.pl || 0) > 200) {
       P.pl = now;
@@ -365,6 +477,9 @@ const GPAD = (function () {
       if (G.hearts < hearts) rumble(p, 0.7, 0.4, 220);
       if (WZ[0].broke > 0 && !(broke > 0)) rumble(p, 1, 0.8, 380);
     }
+    const lv = J && BG_.S.lives;
+    if (lv < lives) rumble(p, 0.6, 0.4, 220);
+    lives = lv;
     hearts = G.hearts;
     broke = WZ[0].broke;
     was = now_;

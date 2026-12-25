@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - **What hurts the spectres**, in every level where some appear: the five drawings (Fantôme, Éclair, Étoile, Note de musique, Bombe) show on the level's card on the map, under the hearts before the first wave and in the « Des spectres arrivent ! » window. Those not won yet have a padlock, those in the circle shine, and a small ghost marks them in the grimoire.
 - **The homing spells also chase the enemy's shots**: the Aimant ball goes for the closest target, monster or shot (in a duel, the other wizard's balls), and the shooting stars of the Étoile break the shots that pass near them.
+- **Every mini-game has its own gamepad controls**, without the cursor. Curling: the left stick turns the arrow, hold Ⓐ for the strength, let go to throw, hold it again to sweep. Volcanoes: left / right choose one, Ⓐ makes it sing. Billiards: the left stick aims, the right stick or up / down give the strength, Ⓐ shoots. The choir shows the buttons under its arrows, and its rhythm setting is tapped with Ⓐ. The cursor waits on the main button of each panel, and Ⓑ or ☰ goes back to a paused game.
 
 ### Changed
 - **The reminder about the spectres comes once**, before the first wave. The bubble that offered to equip the Fantôme in the middle of the fight is gone, since the circle cannot change during a wave.

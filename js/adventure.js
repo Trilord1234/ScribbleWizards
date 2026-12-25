@@ -4894,6 +4894,14 @@ function bgCountDraw(c, S) {
   bgTxt(c, 'Prêt ?', W / 2, H / 2 - 110, 40, '#ffd76e');
   c.restore();
 }
+// how each one is played with a gamepad
+const BG_PAD = {
+  jongle: 'Stick gauche : courir · Ⓐ : foncer',
+  curling: 'Stick gauche : viser · garde Ⓐ : la force, relâche : lancer · garde Ⓐ : balayer',
+  simon: '◀ ▶ ou stick gauche : choisir un volcan · Ⓐ : le faire chanter',
+  billard: 'Stick gauche : viser · stick droit ou ▲ ▼ : la force · Ⓐ : tirer',
+  chorale: 'Ⓧ gauche · Ⓐ bas · Ⓨ haut · Ⓑ droite, ou la croix',
+};
 // the panel over the mini-game: rules before, pause, and the result
 function bgPanel(kind, res) {
   const B = BG_.B,
@@ -4999,6 +5007,12 @@ function bgPanel(kind, res) {
     }
     btn(res.win ? 'Rejouer' : '↻ Réessayer', bgPlay, res.win && res.newRobe ? '' : 'primary');
     btn('Retour à la carte', bonusQuit);
+  }
+  const gt = GPAD.on && kind !== 'end' && !res && BG_PAD[B.game];
+  if (gt) {
+    const q = document.createElement('p');
+    q.textContent = '🎮 ' + gt;
+    p.append(q);
   }
   p.append(row);
   setTimeout(() => {
@@ -7889,9 +7903,11 @@ function jgDraw(c, S, t) {
   if (S.t < 4)
     bgTxt(
       c,
-      bgDevice() === 'pc'
-        ? '← → pour courir · Espace pour foncer · attrape-les tous !'
-        : 'Appuie sur un côté pour courir · touche deux fois pour foncer !',
+      GPAD.on
+        ? 'Stick gauche pour courir · Ⓐ pour foncer · attrape-les tous !'
+        : bgDevice() === 'pc'
+          ? '← → pour courir · Espace pour foncer · attrape-les tous !'
+          : 'Appuie sur un côté pour courir · touche deux fois pour foncer !',
       BW / 2,
       210,
       32,
@@ -8498,12 +8514,16 @@ function cuDraw(c, S, t) {
   );
   const hint =
     S.ph === 'aim'
-      ? 'Vise, puis garde appuyé pour choisir la force'
+      ? GPAD.on
+        ? 'Vise avec le stick gauche, puis garde Ⓐ pour la force'
+        : 'Vise, puis garde appuyé pour choisir la force'
       : S.ph === 'charge'
         ? 'Relâche au bon moment !'
         : sweep
           ? '🧹 Le Yéti balaie !'
-          : 'Garde appuyé (ou Espace) pour balayer : la pierre glisse plus loin';
+          : 'Garde ' +
+            (GPAD.on ? 'Ⓐ' : 'appuyé (ou Espace)') +
+            ' pour balayer : la pierre glisse plus loin';
   bgPill(c, BW / 2, CU.y1 + 46, 760, 54, 'center');
   bgTxt(c, hint, BW / 2, CU.y1 + 82, 26, '#fff');
   if (S.msgT > 0) bgTxt(c, S.msg, BW / 2, CU.y0 + 90, 48, '#ff8a8a');
@@ -8717,6 +8737,28 @@ function siDraw(c, S, t) {
           g: -20,
         });
   });
+  // with a gamepad: an arrow over the chosen volcano, and its tablet lit up
+  const gv = GPAD.on && !S.pre && S.gp != null && S.v && S.v.find(v => v.slot === S.gp);
+  if (gv) {
+    const y = 455 + Math.sin(t * 6) * 8;
+    c.save();
+    c.globalAlpha = S.ph === 'input' ? 1 : 0.45;
+    c.fillStyle = '#ffd76e';
+    c.strokeStyle = '#2a1206';
+    c.lineWidth = 6;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(gv.x - 34, y - 44);
+    c.lineTo(gv.x + 34, y - 44);
+    c.lineTo(gv.x, y);
+    c.closePath();
+    c.stroke();
+    c.fill();
+    c.strokeStyle = '#ffd76e';
+    bgRR(c, gv.x - 37, 841, 74, 55, 14);
+    c.stroke();
+    c.restore();
+  }
   for (const p of S.fx || []) {
     c.globalAlpha = clamp(p.l * 1.5, 0, 1);
     c.fillStyle = p.c;
@@ -8748,7 +8790,9 @@ function siDraw(c, S, t) {
       : S.ph === 'swap'
         ? '👀 Ils changent de place ! Suis-les des yeux…'
         : S.ph === 'input'
-          ? '🎶 À toi ! Clique les volcans (ou touches 1 à 5)'
+          ? GPAD.on
+            ? '🎶 À toi ! ◀ ▶ choisir · Ⓐ faire chanter'
+            : '🎶 À toi ! Clique les volcans (ou touches 1 à 5)'
           : '';
   if (hint) {
     bgPill(c, BW / 2, 126, 700, 54, 'center');
@@ -9312,7 +9356,9 @@ function biDraw(c, S, t) {
   bgPill(c, BW / 2, BH - 64, 760, 48, 'center');
   bgTxt(
     c,
-    'Appuie, tire en arrière puis relâche, comme un lance-pierre',
+    GPAD.on
+      ? 'Stick gauche : viser · stick droit ou ▲ ▼ : la force · Ⓐ : tirer'
+      : 'Appuie, tire en arrière puis relâche, comme un lance-pierre',
     BW / 2,
     BH - 31,
     24,
@@ -10273,7 +10319,14 @@ function chDraw(c, S, t) {
   if (!P)
     for (let i = 0; i < 4; i++) {
       bgPill(c, g.lx[i], H - 54, 84, 40, 'center');
-      bgTxt(c, CH_DIR[i] + ' ' + K[i].toUpperCase(), g.lx[i], H - 24, 24, '#ffd76e');
+      bgTxt(
+        c,
+        CH_DIR[i] + ' ' + (GPAD.on ? 'ⓍⒶⓎⒷ'[i] : K[i].toUpperCase()),
+        g.lx[i],
+        H - 24,
+        24,
+        '#ffd76e'
+      );
     }
   // HUD: progress, precision gauge with the 80 % mark, the part of the song, the streak
   const doneN = song.notes.filter(n => n.done).length,
