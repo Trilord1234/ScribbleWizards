@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [5.1.0]
 
 ### Added
 - **The gold ring with its eight gems**, around the spell in a fight, now also frames the magic circle of the grimoire.
