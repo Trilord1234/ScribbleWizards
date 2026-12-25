@@ -77,7 +77,7 @@ function drawLights() {
     if (z.t === 'fire' || z.t === 'firewall') {
       ctx.globalAlpha = 0.35;
       const s = (z.r || 60) * 2.6;
-      ctx.drawImage(glowSprite('#ff8a2a'), z.x - s / 2, GROUND - s * 0.6, s, s);
+      ctx.drawImage(glowSprite(z.dk ? '#9b4dff' : '#ff8a2a'), z.x - s / 2, GROUND - s * 0.6, s, s);
     }
   for (const e of G.enemies)
     if (e.burn > 0) {

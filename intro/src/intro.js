@@ -195,7 +195,7 @@ function run(opts, resolve) {
   const keep = o => { disposables.push(o); return o };
 
   // lights: a cold ray of moonlight from a window, a warm candle, and the book's own magic later
-  scene.add(new THREE.HemisphereLight(0x8a90c8, 0x1a0e08, 0.28));
+  const hemi = new THREE.HemisphereLight(0x8a90c8, 0x1a0e08, 0.28); scene.add(hemi);
   const moon = new THREE.DirectionalLight(0x9db4ff, 0.95); moon.position.set(6, 12, -5); moon.castShadow = !low;
   moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 2, far: 30 }); moon.shadow.bias = -0.0008; scene.add(moon);
 
@@ -511,7 +511,7 @@ function run(opts, resolve) {
     }
     if (!end.room) { // the bedroom: the book above the night table
       end.room = 1; R.group.visible = true; book.scale.setScalar(0.28); book.rotation.set(0, 0.25, 0); flutters.forEach(f => f.piv.visible = false); turner.visible = false;
-      for (const c of candleLights) c.L.visible = false; bookLight.visible = false; glowIn.visible = glowHalo.visible = false;
+      for (const c of candleLights) c.L.visible = false; bookLight.visible = false; hemi.intensity = 0.12; moon.intensity = 0.3; scene.environmentIntensity = 0.07; /* (the bedroom at night: dark, lit only by the moon and the night light) */ glowIn.visible = glowHalo.visible = false;
     }
     const BWs = BW * 0.28, drop = seg(e, 2.9, 3.9), bounce = drop < 1 ? (1 - drop) * (1 - drop) * 2.2 : 0;
     book.position.set(R.nightTop.x - BWs / 2, R.nightTop.y + bounce + Math.abs(Math.sin(drop * Math.PI * 2)) * 0.12 * (1 - drop), R.nightTop.z);

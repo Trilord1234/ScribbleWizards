@@ -561,6 +561,8 @@ function upEProjs(dt) {
   }
   G.eprojs = G.eprojs.filter(s => !s.dead);
 }
+// the slime spit's jelly gradient, one per radius
+const EPROJ_GRAD = new Map();
 function drawEProjs() {
   // warnings for attacks falling from the sky: a red mark where they will land, and a "!" at the top of the screen
   if (G.boss && G.boss.boss && G.boss.boss.mega && G.boss.jy < 0) {
@@ -642,20 +644,60 @@ function drawEProjs() {
     ctx.rotate(s.rot);
     if (s.kind === 'arrow') {
       ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx));
-      ctx.strokeStyle = '#6b4220';
-      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // fletching (red and white feathers)
+      for (const [sd, col] of [
+        [-1, '#e04040'],
+        [1, '#ffffff'],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(-19, sd * 7);
+        ctx.lineTo(-26, sd * 7);
+        ctx.lineTo(-22, 0);
+        ctx.closePath();
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = '#1d1530';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      // shaft
+      ctx.strokeStyle = '#1d1530';
+      ctx.lineWidth = 5.5;
       ctx.beginPath();
-      ctx.moveTo(-22, 0);
-      ctx.lineTo(14, 0);
+      ctx.moveTo(-23, 0);
+      ctx.lineTo(13, 0);
       ctx.stroke();
-      ctx.fillStyle = '#cfd6e6';
+      ctx.strokeStyle = '#8a5a2a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = '#b07a44';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(22, 0);
-      ctx.lineTo(12, -6);
-      ctx.lineTo(12, 6);
+      ctx.moveTo(-20, -0.8);
+      ctx.lineTo(11, -0.8);
+      ctx.stroke();
+      // steel head
+      ctx.beginPath();
+      ctx.moveTo(23, 0);
+      ctx.lineTo(10, -7);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(10, 7);
+      ctx.closePath();
+      ctx.fillStyle = '#cfd8e0';
       ctx.fill();
-      ctx.fillStyle = '#ff6464';
-      ctx.fillRect(-24, -4, 6, 8);
+      ctx.strokeStyle = '#1d1530';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#8a98a8';
+      ctx.beginPath();
+      ctx.moveTo(23, 0);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(10, 7);
+      ctx.closePath();
+      ctx.fill();
     } else if (s.kind === 'void' && s.star) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = 'rgba(200,140,255,.35)';
@@ -812,16 +854,52 @@ function drawEProjs() {
       ctx.stroke();
     } else if (s.kind === 'ice') {
       ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx) - Math.PI / 2);
-      ctx.fillStyle = '#d8f4ff';
+      // tiny frost trail
+      ctx.fillStyle = 'rgba(223,246,255,.8)';
+      for (let i = 0; i < 3; i++) {
+        ctx.globalAlpha *= 0.75;
+        ctx.beginPath();
+        ctx.arc(Math.sin(G.time * 9 + i * 2) * 3, -28 - i * 9, 3 - i * 0.7, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // two facets
+      ctx.fillStyle = '#dff6ff';
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.lineTo(-9, -14);
+      ctx.lineTo(0, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#8fd0f5';
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.lineTo(9, -14);
+      ctx.lineTo(0, -22);
+      ctx.closePath();
+      ctx.fill();
       ctx.beginPath();
       ctx.moveTo(0, 30);
       ctx.lineTo(-9, -14);
       ctx.lineTo(0, -22);
       ctx.lineTo(9, -14);
       ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#6fb8e8';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#4a8ac0';
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(74,138,192,.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, 28);
+      ctx.lineTo(0, -20);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-5, -11);
+      ctx.lineTo(-2, 12);
       ctx.stroke();
     } else if (s.kind === 'laser') {
       // a short red bolt of light
@@ -847,16 +925,43 @@ function drawEProjs() {
       ctx.lineTo(10, 0);
       ctx.stroke();
     } else if (s.kind === 'slime') {
-      const g = ctx.createRadialGradient(-5, -5, 2, 0, 0, s.r);
-      g.addColorStop(0, '#d8ffc8');
-      g.addColorStop(1, '#3aa83a');
-      ctx.fillStyle = g;
+      const r = s.r;
+      ctx.rotate(-s.rot + Math.atan2(s.vy, s.vx));
+      const wob = 1 + 0.06 * Math.sin(G.time * 16);
+      ctx.scale(wob, 2 - wob);
+      ctx.strokeStyle = '#1f5a24';
+      // the jelly drop: round front, tapered back
       ctx.beginPath();
-      ctx.ellipse(0, 0, s.r * 1.1, s.r * 0.9, 0, 0, TAU);
+      ctx.moveTo(-r * 1.4, 0);
+      ctx.bezierCurveTo(-r * 1.0, -r * 0.6, -r * 0.6, -r * 0.95, 0, -r * 0.95);
+      ctx.arc(0, 0, r * 0.95, -Math.PI / 2, Math.PI / 2);
+      ctx.bezierCurveTo(-r * 0.6, r * 0.95, -r * 1.0, r * 0.6, -r * 1.4, 0);
+      ctx.closePath();
+      let g = EPROJ_GRAD.get(r);
+      if (!g) {
+        g = ctx.createRadialGradient(r * 0.1, -r * 0.35, 2, 0, 0, r * 1.4);
+        g.addColorStop(0, '#c8ffb8');
+        g.addColorStop(0.45, '#7cff6a');
+        g.addColorStop(1, '#3fbf4a');
+        EPROJ_GRAD.set(r, g);
+      }
+      ctx.fillStyle = g;
       ctx.fill();
-      ctx.strokeStyle = '#185a20';
       ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
       ctx.stroke();
+      // glint
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath();
+      ctx.ellipse(r * 0.2, -r * 0.55, r * 0.22, r * 0.12, 0.2, 0, TAU);
+      ctx.fill();
+      // two tiny eyes looking ahead (kept upright-ish)
+      const up = Math.cos(Math.atan2(s.vy, s.vx)) < 0 ? -1 : 1;
+      ctx.fillStyle = '#123a14';
+      ctx.beginPath();
+      ctx.arc(r * 0.45, -r * 0.05 * up, r * 0.13, 0, TAU);
+      ctx.arc(r * 0.45, r * 0.38 * up, r * 0.13, 0, TAU);
+      ctx.fill();
     } else if (s.kind === 'snow') {
       const g = ctx.createRadialGradient(-7, -7, 3, 0, 0, s.r);
       g.addColorStop(0, '#ffffff');
@@ -2336,7 +2441,7 @@ const SKINS = {
   givre: { n: 'Robe de givre', c: '#6fb8e8', ic: '❄️', cuff: '#ffffff' },
   magma: { n: 'Robe de magma', c: '#3a1712', ic: '🌋', cuff: '#ff8a2a' },
   cosmos: { n: 'Robe cosmique', c: '#24124a', ic: '🌌', cuff: '#ffe28a' },
-  celeste: { n: 'Robe céleste', c: '#efe6cc', ic: '🪽', cuff: '#d8b04a' },
+  celeste: { n: 'Robe céleste', c: '#fff3d6', ic: '🪽', cuff: '#d8b04a', cape: '#9cc8f0' },
   devore: { n: 'Robe du Séraphin dévoré', c: '#3a1a5c', ic: '👁️', cuff: '#c9a6ff' }, // (4.7.3: the choir's bonus level)
   // two secret pyjamas, for the little cousins: a wizard named Amélia (or Amelia) wears the unicorn, one named Robin the blue monster
   licorne: {
@@ -2509,18 +2614,18 @@ function skinBack(c, k, t) {
     // two feathered wings, beating slowly
     for (const sd of [-1, 1]) {
       c.save();
-      c.translate(sd * 6, -68);
-      c.scale(sd * 1.3, 1.3);
+      c.translate(sd * 10, -52);
+      c.scale(sd * 1.45, 1.4);
       c.rotate(Math.sin(t * 2.4) * 0.12);
       // long flight feathers fanning out, then a row of small round ones over their roots
-      for (let f = 0; f < 6; f++) {
-        const a = Math.PI - 0.3 + f * 0.25,
-          L = 50 - Math.abs(f - 2.5) * 5; // from out-and-down to out-and-up
+      for (let f = 0; f < 5; f++) {
+        const a = Math.PI - 0.5 + f * 0.32,
+          L = 50 - Math.abs(f - 2) * 6; // from out-and-down to out-and-up
         c.save();
         c.rotate(a);
-        c.fillStyle = f % 2 ? '#fffaf0' : '#f6ead0';
+        c.fillStyle = f % 2 ? '#fff6dc' : '#f8e6b8';
         c.strokeStyle = '#b88a2e';
-        c.lineWidth = 1.3;
+        c.lineWidth = 2;
         c.beginPath();
         c.moveTo(0, -3);
         c.bezierCurveTo(L * 0.35, -13, L * 0.8, -11, L, -2);
@@ -2536,9 +2641,9 @@ function skinBack(c, k, t) {
         c.stroke();
         c.restore();
       }
-      c.fillStyle = '#fffdf6';
-      c.strokeStyle = '#c9a24a';
-      c.lineWidth = 1.2;
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#b88a2e';
+      c.lineWidth = 1.8;
       for (let f = 0; f < 4; f++) {
         const a = Math.PI - 0.15 + f * 0.32;
         c.beginPath();
@@ -4309,6 +4414,7 @@ function mapBonusDraw(c, t) {
     const ph = mapBonusProp(c, B, x, y, t);
     c.font = '18px sans-serif';
     c.textAlign = 'center';
+    c.fillStyle = '#fff';
     c.fillText(won ? SKINS[B.skin].ic : B.ic, x, y - ph - 8 + bob);
     if (!won) {
       c.save();
@@ -8637,6 +8743,7 @@ function biBG(c, W, H) {
   }
   c.restore();
 }
+// Billard cosmique (5.0.0 art): the planet ring goes behind and in front of the planet
 function biPlanet(c, p, t, i) {
   c.save();
   c.translate(p.x, p.y);
@@ -8657,6 +8764,23 @@ function biPlanet(c, p, t, i) {
     c.stroke();
   }
   c.setLineDash([]);
+  const ring = (a0, a1) => {
+    c.save();
+    c.rotate(-0.3);
+    for (const [rx, ry, lw, col] of [
+      [1.75, 0.4, 11, 'rgba(120,100,70,.55)'],
+      [1.75, 0.4, 7, '#e0d0a0'],
+      [1.5, 0.33, 3, 'rgba(255,248,220,.75)'],
+    ]) {
+      c.strokeStyle = col;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.ellipse(0, 0, p.r * rx, p.r * ry, 0, a0, a1);
+      c.stroke();
+    }
+    c.restore();
+  };
+  if (i === 0) ring(Math.PI, TAU); // back half, behind the planet
   c.save();
   c.beginPath();
   c.arc(0, 0, p.r, 0, TAU);
@@ -8667,20 +8791,302 @@ function biPlanet(c, p, t, i) {
   g.addColorStop(1, shade(p.col, -0.6));
   c.fillStyle = g;
   c.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
-  c.fillStyle = 'rgba(255,255,255,.12)';
+  c.fillStyle = 'rgba(255,255,255,.16)';
   for (let k = -2; k <= 2; k++) {
     c.beginPath();
-    c.ellipse(0, k * p.r * 0.38 + Math.sin(t * 0.5 + k) * 3, p.r * 1.2, p.r * 0.09, 0.15, 0, TAU);
+    c.ellipse(0, k * p.r * 0.38 + Math.sin(t * 0.5 + k) * 3, p.r * 1.2, p.r * 0.1, 0.15, 0, TAU);
     c.fill();
   }
+  // terminator: night side
+  const sh = c.createLinearGradient(-p.r, -p.r, p.r, p.r);
+  sh.addColorStop(0.45, 'rgba(10,0,30,0)');
+  sh.addColorStop(1, 'rgba(10,0,30,.55)');
+  c.fillStyle = sh;
+  c.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
   c.restore();
-  if (i === 0) {
-    c.strokeStyle = 'rgba(255,240,200,.55)';
-    c.lineWidth = 5;
+  c.strokeStyle = 'rgba(26,16,48,.9)';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.arc(0, 0, p.r, 0, TAU);
+  c.stroke();
+  if (i === 0) ring(0, Math.PI); // front half, over the planet
+  c.restore();
+}
+
+// the launcher: an outlined asteroid with craters, a tiny Titi (or the bonus-robe wizard) and a wooden slingshot
+function biLauncher(c, L, t) {
+  const OL = '#1a1030';
+  c.save();
+  c.translate(L.x - 30, L.y + 80);
+  c.lineJoin = 'round';
+  const pts = [];
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU,
+      r = i % 3 ? 100 : 88;
+    pts.push([Math.cos(a) * r, Math.sin(a) * r * 0.45]);
+  }
+  const rock = () => {
     c.beginPath();
-    c.ellipse(0, 0, p.r * 1.7, p.r * 0.35, -0.35, Math.PI * 1.02, Math.PI * 1.98);
+    for (let i = 0; i <= 14; i++) {
+      const p = pts[i % 14],
+        q = pts[(i + 1) % 14],
+        m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      i ? c.quadraticCurveTo(p[0], p[1], m[0], m[1]) : c.moveTo(m[0], m[1]);
+    }
+    c.closePath();
+  };
+  // underside (thickness) then the top face
+  c.save();
+  c.translate(0, 16);
+  rock();
+  c.fillStyle = '#3a3050';
+  c.fill();
+  c.strokeStyle = OL;
+  c.lineWidth = 4;
+  c.stroke();
+  c.restore();
+  rock();
+  const ag = c.createLinearGradient(0, -45, 0, 45);
+  ag.addColorStop(0, '#9a90b4');
+  ag.addColorStop(1, '#6a6080');
+  c.fillStyle = ag;
+  c.fill();
+  c.strokeStyle = OL;
+  c.lineWidth = 4;
+  c.stroke();
+  for (const [x, y, r] of [
+    [-48, 6, 13],
+    [24, 16, 9],
+    [58, -8, 7],
+    [-10, -22, 6],
+  ]) {
+    c.fillStyle = '#4a4060';
+    c.beginPath();
+    c.ellipse(x, y, r, r * 0.5, 0, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#b8b0cc';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(x, y, r, r * 0.5, 0, 0.2, Math.PI - 0.2);
     c.stroke();
   }
+  c.restore();
+  if (typeof wSkin === 'function' && wSkin(WZ[0])) bgWiz(c, L.x - 78, L.y + 64, 0.86, t);
+  else {
+    // no bonus robe: a tiny Titi (face, beard, arm and wand) instead of the plain cone
+    c.save();
+    c.translate(L.x - 82, L.y + 66);
+    c.scale(2.1, 2.1);
+    c.fillStyle = 'rgba(0,0,0,.25)';
+    c.beginPath();
+    c.ellipse(0, 2, 17, 4, 0, 0, TAU);
+    c.fill();
+    const rob = robeCol(WZ[0]);
+    tinyTiti(c, t, rob, shade(rob, -0.35), false, 0, Math.sin(t * 2) * 1.2, '#c39bff');
+    c.restore();
+  }
+  // slingshot: outlined wooden fork with a red grip
+  const fork = () => {
+    c.beginPath();
+    c.moveTo(L.x, L.y + 72);
+    c.lineTo(L.x, L.y + 26);
+    c.quadraticCurveTo(L.x - 16, L.y + 18, L.x - 18, L.y - 6);
+    c.moveTo(L.x, L.y + 26);
+    c.quadraticCurveTo(L.x + 16, L.y + 18, L.x + 18, L.y - 6);
+  };
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  fork();
+  c.strokeStyle = OL;
+  c.lineWidth = 14;
+  c.stroke();
+  fork();
+  c.strokeStyle = '#8a5a2a';
+  c.lineWidth = 8;
+  c.stroke();
+  c.strokeStyle = '#b8844a';
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.moveTo(L.x - 2, L.y + 70);
+  c.lineTo(L.x - 2, L.y + 30);
+  c.stroke();
+  c.fillStyle = '#e05a5a';
+  c.strokeStyle = OL;
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.roundRect(L.x - 7, L.y + 40, 14, 18, 3);
+  c.fill();
+  c.stroke();
+  c.strokeStyle = '#a83a3a';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  for (const y of [46, 52]) {
+    c.moveTo(L.x - 6, L.y + y);
+    c.lineTo(L.x + 6, L.y + y + 2);
+  }
+  c.stroke();
+  for (const k of [-1, 1]) {
+    c.fillStyle = '#8a5a2a';
+    c.strokeStyle = OL;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(L.x + k * 18, L.y - 6, 5, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
+  c.lineCap = 'butt';
+}
+function tinyStar(c, x, y, r) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5,
+      q = i % 2 ? r * 0.45 : r;
+    c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  c.closePath();
+  c.fill();
+}
+// a tiny Titi (map wizard / billiard): feet at (0,0), ~70 units tall, facing +x
+function tinyTiti(c, t, rob, dark, walking, walk, bob, orb) {
+  const OL = '#1a1030';
+  c.save();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  c.translate(0, -bob);
+  // little feet peeking under the hem while walking
+  if (walking) {
+    const s = Math.sin(walk) * 4;
+    c.fillStyle = '#3a2418';
+    c.strokeStyle = OL;
+    c.lineWidth = 1.5;
+    for (const [fx, fy] of [
+      [-5 + s, 3],
+      [5 - s, 3],
+    ]) {
+      c.beginPath();
+      c.ellipse(fx, fy, 4.5, 2.6, 0, 0, TAU);
+      c.fill();
+      c.stroke();
+    }
+  }
+  const sw = walking ? Math.sin(walk) * 1.5 : 0;
+  // back cape
+  c.fillStyle = dark;
+  c.strokeStyle = OL;
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.moveTo(-6, -27);
+  c.quadraticCurveTo(-16, -10, -18 + sw, 2);
+  c.lineTo(-6, 2);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  // robe (bell)
+  c.fillStyle = rob;
+  c.beginPath();
+  c.moveTo(-6, -28);
+  c.lineTo(6, -28);
+  c.quadraticCurveTo(10, -12, 15 - sw, 2);
+  c.quadraticCurveTo(0, 5, -14 + sw, 2);
+  c.quadraticCurveTo(-9, -12, -6, -28);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  // belt + stars
+  c.fillStyle = '#ffd76e';
+  c.fillRect(-9, -13, 18, 2.6);
+  c.fillStyle = '#ffd76e';
+  tinyStar(c, -4, -5, 2.6);
+  tinyStar(c, 7, -2, 2.2);
+  tinyStar(c, 3, -20, 2);
+  // head
+  c.fillStyle = '#ffdcb8';
+  c.beginPath();
+  c.arc(1, -33, 7.5, 0, TAU);
+  c.fill();
+  c.stroke();
+  // eye + rosy cheek + nose
+  c.fillStyle = '#1a1030';
+  c.beginPath();
+  c.ellipse(4.2, -33.2, 1.4, 1.9, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.arc(4.6, -33.9, 0.55, 0, TAU);
+  c.fill();
+  c.fillStyle = 'rgba(255,120,120,.45)';
+  c.beginPath();
+  c.arc(6.2, -30.2, 1.6, 0, TAU);
+  c.fill();
+  // beard
+  c.fillStyle = '#f4f4f8';
+  c.beginPath();
+  c.moveTo(-5, -30);
+  c.quadraticCurveTo(-3, -16, 3, -12);
+  c.quadraticCurveTo(6, -20, 8.5, -28.5);
+  c.quadraticCurveTo(2, -26, -5, -30);
+  c.fill();
+  c.lineWidth = 1.6;
+  c.stroke();
+  c.fillStyle = '#ff9a9a';
+  c.beginPath();
+  c.arc(8.6, -30.6, 1.9, 0, TAU);
+  c.fill();
+  c.lineWidth = 1.2;
+  c.stroke();
+  // arm + wand
+  c.lineWidth = 2.2;
+  c.fillStyle = rob;
+  c.beginPath();
+  c.moveTo(3, -25);
+  c.quadraticCurveTo(10, -24, 15, -21);
+  c.lineTo(14, -16.5);
+  c.quadraticCurveTo(8, -18, 3, -19);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.strokeStyle = '#6a3a1a';
+  c.lineWidth = 2.4;
+  c.beginPath();
+  c.moveTo(15, -19);
+  c.lineTo(24, -30);
+  c.stroke();
+  c.fillStyle = '#ffdcb8';
+  c.strokeStyle = OL;
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.arc(15.5, -19, 2.6, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.fillStyle = orb;
+  c.beginPath();
+  c.arc(24, -31, 2.8 + Math.sin(t * 5) * 0.8, 0, TAU);
+  c.fill();
+  c.stroke();
+  // hat: wide brim + bent cone
+  const sway = Math.sin(t * 3) * 0.12 + (walking ? Math.sin(walk) * 0.08 : 0);
+  c.save();
+  c.translate(0, -39);
+  c.fillStyle = rob;
+  c.strokeStyle = OL;
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.ellipse(1, 1, 14, 3.6, 0, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.rotate(-sway);
+  c.beginPath();
+  c.moveTo(-8, 0);
+  c.quadraticCurveTo(-4, -14, -2, -26);
+  c.quadraticCurveTo(2, -31, -6, -33);
+  c.quadraticCurveTo(4, -32, 4, -24);
+  c.quadraticCurveTo(7, -12, 10, 0);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#ffd76e';
+  tinyStar(c, 2, -11, 2.8);
+  c.restore();
   c.restore();
 }
 function biDraw(c, S, t) {
@@ -8760,46 +9166,9 @@ function biDraw(c, S, t) {
     c.stroke();
     c.restore();
   }
-  // the launcher: the wizard on an asteroid, and a slingshot
+  // the launcher: the wizard on an asteroid, and a slingshot (biLauncher)
   const L = BI_L;
-  c.save();
-  c.translate(L.x - 30, L.y + 80);
-  const ag = c.createRadialGradient(-20, -20, 6, 0, 0, 110);
-  ag.addColorStop(0, '#9a8aa8');
-  ag.addColorStop(1, '#3a3048');
-  c.fillStyle = ag;
-  c.beginPath();
-  for (let i = 0; i <= 14; i++) {
-    const a = (i / 14) * TAU,
-      r = i % 3 ? 100 : 86;
-    c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.45);
-  }
-  c.closePath();
-  c.fill();
-  c.fillStyle = 'rgba(0,0,0,.25)';
-  for (const [x, y, r] of [
-    [-40, 4, 12],
-    [20, 14, 9],
-    [50, -6, 7],
-  ]) {
-    c.beginPath();
-    c.ellipse(x, y, r, r * 0.5, 0, 0, TAU);
-    c.fill();
-  }
-  c.restore();
-  bgWiz(c, L.x - 70, L.y + 62, 0.62, t);
-  c.strokeStyle = '#6a3a1a';
-  c.lineWidth = 8;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(L.x, L.y + 70);
-  c.lineTo(L.x, L.y + 26);
-  c.moveTo(L.x, L.y + 26);
-  c.lineTo(L.x - 18, L.y - 6);
-  c.moveTo(L.x, L.y + 26);
-  c.lineTo(L.x + 18, L.y - 6);
-  c.stroke();
-  c.lineCap = 'butt';
+  biLauncher(c, L, t);
   const aiming = S.aim && !S.com,
     dx = aiming ? S.aim.x0 - S.aim.x : 0,
     dy = aiming ? S.aim.y0 - S.aim.y : 0,

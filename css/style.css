@@ -3742,3 +3742,50 @@ header {
 #perf .dim {
   color: #a99fd0;
 }
+
+/* world map on small stages (phone portrait: the game is a 390x219 band) and on touch screens */
+@container (max-width: 560px) {
+  .menu.mapmode .mapcard {
+    width: 44%;
+    bottom: 22%;
+    top: auto;
+    padding: 4px 6px;
+    gap: 2px;
+    max-height: 62%;
+    overflow: hidden;
+  }
+  .menu.mapmode .mapcard .mc-th,
+  .menu.mapmode .mapcard small {
+    display: none;
+  }
+  .menu.mapmode .mapcard b {
+    font-size: 12px;
+  }
+  .menu.mapmode .mapcard .mc-w {
+    font-size: 9px;
+  }
+  .menu.mapmode .mapcard .mc-s {
+    font-size: 10px;
+  }
+  .menu.mapmode .mapcard .mc-nh {
+    font-size: 9px;
+    padding: 0 4px;
+  }
+  .menu.mapmode .mapcard .mbtn {
+    font-size: 12px;
+    padding: 2px 10px;
+    min-height: 0;
+  }
+  #scr-levels .maphint {
+    display: none;
+  }
+  .menu.mapmode .mapeggs {
+    bottom: 17%;
+    font-size: 9px;
+  }
+}
+@media (pointer: coarse) {
+  #scr-levels .maphint {
+    display: none;
+  }
+}

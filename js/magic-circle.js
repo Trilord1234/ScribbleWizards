@@ -49,42 +49,54 @@ function drawSym(c, k, s, col) {
         ]);
       }
       break;
-    case 'mountain':
+    case 'mountain': {
+      // 5.0.0 art
       L(
         [
           [-0.44, 0.3],
-          [-0.16, -0.2],
-          [0.02, 0.06],
-          [0.2, -0.36],
+          [-0.2, -0.08],
+          [-0.06, 0.08],
+          [0.16, -0.36],
           [0.44, 0.3],
         ],
         1
       );
+      // a small wavy snowcap inside the big peak
       L([
-        [0.11, -0.2],
-        [0.2, -0.12],
-        [0.28, -0.22],
+        [0.01, -0.06],
+        [0.08, 0.01],
+        [0.15, -0.08],
+        [0.22, 0.01],
+        [0.287, -0.06],
       ]);
       break;
-    case 'gravity':
+    }
+    case 'gravity': {
+      // 5.0.0 art
+      const w0 = c.lineWidth;
+      c.lineWidth = w0 * 1.5;
       L([
-        [-0.42, -0.32],
-        [-0.42, 0.32],
+        [-0.38, -0.32],
+        [-0.38, 0.32],
       ]);
       L([
-        [-0.28, -0.32],
-        [-0.28, 0.32],
+        [0.38, -0.32],
+        [0.38, 0.32],
+      ]);
+      c.lineWidth = w0;
+      L([
+        [-0.25, -0.12],
+        [-0.14, 0],
+        [-0.25, 0.12],
       ]);
       L([
-        [0.28, -0.32],
-        [0.28, 0.32],
+        [0.25, -0.12],
+        [0.14, 0],
+        [0.25, 0.12],
       ]);
-      L([
-        [0.42, -0.32],
-        [0.42, 0.32],
-      ]);
-      C(0, 0, 0.08, 1);
+      C(0, 0, 0.07, 1);
       break;
+    }
     case 'flame':
       c.beginPath();
       c.moveTo(0, -0.42 * s);
@@ -207,13 +219,25 @@ function drawSym(c, k, s, col) {
       );
       C(-0.2, -0.04, 0.035, 1);
       break;
-    case 'egg':
+    case 'egg': {
+      // 5.0.0 art
       c.beginPath();
-      c.moveTo(0, -0.38 * s);
-      c.bezierCurveTo(0.3 * s, -0.36 * s, 0.32 * s, 0.36 * s, 0, 0.36 * s);
-      c.bezierCurveTo(-0.32 * s, 0.36 * s, -0.3 * s, -0.36 * s, 0, -0.38 * s);
+      c.moveTo(0, -0.4 * s);
+      c.bezierCurveTo(0.2 * s, -0.4 * s, 0.33 * s, 0.0, 0.31 * s, 0.14 * s);
+      c.bezierCurveTo(0.29 * s, 0.32 * s, 0.16 * s, 0.38 * s, 0, 0.38 * s);
+      c.bezierCurveTo(-0.16 * s, 0.38 * s, -0.29 * s, 0.32 * s, -0.31 * s, 0.14 * s);
+      c.bezierCurveTo(-0.33 * s, 0.0, -0.2 * s, -0.4 * s, 0, -0.4 * s);
+      c.closePath();
       c.stroke();
+      L([
+        [-0.2, -0.14],
+        [-0.1, -0.22],
+        [0, -0.12],
+        [0.1, -0.22],
+        [0.2, -0.14],
+      ]);
       break;
+    }
     case 'cushion':
       c.beginPath();
       c.moveTo(-0.36 * s, -0.3 * s);
@@ -224,17 +248,46 @@ function drawSym(c, k, s, col) {
       c.stroke();
       C(0, 0, 0.05, 1);
       break;
-    case 'tree':
+    case 'tree': {
+      // 5.0.0 art
+      // a cloud-shaped crown: 4 bumps over the top, a soft round bottom
+      const cy = -0.12,
+        rx = 0.27,
+        ry = 0.2,
+        N = 4;
+      c.beginPath();
+      c.moveTo(-rx * s, cy * s);
+      for (let i = 1; i <= N; i++) {
+        const a = Math.PI + (i / N) * Math.PI,
+          m = a - Math.PI / N / 2;
+        c.quadraticCurveTo(
+          Math.cos(m) * rx * 1.55 * s,
+          (cy + Math.sin(m) * ry * 1.6) * s,
+          Math.cos(a) * rx * s,
+          (cy + Math.sin(a) * ry) * s
+        );
+      }
+      c.quadraticCurveTo(rx * 1.05 * s, (cy + 0.2) * s, 0.1 * s, (cy + 0.18) * s);
+      c.quadraticCurveTo(0, (cy + 0.2) * s, -0.1 * s, (cy + 0.18) * s);
+      c.quadraticCurveTo(-rx * 1.05 * s, (cy + 0.2) * s, -rx * s, cy * s);
+      c.closePath();
+      c.stroke();
+      // trunk, a branch, two roots
       L([
-        [0, 0.4],
-        [0, 0.06],
+        [0, 0.07],
+        [0, 0.38],
       ]);
-      C(0, -0.14, 0.23);
       L([
         [0, 0.2],
-        [0.12, 0.08],
+        [0.1, 0.12],
+      ]);
+      L([
+        [-0.13, 0.42],
+        [0, 0.35],
+        [0.13, 0.42],
       ]);
       break;
+    }
     case 'coin':
       C(0, 0, 0.36);
       C(0, 0, 0.25);
@@ -325,21 +378,41 @@ function drawSym(c, k, s, col) {
       );
       C(0, 0.24, 0.06, 1);
       break;
-    case 'bomb':
-      C(0, 0.08, 0.27);
-      L([
-        [0.16, -0.14],
-        [0.27, -0.3],
-      ]);
-      L([
-        [0.3, -0.42],
-        [0.3, -0.34],
-      ]);
-      L([
-        [0.38, -0.34],
-        [0.32, -0.32],
-      ]);
+    case 'bomb': {
+      // 5.0.0 art
+      C(0, 0.12, 0.27);
+      // highlight arc inside the ball
+      c.beginPath();
+      c.arc(0, 0.12 * s, 0.16 * s, Math.PI * 1.08, Math.PI * 1.42);
+      c.stroke();
+      // small square cap at 12 o'clock
+      c.fillRect(-0.075 * s, -0.22 * s, 0.15 * s, 0.09 * s);
+      // the fuse rises from the cap and makes one curl to the right
+      c.beginPath();
+      c.moveTo(0, -0.22 * s);
+      c.bezierCurveTo(0, -0.34 * s, 0.16 * s, -0.36 * s, 0.15 * s, -0.27 * s);
+      c.bezierCurveTo(0.14 * s, -0.2 * s, 0.24 * s, -0.2 * s, 0.25 * s, -0.29 * s);
+      c.stroke();
+      // a separate 4-ray spark, with a gap
+      const sx = 0.31 * s,
+        sy = -0.37 * s,
+        q0 = 0.05 * s,
+        q1 = 0.1 * s,
+        w0 = c.lineWidth;
+      c.lineWidth = w0 * 0.6;
+      c.beginPath();
+      c.moveTo(sx - q1, sy);
+      c.lineTo(sx - q0, sy);
+      c.moveTo(sx + q0, sy);
+      c.lineTo(sx + q1, sy);
+      c.moveTo(sx, sy - q1);
+      c.lineTo(sx, sy - q0);
+      c.moveTo(sx, sy + q0);
+      c.lineTo(sx, sy + q1);
+      c.stroke();
+      c.lineWidth = w0;
       break;
+    }
     case 'portal':
       c.beginPath();
       c.ellipse(0, 0, 0.38 * s, 0.3 * s, 0, 0, TAU);
@@ -402,47 +475,82 @@ function drawSym(c, k, s, col) {
         [0.14, 0.36],
       ]);
       break;
-    case 'tornado':
+    case 'tornado': {
+      // 5.0.0 art
+      c.beginPath();
+      const N = 70;
+      for (let i = 0; i <= N; i++) {
+        const u = i / N,
+          y = -0.32 + u * 0.66,
+          rx = 0.36 * (1 - u) + 0.03,
+          cx = 0.07 * Math.sin(u * 3.2),
+          a = u * 3.6 * TAU,
+          x = cx + rx * Math.cos(a),
+          yy = y + rx * 0.22 * Math.sin(a);
+        i ? c.lineTo(x * s, yy * s) : c.moveTo(x * s, yy * s);
+      }
+      c.stroke();
+      const w0 = c.lineWidth;
+      c.lineWidth = w0 * 0.7;
       L([
-        [-0.38, -0.3],
-        [0.38, -0.3],
+        [-0.44, -0.04],
+        [-0.33, -0.04],
       ]);
       L([
-        [-0.28, -0.14],
-        [0.26, -0.14],
+        [-0.4, 0.08],
+        [-0.3, 0.08],
       ]);
-      L([
-        [-0.16, 0.02],
-        [0.2, 0.02],
-      ]);
-      L([
-        [-0.06, 0.18],
-        [0.12, 0.18],
-      ]);
-      L([
-        [0, 0.34],
-        [0.06, 0.34],
-      ]);
+      c.lineWidth = w0;
       break;
-    case 'web':
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU;
+    }
+    case 'web': {
+      // 5.0.0 art
+      const w0 = c.lineWidth;
+      c.lineWidth = w0 * 0.6;
+      const N = 6;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * TAU + Math.PI / 6;
         L([
           [0, 0],
-          [Math.cos(a) * 0.4, Math.sin(a) * 0.4],
+          [Math.cos(a) * 0.38, Math.sin(a) * 0.38],
         ]);
       }
-      for (const rr of [0.16, 0.3]) {
+      for (const rr of [0.15, 0.29]) {
         c.beginPath();
-        for (let i = 0; i <= 6; i++) {
-          const a = (i / 6) * TAU;
-          i
-            ? c.lineTo(Math.cos(a) * rr * s, Math.sin(a) * rr * s)
-            : c.moveTo(Math.cos(a) * rr * s, Math.sin(a) * rr * s);
+        for (let i = 0; i <= N; i++) {
+          const a = (i / N) * TAU + Math.PI / 6,
+            x = Math.cos(a) * rr * s,
+            y = Math.sin(a) * rr * s;
+          if (!i) c.moveTo(x, y);
+          else {
+            const m = a - TAU / N / 2;
+            c.quadraticCurveTo(Math.cos(m) * rr * 0.72 * s, Math.sin(m) * rr * 0.72 * s, x, y);
+          }
         }
         c.stroke();
       }
+      // a tiny spider hanging from a thread
+      c.lineWidth = w0 * 0.45;
+      L([
+        [0.3, 0.17],
+        [0.3, 0.32],
+      ]);
+      C(0.3, 0.36, 0.06, 1);
+      L([
+        [0.2, 0.3],
+        [0.24, 0.35],
+        [0.36, 0.35],
+        [0.4, 0.3],
+      ]);
+      L([
+        [0.21, 0.42],
+        [0.25, 0.38],
+        [0.35, 0.38],
+        [0.39, 0.42],
+      ]);
+      c.lineWidth = w0;
       break;
+    }
     case 'potion':
       C(0, 0.14, 0.24);
       L([

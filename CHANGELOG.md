@@ -62,7 +62,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - The two cousins are drawn like the game's wizards (simple shapes, the same dark outline): the girl, taller, in her unicorn pyjama (golden horn, ears, rainbow mane and tail, a heart with an « A »), the boy, smaller, in his blue monster pyjama (one big eye on the hood, horns, teeth, spines, a tail, clawed paws, an « R »). Like Titi, they appear as a pencil sketch, then in colour.
   - The drawings are in the new `intro/src/art.js`.
 
+- **The night light in the bedroom ending** glows softly: the halo is a dim warm night light, not a lamp, and the room stays dark, lit only by the moon and that little glow.
+- **The game's drawings, redrawn.** Every drawing of the game was rendered on its own, reviewed by critics against Titi and the cousins, redrawn where it did not hold up, and checked again by a fresh reviewer. Trilord chose, drawing by drawing, which new versions go in. All of them now share Titi's dark outline, flat colours with one soft shade, and faces with big eyes.
+  - Bosses: the Roi Gloubi gets a real angry phase (frowning brows, steam, a crooked crown) and a crimson nightmare form with a black crown; the dragon gets lava cracks in its angry phase and a violet and magenta nightmare form. The Grand Yéti keeps its side-on, leaning pose with ram horns in front, now with a frost-warrior face, ice growing out of its back, red eyes and frost breath when angry.
+  - Monsters: the golem (and its damage stages), the yeti and fire yeti (a grumpy beast's face and ram horns in front), the archer (who now holds his bow), the goblins (the elite's crown sits on its head), the bats, the imp, the specter, the soul, the shaman, the mushrooms, the Devourer's tentacle; the frost and ember variants get their own colours instead of a colour shift (the frost bat was olive green, the ember bat bright blue).
+  - Minions and plants: skeleton, bat, spider, ghost; flower, trees, money tree, dead tree, Christmas tree and pines.
+  - Worlds: the forest of level 1 is lighter, with three rows of trees and glowing mushrooms; the night and sunset worlds get a fairy-tale castle; the volcano, the void and the sky are repainted.
+  - Props and pickups: crate, barrel, vase, scarecrow, pillar, slab, wall, rampart, pyramid, tomb, big tree, trampoline (and their damaged forms), the coins and the chest. The relic scenes use the game's own Titi and dark wizard, and the halo scene stays dim.
+  - Magic: the spell zones (fire wall, blizzard, cloud, bulldozer, poison…), the projectiles (each with an outline and a little face), the fish (each with its own shape), eight symbols (bomb, mountain, gravity, egg, tree, tornado, web), the wands, the shield (one bubble) and the celestial robe.
+- **The map**: the village is drawn in the new style, Titi on the map is a tiny Titi, and the overview no longer shows him twice too big.
+
 ### Fixed
+- **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
+- **The cloud** no longer has a hard rectangle across its bottom.
+- **The map**: the east coast of the island is no longer cut off in the overview; the sea around the map has its waves and its red tint in hard mode; the robe icons over the bonus buildings are visible again; « La forêt enchantée » no longer sits on the rift of the Void; the cloud shadows are soft; on a phone held upright, the level card fits.
 - **The wizard's name in the opening is Titi**, not « Tit »: in the voice, the subtitles, the handwritten page and the caption of the picture.
 
 ## [4.7.4]

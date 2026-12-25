@@ -2576,14 +2576,6 @@ function mapDraw() {
   if (MAP.shake > 0) c.translate(rnd(-1, 1) * 14 * MAP.shake, rnd(-1, 1) * 14 * MAP.shake);
   c.drawImage(MAP.bg, 0, 0, MAP.W, MAP.H);
   mapAnim(c, t);
-  for (const p of MAP.parts)
-    if (p.cloud) {
-      c.globalAlpha = Math.min(1, p.l, 5 - p.l) * 0.16;
-      c.fillStyle = '#001';
-      c.beginPath();
-      c.ellipse(p.x, p.y, p.cloud, p.cloud * 0.5, 0, 0, TAU);
-      c.fill();
-    }
   c.globalAlpha = 1;
   // living details: lava glow, smoke, the volcano's fire
   const lg = 0.5 + 0.5 * Math.sin(t * 2);
@@ -2789,13 +2781,11 @@ function mapDraw() {
       c.fillText(f.wi === 1 ? 'Bats le Roi Gloubi' : 'Bats le Grand Yéti', g.x, g.y + 34);
     }
   }
+  // (the forest ribbon moves to the south meadow once the rift or the observatory is there: they would cover it)
   if (MAP.zk < 1.7) {
     c.globalAlpha = clamp((1.7 - MAP.zk) / 0.5, 0, 1);
-    for (const [wi, rx, ry] of [
-      [0, 250, 470],
-      [1, 780, 62],
-      [2, 1290, 140],
-    ])
+    const fy = MAP.rift > 0 || BONUS.some(B => B.pos[0] < 200 && bonusOpen(B));
+    for (const [wi, rx, ry] of [fy ? [0, 575, 878] : [0, 250, 470], [1, 450, 150], [2, 1290, 140]])
       if (!wi || (MAP.fog.find(o => o.wi === wi) || {}).lift >= 1)
         mapRibbon(c, rx, ry, WORLDS[wi].n, WORLDS[wi].c);
     c.globalAlpha = 1;
@@ -3114,98 +3104,7 @@ function mapSuck(c, cv, dt) {
     mapSay([MAP.wiz.x, MAP.wiz.y - 30], 'Tout est à reconquérir !');
   }
 }
-function mapHome(c, t) {
-  // the wizard's cottage and tower, with the windmill in front: drawn every frame over the rift so they stay on the ground
-  const hard = !!(ADV.hard && hardUnlocked()),
-    key = hard ? 'h' : 'n';
-  if (!MAP.homeSpr || MAP.homeSpr.key !== key) {
-    const S = 4,
-      cv = document.createElement('canvas');
-    cv.width = 170 * S;
-    cv.height = 170 * S;
-    const h = cv.getContext('2d');
-    h.scale(S, S);
-    h.translate(-170, -660);
-    (c => {
-      // the wizard's cottage and tower, with the windmill in front (redrawn over the rift so it stays on the ground)
-      const hx = 250,
-        hy = 800;
-      c.fillStyle = 'rgba(0,0,0,.3)';
-      c.beginPath();
-      c.ellipse(hx, hy + 6, 70, 16, 0, 0, TAU);
-      c.fill();
-      c.fillStyle = '#d8c8a8';
-      c.fillRect(hx - 50, hy - 40, 60, 42);
-      c.fillStyle = '#8a3a2a';
-      c.beginPath();
-      c.moveTo(hx - 58, hy - 38);
-      c.lineTo(hx - 20, hy - 74);
-      c.lineTo(hx + 18, hy - 38);
-      c.fill();
-      c.fillStyle = '#5a3a1a';
-      c.fillRect(hx - 28, hy - 22, 14, 24);
-      c.fillStyle = '#ffd76e';
-      c.fillRect(hx - 6, hy - 30, 10, 10);
-      c.fillStyle = '#b8b0c8';
-      c.fillRect(hx + 14, hy - 86, 30, 88);
-      c.fillStyle = '#5a3a9a';
-      c.beginPath();
-      c.moveTo(hx + 8, hy - 84);
-      c.lineTo(hx + 29, hy - 132);
-      c.lineTo(hx + 50, hy - 84);
-      c.fill();
-      c.fillStyle = '#ffd76e';
-      c.beginPath();
-      c.arc(hx + 29, hy - 60, 6, 0, TAU);
-      c.fill();
-      // the windmill stands in front of the tower
-      mapShadow(c, 304, 793, 22, 5);
-      c.fillStyle = '#e4d6b8';
-      c.strokeStyle = '#7a5a3a';
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.moveTo(288, 793);
-      c.lineTo(296, 752);
-      c.lineTo(312, 752);
-      c.lineTo(320, 793);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#5a3a1a';
-      c.beginPath();
-      c.roundRect(299, 777, 10, 16, [5, 5, 0, 0]);
-      c.fill();
-      c.fillStyle = '#ffd76e';
-      c.fillRect(301, 761, 6, 6);
-      c.fillStyle = '#8a3a2a';
-      c.beginPath();
-      c.moveTo(291, 754);
-      c.lineTo(304, 737);
-      c.lineTo(317, 754);
-      c.fill();
-    })(h);
-    if (hard) {
-      h.globalCompositeOperation = 'source-atop';
-      h.fillStyle = 'rgba(120,0,0,.28)';
-      h.fillRect(0, 0, 2000, 2000);
-    }
-    MAP.homeSpr = { cv, key };
-  }
-  c.drawImage(MAP.homeSpr.cv, 170, 660, 170, 170);
-  // windmill sails
-  c.save();
-  c.translate(304, 748);
-  c.rotate(t * 1.2);
-  c.fillStyle = hard ? '#c9a49a' : '#f0e6d0';
-  c.strokeStyle = '#5a3a1a';
-  c.lineWidth = 1.5;
-  for (let i = 0; i < 4; i++) {
-    c.rotate(Math.PI / 2);
-    c.fillRect(2, -3, 22, 6);
-    c.strokeRect(2, -3, 22, 6);
-  }
-  c.restore();
-}
+// mapHome: art-map.js
 function mapTree(c, [x, y, s, col]) {
   c.fillStyle = 'rgba(0,0,0,.25)';
   c.beginPath();
@@ -3448,115 +3347,7 @@ function mapRift(c, t) {
       });
   }
 }
-function mapWizard(c, t) {
-  const W = MAP.wiz;
-  if (!W || W.hide) return;
-  const walking = W.moving,
-    bob = walking ? Math.abs(Math.sin(W.walk)) * 6 : Math.sin(t * 2) * 1.5,
-    rob = MAP.rainbow ? `hsl(${(t * 120) % 360},90%,60%)` : robeCol(WZ[0]);
-  const ws = 1.6 / (1 + (MAP.zk - 1) * 0.45);
-  c.save();
-  c.translate(W.x, W.y - 8);
-  c.scale(W.dir * ws, ws);
-  c.fillStyle = 'rgba(0,0,0,.35)';
-  c.beginPath();
-  c.ellipse(0, 6, 16, 5, 0, 0, TAU);
-  c.fill();
-  c.translate(0, -bob);
-  if (walking) {
-    c.strokeStyle = '#2a1a10';
-    c.lineWidth = 4;
-    c.lineCap = 'round';
-    const s = Math.sin(W.walk) * 5;
-    c.beginPath();
-    c.moveTo(-4, 0);
-    c.lineTo(-4 + s, 6);
-    c.moveTo(4, 0);
-    c.lineTo(4 - s, 6);
-    c.stroke();
-  }
-  c.fillStyle = rob;
-  c.strokeStyle = '#1a0a2a';
-  c.lineWidth = 2.5;
-  c.beginPath();
-  c.moveTo(-14, 2);
-  c.lineTo(-7, -28);
-  c.lineTo(7, -28);
-  c.lineTo(14, 2);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#ffd76e';
-  c.beginPath();
-  c.arc(-3, -12, 2, 0, TAU);
-  c.arc(5, -6, 1.6, 0, TAU);
-  c.fill();
-  c.fillStyle = '#ffdcb8';
-  c.beginPath();
-  c.arc(0, -33, 8, 0, TAU);
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#f4f4f8';
-  c.beginPath();
-  c.moveTo(-6, -31);
-  c.quadraticCurveTo(0, -14, 6, -31);
-  c.fill();
-  c.fillStyle = '#222';
-  c.beginPath();
-  c.arc(3, -35, 1.4, 0, TAU);
-  c.fill();
-  const sway = Math.sin(t * 3) * 0.15 + (walking ? Math.sin(W.walk) * 0.1 : 0);
-  c.save();
-  c.translate(0, -39);
-  c.rotate(-sway);
-  c.fillStyle = rob;
-  c.beginPath();
-  c.moveTo(-13, 2);
-  c.lineTo(13, 2);
-  c.lineTo(3, -30);
-  c.lineTo(-2, -24);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#ffd76e';
-  c.font = '10px sans-serif';
-  c.textAlign = 'center';
-  c.fillText('★', 0, -6);
-  c.restore();
-  c.strokeStyle = '#7a4a1a';
-  c.lineWidth = 3;
-  c.beginPath();
-  c.moveTo(10, -18);
-  c.lineTo(22, -30);
-  c.stroke();
-  c.fillStyle = MAP.rainbow ? '#fff' : '#c39bff';
-  c.beginPath();
-  c.arc(22, -30, 3 + Math.sin(t * 5), 0, TAU);
-  c.fill();
-  c.restore();
-  if (MAP.rainbow && Math.random() < 0.5)
-    MAP.parts.push({
-      x: W.x + rnd(-12, 12),
-      y: W.y - rnd(10, 60),
-      vx: 0,
-      vy: -30,
-      l: 0.8,
-      c: `hsl(${(t * 300) % 360},90%,65%)`,
-      s: 3,
-      g: 0,
-    });
-  if (ADV.halo) {
-    const ws = 1.6 / (1 + (MAP.zk - 1) * 0.45);
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = `rgba(255,230,140,${0.75 + 0.25 * Math.sin(t * 3)})`;
-    c.lineWidth = 3 * ws;
-    c.beginPath();
-    c.ellipse(W.x, W.y - 8 - 82 * ws, 12 * ws, 3.5 * ws, 0, 0, TAU);
-    c.stroke();
-    c.restore();
-  }
-}
+// mapWizard: art-map.js
 
 /* ----- reliques : baguettes, Codex Interdit et mode Difficile (chacun sa cérémonie) ----- */
 const RL = { q: [], cur: null, cv: null, c: null, raf: 0, parts: [], last: 0, done: null };
@@ -3910,7 +3701,9 @@ function relicDraw(R) {
         : R.kind === 'dark'
           ? ['#1a0630', '#030008']
           : R.kind === 'halo'
-            ? ['#6a5aa8', '#1a1440']
+            ? R.st
+              ? ['#3e3478', '#120e2c']
+              : ['#6a5aa8', '#1a1440']
             : R.kind === 'codex'
               ? ['#2a0a48', '#050010']
               : ['#3a2a10', '#08060a'];
@@ -3938,7 +3731,7 @@ function relicDraw(R) {
           : 'rgba(255,220,120,';
     for (let i = 0; i < 14; i++) {
       c.rotate(TAU / 14);
-      c.fillStyle = rc + 0.12 * k + ')';
+      c.fillStyle = rc + (R.kind === 'halo' ? 0.07 : 0.12) * k + ')';
       c.beginPath();
       c.moveTo(0, 0);
       c.lineTo(600, -40);
@@ -3965,7 +3758,14 @@ function relicDraw(R) {
   // pulsing hint rings on what to click
   if (R.st === 0 && t > 0.8)
     for (const tg of relicTargets(R)) {
-      if (R.kind === 'wand' || R.kind === 'syms' || R.kind === 'dark' || R.kind === 'halo') break;
+      if (
+        R.kind === 'wand' ||
+        R.kind === 'syms' ||
+        R.kind === 'dark' ||
+        R.kind === 'halo' ||
+        R.kind === 'hard'
+      )
+        break;
       c.strokeStyle = `rgba(255,215,110,${0.5 + 0.4 * Math.sin(t * 6)})`;
       c.lineWidth = 3;
       c.beginPath();
@@ -4166,130 +3966,7 @@ function drawRelicScroll(c, R) {
       '800 22px Nunito, sans-serif'
     );
 }
-function drawRelicWand(c, R) {
-  const t = R.t,
-    fall = Math.min(1, t / 0.7),
-    by = R.st === 0 ? -200 + 670 * (1 - Math.pow(1 - fall, 2)) + (fall >= 1 ? 0 : 0) : 470;
-  const bounce = t > 0.7 && t < 1 ? Math.sin(((t - 0.7) / 0.3) * Math.PI) * -18 : 0;
-  rlText(c, R.st >= 1 ? R.wd.n : 'Un coffre au trésor !', 500, 70, R.st >= 1 ? 40 : 34, '#ffd76e');
-  // chest
-  c.save();
-  c.translate(500, by + bounce);
-  if (R.st === 0 && t > 0.8) {
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = `rgba(255,210,120,${0.15 + 0.1 * Math.sin(t * 5)})`;
-    c.beginPath();
-    c.ellipse(0, -40, 160, 110, 0, 0, TAU);
-    c.fill();
-    c.globalCompositeOperation = 'source-over';
-  }
-  c.fillStyle = '#6b3a12';
-  c.strokeStyle = '#2a1206';
-  c.lineWidth = 5;
-  c.beginPath();
-  c.roundRect(-110, -70, 220, 110, 10);
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#c99a3a';
-  for (const x of [-80, 72]) c.fillRect(x, -70, 10, 110);
-  c.fillRect(-110, -10, 220, 9);
-  const lid = R.st >= 1 ? Math.min(1, R.t2 * 3 + (R.st > 1 ? 1 : 0)) : 0;
-  if (R.st >= 1) R.lidT = (R.lidT || 0) + (RL.dt || 0.016);
-  const lt = R.lidT || 0;
-  c.save();
-  c.translate(0, -70);
-  if (lt > 0) {
-    c.translate(150 * lt, -420 * lt + 900 * lt * lt);
-    c.rotate(-lt * 7);
-    c.globalAlpha = clamp(1.8 - lt, 0, 1);
-  }
-  if (lt < 1.8) {
-    c.translate(-110, 0);
-    c.fillStyle = '#7a4416';
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(220, 0);
-    c.quadraticCurveTo(220, -70, 110, -70);
-    c.quadraticCurveTo(0, -70, 0, 0);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.fillStyle = '#c99a3a';
-    c.fillRect(30, -62, 10, 62);
-    c.fillRect(182, -62, 10, 62);
-  }
-  c.restore();
-  if (lid < 0.3) {
-    c.fillStyle = '#ffd76e';
-    c.strokeStyle = '#2a1206';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.roundRect(-16, -82, 32, 36, 6);
-    c.fill();
-    c.stroke();
-    c.fillStyle = '#2a1206';
-    c.fillRect(-3, -72, 6, 14);
-  }
-  if (lid > 0) {
-    c.globalCompositeOperation = 'lighter';
-    const lg = c.createRadialGradient(0, -70, 5, 0, -70, 200);
-    lg.addColorStop(0, 'rgba(255,240,170,.55)');
-    lg.addColorStop(1, 'rgba(255,200,80,0)');
-    c.fillStyle = lg;
-    c.beginPath();
-    c.arc(0, -70, 200, 0, TAU);
-    c.fill();
-    c.globalCompositeOperation = 'source-over';
-  }
-  c.restore();
-  // the wand rises out of the chest, spins, then flies to your wizard
-  if (R.st >= 1) {
-    const k = R.st === 1 ? Math.min(1, R.t2 / 1.2) : 1,
-      e = 1 - Math.pow(1 - k, 3);
-    let x = 500,
-      y = 400 - 210 * e,
-      rot = R.st === 1 ? (1 - e) * 8 : Math.sin(t * 2) * 0.15 - Math.PI / 4,
-      sc = 2.6 + 0.8 * e;
-    if (R.st === 3) {
-      const f = Math.min(1, R.t2 / 0.8);
-      x += -420 * f * f;
-      y += -260 * f;
-      sc *= 1 - 0.7 * f;
-      rot += f * 6;
-    }
-    c.save();
-    c.translate(x, y + Math.sin(t * 2.5) * 6);
-    c.rotate(rot);
-    c.scale(sc, sc);
-    c.translate(-30, 0);
-    paintWand(c, R.wd.id, '#c39bff', t, false);
-    c.restore();
-    if (Math.random() < 0.5)
-      RL.parts.push({
-        x: x + rnd(-60, 60),
-        y: y + rnd(-60, 60),
-        vx: 0,
-        vy: -40,
-        l: 0.8,
-        ml: 0.8,
-        s: rnd(2, 4),
-        c: '#fff3b0',
-        g: 0,
-      });
-    if (R.st >= 2) {
-      rlWrap(c, R.wd.d, 500, 560, 760, 30, 22, '#fff1d6');
-      rlText(
-        c,
-        '+' + R.wd.mana + ' de magie pour ton cercle',
-        500,
-        620,
-        26,
-        '#9fe3ff',
-        '900 26px Nunito, sans-serif'
-      );
-    }
-  }
-}
+// drawRelicWand: art-relics.js
 function drawRelicCodex(c, R) {
   const t = R.t,
     open = R.st >= 1 ? Math.min(1, R.t2 / 1 + (R.st > 1 ? 1 : 0)) : 0,
@@ -4518,98 +4195,8 @@ function drawRelicDark(c, R) {
     c.quadraticCurveTo(x + 6, y - h * 0.6, x + 10, y);
     c.fill();
   }
-  // the black mage rising
-  if (e > 0) {
-    c.save();
-    c.translate(500, 440 - e * 20);
-    const s = 0.5 + e * 0.6;
-    c.scale(s, s);
-    c.globalAlpha = Math.min(1, e * 1.4);
-    c.fillStyle = 'rgba(0,0,0,.35)';
-    c.beginPath();
-    c.ellipse(0, 6, 60, 12, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = '#1a0a2a';
-    c.strokeStyle = '#b04dff';
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(-58, 0);
-    c.lineTo(-26, -120);
-    c.lineTo(26, -120);
-    c.lineTo(58, 0);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    for (const [x, y] of [
-      [-20, -60],
-      [16, -34],
-      [-6, -92],
-    ]) {
-      c.fillStyle = '#b04dff';
-      c.save();
-      c.translate(x, y);
-      starPath(c, 7, 3, 4);
-      c.fill();
-      c.restore();
-    }
-    c.fillStyle = '#2a1040';
-    c.beginPath();
-    c.arc(0, -134, 24, 0, TAU);
-    c.fill();
-    c.fillStyle = '#120520';
-    c.strokeStyle = '#b04dff';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(-34, -152);
-    c.quadraticCurveTo(-10, -210, 6, -262);
-    c.quadraticCurveTo(24, -280, 44, -270);
-    c.quadraticCurveTo(22, -262, 18, -240);
-    c.quadraticCurveTo(26, -196, 34, -152);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.beginPath();
-    c.ellipse(0, -152, 58, 11, 0, 0, TAU);
-    c.fill();
-    c.stroke();
-    c.fillStyle = '#b04dff';
-    c.save();
-    c.translate(8, -200);
-    starPath(c, 8, 3, 4);
-    c.fill();
-    c.restore();
-    const eg = 0.6 + 0.4 * Math.sin(t * 6);
-    c.fillStyle = `rgba(230,160,255,${eg})`;
-    c.shadowColor = '#d9a6ff';
-    c.shadowBlur = glowOn() ? 18 : 0;
-    for (const sx of [-9, 9]) {
-      c.beginPath();
-      c.ellipse(sx, -130, 5, 3, 0, 0, TAU);
-      c.fill();
-    }
-    c.shadowBlur = 0;
-    c.save();
-    c.translate(48, -62);
-    c.rotate(0.55);
-    c.strokeStyle = '#3a2a40';
-    c.lineWidth = 7;
-    c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(0, -90);
-    c.stroke();
-    const og = c.createRadialGradient(0, -98, 2, 0, -98, 26);
-    og.addColorStop(0, '#fff');
-    og.addColorStop(0.4, '#d9a6ff');
-    og.addColorStop(1, 'rgba(176,77,255,0)');
-    c.fillStyle = og;
-    c.beginPath();
-    c.arc(0, -98, 26 + 4 * Math.sin(t * 8), 0, TAU);
-    c.fill();
-    c.restore();
-    c.restore();
-    c.globalAlpha = 1;
-  }
+  // the black mage rising: Titi's own dark form (drawDarkMage, art-relics.js)
+  if (e > 0) drawDarkMage(c, e);
   // the orb, cracking then bursting into shards
   if (brk < 1) {
     const fl = Math.sin(t * 1.8) * 8,
@@ -4731,22 +4318,14 @@ function drawRelicDark(c, R) {
     );
   }
 }
-function drawRelicHalo(c, R) {
-  // the halo of the Seraph floats down; catch it and it settles on your wizard's head
-  const t = R.t,
-    k = R.st >= 1 ? Math.min(1, R.t2 / 1.2 + (R.st > 1 ? 1 : 0)) : 0;
-  rlText(
-    c,
-    R.st >= 1 ? 'L’AURÉOLE CÉLESTE' : 'Une lumière descend des Cieux…',
-    500,
-    70,
-    R.st >= 1 ? 44 : 32,
-    '#fff3b0'
-  );
+function drawRelicHaloClosed(c, R) {
+  // the halo of the Seraph floats down, waiting to be caught (once caught: drawRelicHalo, art-relics.js)
+  const t = R.t;
+  rlText(c, 'Une lumière descend des Cieux…', 500, 70, 32, '#fff3b0');
   c.save();
   c.globalCompositeOperation = 'lighter';
   const g = c.createRadialGradient(500, 330, 10, 500, 330, 360);
-  g.addColorStop(0, `rgba(255,245,200,${0.45 + 0.2 * Math.sin(t * 2) + k * 0.3})`);
+  g.addColorStop(0, `rgba(255,245,200,${0.45 + 0.2 * Math.sin(t * 2)})`);
   g.addColorStop(1, 'rgba(255,220,140,0)');
   c.fillStyle = g;
   c.beginPath();
@@ -4780,48 +4359,11 @@ function drawRelicHalo(c, R) {
     c.fill();
     c.restore();
   }
-  // the halo (it moves onto the head of a little wizard once caught)
+  // the halo
   const hx = 500,
-    hy = 330 + Math.sin(t * 1.5) * 10,
-    sc = R.st >= 1 ? 1 - k * 0.55 : 1;
-  if (R.st >= 1) {
-    c.save();
-    c.translate(500, 560);
-    c.scale(1.4, 1.4);
-    c.fillStyle = robeCol(WZ[0]);
-    c.strokeStyle = '#1a0a2a';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(-40, 0);
-    c.lineTo(-20, -90);
-    c.lineTo(20, -90);
-    c.lineTo(40, 0);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.fillStyle = '#ffdcb8';
-    c.beginPath();
-    c.arc(0, -104, 20, 0, TAU);
-    c.fill();
-    c.stroke();
-    c.fillStyle = '#f4f4f8';
-    c.beginPath();
-    c.moveTo(-15, -98);
-    c.quadraticCurveTo(0, -50, 15, -98);
-    c.fill();
-    c.fillStyle = WZ[0].robe;
-    c.beginPath();
-    c.moveTo(-34, -118);
-    c.lineTo(34, -118);
-    c.lineTo(8, -200);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.restore();
-  }
+    hy = 330 + Math.sin(t * 1.5) * 10;
   c.save();
-  c.translate(hx, R.st >= 1 ? 330 - k * 90 : hy);
-  c.scale(sc, sc);
+  c.translate(hx, hy);
   c.globalCompositeOperation = 'lighter';
   for (const [lw, col] of [
     [26, 'rgba(255,220,120,.25)'],
@@ -4835,170 +4377,8 @@ function drawRelicHalo(c, R) {
     c.stroke();
   }
   c.restore();
-  if (R.st >= 1 && Math.random() < 0.4)
-    RL.parts.push({
-      x: rnd(300, 700),
-      y: rnd(150, 520),
-      vx: rnd(-20, 20),
-      vy: rnd(-80, -20),
-      l: 1.2,
-      ml: 1.2,
-      s: rnd(2, 4),
-      c: Math.random() < 0.5 ? '#fff3b0' : '#ffffff',
-      g: 0,
-    });
-  if (R.st >= 2)
-    rlWrap(
-      c,
-      'Le Séraphin est vaincu. Ton sorcier porte désormais son auréole, sur la carte comme au combat.',
-      500,
-      630,
-      820,
-      30,
-      22,
-      '#fff6dc'
-    );
 }
-function drawRelicHard(c, R) {
-  const t = R.t;
-  rlText(
-    c,
-    R.st >= 1 ? 'MODE DIFFICILE' : 'Un sceau scellé de sang…',
-    500,
-    70,
-    R.st >= 1 ? 46 : 34,
-    R.st >= 1 ? '#ff4a4a' : '#ff9a9a'
-  );
-  // blood moon
-  c.save();
-  c.globalCompositeOperation = 'lighter';
-  const mg = c.createRadialGradient(500, 300, 40, 500, 300, 300);
-  mg.addColorStop(0, 'rgba(255,60,40,.5)');
-  mg.addColorStop(1, 'rgba(120,0,0,0)');
-  c.fillStyle = mg;
-  c.beginPath();
-  c.arc(500, 300, 300, 0, TAU);
-  c.fill();
-  c.restore();
-  c.fillStyle = '#a01818';
-  c.beginPath();
-  c.arc(500, 300, 190, 0, TAU);
-  c.fill();
-  c.fillStyle = 'rgba(60,0,0,.4)';
-  for (const [x, y, r] of [
-    [430, 240, 30],
-    [560, 330, 40],
-    [470, 370, 22],
-  ]) {
-    c.beginPath();
-    c.arc(x, y, r, 0, TAU);
-    c.fill();
-  }
-  const brk = R.st >= 1 ? Math.min(1, R.t2 / 0.8 + (R.st > 1 ? 1 : 0)) : 0;
-  // the stone seal with a skull, in pieces once broken
-  const pieces = 8;
-  for (let i = 0; i < pieces; i++) {
-    const a0 = (i / pieces) * TAU,
-      a1 = ((i + 1) / pieces) * TAU,
-      am = (a0 + a1) / 2,
-      off = brk * (160 + i * 20);
-    c.save();
-    c.translate(500 + Math.cos(am) * off, 380 + Math.sin(am) * off + brk * brk * 200);
-    c.rotate(brk * (i % 2 ? 1 : -1) * 1.5);
-    c.globalAlpha = 1 - brk * 0.9;
-    c.fillStyle = '#5a5560';
-    c.strokeStyle = '#1a1520';
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.arc(0, 0, 140, a0, a1);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.restore();
-  }
-  c.globalAlpha = 1;
-  // skull
-  c.save();
-  c.translate(500, 380 - brk * 30);
-  c.scale(1 + brk * 0.3, 1 + brk * 0.3);
-  c.fillStyle = brk > 0 ? '#f2e6d0' : '#cfc8d8';
-  c.strokeStyle = '#1a1520';
-  c.lineWidth = 4;
-  c.beginPath();
-  c.arc(0, -10, 62, Math.PI * 0.9, Math.PI * 2.1);
-  c.lineTo(36, 50);
-  c.lineTo(-36, 50);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  const glow = R.st >= 1 ? 0.6 + 0.4 * Math.sin(t * 8) : 0;
-  c.fillStyle = glow ? `rgba(255,${(40 + 60 * glow) | 0},40,1)` : '#1a1520';
-  for (const s of [-1, 1]) {
-    c.beginPath();
-    c.ellipse(s * 24, -6, 16, 20, 0, 0, TAU);
-    c.fill();
-  }
-  c.fillStyle = '#1a1520';
-  c.beginPath();
-  c.moveTo(0, 14);
-  c.lineTo(-8, 30);
-  c.lineTo(8, 30);
-  c.closePath();
-  c.fill();
-  for (let i = -2; i <= 2; i++) c.fillRect(i * 12 - 4, 38, 8, 14);
-  c.restore();
-  // glowing cracks to click, and the cracks already made
-  for (const cr of R.cracks) {
-    if (brk > 0) break;
-    c.strokeStyle = cr.done
-      ? '#ff3b3b'
-      : `rgba(255,120,80,${0.5 + 0.5 * Math.sin(t * 7 + cr.seed)})`;
-    c.lineWidth = cr.done ? 5 : 3;
-    c.beginPath();
-    let x = cr.x,
-      y = cr.y;
-    c.moveTo(x, y);
-    const L = cr.done ? 8 : 3;
-    for (let i = 0; i < L; i++) {
-      x += Math.cos(cr.a + Math.sin(cr.seed + i) * 1.2) * 18;
-      y += Math.sin(cr.a + Math.sin(cr.seed + i * 2) * 1.2) * 18;
-      c.lineTo(x, y);
-    }
-    c.stroke();
-    if (!cr.done) {
-      c.fillStyle = '#ffb36b';
-      c.beginPath();
-      c.arc(cr.x, cr.y, 7 + Math.sin(t * 7) * 2, 0, TAU);
-      c.fill();
-    }
-  }
-  if (R.st >= 1 && Math.random() < 0.3) {
-    const x = rnd(100, 900);
-    RL.parts.push({ x, y: -10, vx: 0, vy: 600, l: 1.2, ml: 1.2, s: 3, c: '#ff4a4a', g: 0 });
-  }
-  if (R.st >= 2) {
-    rlWrap(
-      c,
-      'Rejoue l’aventure avec des monstres 3 à 5 fois plus résistants. Les étoiles du mode Difficile sont comptées à part.',
-      500,
-      575,
-      800,
-      30,
-      22,
-      '#ffe0e0'
-    );
-    rlText(
-      c,
-      'Active-le sur la carte de l’aventure 💀',
-      500,
-      638,
-      24,
-      '#ff8a8a',
-      '900 24px Nunito, sans-serif'
-    );
-  }
-}
+// drawRelicHard: art-relics.js
 
 function resDone(k) {
   const w = G.resWait || {};

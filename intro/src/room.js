@@ -84,7 +84,7 @@ export function buildRoom(keep, low) {
     const pil = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.32, 0.8, 4, 0.14), M({ color: 0xffffff })); pil.position.set(0, 1.15, -1.5); pil.rotation.x = -0.25; B.add(pil);
     const bl = new THREE.Mesh(new RoundedBoxGeometry(2.25, 0.32, 3.0, 4, 0.12), M({ map: keep(blk), roughness: 0.95 })); bl.position.set(0, 1.12, 0.55); B.add(bl); const bump = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), bl.material); bump.scale.set(0.62, 0.2, 1.05); bump.position.set(0, 1.27, 0.35); B.add(bump); // (a little body, curled up under the blanket)
     const fold = new THREE.Mesh(new RoundedBoxGeometry(2.27, 0.18, 0.4, 3, 0.08), M({ color: 0xffffff })); fold.position.set(0, 1.3, -0.85); B.add(fold); // (the sheet folded over)
-    const hm = new THREE.Sprite(new THREE.SpriteMaterial({ map: keep(sleepyHead(who, 0)), alphaTest: 0.05, color: 0xd8d0e8 })); hm.scale.set(1.6, 1.6, 1);
+    const hm = new THREE.Sprite(new THREE.SpriteMaterial({ map: keep(sleepyHead(who, 0)), alphaTest: 0.05, color: 0xb0a8c8 })); hm.scale.set(1.6, 1.6, 1);
     hm.position.set(0, 1.74, -1.3); B.add(hm); // (a sprite: it always faces us, like a drawing tucked in the bed) heads.push({ m: hm, B, who });
     return B;
   }
@@ -97,13 +97,13 @@ export function buildRoom(keep, low) {
   const nightTop = new THREE.Vector3(RX, 1.39, -3.55);
   // the halo: a ring of soft gold, hung above the beds by a golden thread, with its warm light
   const halo = new THREE.Group(); halo.position.set(0, 3.9, -2.2); G.add(halo);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 14, 60), new THREE.MeshStandardMaterial({ color: 0xffd76e, emissive: 0xffc04a, emissiveIntensity: 1.6, metalness: 0.6, roughness: 0.3 })); ring.rotation.x = Math.PI / 2 - 0.25; halo.add(ring);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 14, 60), new THREE.MeshStandardMaterial({ color: 0xffd76e, emissive: 0xffc04a, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.3 })); ring.rotation.x = Math.PI / 2 - 0.25; halo.add(ring);
   const thread = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 3.2, 4), new THREE.MeshBasicMaterial({ color: 0xffe8a0 })); thread.position.y = 1.65; halo.add(thread);
-  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: keep(glowTex('255,205,120')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })); gl.scale.set(4.2, 4.2, 1); halo.add(gl);
-  const L = new THREE.PointLight(0xffc878, 14, 11, 1.4); L.position.y = -0.2; halo.add(L);
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: keep(glowTex('255,205,120')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.35 })); gl.scale.set(3, 3, 1); halo.add(gl);
+  const L = new THREE.PointLight(0xffb868, 5, 7, 1.6); L.position.y = -0.2; halo.add(L);
   // the moonlight through the window, cool on the floor
-  const moonL = new THREE.SpotLight(0x9db4ff, 30, 18, 0.5, 0.6, 1.2); moonL.position.set(0, 4.8, -6.2); moonL.target.position.set(0.5, 0, 0.5); G.add(moonL, moonL.target);
-  const amb = new THREE.PointLight(0x6a70c0, 4, 20, 1); amb.position.set(0, 6, 5); G.add(amb);
+  const moonL = new THREE.SpotLight(0x9db4ff, 18, 18, 0.5, 0.6, 1.2); moonL.position.set(0, 4.8, -6.2); moonL.target.position.set(0.5, 0, 0.5); G.add(moonL, moonL.target);
+  const amb = new THREE.PointLight(0x5a60b0, 2.4, 20, 1); amb.position.set(0, 6, 5); G.add(amb);
   // little « z » rising from the sleepers, and golden motes around the halo
   const zt = keep(zTex()), zs = [];
   for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: zt, transparent: true, depthWrite: false })); s.scale.set(0.4, 0.4, 1); G.add(s); zs.push({ s, who: i % 2, ph: i / 6 }) }
@@ -111,7 +111,7 @@ export function buildRoom(keep, low) {
   for (let i = 0; i < (low ? 10 : 24); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.set(0.12, 0.12, 1); G.add(s); motes.push({ s, a: Math.random() * TAU, r: 0.6 + Math.random() * 1.6, y: Math.random() * 3, sp: 0.2 + Math.random() * 0.4 }) }
   G.visible = false;
   function update(t, k, cam) { // k: 0..1 how much the room has come alive
-    ring.rotation.z = t * 0.3; halo.position.y = 3.9 + Math.sin(t * 1.2) * 0.05; gl.material.opacity = 0.65 + 0.15 * Math.sin(t * 1.5); L.intensity = 12 + 2 * Math.sin(t * 1.5);
+    ring.rotation.z = t * 0.3; halo.position.y = 3.9 + Math.sin(t * 1.2) * 0.05; gl.material.opacity = 0.3 + 0.06 * Math.sin(t * 1.5); L.intensity = 5 + 0.6 * Math.sin(t * 1.5); // (a night light, not a lamp: a soft warm pool, the room stays dark)
     zs.forEach((z, i) => { const u = (t * 0.25 + z.ph) % 1, base = z.who ? [2.3, 2.05, -3.55] : [-2.4, 2.2, -3.6]; z.s.position.set(base[0] + 0.3 + u * 0.7 + Math.sin(u * 6 + i) * 0.1, base[1] + u * 1.6, base[2] + 0.2); z.s.material.opacity = Math.sin(u * Math.PI) * k; z.s.scale.setScalar(0.25 + u * 0.3) });
     motes.forEach(m => { m.a += m.sp * 0.016; m.y = (m.y + 0.004) % 3; m.s.position.set(Math.cos(m.a) * m.r, 1.6 + m.y, -2.2 + Math.sin(m.a) * m.r * 0.6); m.s.material.opacity = Math.sin(m.y / 3 * Math.PI) * 0.8 * k });
     heads.forEach((h, i) => { h.m.position.y = 1.95 + Math.sin(t * 1.6 + i * 2) * 0.012; h.m.position.y = 1.74 + Math.sin(t * 1.6 + i * 2) * 0.012 }); // (they breathe)
