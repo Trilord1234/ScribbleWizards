@@ -14,6 +14,7 @@ import { leftPage, rightPage, ROW_LINES, fontsReady } from './pages.js';
 import { SPREADS, leftStory, rightStory } from './story.js';
 import { bossPage, BOSS_PAGES } from './bosspages.js';
 import { buildRoom } from './room.js';
+import { scene } from './scenes.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -626,4 +627,6 @@ function run(opts, resolve) {
   if (opts.debug) Object.assign(opts.debug, { seek: s => { if (!started) begin(); T = s }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, px: renderer.domElement.width + 'x' + renderer.domElement.height }), finish, manual: () => { manual = true; tm = performance.now() / 1000 }, advance: (sec, st = 0.05) => { for (let a = 0; a < sec - 1e-6; a += st) { tm += st; step(st, tm, a + st >= sec - 1e-6) } }, jump: i => { story.turn = null; story.sp = LINES[i].sp; story.spAt = T; story.line = i - 1; turner.visible = false; story.say = { i, at: T + 0.2 } }, state: () => ({ T, sp: story.sp, line: story.line, turn: !!story.turn, ev: Object.assign({}, story.ev, end.t0 != null ? { E: end.t0 } : {}) }), page: (side, st, tt) => (side < 0 ? leftPage(st, tt || 0) : rightPage(st, opts.drawWiz, tt || 0)).toDataURL('image/jpeg', .9) })
 }
 
-window.SWIntro = { play, bossPage };
+window.SWIntro = { play, bossPage, scene };
+// (shared with the finale's 3D scenes, scene_*.js)
+export { TAU, clamp, ease, seg, lerp, rng, cnv, tex, leatherMaps, coverTexture, parchment, glowTexture, circleArt };

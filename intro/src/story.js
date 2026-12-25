@@ -307,4 +307,4 @@ const PICS = [
   },
 ];
 SPREADS.forEach((S, i) => { if (S) S.pic = PICS[i] });
-export { bedroom, glow, star, heart, shape, rrect, since, on };
+export { bedroom, glow, star, heart, shape, rrect, since, on, SCRIB, crayon };

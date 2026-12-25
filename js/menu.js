@@ -1103,6 +1103,10 @@ function mapShrine(c, t) {
     k = Math.min(1, have / max),
     full = have >= max,
     a = E.anim || 0;
+  if (full && !MAP.pre3d && !store.get('sw_offer3d', 0)) {
+    MAP.pre3d = 1;
+    introLoad(); // (the 3D offering is near: fetch its scene now)
+  }
   c.fillStyle = 'rgba(0,0,0,.3)';
   c.beginPath();
   c.ellipse(x, y + 4, 30, 9, 0, 0, TAU);
@@ -1233,7 +1237,11 @@ function mapShrine(c, t) {
     c.textAlign = 'left';
   }
 }
+// the full star clicked: the 3D offering of the stars (finale 3d) the first time, otherwise the 2D way below
 function mapShrineClick() {
+  if (!offer3d()) mapShrineClick2D();
+}
+function mapShrineClick2D() {
   const E = MAPEGG.star,
     have = shrineStars(),
     max = SHRINE_MAX();
@@ -3731,12 +3739,30 @@ renderDev();
 // straight from the disk); it is loaded only when it plays. New players see it once, before anything else; everyone can
 // see it again from the options.
 const INTRO = { on: false, tick: 0 };
+// js/intro.js (the opening, the boss pages and the 3D scenes of the finale), loaded once: whoever asks while it is on
+// its way waits for that same load (a second 1 MB script tag would be added otherwise); a failed load can be tried
+// again later; cb is optional (a preload)
+const INTRO_LOAD = { st: 'idle', cbs: [] };
 function introLoad(cb) {
-  if (window.SWIntro) return cb(true);
+  if (window.SWIntro) return cb && cb(true);
+  if (cb) INTRO_LOAD.cbs.push(cb);
+  if (INTRO_LOAD.st === 'loading') return;
+  INTRO_LOAD.st = 'loading';
   const s = document.createElement('script');
   s.src = 'js/intro.js';
-  s.onload = () => cb(!!window.SWIntro);
-  s.onerror = () => cb(false);
+  const done = ok => {
+    INTRO_LOAD.st = ok ? 'ok' : 'idle';
+    if (!ok) s.remove();
+    for (const f of INTRO_LOAD.cbs.splice(0)) {
+      try {
+        f(ok);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  };
+  s.onload = () => done(!!window.SWIntro);
+  s.onerror = () => done(false);
   document.head.appendChild(s);
 }
 // its little tune: a music box over a harp, in A minor, slow, quiet under the voice

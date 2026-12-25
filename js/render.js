@@ -5939,6 +5939,7 @@ function serJQStart(e) {
   dvSfx('roar');
   G.shake = 30;
   G.flash = 0.6;
+  introLoad(); // (the 3D scenes of the finale are needed in ~10 s: fetch them now)
   banner(
     'DERNIER SOUFFLE',
     'Le Séraphin jette ses dernières forces dans le Jugement : tiens bon !'
@@ -6145,6 +6146,7 @@ function upJQ(dt) {
     c = serCore(e);
   Q.st_t = (Q.st_t || 0) + dt;
   const T = Q.st_t;
+  if (Q.mode === 'final' && Q.st === 'black' && jqWake3d(Q)) return; // (the first explosion, in 3D: finale 3d)
   const go = s => {
     Q.st = s;
     Q.st_t = 0;
@@ -6438,6 +6440,7 @@ function upJQ(dt) {
       sfx('boom');
       dvSfx('roar');
       G.banner = null;
+      if (Q.mode === 'final') qteFail3d(Q);
     } else if (Q.p >= 0.94) {
       go('win');
       G.flash = 0.6;
@@ -6445,6 +6448,7 @@ function upJQ(dt) {
       sfx('boom');
       sfx('win');
       G.banner = null;
+      if (Q.mode === 'final') blast3d(Q);
     }
   } else if (Q.st === 'lose') {
     // its spell swallows you whole: one shot

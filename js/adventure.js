@@ -10594,8 +10594,9 @@ function storyPage(kind, then) {
 }
 const STORYP = { on: false };
 function levelFail() {
-  later(1, () => showResult(false, 0));
-}
+  if (G.failNow) showResult(false, 0);
+  else later(1, () => showResult(false, 0));
+} // (G.failNow: after the 3D defeat, at once)
 
 /* bonus stage: the Star Devourer (eldritch horror). The wizard stands in the middle, monsters come from both sides,
    eyes and tentacles must be broken to expose the core. Beating it unlocks the Forbidden Codex and the hard mode. */
