@@ -306,8 +306,8 @@ const STACK_LEVELS = {
     ['Orage', 'la foudre tombe du ciel sur plusieurs monstres'],
   ],
   magnet: [
-    ['Aimant à monstres', "attire les monstres au point d'impact"],
-    ['Super aimant', 'attire encore plus loin'],
+    ['Aimant à monstres', 'regroupe les monstres, loin de toi'],
+    ['Super aimant', 'en regroupe encore plus, de plus loin'],
   ],
   bubble: [
     ['Grosse bulle', 'la bulle dure plus longtemps'],

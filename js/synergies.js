@@ -1045,7 +1045,7 @@ const SYNX = (function () {
         eth = isEth(e);
       if (!mage && !heavy(e)) {
         const pw = (eth || fly ? 380 : 150) * dt * Math.min(1, d / 30);
-        e.x += (dx / (d + 1)) * pw;
+        e.x += pullStep(e, (dx / (d + 1)) * pw);
         if (fly) {
           e.y += (dy / (d + 1)) * pw;
           if (e.cruise != null) e.cruise += (z.y + e.h / 2 - e.cruise) * Math.min(1, dt * 2);
@@ -1327,7 +1327,7 @@ const SYNX = (function () {
       for (const z of G.zones) if (z.t === 'vac' && z.own === own && z.l > 0.3) z.l = 0.3;
       G.zones.push({
         t: 'vac',
-        x: clamp(x, 60, W - 60),
+        x: clamp(pullX(x, clamp(y, 240, GROUND - 70), BAL.vacuum.r, own), 60, W - 60),
         y: clamp(y, 240, GROUND - 70),
         r: BAL.vacuum.r,
         l: BAL.vacuum.life,

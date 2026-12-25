@@ -1664,7 +1664,7 @@ function aoe(x, y, R, d, kb, own, props = true) {
       if (kb && !heavy(e) && e.kind !== 'mage' && !EK[e.kind].fly) {
         e.air = true;
         e.vy = -kb * 0.8;
-        e.vx = Math.sign(dx || 1) * kb * 0.6;
+        e.vx = (G.mode === 'arena' ? awayFrom(e.x) : Math.sign(dx || 1)) * kb * 0.6;
       }
     }
   }
@@ -1774,7 +1774,15 @@ function end0(p, x, y, why) {
     sfx('break');
   }
   if (S.has('blackhole'))
-    G.zones.push({ t: 'hole', x, y: Math.min(y, GROUND - 60), r: 220, l: 3.5, ml: 3.5, own });
+    G.zones.push({
+      t: 'hole',
+      x: pullX(x, Math.min(y, GROUND - 60), 220, own),
+      y: Math.min(y, GROUND - 60),
+      r: 220,
+      l: 3.5,
+      ml: 3.5,
+      own,
+    });
   if (c('star') && !p.frag) {
     const L = LV(k, 'star'),
       n = L >= 2 ? 8 : 5,
@@ -1830,7 +1838,15 @@ function end0(p, x, y, why) {
     sfx('boom');
     chips(x, GROUND, '#5a7b3a', 12);
     if (dk && !S.has('blackhole'))
-      G.zones.push({ t: 'pull', x, y: GROUND - 60, r: 180, l: 0.9, ml: 0.9, own });
+      G.zones.push({
+        t: 'pull',
+        x: pullX(x, GROUND - 60, 180, own),
+        y: GROUND - 60,
+        r: 180,
+        l: 0.9,
+        ml: 0.9,
+        own,
+      });
   }
   if (S.has('steam')) {
     for (let i = 0; i < 30; i++)
@@ -2095,7 +2111,7 @@ function applyStackLevels(p, x, y, why) {
   if (lv('magnet') >= 2)
     G.zones.push({
       t: 'pull',
-      x,
+      x: pullX(x, Math.min(y, GROUND - 40), lv('magnet') >= 3 ? 340 : 200, own),
       y: Math.min(y, GROUND - 40),
       r: lv('magnet') >= 3 ? 340 : 200,
       l: lv('magnet') >= 3 ? 1.6 : 1,
