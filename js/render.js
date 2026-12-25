@@ -11593,6 +11593,7 @@ function drawHUD() {
       );
       ctx.globalAlpha = 1;
     }
+    GSPELL.hudFrame(ctx, G.time);
   } else {
     WZ.forEach((w, i) => {
       const e = w.ent;

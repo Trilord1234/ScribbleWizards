@@ -22,17 +22,20 @@ function renderPreview(t) {
   pctx.fillStyle = g;
   pctx.fillRect(0, 0, w, h);
   pctx.translate(w / 2, h / 2);
-  drawCircle(
-    pctx,
-    (w * 0.4) / (1 + 0.1 * Math.max(0, cw.saw)),
-    cw.layers,
-    cw.saw,
-    t,
-    1,
-    true,
-    cw.dark,
-    0.2
-  );
+  // = drawCircle, but its gold rings sit at the edge of the dark disc (0.47), and it keeps the 384 px pictures up to 470 px (at
+  // 400 it would jump to 768: 4 times the pixels)
+  const R = (w * 0.47) / (1 + 0.1 * Math.max(0, cw.saw)),
+    need = 2.7 * R,
+    px = need <= 200 ? 192 : need <= 470 || qLvl === 'rapide' ? 384 : need <= 800 ? 768 : 1024,
+    e = circleSprites(cw.layers, cw.saw, cw.dark, glowOn(), px),
+    sz = (e.px * R) / e.R;
+  for (const q of e.parts) {
+    pctx.save();
+    if (q.spd) pctx.rotate(t * q.spd);
+    pctx.drawImage(q.cv, -sz / 2, -sz / 2, sz, sz);
+    pctx.restore();
+  }
+  drawSynBridges(pctx, R, cw.layers, cw.saw, t, 0.2);
 }
 function icon(k, px, dk) {
   const c = document.createElement('canvas'),
@@ -46,42 +49,40 @@ function icon(k, px, dk) {
   return c;
 }
 function buildPalette() {
-  const dk = CW().dark;
-  for (const [sel, bonus] of [
-    ['#palette', false],
-    ['#palette2', true],
-  ]) {
-    const el = $(sel);
-    el.textContent = '';
-    SYMS.filter(s => !!s.bonus === bonus).forEach(s => {
-      const b = document.createElement('button');
-      b.className = 'sym' + (dk && DARK[s.k] ? ' dk' : '');
-      b.type = 'button';
-      b.dataset.k = s.k;
-      b.append(icon(s.k, 38, dk));
-      const cs = document.createElement('span');
-      cs.className = 'cost';
-      cs.textContent = COST[s.k] || 1;
-      cs.title = 'Coût en magie';
-      b.append(cs);
-      const sp = document.createElement('span');
-      sp.textContent = symName(s.k, dk) + (s.ext ? ' (ext.)' : '');
-      b.append(sp);
-      b.title = symDesc(s.k, dk);
-      const show = () =>
-        ($('#hint').textContent =
-          symName(s.k, CW().dark) +
-          ' : ' +
-          symDesc(s.k, CW().dark) +
-          ' Empilé : ' +
-          stkDesc(s.k, CW().dark) +
-          '.');
-      b.addEventListener('click', () => addLayer(s.k));
-      b.addEventListener('mouseenter', show);
-      b.addEventListener('focus', show);
-      el.append(b);
-    });
-  }
+  // one list: the cousins' drawings, then the bonus ones
+  const dk = CW().dark,
+    el = $('#palette');
+  el.textContent = '';
+  [...SYMS.filter(s => !s.bonus), ...SYMS.filter(s => s.bonus)].forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'sym' + (dk && DARK[s.k] ? ' dk' : '');
+    b.type = 'button';
+    b.dataset.k = s.k;
+    b.append(icon(s.k, 38, dk));
+    const cs = document.createElement('span');
+    cs.className = 'cost';
+    cs.textContent = COST[s.k] || 1;
+    cs.title = 'Coût en magie';
+    b.append(cs);
+    const sp = document.createElement('span');
+    sp.textContent = symName(s.k, dk) + (s.ext ? ' (ext.)' : '');
+    b.append(sp);
+    b.title = symDesc(s.k, dk);
+    const show = () =>
+      ($('#hint').textContent =
+        symName(s.k, CW().dark) +
+        ' : ' +
+        symDesc(s.k, CW().dark) +
+        ' Empilé : ' +
+        stkDesc(s.k, CW().dark) +
+        '.');
+    b.addEventListener('click', () => addLayer(s.k));
+    b.addEventListener('mouseenter', show);
+    b.addEventListener('focus', show);
+    GSPELL.tile(b, s.k);
+    el.append(b);
+  });
+  GSPELL.deco();
 }
 function addLayer(k) {
   const w = CW();
@@ -284,6 +285,8 @@ function renderLayers() {
       arr.map((t, i) => '0 0 0 ' + (2 + i * 3) + 'px ' + t.c).join(',') + ',0 0 12px ' + arr[0].c;
     li.style.borderColor = arr[0].c;
   }
+  GSPELL.layerLinks();
+  GSPELL.deco();
 }
 function mini(t, label, fn) {
   const b = document.createElement('button');
@@ -295,7 +298,14 @@ function mini(t, label, fn) {
   b.addEventListener('click', fn);
   return b;
 }
+// the reading of the spell, then what follows each change: its icons, « Ton sort », the threads of the list
 function renderReading() {
+  readSpell();
+  GSPELL.readingIcons();
+  GSPELL.update();
+  GSPELL.layerLinks();
+}
+function readSpell() {
   const w = CW(),
     el = $('#reading'),
     spec = compW(w);
@@ -1926,6 +1936,7 @@ function renderCircSel() {
         : '';
   }
   $('#circlebox').classList.toggle('asleep', ok && w.circ === 'codex');
+  GSPELL.update();
 }
 function renderCodex() {
   const tab = $('#codextab');
@@ -2352,8 +2363,30 @@ let bookOpen = false,
   lastFocus = null;
 const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
 let openAnim = null;
+// The book opens on the press of the spell medallion: the click of that same press must not reach what appears under the finger
+// (Codex, « Habiller »). A new press clears it. On window: some document listeners in the capture phase open the Codex themselves.
+let bookPress = false;
+window.addEventListener(
+  'pointerdown',
+  e => {
+    bookPress = arena.contains(e.target) && !bookOpen;
+  },
+  true
+);
+window.addEventListener(
+  'click',
+  e => {
+    if (!bookPress || !e.detail || !bookOpen || !bookov.contains(e.target)) return;
+    bookPress = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  true
+);
+new ResizeObserver(() => GSPELL.layerLinks()).observe($('#layers'));
 function openBook(i) {
   if (G.sub === 'adv' && G.waveActive && !G.over) return; // no grimoire during a wave
+  if (!bookOpen) GSPELL.reset();
   if (i != null && (i === 0 || G.mode === 'duel')) ed = i;
   if (bookOpen) {
     renderWizard();

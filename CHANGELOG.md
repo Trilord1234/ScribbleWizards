@@ -84,6 +84,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - The wizards walk, climb, leap from floor to floor, drop through them and fall. Floors stop the balls; the cover stops them too, and breaks. A wizard behind a cover still shows through it.
 - **A healing potion in the duel**: after 22 seconds, then about every 25 seconds, one appears on a high floor (« Une potion ! »): the first wizard to touch it gets up to 60 HP back.
 - **A camera for the duel**: it frames the two wizards and the potion, and the final blow plays in slow motion, close to the loser.
+- **« Ton sort », a card at the top of the drawings page**: the real projectile of the spell, drawn by the game (a fish on fire, a rain of hearts, a skull for the dark mage…), and four bars, Attaque, Vitesse, Taille and Synergies. When a drawing is added or removed, the bars move, the difference is shown (« +9 »), and a few words say what the drawing brings. Hovering a drawing, or holding a finger on it, previews the change.
+- **A link between two drawings that make a synergy**, in the list under the circle: a « ? » while it is secret, its medallion once found. When a synergy is discovered, the « ? » cracks like stained glass and the medallion appears.
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
   - In the middle, a grimoire bound in indigo leather lies on a brass magic circle inlaid in the wood. The circle lights up violet, the book opens, its pages flutter and sparks rise.
@@ -143,6 +145,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The resistance rule also protects the wizards in a duel**: no control lasts more than 2 s, the same one comes back shorter, and a wizard held too long shakes everything off for 3 s (« Résiste ! »). Before, a snowflake circle could freeze a wizard for more than 30 seconds.
 - **In a duel, what a ball leaves behind stays on the floor it hit** (fire, thorns, walls, trees), the shooting stars stop on the cover, and the dark mage's ground creatures only strike a wizard who is down there with them.
 - **A clearer duel screen**: the damage numbers appear beside the wizards instead of on their names, and the magic budget bar hides from the countdown until the winner's banner is gone.
+- **The grimoire has a stained-glass look**: each drawing is a gem set in gold, with its cost as 1 to 3 diamonds in the colours of the magic bar, new titles (Cinzel Decorative, packed with the game, SIL Open Font License) and gold filigree.
+- **All the drawings are in one list**, « Les dessins des cousins ».
+- **The magic circle is larger**: its gold rings touch the edge of the disc.
+- **The Grimoire button of the map is at the top left on every screen.**
 
 ### Fixed
 - **The dark fire is violet**, as it should be (it was drawn like the orange fire), and so is its light.
@@ -161,6 +167,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Texts drawn before the web fonts arrived are redrawn in the right font.
 - **The Lance-filet** no longer keeps a flying monster pinned down forever: a new hit no longer refreshes a net already on it.
 - **The synergy bridges of the magic circle** no longer throw an error when a circle opens with some synergies (a tiny negative radius).
+- **On a phone, touching the spell's medallion during a level** opens the grimoire only: the same touch could also open the Codex or the wardrobe.
+- **On a phone, the list of drawings under the circle** is visible again (it was squashed to nothing).
 
 ## [4.7.4]
 

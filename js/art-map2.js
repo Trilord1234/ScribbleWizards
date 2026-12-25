@@ -117,7 +117,7 @@ const MAP2 = {};
     fire: [553, 592], // was (505,556): the goblin camp fire burned under the level 4 node
     slime: [712, 598], // was (640,605): the trail l5 → l6 ran across the Slime King's face
     nest: [1492, 446], // was (1425,465): the lava river ran into it and the boss flag covered it
-    compass: [80, 80],
+    compass: [52, 720],
   };
   // keep-out zones of a node: its disc, the star row under it and the flag above-right (drawn every frame on top)
   const nodeZone = (x, y, pad = 0) =>
@@ -2896,7 +2896,7 @@ const MAP2 = {};
       c.fillStyle = 'rgba(120,0,0,.28)';
       c.fillRect(0, 0, MAP.W, MAP.H);
     }
-    // compass rose, in the open sea of the top-left corner (bottom-right was under the Mode button)
+    // compass rose, in the open sea on the left (the corners hold the Grimoire, overview and Mode buttons)
     {
       c.save();
       c.translate(P2.compass[0], P2.compass[1]);

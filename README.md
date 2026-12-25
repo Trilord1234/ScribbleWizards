@@ -96,6 +96,7 @@ js/themes.js        Painted backgrounds, ambient particles, vignette
 js/fx.js            Lights, ground marks, hit-stop, combos, boss bar
 js/render.js        Background, props, monsters, wizards, spells, HUD
 js/input.js         Canvas sizing, mouse, touch, keyboard
+js/grimoire.js      The grimoire's « Ton sort » card, synergy links, drawing previews
 js/ui.js            Grimoire, buttons, settings, fullscreen
 js/synergies.js     The newer synergies, the medallions of every synergy, the discovery medal
 js/dark-army.js     The dark mage's army: summoning, creature AI, raising, power-ups

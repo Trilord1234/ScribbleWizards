@@ -813,7 +813,7 @@ const AM2 = {};
   document.addEventListener(
     'click',
     e => {
-      const b = e.target && e.target.closest && e.target.closest('#palette .sym, #palette2 .sym');
+      const b = e.target && e.target.closest && e.target.closest('#palette .sym');
       if (b) lastSym = { b, t: now() };
     },
     true

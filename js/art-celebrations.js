@@ -1921,9 +1921,7 @@
     const out = [];
     if (!GR) return out;
     for (const k of GR.s) {
-      const b = document.querySelector(
-        `#palette .sym[data-k="${k}"], #palette2 .sym[data-k="${k}"]`
-      );
+      const b = document.querySelector(`#palette .sym[data-k="${k}"]`);
       if (b) out.push({ b, id: 's:' + k });
     }
     const btns = [...document.querySelectorAll('#wandsel .wandb')];
