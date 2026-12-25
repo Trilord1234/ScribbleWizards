@@ -6608,12 +6608,14 @@ function upSQ(dt) {
   }
   if (Q.k === 'jq') return upJQ(dt);
   if (Q.k === 'fin') return upFin(dt);
+  if (Q.k === 'bin') return upBossIn(dt);
 }
 // drawn in the arena (after particles): darkness, the rift, the broken Devourer and its attack
 function drawSQ() {
   const Q = G.sq;
   if (!Q) return;
   if (Q.k === 'jq') return drawJQ();
+  if (Q.k === 'bin') return drawBossIn();
   if (Q.k !== 'fall') return;
   const T = Q.t,
     e = Q.e,
@@ -7388,6 +7390,10 @@ function jqClick(x, y) {
   if (!Q) return;
   if (Q.k === 'fin') {
     if (Q.st === 'space' || Q.st === 'home' || Q.st === 'halo') Q.skip = 1;
+    return;
+  }
+  if (Q.k === 'bin') {
+    if (Q.t > 0.5) Q.skip = 1;
     return;
   }
   if (Q.k !== 'jq') return;
@@ -13297,6 +13303,7 @@ function render() {
   drawParticles();
   drawQTE();
   drawSQ();
+  drawBossCard();
   drawLights();
   for (const b of G.bolts)
     if (b.sky) {

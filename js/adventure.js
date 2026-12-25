@@ -895,9 +895,416 @@ function bossIntro(e) {
   }
   G.boss = e;
   G.letterbox = 2.6;
-  banner(bossName(e), '');
-  sfx('horn');
-  G.shake = 18;
+  // 5.0: the three bosses of the world arrive in a short cinematic, with a title card; the two of the sky keep theirs
+  if (BIN[e.kind]) {
+    G.sq = { k: 'bin', e, t: 0, ev: {}, x0: e.x };
+    G.letterbox = 0;
+    G.banner = null;
+    bossCard(e, 1.5);
+  } else {
+    banner(bossName(e), '');
+    sfx('horn');
+    G.shake = 18;
+  } // (the Devourer and the Seraph keep their own entrance, which names them)
+}
+// ---- the entrance of a boss (5.0) ----
+const BIN_LEN = 4.6;
+const BOSS_TITLE = {
+  slimeKing: 'Souverain de la Gelée',
+  yetiKing: 'Maître des Montagnes gelées',
+  dragon: 'Gardien du Feu éternel',
+  devourer: 'Celui qui mange les étoiles',
+  seraph: 'L’Ange des Cieux',
+};
+// where each one ends up: x on the ground (or in the air), and its cinematic
+const BIN = {
+  slimeKing: { x: W - 430 },
+  yetiKing: { x: W - 400 },
+  dragon: { x: W - 430, y: 380 },
+};
+function bossCard(e, delay) {
+  G.bossCard = {
+    n: bossName(e),
+    sub: hardSkin(e) ? 'Version cauchemar' : BOSS_TITLE[e.kind] || '',
+    at: G.time + delay,
+    col: EK[e.kind].col,
+  };
+}
+function upBossIn(dt) {
+  const Q = G.sq,
+    e = Q.e,
+    B = BIN[e.kind];
+  let T = Q.t;
+  const once = k => (Q.ev[k] ? false : (Q.ev[k] = 1)),
+    ez = k => k * k * (3 - 2 * k);
+  G.letterbox = T < 0.25 ? 2.6 - T : Math.min(2.3, BIN_LEN - T); // (the black bars of the cinema)
+  if (Q.skip && T < BIN_LEN - 0.4) {
+    Q.t = T = BIN_LEN - 0.4;
+    G.bossCard && (G.bossCard.at = Math.min(G.bossCard.at, G.time - 2.6));
+  }
+  if (e.kind === 'slimeKing') {
+    // he falls from the sky, lands with a splash, bounces, and his crown flashes
+    e.x = B.x;
+    if (T < 0.25) e.jy = -1400;
+    else if (T < 0.95) {
+      const k = (T - 0.25) / 0.7;
+      e.jy = -1400 * (1 - k * k);
+    } else {
+      e.jy =
+        T < 2.2
+          ? -70 * Math.abs(Math.sin((T - 0.95) * 7.5)) * Math.max(0, 1 - (T - 0.95) / 1.2)
+          : 0;
+    }
+    e.y = GROUND + e.jy;
+    if (T > 0.25 && once('whistle')) sfx('whoosh');
+    if (T >= 0.95 && once('land')) {
+      G.shake = 30;
+      G.flash = 0.25;
+      sfx('thud');
+      sfx('splash');
+      sfx('boom');
+      part('sring', e.x, GROUND, 0, 0, 0.6, 420, '#9dff9d');
+      part('ring', e.x, GROUND, 0, 0, 0.5, 220, '#d8ffd0');
+      for (let i = 0; i < 26; i++)
+        part(
+          'chunk',
+          e.x + rnd(-60, 60),
+          GROUND - 40,
+          rnd(-620, 620),
+          rnd(-820, -260),
+          1.6,
+          0,
+          ['#6fe36b', '#9dff9d', '#3fb83a'][i % 3],
+          { g: 1400, w: rnd(10, 22), h: rnd(10, 18), vr: rnd(-6, 6) }
+        );
+      for (let i = 0; i < 16; i++)
+        part(
+          'smoke',
+          e.x + rnd(-180, 180),
+          GROUND - 8,
+          rnd(-260, 260),
+          rnd(-80, -10),
+          0.9,
+          rnd(18, 34),
+          'rgba(140,230,140,.45)'
+        );
+    }
+    if (T > 1.9 && once('crown')) {
+      sfx('fanfare');
+      const cy = GROUND - e.h - 30;
+      burst(e.x, cy, '#ffe28a', 30, 420);
+      part('sring', e.x, cy, 0, 0, 0.5, 120, '#ffe28a');
+      for (let i = 0; i < 8; i++)
+        part(
+          'star',
+          e.x + rnd(-60, 60),
+          cy + rnd(-30, 20),
+          rnd(-80, 80),
+          rnd(-160, -40),
+          1,
+          6,
+          '#fff3b0'
+        );
+    }
+  } else if (e.kind === 'yetiKing') {
+    // out of a blizzard, he stomps in; his roar blows frost over the arena and brings down icicles
+    const k = clamp(T / 1.9, 0, 1);
+    e.x = Q.x0 + (B.x - Q.x0) * ez(k);
+    if (T < 2.4 && Math.random() < 0.9)
+      for (let i = 0; i < 3; i++)
+        part(
+          'spark',
+          W + 20,
+          rnd(60, GROUND),
+          rnd(-1500, -900),
+          rnd(-60, 120),
+          1.4,
+          rnd(3, 6),
+          '#ffffff'
+        );
+    if (T < 1.9) {
+      const st = Math.floor(T / 0.42);
+      if (once('st' + st)) {
+        G.shake = Math.max(G.shake, 12);
+        sfx('thud');
+        for (let i = 0; i < 6; i++)
+          part(
+            'smoke',
+            e.x + rnd(-50, 50),
+            GROUND - 6,
+            rnd(-120, 120),
+            rnd(-60, -10),
+            0.8,
+            rnd(14, 24),
+            'rgba(235,245,255,.6)'
+          );
+      }
+    }
+    if (T > 2.0 && once('roar')) {
+      G.shake = 34;
+      G.flash = 0.2;
+      sfx('horn');
+      sfx('wind');
+      sfx('rumble');
+    }
+    if (T > 2.0 && T < 3.0) {
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI + rnd(-0.35, 0.35),
+          v = rnd(700, 1200);
+        part(
+          'smoke',
+          e.x - 50,
+          GROUND - e.h + 50,
+          Math.cos(a) * v,
+          Math.sin(a) * v,
+          0.9,
+          rnd(16, 30),
+          'rgba(150,215,255,.55)',
+          { drag: 1.5 }
+        );
+        part(
+          'spark',
+          e.x - 50,
+          GROUND - e.h + 50,
+          Math.cos(a) * v * 1.2,
+          Math.sin(a) * v * 1.2,
+          0.8,
+          rnd(3, 6),
+          '#e8f8ff'
+        );
+      }
+    } // (an icy blue breath, full of frost)
+    if (T > 2.2 && T < 3.4 && Math.random() < 0.35)
+      part('chunk', rnd(120, W - 120), -30, 0, rnd(200, 400), 2, 0, '#e8f8ff', {
+        g: 1600,
+        w: 7,
+        h: 26,
+        vr: 0,
+      });
+  } else if (e.kind === 'dragon') {
+    // the ground shakes, the dragon rises out of the lava, roars and breathes fire
+    e.x = B.x;
+    const k = ez(clamp((T - 0.3) / 1.8, 0, 1));
+    e.y = GROUND + 380 - (GROUND + 380 - B.y) * k + (T > 2.1 ? Math.sin((T - 2.1) * 3) * 8 : 0);
+    if (T < 2.1) {
+      G.shake = Math.max(G.shake, 6 + 8 * k);
+      if (Math.random() < 0.6)
+        part(
+          'fire',
+          e.x + rnd(-260, 120),
+          GROUND + 4,
+          rnd(-60, 60),
+          rnd(-520, -240),
+          rnd(0.6, 1.1),
+          rnd(8, 16),
+          'orange'
+        );
+    }
+    if (T > 0.1 && once('rumble')) sfx('rumble');
+    if (T > 1.0 && once('rise')) {
+      sfx('whoosh');
+      sfx('splash');
+    }
+    if (T > 2.2 && once('roar')) {
+      G.shake = 30;
+      sfx('horn');
+      sfx('fireup');
+      G.lights.push({ x: e.x - 320, y: e.y + 40, r: 360, c: '#ff8a3d', l: 1.2, ml: 1.2 });
+    }
+    if (T > 2.2 && T < 3.3) {
+      G.shake = Math.max(G.shake, 8);
+      const w0 = WZ[0],
+        aim = Math.atan2(GROUND - 120 - (e.y + 10), w0.x + 160 - (e.x - 120));
+      for (let i = 0; i < 9; i++) {
+        const a = aim + rnd(-0.1, 0.1),
+          v = rnd(900, 1300);
+        part(
+          'fire',
+          e.x - 120,
+          e.y + 10,
+          Math.cos(a) * v,
+          Math.sin(a) * v,
+          rnd(0.35, 0.6),
+          rnd(8, 18),
+          'orange',
+          { drag: 1.6 }
+        );
+      }
+      for (let i = 0; i < 2; i++) {
+        const a = aim + rnd(-0.06, 0.06),
+          v = rnd(1300, 1700);
+        part('spark', e.x - 120, e.y + 10, Math.cos(a) * v, Math.sin(a) * v, 0.4, 5, '#fff2a0');
+      }
+    } // (a stream of fire, aimed at the wizard: it stops short of him)
+    if (Math.random() < 0.5)
+      part(
+        'fire',
+        rnd(0, W),
+        GROUND + 10,
+        rnd(-20, 20),
+        rnd(-260, -120),
+        rnd(0.8, 1.6),
+        rnd(3, 6),
+        'orange'
+      );
+  }
+  if (T >= BIN_LEN) {
+    // the fight begins
+    if (B.y) {
+      e.y = B.y;
+      e.cruise = B.y;
+    } else {
+      e.jy = 0;
+      e.y = GROUND;
+    }
+    e.x = B.x;
+    e.boss.t = 0;
+    e.boss.atk = 1.6;
+    e.boss.hop = 0.8;
+    G.sq = null;
+    G.letterbox = 0;
+  }
+}
+function drawBossIn() {
+  const Q = G.sq,
+    e = Q.e,
+    T = Q.t;
+  // a dark vignette, the colour of the boss's land
+  const a = Math.min(1, T * 3, (BIN_LEN - T) * 2.5) * 0.5,
+    g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(8,4,20,${a})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  if (e.kind === 'yetiKing' && T > 2.0) {
+    const f = clamp((T - 2.0) * 3, 0, 1) * clamp((BIN_LEN - T) * 1.5, 0, 1),
+      fg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.9);
+    fg.addColorStop(0, 'rgba(220,240,255,0)');
+    fg.addColorStop(1, `rgba(220,240,255,${0.55 * f})`);
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 0, W, H);
+  } // (frost on the screen)
+  if (e.kind === 'dragon' && T > 2.2 && T < 3.4) {
+    const f = Math.sin(((T - 2.2) / 1.2) * Math.PI) * 0.22;
+    ctx.fillStyle = `rgba(255,120,30,${f})`;
+    ctx.fillRect(0, 0, W, H);
+  } // (the heat of its breath)
+  if (e.kind === 'slimeKing' && T > 0.2 && T < 0.95) {
+    const k = (T - 0.2) / 0.75,
+      r = 40 + 120 * k;
+    ctx.fillStyle = `rgba(0,0,0,${0.35 * k})`;
+    ctx.beginPath();
+    ctx.ellipse(BIN.slimeKing.x, GROUND + 4, r * 1.6, r * 0.25, 0, 0, TAU);
+    ctx.fill();
+  } // (his shadow grows on the ground)
+  if (T > 0.6 && T < BIN_LEN - 0.3) {
+    ctx.save();
+    ctx.globalAlpha = 0.65 * Math.min(1, (T - 0.6) * 2);
+    ctx.font = '700 22px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText('Touche l’écran pour passer ⏭', W / 2, H - 22);
+    ctx.restore();
+  }
+}
+// the title card: an ink swash, the name in gold, its title, a gold line
+function drawBossCard() {
+  const C = G.bossCard;
+  if (!C) return;
+  const T = G.time - C.at;
+  if (T < 0) return;
+  if (T > 3.4) {
+    G.bossCard = null;
+    return;
+  }
+  const out = T > 2.8 ? 1 - (T - 2.8) / 0.6 : 1,
+    sw = Math.min(1, T / 0.35),
+    ez = 1 - Math.pow(1 - sw, 3),
+    cx = W / 2,
+    cy = H * 0.3;
+  ctx.save();
+  ctx.globalAlpha = out;
+  // the swash of ink, with ragged ends
+  const hw = 520 * ez;
+  ctx.fillStyle = 'rgba(12,6,24,.82)';
+  ctx.beginPath();
+  ctx.moveTo(cx - hw, cy - 6);
+  for (let i = 0; i <= 20; i++) {
+    const x = cx - hw + (2 * hw * i) / 20;
+    ctx.lineTo(x, cy - 62 + Math.sin(i * 2.3) * 5);
+  }
+  ctx.lineTo(cx + hw + 30 * ez, cy + 4);
+  for (let i = 20; i >= 0; i--) {
+    const x = cx - hw + (2 * hw * i) / 20;
+    ctx.lineTo(x, cy + 66 + Math.sin(i * 1.7) * 6);
+  }
+  ctx.lineTo(cx - hw - 30 * ez, cy + 8);
+  ctx.closePath();
+  ctx.fill();
+  // the name, coming in big then settling
+  const k = clamp((T - 0.15) / 0.35, 0, 1),
+    sc = 1 + (1 - k) * 0.5 + Math.max(0, Math.sin(k * Math.PI)) * 0.06;
+  if (k > 0) {
+    ctx.save();
+    ctx.translate(cx, cy + 4);
+    ctx.scale(sc, sc);
+    ctx.globalAlpha = out * k;
+    ctx.font = '900 66px "Cinzel Decorative", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const gg = ctx.createLinearGradient(0, -30, 0, 30);
+    gg.addColorStop(0, '#fff6c8');
+    gg.addColorStop(0.5, '#f6c453');
+    gg.addColorStop(1, '#b07a1a');
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#1a0a2a';
+    ctx.strokeText(C.n, 0, 0);
+    ctx.fillStyle = gg;
+    ctx.fillText(C.n, 0, 0);
+    ctx.restore();
+  }
+  // its title, and a gold line drawn from the middle
+  const s2 = clamp((T - 0.5) / 0.4, 0, 1);
+  if (s2 > 0) {
+    ctx.globalAlpha = out * s2;
+    ctx.font = 'italic 700 28px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e8dcff';
+    ctx.fillText(C.sub, cx, cy + 50);
+    ctx.strokeStyle = '#f6c453';
+    ctx.lineWidth = 2.5;
+    const lw = 300 * s2;
+    ctx.beginPath();
+    ctx.moveTo(cx - lw, cy + 30);
+    ctx.lineTo(cx + lw, cy + 30);
+    ctx.stroke();
+    ctx.fillStyle = '#f6c453';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 24);
+    ctx.lineTo(cx + 7, cy + 30);
+    ctx.lineTo(cx, cy + 36);
+    ctx.lineTo(cx - 7, cy + 30);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // a gleam passes over it, and a few sparks
+  if (T > 0.6 && T < 1.4) {
+    const gx = cx - 600 + ((T - 0.6) / 0.8) * 1200;
+    ctx.globalCompositeOperation = 'lighter';
+    const gl = ctx.createLinearGradient(gx - 80, 0, gx + 80, 0);
+    gl.addColorStop(0, 'rgba(255,240,200,0)');
+    gl.addColorStop(0.5, `rgba(255,240,200,${0.35 * out})`);
+    gl.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(cx - 560, cy - 70, 1120, 140);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+  if (T > 0.2 && T < 0.25 && !C.snd) {
+    C.snd = 1;
+    sfx('clash');
+  }
 }
 function upBoss(e, dt, sf) {
   const D = EK[e.kind],

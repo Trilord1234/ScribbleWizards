@@ -2276,6 +2276,7 @@ function setMode(m, sub) {
   G.firing = false;
   G.eprojs = [];
   G.boss = null;
+  G.bossCard = null;
   G.qte = null;
   G.dvDeath = null;
   G.invT = 0;

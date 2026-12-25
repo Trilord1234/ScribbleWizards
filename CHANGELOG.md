@@ -20,6 +20,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The end of the story**: after the Seraph, between the halo and the return home, the last page: the halo is the perfect night light; Titi hangs it over the beds, and the cousins fall asleep at last.
 - The pages and their pictures are in `intro/src/story.js` and `intro/src/bosspages.js`; the game opens a page with `SWIntro.bossPage(kind)`. The illuminated initial now gilds any letter.
 - The renders were reviewed by a separate critic.
+- **Boss entrances**: the King Gloubi, the Great Yeti and the Dragon now arrive in a short cinematic, with black bars, before the fight begins (a tap skips it):
+  - the King Gloubi falls from the sky, his shadow growing on the ground, lands in a splash of jelly, bounces, and his crown flashes;
+  - the Great Yeti stomps out of a blizzard; his roar blows an icy breath over the arena and brings icicles down, and frost covers the screen;
+  - the ground shakes, the Dragon rises out of the lava, roars, and breathes a stream of fire towards the wizard.
+  - A title card follows: an ink swash, the boss's name in gold and its title (« Souverain de la Gelée », « Maître des Montagnes gelées », « Gardien du Feu éternel »).
+  - The Devourer and the Seraph keep their own entrances.
 - **A little secret** for two special wizards: some names give a costume of their own, worn everywhere (in the fights, on the map, in the menu), without changing anything else. Accents and capitals do not matter. (The names are in `SKINS`, with `egg`.)
 - **The opening of the game**: a short 3D scene, made with three.js, before the game starts for the first time.
   - An alchemist's workbench seen from above, at night: dark walnut boards with brass pins, a candle and a ray of moonlight, bubbling flasks (green, violet, orange), crystals, a brass astrolabe, a mortar, a scroll, an inkwell and a quill.
