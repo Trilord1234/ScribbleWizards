@@ -116,7 +116,7 @@ const ROWS = [
   { x: 262, y: 356, segs: [['raconter une', INK]] },
   { x: 262, y: 420, segs: [['histoire…', INK]] },
   { x: 86, y: 540, segs: [['Celle d’un sorcier', INK]] },
-  { x: 86, y: 606, segs: [['du nom de ', INK], ['Tit', '#5a2a9a']], tit: 1 },
+  { x: 86, y: 606, segs: [['du nom de ', INK], ['Titi', '#5a2a9a']], tit: 1 },
   { x: 86, y: 718, segs: [['et de ses deux', INK]] },
   { x: 86, y: 784, segs: [['petits cousins.', INK]] },
 ];
@@ -173,7 +173,7 @@ export function rightPage(st, drawWiz, t) { // st: { frame, box, sky, tit, kidsL
   // the night scene, laid in with the brush
   if (st.sky > 0) {
     const [pc, pg] = scratch('pic', bw, bh); pg.drawImage(nightScene(bw, bh), 0, 0);
-    // the wizard Tit, first sketched in pencil, then painted
+    // the wizard Titi, first sketched in pencil, then painted
     if (st.tit > 0 && drawWiz) {
       const [wc, wg] = scratch('wiz', bw, bh);
       try { drawWiz(wg, bw / 2 + 6, bh - 70, 2.15, t, 'cosmos') } catch (e) {}
@@ -182,7 +182,7 @@ export function rightPage(st, drawWiz, t) { // st: { frame, box, sky, tit, kidsL
       if (co > 0) pg.drawImage(masked(wc, washMask(bw, bh, co, 9, 50, 70), 'k2'), 0, 0);
     }
     // the two cousins: the girl in her unicorn pyjama (the bigger one), the boy in his blue monster pyjama (the little one)
-    // (drawn like the game's wizards; as Tit, first a pencil sketch, then the colour)
+    // (drawn like the game's wizards; as Titi, first a pencil sketch, then the colour)
     if (st.kidsLine > 0) {
       const [kc, kg] = scratch('kids', bw, bh);
       drawCousin(kg, 'game', 'A', bw * 0.19, bh - 66, 2.15, 1, 1, t); drawCousin(kg, 'game', 'R', bw * 0.81, bh - 62, 1.95, 1, 1, t + 1);
@@ -197,7 +197,7 @@ export function rightPage(st, drawWiz, t) { // st: { frame, box, sky, tit, kidsL
   penStroke(g, box, seg(st.box, 0.4, 1), 2 * (bw + bh), GOLD1, 1.6);
   // its caption, written
   if (st.caption > 0) {
-    g.save(); g.font = `italic 40px ${BODY}`; g.textAlign = 'left'; const txt = 'Tit et ses deux petits cousins', tw = g.measureText(txt).width, x = W / 2 - tw / 2;
+    g.save(); g.font = `italic 40px ${BODY}`; g.textAlign = 'left'; const txt = 'Titi et ses deux petits cousins', tw = g.measureText(txt).width, x = W / 2 - tw / 2;
     g.beginPath(); g.rect(x - 4, 818, tw * st.caption + 6, 60); g.clip(); g.fillStyle = INK; g.fillText(txt, x, 858); g.restore();
     if (st.caption < 1) quillTip(g, x + tw * st.caption, 844, t, 1);
   }

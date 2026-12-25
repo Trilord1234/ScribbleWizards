@@ -22,18 +22,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - **The pages of the grimoire, in the opening**, are redone as a real storybook, and everything on them draws itself while the story is told.
-  - Left page: « Chapitre premier » and the text in a storybook font (IM Fell English, italic). The big L is an illuminated letter: a violet panel with a gold vine, a double gold border, a gilded L (Cinzel Decorative) with a gleam running across it. A real quill writes each word as the voice says it, the name « Tit » in violet ink. A little crescent and stars close the text.
-  - Right page: the picture of Tit and his two little cousins, with its caption written under it.
+  - Left page: « Chapitre premier » and the text in a storybook font (IM Fell English, italic). The big L is an illuminated letter: a violet panel with a gold vine, a double gold border, a gilded L (Cinzel Decorative) with a gleam running across it. A real quill writes each word as the voice says it, the name « Titi » in violet ink. A little crescent and stars close the text.
+  - Right page: the picture of Titi and his two little cousins, with its caption written under it.
     - The girl, the bigger one, wears a unicorn pyjama: a golden horn, pink ears, a rainbow mane and tail, and an « A » on a heart.
     - The boy, the smaller one, wears a blue monster pyjama: one big eye on the hood that looks around, horns, teeth around his face, a tail, claws, and an « R » on his chest.
-  - Live drawing: the borders, corners and fleurons are traced with the pen; the night sky is laid in with watercolour dabs; Tit is first a pencil sketch, then painted; the cousins are inked, then coloured.
+  - Live drawing: the borders, corners and fleurons are traced with the pen; the night sky is laid in with watercolour dabs; Titi is first a pencil sketch, then painted; the cousins are inked, then coloured.
   - The book has gilded page edges and a violet silk ribbon bookmark. The subtitles and the « Passer » button use the storybook font.
   - The fonts are packed inside `js/intro.js`, so they work offline (SIL Open Font License). The pages are painted in the new `intro/src/pages.js`.
   - The renders were reviewed in two rounds by a separate critic.
 - **The big L and the cousins, redrawn** in the opening's book.
   - The L is now a medieval illuminated letter: a raised, burnished gold L on a blue ground patterned with little white quatrefoils, an arched crimson panel with a gold lattice in its bend, blue lozenges down its stem, a studded gold frame, and an ivy tendril running out under it. It makes itself as if by hand: the frame, the ground, the gold, the pattern, the ivy, then a gleam passes over the gold.
-  - The two cousins are drawn like the game's wizards (simple shapes, the same dark outline): the girl, taller, in her unicorn pyjama (golden horn, ears, rainbow mane and tail, a heart with an « A »), the boy, smaller, in his blue monster pyjama (one big eye on the hood, horns, teeth, spines, a tail, clawed paws, an « R »). Like Tit, they appear as a pencil sketch, then in colour.
+  - The two cousins are drawn like the game's wizards (simple shapes, the same dark outline): the girl, taller, in her unicorn pyjama (golden horn, ears, rainbow mane and tail, a heart with an « A »), the boy, smaller, in his blue monster pyjama (one big eye on the hood, horns, teeth, spines, a tail, clawed paws, an « R »). Like Titi, they appear as a pencil sketch, then in colour.
   - The drawings are in the new `intro/src/art.js`.
+
+### Fixed
+- **The wizard's name in the opening is Titi**, not « Tit »: in the voice, the subtitles, the handwritten page and the caption of the picture.
 
 ## [4.7.4]
 

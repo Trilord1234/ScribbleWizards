@@ -1,6 +1,6 @@
 # The opening of the game (`js/intro.js`)
 
-The 3D opening (the alchemist's bench, the grimoire, the story) is written with [three.js](https://threejs.org) in `src/intro.js`. The pages of the grimoire (their text, the illuminated letter, the picture of Tit and his cousins, and how they draw themselves) are painted in `src/pages.js`.
+The 3D opening (the alchemist's bench, the grimoire, the story) is written with [three.js](https://threejs.org) in `src/intro.js`. The pages of the grimoire (their text, the illuminated letter, the picture of Titi and his cousins, and how they draw themselves) are painted in `src/pages.js`.
 The game cannot load modern JavaScript modules when it is opened straight from the disk, so the scene and the parts of three.js it uses are bundled into one classic script, `../js/intro.js`, which the game loads only when the opening plays.
 
 To change the opening:

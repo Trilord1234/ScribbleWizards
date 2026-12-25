@@ -3,7 +3,7 @@
 // An alchemist's workbench seen from above, at night: a candle and a ray of moonlight, a brass
 // magic circle inlaid in the wood, bubbling flasks, crystals, an astrolabe. In the middle, the
 // grimoire: its circle lights up, the book opens, its pages flutter, and a voice begins the story
-// while the right-hand page draws Tit and his two little cousins.
+// while the right-hand page draws Titi and his two little cousins.
 // Built with three.js, bundled into one classic script (js/intro.js) so that it also runs when the
 // game is opened straight from the disk. The game calls window.SWIntro.play({...}).
 // =========================================================================================
@@ -376,7 +376,7 @@ function run(opts, resolve) {
   // ---- the story: what is said, and when ----
   const LINES = [
     { t: 'Laissez-moi vous raconter une histoire…', ev: 'line1' },
-    { t: 'celle d’un sorcier du nom de Tit,', ev: 'tit' },
+    { t: 'celle d’un sorcier du nom de Titi,', ev: 'tit' },
     { t: 'et de ses deux petits cousins.', ev: 'cousins' },
   ];
   let voice = null;
