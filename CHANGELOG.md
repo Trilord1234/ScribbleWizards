@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - **It knows its spell**: speed, fall, size and strength of the ball, what goes through the cover, what bursts or homes in. It keeps the distance that suits its spell and not the other one's, and comes forward when its spell is the stronger.
   - **It watches the shots**: it sees where each ball goes, then runs, stops, jumps, drops to the floor below or shoots down a weaker ball. Not every time: it needs a moment to react and misses some.
   - **It uses the arena**: high floors, cover while its wand reloads, the potion, burning ground, enemy creatures. It hides when it is losing.
+- **More magic, more health**: the health of both wizards follows the magic allowed in the duel (6: 300, 10: 500, 15: 750, 20: 1100; with free magic, the dearer circle decides). The potion and the sudden death follow it. Strong spells no longer end a duel in a few seconds.
 - **Both wands are ready at the same moment** at the start of a duel.
 - **Duel balance**: the balls of Petits ronds, Dents de scie and Aimant hit harder between wizards.
 

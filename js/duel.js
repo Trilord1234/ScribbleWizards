@@ -28,7 +28,10 @@ function startDuel() {
   G.props = buildDuel();
   setupDuel();
   G.duel = { state: 'count', t: 3.2, last: 4 };
-  banner(DUEL_MAPS[G.duelMap].n, G.budget ? 'Budget : ' + G.budget + ' de magie' : 'Magie libre');
+  banner(
+    DUEL_MAPS[G.duelMap].n,
+    (G.budget ? 'Budget : ' + G.budget + ' de magie' : 'Magie libre') + ' · ' + PVP.hp() + ' PV'
+  );
   updUI();
 }
 function duelEnd(loser) {

@@ -2891,6 +2891,17 @@ const PVP = {
     };
   }
   // ----- the duel's setup and step (setupDuel / upDuel, duel.js) -----
+  // the wizards' health: the more magic the duel allows, the more they have (6: 300, 10: 500, 15: 750, 20: 1100), the same for
+  // both: a strong spell no longer ends a duel in a few seconds. With free magic, the dearer of the two circles decides (a Codex has no cost: it counts as 15).
+  PVP.hp = () => {
+    const b = G.budget || clamp(Math.max(...WZ.map(w => (cxOn(w) ? 15 : circCost(w)))), 10, 30);
+    return Math.round((100 + 25 * b + 1.25 * b * b) / 50) * 50;
+  };
+  // (another budget chosen before the fight: the bars follow)
+  PVP.fitHp = () => {
+    if (G.mode !== 'duel' || ['count', 'fight', 'end'].includes(G.duel.state)) return;
+    for (const w of WZ) if (w.ent) w.ent.hp = w.ent.max = PVP.hp();
+  };
   PVP.setup = function () {
     const m = PVP.cur();
     G.enemies = [];
@@ -2905,6 +2916,7 @@ const PVP = {
       w.shieldCd = 0;
       w.side = w.i ? -1 : 1;
       const e = mkMage(w);
+      e.hp = e.max = PVP.hp();
       e.jy = 0;
       e.jvy = 0;
       e.y = sy;
@@ -2967,7 +2979,7 @@ const PVP = {
         banner('Mort subite !', 'Les deux sorciers faiblissent…');
         sfx('horn');
       }
-      const sd = (2 + (D.ft - 75) * 0.3) * dt;
+      const sd = (2 + (D.ft - 75) * 0.3) * dt * (PVP.hp() / 400);
       for (const w of WZ) if (w.ent && !w.ent.ko) dmgEnemy(w.ent, sd, null, true);
     }
     for (const w of WZ) {
@@ -3064,7 +3076,7 @@ const PVP = {
     for (const w of WZ) {
       const e = w.ent;
       if (!e || e.ko || Math.abs(e.x - P.x) > 42 || Math.abs(e.y - P.y) > 40) continue;
-      const h = Math.min(e.max - e.hp, 60);
+      const h = Math.min(e.max - e.hp, e.max * 0.15);
       e.hp += h;
       txt(e.x, e.y - 210, '+' + Math.round(h) + ' ♥', '#9dff9d', 30);
       burst(P.x, P.y - 30, '#9dff9d', 24, 300);
