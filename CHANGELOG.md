@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - **The secret costumes of the cousins, for the Mage noir**: a wizard called Robin is the skeleton king in his monster fur, one called Amélia the little unicorn vampire: a dark unicorn hood with a rainbow mane and a golden horn, two baby fangs, pink bat wings, a rainbow tail, a big bow with her letter and a baby bat that flies with her. They no longer come with his power.
+- **Some creatures of the Mage noir can hurt the spectres**: the ghost, the imp, the dark eye and the haunted armour.
+
+### Fixed
+
+- **The drawings of the Mage noir against the spectres**: the cursed fire and the thorn shield hurt them, the bomb blows up on them, and the lists of what hurts a spectre show the dark drawings when the wizard is a Mage noir.
+- The page about the Mage noir no longer says that he is limited to 6 creatures.
 
 ## [5.2.0]
 

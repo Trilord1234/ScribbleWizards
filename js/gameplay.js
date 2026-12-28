@@ -712,7 +712,8 @@ const GP = {};
 
   /* ================= 5. spectres: the Ghost drawing, made obvious ================= */
   const ETH_OK = ['ghost', 'bolt', 'star', 'note', 'bomb']; // (as the game's own tip says: ghost, lightning, stars, music, explosions)
-  const hasEthAnswer = w => w.layers.some(k => ETH_OK.includes(k));
+  const ethOK = w => (w && w.dark ? [...ETH_OK, 'flame', 'shield'] : ETH_OK); // (the Mage noir: his fire calls the imp, his shield the haunted armour)
+  const hasEthAnswer = w => w.layers.some(k => ethOK(w).includes(k));
   function levelHasEth(L) {
     // (by kind, never through EK[k].eth: that flag is switched per spectre during the collision tests)
     try {
@@ -730,19 +731,18 @@ const GP = {};
     const d = document.createElement('span'),
       w = WZ[0];
     d.className = 'gp-weak';
-    for (const k of ETH_OK) {
+    const dk = !!w.dark,
+      L = ethOK(w);
+    for (const k of L) {
       const i = document.createElement('i'),
         own = unlocked(k);
       i.className = (own ? '' : 'no') + (w && w.layers.includes(k) ? ' on' : '');
-      i.title = symName(k, false) + (own ? '' : ' (pas encore gagné)');
-      i.append(icon(k, px, false));
+      i.title = symName(k, dk) + (own ? '' : ' (pas encore gagné)');
+      i.append(icon(k, px, dk));
       d.append(i);
     }
     d.setAttribute('role', 'img');
-    d.setAttribute(
-      'aria-label',
-      'Contre les spectres : ' + ETH_OK.map(k => symName(k, false)).join(', ')
-    );
+    d.setAttribute('aria-label', 'Contre les spectres : ' + L.map(k => symName(k, dk)).join(', '));
     return d;
   }
   GP.ethCard = L => {
@@ -779,7 +779,7 @@ const GP = {};
       weakEl.className = 'gp-weakbox';
       document.body.append(weakEl);
     }
-    const key = WZ[0].layers.join() + ETH_OK.map(k => +unlocked(k)).join('');
+    const key = WZ[0].layers.join() + !!WZ[0].dark + ETH_OK.map(k => +unlocked(k)).join('');
     if (key !== weakKey) {
       weakKey = key;
       weakEl.textContent = '';

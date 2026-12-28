@@ -405,7 +405,7 @@ const DARK = {
   flame: {
     n: 'Feu maudit',
     c: '#c34dff',
-    d: 'Feu violet qui saute sur un voisin, et un diablotin apparaît : il lance des boules de feu ! Tes créatures tout près prennent feu aussi.',
+    d: 'Feu violet qui saute sur un voisin, et un diablotin apparaît : il lance des boules de feu, même sur les spectres ! Tes créatures tout près prennent feu aussi.',
   },
   snow: {
     n: 'Givre maudit',
@@ -420,7 +420,7 @@ const DARK = {
   ghost: {
     n: 'Esprit',
     c: '#9dff9d',
-    d: 'Traverse les murs, et invoque un fantôme qui crie « BOUH ! » : les monstres autour s’enfuient.',
+    d: 'Traverse les murs, et invoque un fantôme qui crie « BOUH ! » : les monstres autour s’enfuient. Il peut taper les spectres !',
   },
   zigzag: {
     n: 'Chauve-souris',
@@ -460,7 +460,7 @@ const DARK = {
   star: {
     n: 'Étoile noire',
     c: '#c39bff',
-    d: 'Des étoiles filantes qui empoisonnent, et un œil des ténèbres : son rayon traverse tous les monstres d’un coup.',
+    d: 'Des étoiles filantes qui empoisonnent, et un œil des ténèbres : son rayon traverse tous les monstres d’un coup, même les spectres.',
   },
   bubble: {
     n: 'Bulle de poison',
@@ -475,7 +475,7 @@ const DARK = {
   shield: {
     n: "Bouclier d'épines",
     c: '#b46bff',
-    d: 'Bouclier violet qui pique, et une armure hantée reste près de toi : elle fait tourner son épée et arrête les tirs.',
+    d: 'Bouclier violet qui pique, et une armure hantée reste près de toi : elle fait tourner son épée, arrête les tirs et peut taper les spectres.',
   },
   note: {
     n: 'Danse macabre',
