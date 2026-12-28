@@ -1039,7 +1039,14 @@ function collide(p, b) {
       EK[e.kind] &&
       EK[e.kind].eth &&
       !e._tang &&
-      !(k.n.ghost || k.n.bolt || k.n.star || k.n.note)
+      !(
+        k.n.ghost ||
+        k.n.bolt ||
+        k.n.star ||
+        k.n.note ||
+        k.n.bomb ||
+        (k.dark && (k.n.flame || k.n.shield))
+      )
     ) {
       // (e._tang: a spectre's short solid moment, kids gameplay)
       p.hit.set(e, 1);
@@ -2376,21 +2383,22 @@ function unshrink(e) {
 }
 // the creatures of the dark mage (5.0.0: a summoner; dark-army.js). zombie: Arbre zombie, giant: Géant d'os (Montagne)
 // the creatures of the Mage noir: speed, damage, seconds between two attacks, life, flies, and max = how many of this kind at
-// once for one wizard (the weaker the creature, the more of them; a spider is a family of four that counts as one)
+// once for one wizard (the weaker the creature, the more of them; a spider is a family of four that counts as one);
+// eth = made of the same mist as the spectres: it can hurt them at any time, and goes for them first
 const MK = {
   spider: { spd: 125, dmg: 3, rate: 0.62, life: 9, fly: 0, max: 6, far: 1 },
   bat: { spd: 210, dmg: 9, rate: 0.75, life: 8, fly: 1, max: 4 },
   skeleton: { spd: 78, dmg: 7, rate: 1.05, life: 10, fly: 0, max: 3, far: 1 },
-  ghost: { spd: 120, dmg: 9, rate: 1.7, life: 9, fly: 1, max: 3 },
-  imp: { spd: 90, dmg: 11, rate: 1.35, life: 9, fly: 0, max: 3, far: 1 },
+  ghost: { spd: 120, dmg: 9, rate: 1.7, life: 9, fly: 1, max: 3, eth: 1 },
+  imp: { spd: 90, dmg: 11, rate: 1.35, life: 9, fly: 0, max: 3, far: 1, eth: 1 },
   wolf: { spd: 200, dmg: 15, rate: 1.1, life: 9, fly: 0, max: 3 },
   piranha: { spd: 220, dmg: 3.2, rate: 0.32, life: 8, fly: 1, max: 3 },
   slime: { spd: 0, dmg: 9, rate: 0.55, life: 9, fly: 0, max: 3 },
   plant: { spd: 0, dmg: 9, rate: 1.25, life: 11, fly: 0, max: 3, far: 1 },
   zombie: { spd: 48, dmg: 16, rate: 1, life: 11, fly: 0, max: 2 },
   mimic: { spd: 70, dmg: 17, rate: 1.3, life: 10, fly: 0, max: 2 },
-  eye: { spd: 130, dmg: 6, rate: 1.7, life: 9, fly: 1, max: 2 },
-  knight: { spd: 100, dmg: 17, rate: 1.15, life: 12, fly: 0, max: 1 },
+  eye: { spd: 130, dmg: 6, rate: 1.7, life: 9, fly: 1, max: 2, eth: 1 },
+  knight: { spd: 100, dmg: 17, rate: 1.15, life: 12, fly: 0, max: 1, eth: 1 },
   giant: { spd: 55, dmg: 26, rate: 1.25, life: 9, fly: 0, max: 1 },
 };
 // summoning and the AI of the creatures: the dark army (dark-army.js)

@@ -3798,7 +3798,7 @@ $('#o-dev').addEventListener('click', () => {
   renderDev();
 });
 renderDev();
-// ---- The opening of the game (5.0.0): a grimoire opens on an alchemist's bench and the story begins ----
+// ---- The opening of the game (4.8.0): a grimoire opens on an alchemist's bench and the story begins ----
 // The 3D scene lives in js/intro.js (three.js, bundled as one classic script so that it also works with the game opened
 // straight from the disk); it is loaded only when it plays. New players see it once, when they start the adventure; everyone can
 // see it again from the options.
@@ -4079,7 +4079,7 @@ setTimeout(() => {
 /* ----- mises à jour et sauvegarde ----- */
 // The players open the game from a downloaded zip: the browser keeps their data (progress, spells, settings) by itself,
 // so the game only has to tell them a new release exists. The save can also be exported to a file and imported back.
-const GAME_VERSION = '5.2.0',
+const GAME_VERSION = '5.2.1',
   GAME_REPO = 'Trilord1234/ScribbleWizards';
 const verNum = v =>
   String(v || '')

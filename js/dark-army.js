@@ -220,7 +220,7 @@ const DKM = (function () {
   const wx = w => (w.ent ? w.ent.x : w.x);
   // far: hit by something it threw (the creature itself does not move)
   function hit(m, e, dmg, far) {
-    if (guarded(e)) return;
+    if (guarded(e, m)) return;
     if (e.kind === 'mage') dmg *= BAL.mageMul;
     if (e.freeze > 0) dmg *= BAL.frozenMul;
     e.dkT = G.time;
@@ -245,8 +245,10 @@ const DKM = (function () {
   }
   // a target the creatures cannot hurt now: shielded, a sealed / changing / invulnerable Séraphin, a boss intro,
   // an intangible spectre
-  function guarded(e) {
-    if (e.shielded || (e.dv && e.dv.intro > 0) || e._tang === false) return true;
+  // (m: the creature that would hit; the ghost, the dark eye, the haunted armour and the imp can hurt the spectres)
+  const misty = (m, e) => e._tang === false && !!m && !!MK[m.kind].eth;
+  function guarded(e, m) {
+    if (e.shielded || (e.dv && e.dv.intro > 0) || (e._tang === false && !misty(m, e))) return true;
     const B = e.boss;
     return !!(e.kind === 'seraph' && B && (B.lock || B.trans > 0 || B.sw4 || B.sealed));
   }
@@ -255,14 +257,14 @@ const DKM = (function () {
   // things that remove a protection (the guardian eyes) come first
   const prio = e => (EK[e.kind] && EK[e.kind].sEye) || e.kind === 'sEye';
   function ok(m, e) {
-    return e && isFoe(e, m.own) && e.hp > 0 && !guarded(e) && reachable(m, e);
+    return e && isFoe(e, m.own) && e.hp > 0 && !guarded(e, m) && reachable(m, e);
   }
   function nearest(m, x, y, R) {
     let b = null,
       bd = R * R;
     for (const e of G.enemies) {
       if (!ok(m, e)) continue;
-      const d = (e.x - x) ** 2 + (e.y - e.h / 2 - y) ** 2 - (prio(e) ? 4e6 : 0);
+      const d = (e.x - x) ** 2 + (e.y - e.h / 2 - y) ** 2 - (prio(e) ? 4e6 : misty(m, e) ? 3e5 : 0);
       if (d < bd) {
         bd = d;
         b = e;
@@ -344,7 +346,7 @@ const DKM = (function () {
   }
   function boom(m, x, y, R, d, fx) {
     for (const e of G.enemies)
-      if (isFoe(e, m.own) && !guarded(e) && Math.hypot(e.x - x, mid(e) - y) < R + e.rad) {
+      if (isFoe(e, m.own) && !guarded(e, m) && Math.hypot(e.x - x, mid(e) - y) < R + e.rad) {
         hit(m, e, d, true);
         if (fx) fx(e);
       }
@@ -382,7 +384,7 @@ const DKM = (function () {
     for (const e of G.enemies) {
       if (
         !isFoe(e, z.own) ||
-        guarded(e) ||
+        guarded(e, m) ||
         e.hp <= 0 ||
         z.hits.has(e) ||
         Math.hypot(e.x - z.x, mid(e) - z.y) > e.rad + z.r + 6
@@ -601,7 +603,7 @@ const DKM = (function () {
           const ux = Math.cos(m.ba),
             uy = Math.sin(m.ba);
           for (const q of G.enemies) {
-            if (!isFoe(q, m.own) || guarded(q)) continue;
+            if (!isFoe(q, m.own) || guarded(q, m)) continue;
             const px = q.x - m.x,
               py = mid(q) - m.y,
               al = px * ux + py * uy;
@@ -933,7 +935,7 @@ const DKM = (function () {
   }
   function aoeFoes(m, x, R, d) {
     for (const e of G.enemies) {
-      if (!isFoe(e, m.own) || guarded(e) || PVP.tooHigh(m, e)) continue;
+      if (!isFoe(e, m.own) || guarded(e, m) || PVP.tooHigh(m, e)) continue;
       if (Math.abs(e.x - x) > R + e.rad || e.y < GROUND - e.h - 120) continue;
       hit(m, e, d);
       if (!heavy(e) && e.kind !== 'mage' && !e.boss)
