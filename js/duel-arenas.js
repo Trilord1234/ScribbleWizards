@@ -286,7 +286,7 @@ const PVP = {
         q = [s];
       while (q.length) {
         const i = q.shift();
-        for (const l of m.byA[i]) if (!seen.has(l.b)) seen.add(l.b), q.push(l.b);
+        for (const l of m.byA[i]) if (!seen.has(l.b)) (seen.add(l.b), q.push(l.b));
       }
       return seen.size;
     };
@@ -1002,12 +1002,13 @@ const PVP = {
   // drawings that go through it): saw and shotgun a bit less, ghost / zigzag / snow / bubble / arrow a bit more.
   // The adventure is not touched. (Measured with tools/bal.py: 8 classes, every pair.)
   const DMUL = {
-    saw: 0.6,
-    dots: 0.34,
+    saw: 0.85,
+    dots: 0.7,
     egg: 0.65,
     cushion: 1,
     ghost: 1.95,
     zigzag: 1.35,
+    magnet: 1.5,
     snow: 1.3,
     bubble: 1.1,
     arrow: 1.2,
@@ -2095,61 +2096,22 @@ const PVP = {
 })();
 
 /* ---------- duel arenas: AI ---------- */
-// The wizards' AI in the arenas. Each wizard has a style (l'escalade, la prudence, la charge, la ruse) and reads its own
-// spell (lob, ghost / saw, shotgun, summoner...). A few times per second it picks a spot of the arena (can I hit from
-// there, can I be hit there, height, distance, the way to get there), walks / climbs / jumps / drops there along the
-// floors' graph, shoots when its shot is clear (or lobs over the cover, or peeks out), takes cover when hurt or
-// reloading, and dodges. Then the duel's setup and step, the healing potion and the final blow.
+// The wizards' AI in the arenas (5.2.2): one brain for both, that plays like a person. What it does, several times a second:
+//   its spell    kindOf(): speed, fall, size, damage, what goes through the cover, what bursts, homes in or calls creatures
+//   the shots    it sees a ball after a short reaction time, works out where it goes (floors and cover stop it), tries in its
+//                head what it could do (keep going, run left / right, stop, jump, drop) and takes the way that hurts the least;
+//                a stronger spell answers by shooting the ball down
+//   the place    a spot to shoot from without being hit, at the right distance for the two spells, the high floors, the burning
+//                ground, the creatures, the potion; it walks / climbs / jumps there along the floors' graph
+//   shooting     from the first second, while moving and in the air, ahead of a moving target; when nothing is clear it does not
+//                wait: it breaks the cover, bursts its ball next to the other wizard, or shoots what comes closest
+// Then the duel's setup and step, the healing potion and the final blow.
 (function () {
   const G0 = GROUND,
-    WALK = 165;
-  const STYLES = [
-    {
-      k: 'climb',
-      n: "l'escalade",
-      high: 1.5,
-      cover: 0.7,
-      atk: 1,
-      dist: 720,
-      spd: 1.05,
-      think: 0.8,
-      noise: 0.25,
-    },
-    {
-      k: 'safe',
-      n: 'la prudence',
-      high: 0.8,
-      cover: 1.5,
-      atk: 0.9,
-      dist: 820,
-      spd: 1,
-      think: 0.9,
-      noise: 0.2,
-    },
-    {
-      k: 'rush',
-      n: 'la charge',
-      high: 0.6,
-      cover: 0.5,
-      atk: 1.3,
-      dist: 460,
-      spd: 1.15,
-      think: 0.6,
-      noise: 0.3,
-    },
-    {
-      k: 'sly',
-      n: 'la ruse',
-      high: 1,
-      cover: 1.1,
-      atk: 1.1,
-      dist: 660,
-      spd: 1.05,
-      think: 0.7,
-      noise: 0.35,
-      flank: 1,
-    },
-  ];
+    WALK = 175,
+    RUN = 250,
+    RAD = EK.mage.rad,
+    MID = EK.mage.h / 2;
   // what the wizard's spell is good at
   function kindOf(w) {
     const cx = cxOn(w),
@@ -2158,20 +2120,39 @@ const PVP = {
       n = s.n,
       g = projGrav(s),
       v = projSpeed(s) * S.spd,
-      gun = !!n.dots && !cx;
+      gun = !!n.dots && !cx,
+      ball = makeProj(s, -999, -999, 0, { pellet: gun }),
+      count = gun ? Math.min(5 + 3 * (n.dots - 1), 14) : (S.n || 1) * (n.heart ? 2 * n.heart : 1);
+    PVP.tune([ball], w, s);
     return {
       spec: s,
       v,
       g,
       // goes through the cover (or, with a Codex, is not shot straight at the target: up, lob, back, rain)
-      thru: !!(n.ghost || s.saw) || S.dir !== 'aim',
+      thru: !!(n.ghost || s.saw || n.portal) || S.dir !== 'aim',
       lob: g >= 450, // falls heavily: shoots over the cover (and not far)
       short: gun || v < 520,
       rain: S.dir === 'rain', // a Codex rain falls 500 px in front of the wizard: it has to stand at that distance
       wild: !!n.zigzag, // a crooked path: better from close
       sum: !!w.dark,
+      home: !!n.magnet,
+      star: !!n.star,
+      // how far from the target a burst is still worth it
+      burst: n.bomb
+        ? 120
+        : n.gravity
+          ? 90 + 40 * n.gravity
+          : n.potion || n.cloud || n.tornado
+            ? 100
+            : n.flame || n.egg
+              ? 60
+              : 25,
+      // the strength of one ball (against another ball), and of a whole shot
+      pw: ball.dmg * (s.saw ? 1.5 : 1),
+      dmg: ball.dmg * Math.min(count, gun ? count * 0.5 : count),
+      heat: cx ? 14 : 9 + spellCost(w) * 0.9,
       // the ball's real radius (+ 3 px of margin) and the half angle of a shotgun's spread
-      r: Math.min(95, makeProj(s, -999, -999, 0, { pellet: gun }).r * S.size) + 3,
+      r: Math.min(95, ball.r * S.size) + 3,
       fan: gun ? (0.45 + 0.1 * n.dots) / 2 : S.n > 1 && S.spr < 180 ? (S.spr * Math.PI) / 360 : 0,
     };
   }
@@ -2384,293 +2365,491 @@ const PVP = {
     }
     return { dist, pos, first };
   }
+  // ----- the other wizard, a moment later -----
+  function foeAt(e, w, t) {
+    const b = e.pv || {};
+    if (e.freeze > 0 || e.stun > 0 || e.bubble > 0) return [e.x, e.y];
+    if (b.st === 'air') {
+      const fl = PVP.floorBelow(clamp(e.x + b.vx * t, 30, W - 30), e.y - 2) || { y: G0 };
+      return [
+        clamp(e.x + b.vx * t, 30, W - 30),
+        Math.min(fl.y, e.y + b.vy * t + (PVP.GRAV * t * t) / 2),
+      ];
+    }
+    if (b.st === 'climb') return [e.x, clamp(e.y + b.cv * t, b.ld.yt, b.ld.yb)];
+    const f = b.f || { x1: 0, x2: W };
+    return [
+      clamp(e.x + (w.vx || 0) * Math.min(t, 0.6), Math.max(30, f.x1), Math.min(W - 30, f.x2)),
+      e.y,
+    ];
+  }
+  // ----- the balls that come -----
+  // where a ball will be, every 1/20 s for one second (until a floor or a cover stops it); worked out again 8 times a second
+  const TS = 0.05,
+    TN = 20;
+  function track(p) {
+    const c = p.aiP;
+    if (c && G.time - c.t < 0.12 && G.time >= c.t) return c;
+    const pts = [],
+      R = p.spec.n.ghost || p.spec.saw || p.vm ? null : rects(p.owner);
+    let x = p.x,
+      y = p.y,
+      vy = p.vy;
+    for (let i = 0; i <= TN; i++) {
+      pts.push(x, y);
+      const nx = x + p.vx * TS,
+        ny = y + (vy + ((p.g || 0) * TS) / 2) * TS;
+      vy += (p.g || 0) * TS;
+      if ((R && segBox(R, x, y, nx, ny, p.r) <= 1) || ny > G0 + 20 || nx < -60 || nx > W + 60)
+        break;
+      x = nx;
+      y = ny;
+    }
+    return (p.aiP = { t: G.time, pts });
+  }
+  // the balls this wizard has seen and that pass near it
+  function threats(w, e) {
+    const A = w.ai,
+      L = [];
+    for (const p of G.projs) {
+      if (p.dead || p.owner === w || !p.owner) continue;
+      // (a person needs a moment to see a ball, and does not see every one of them)
+      if (!p.aiS) p.aiS = [];
+      const s =
+        p.aiS[w.i] ||
+        (p.aiS[w.i] = { t: G.time + A.react * rnd(0.8, 1.3), bad: Math.random() < 0.4 });
+      if (s.bad || G.time < s.t) continue;
+      const P = track(p).pts,
+        rr = p.r + RAD + 170;
+      let near = false;
+      for (let i = 0; i < P.length && !near; i += 4)
+        near = Math.abs(P[i] - e.x) < rr + 200 && Math.abs(P[i + 1] - (e.y - MID)) < rr + 60;
+      if (near) L.push(p);
+    }
+    return L;
+  }
+  // what one way of moving would cost: the damage of the balls that would touch the body (m: where it is after t seconds)
+  function hurtBy(L, m) {
+    let c = 0;
+    for (const p of L) {
+      const P = p.aiP.pts,
+        late = G.time - p.aiP.t,
+        r = p.r + RAD + (p.spec.n.zigzag || p.spec.n.magnet ? 18 : 6);
+      let near = 1e9;
+      for (let i = 0; i < P.length; i += 2) {
+        const t = (i / 2) * TS - late;
+        if (t < 0) continue;
+        const q = m(t),
+          d = Math.hypot(P[i] - q[0], P[i + 1] - (q[1] - MID)) - r;
+        if (d < near) near = d;
+        if (d < 0) break;
+      }
+      if (near < 0) c += p.dmg;
+      else if (near < 22) c += p.dmg * 0.25;
+    }
+    return c;
+  }
+  // the ways out, tried one by one in its head
+  function dodge(w, e, b, L, vx) {
+    const f = b.f,
+      x1 = Math.max(30, f.x1 + 6),
+      x2 = Math.min(W - 30, f.x2 - 6),
+      run = v => t => [clamp(e.x + v * t, x1, x2), e.y],
+      hop = v => t => [
+        clamp(e.x + v * t, x1, x2),
+        Math.min(e.y, e.y - 820 * t + (PVP.GRAV * t * t) / 2),
+      ],
+      c0 = hurtBy(L, run(vx));
+    if (c0 < 1) return null;
+    let best = null,
+      bc = c0 * 0.75;
+    const go = (k, m, v, fee) => {
+      const c = hurtBy(L, m) + fee + Math.random();
+      if (c < bc) {
+        bc = c;
+        best = { k, v, c };
+      }
+    };
+    go('run', run(-RUN), -RUN, 0);
+    go('run', run(RUN), RUN, 0);
+    go('run', run(0), 0, 0);
+    go('jump', hop(0), 0, 1.5);
+    go('jump', hop(-190), -190, 1.5);
+    go('jump', hop(190), 190, 1.5);
+    if (f.y < G0 - 1 && !(PVP.cur().lava && PVP.inLava(e.x))) {
+      const g = PVP.floorBelow(e.x, f.y + 10) || { y: G0 };
+      go('drop', t => [e.x, Math.min(g.y, e.y + 60 * t + (PVP.GRAV * t * t) / 2)], 0, 3);
+    }
+    return best || { k: 'none', c: c0 };
+  }
+  // ----- shooting -----
+  // the best thing to do with a shot now: { a: the angle, v: what it is worth (1 = it should hit) }
+  function bestShot(w, K, ox, oy, foe, fw, lead) {
+    const d = Math.hypot(foe.x - ox, foe.y - oy),
+      [px, py] = foeAt(foe, fw, Math.min(1.1, Math.max(0, d - 60) / K.v) * lead);
+    let a = clearShot(w, K, ox, oy, foe, px, py);
+    if (a != null) return { a, v: 1, px };
+    if (px !== foe.x || py !== foe.y) {
+      a = clearShot(w, K, ox, oy, foe);
+      if (a != null) return { a, v: 0.7, px: foe.x };
+    }
+    if (K.rain) return { a: px < ox ? Math.PI : 0, v: 0.1, px };
+    // nothing clear: where would each ball end?
+    let best = null;
+    const sy = oy - 72,
+      see = (bv, q) => {
+        if (!best || bv > best.v) best = { a: q, v: bv, px };
+      };
+    for (const dy of [85, 150, 15])
+      for (const q of aims(ox, sy, px, py - dy, K)) {
+        const E = endOf(
+            ox + 12 * Math.sign(px - ox || 1) + Math.cos(q) * 58,
+            sy + Math.sin(q) * 58,
+            q,
+            K,
+            w
+          ),
+          dd = Math.hypot(E.x - px, E.y - (py - MID)) - RAD - K.r;
+        let v = 0.05 + 0.1 * clamp(1 - dd / 500, 0, 1);
+        if (dd < 0) v = 0.8;
+        else if (dd < K.burst) v = 0.6;
+        else if (K.star && dd < 450) v = 0.5;
+        else if (K.home && dd < 260) v = 0.4;
+        else if (E.q && breakable(E.q)) v = shelters(E.q, { x: ox, y: oy }, foe) ? 0.45 : 0.25;
+        else if (K.sum) v = 0.35; // (its creatures come out wherever the ball falls)
+        if (E.q && breakable(E.q) && v < 0.5) v += 0.001;
+        see(v, q);
+        if (best.v === v && best.a === q) best.q = v < 0.5 ? E.q : null;
+      }
+    return best || { a: px < ox ? Math.PI : 0, v: 0.03, px };
+  }
+  // where a ball stops (and on what)
+  function endOf(x, y, a, K, own) {
+    const R = K.thru ? null : rects(own),
+      dt = 1 / 12;
+    let vx = Math.cos(a) * K.v,
+      vy = Math.sin(a) * K.v;
+    for (let i = 0; i < 22; i++) {
+      const nx = x + vx * dt,
+        ny = y + (vy + (K.g * dt) / 2) * dt,
+        h = R ? segBox(R, x, y, nx, ny, K.r) : 2;
+      vy += K.g * dt;
+      if (h <= 1) return { x: x + (nx - x) * h, y: y + (ny - y) * h, q: RECTS.qs[BLK] || null };
+      if (ny > G0) return { x: nx, y: G0, q: null };
+      if (nx < -40 || nx > W + 40) return { x: nx, y: ny, q: null };
+      x = nx;
+      y = ny;
+    }
+    return { x, y, q: null };
+  }
+  // the ball that would hit it soonest, met in mid-air by a stronger spell: the angle, or null
+  function counter(w, K, e, L) {
+    let bt = 1e9,
+      a = null;
+    const sx = e.x + 12 * w.side,
+      sy = e.y - 72;
+    if (K.g > 300 || K.rain || K.wild) return null;
+    for (const p of L) {
+      if (p.dmg * (p.spec.saw ? 1.5 : 1) > K.pw * 1.05) continue;
+      const P = p.aiP.pts,
+        late = G.time - p.aiP.t;
+      for (let i = 0; i < P.length; i += 2) {
+        const t = (i / 2) * TS - late;
+        if (t < 0.02 || t > bt) continue;
+        const d = Math.hypot(P[i] - sx, P[i + 1] - sy) - 58;
+        if (d > 30 && d / K.v <= t) {
+          const q = Math.atan2(P[i + 1] - (K.g * t * t) / 2 - sy, P[i] - sx);
+          if (pathFree(w, K, e.x, e.y, q, P[i])) {
+            bt = t;
+            a = q;
+          }
+          break;
+        }
+      }
+    }
+    return a;
+  }
+  const say = (w, e, k, s, col, gap = 9) => {
+    const A = w.ai;
+    if (A.say > G.time) return;
+    A.say = G.time + gap;
+    txt(e.x, e.y - 215, s, col, 22);
+  };
+  function shoot(w, a) {
+    w.aim = a;
+    fire(w, a);
+    w.cd = rnd(1.05, 1.25); // (the same rhythm for both: the better spell wins, not the luckier wand)
+    w.ai.hold = 0;
+  }
+  // it shoots as soon as its wand is ready: at once when the shot is good, a little later when it is not (never more than a
+  // second: standing there with a loaded wand is how a duel is lost)
+  function shooting(w, e, dt, L) {
+    const A = w.ai,
+      K = A.K,
+      fw = WZ[1 - w.i],
+      foe = fw.ent,
+      b = e.pv;
+    let rate = w.haste > 0 ? 2 : 1;
+    rate *= clamp((e.slow == null ? 1 : e.slow) * 1.6, 0.15, 1);
+    w.cd -= dt * rate;
+    if (w.cd > 0 || b.st === 'climb' || w.broke > 0) return;
+    // (a wand about to explode cools down first)
+    if ((w.heat || 0) + K.heat >= 98) return;
+    A.hold += dt;
+    // a ball it cannot avoid, or simply weaker than its own: shot down
+    if (L && L.length && (A.stuck || Math.random() < dt * 3)) {
+      const q = counter(w, K, e, L);
+      if (q != null) {
+        say(w, e, 'c', 'Paré !', '#ffe27a');
+        A.stuck = false;
+        return shoot(w, q);
+      }
+    }
+    if (A.lookT > G.time) return;
+    A.lookT = G.time + 0.05;
+    const S = bestShot(w, K, e.x, e.y, foe, fw, A.lead);
+    // almost at a spot from where the shot is clear: a short wait is worth it
+    const soon = A.goalHit && A.eta < 0.45 && b.st === 'floor',
+      need = soon ? 0.9 - A.hold * 1.1 : 0.9 - A.hold * 2.2;
+    if (S.v < Math.max(need, 0.02)) return;
+    // (a ball that would only hit a wall: it looks for better a little longer, except for the opening shot)
+    if (S.v < 0.2 && A.hold < 0.9 && G.duel.ft > 1.5) return;
+    if (S.v < 0.5 && S.q && shelters(S.q, e, foe))
+      say(w, e, 'b', 'Je casse ta cachette !', '#ffd27a');
+    // a hand is never perfectly steady, but it does not shake a ball into an obstacle it has seen
+    const k = (K.wild ? 1.6 : 1) * (0.7 + 0.5 * Math.min(1, Math.abs(fw.vx || 0) / 200)),
+      a1 = S.a + (Math.random() + Math.random() - 1) * 0.07 * k;
+    A.lead = rnd(0.75, 1.1);
+    shoot(w, S.v < 1 || pathFree(w, K, e.x, e.y, a1, S.px) ? a1 : S.a);
+  }
   // ----- choosing a spot -----
   function think(w, e, foe, m, rt) {
     const A = w.ai,
-      S = A.st,
       K = A.K,
-      FK = WZ[1 - w.i].ai.K,
+      fw = WZ[1 - w.i],
+      FK = fw.ai.K,
       hp = e.hp / e.max,
-      fhp = foe.hp / foe.max,
-      reload = w.cd > 0.55,
-      hurt = hp < 0.35 && hp < fhp + 0.1;
-    // no standoff: the longer its wand waits for a clear shot, the more it wants a spot to shoot from (and forgets the
-    // comfort of its shelter, its plan and its favourite distance)
-    const push = clamp((A.hold - 0.6) / 1.2, 0, 3);
-    let best = null,
-      bs = -1e9;
-    const minions = G.minions.filter(
-      mn => !mn.dead && mn.own !== w && !(MK[mn.kind] && MK[mn.kind].fly)
-    );
-    const mine = G.minions.filter(mn => !mn.dead && mn.own === w);
-    // 1) a cheap score for every spot (way, distance, height, creatures, burning ground, the plan, the potion)
-    const cand = [];
+      // who would win if both stood there shooting? (> 0: this wizard)
+      edge = clamp(Math.log((K.dmg * e.hp + 1) / (FK.dmg * foe.hp + 1)), -1.2, 1.2),
+      free = foe.freeze > 0 || foe.stun > 0 || foe.bubble > 0 || foe.loveT > 0 || fw.broke > 0,
+      hide = !free && ((hp < 0.35 && edge < 0.2) || w.broke > 0),
+      reload = w.cd > 0.5;
+    // the distance that suits its spell, and does not suit the other one's
+    let pd = 640 - 130 * edge;
+    if (K.short || K.wild) pd = 330;
+    else if (FK.short || FK.wild) pd = 760;
+    if (K.sum) pd = Math.max(pd, 640);
+    if (K.g > 1) pd = Math.min(pd, ((K.v * K.v) / K.g) * 0.75); // a heavy ball does not fly far
+    if (K.rain) pd = 512;
+    const theirs = G.minions.filter(
+        q => q.life > 0 && q.own !== w && MK[q.kind] && !MK[q.kind].fly
+      ),
+      cand = [];
+    // 1) a cheap score for every spot: the way there, the distance, the height, what is on the ground, the potion
     for (const s of m.spots) {
       const tt = rt.dist[s.f] + Math.abs(rt.pos[s.f] - s.x) / WALK;
-      if (tt > 6) continue;
+      if (tt > 5) continue;
       const dx = Math.abs(s.x - foe.x),
         dy = foe.y - s.y;
-      let sc = -tt * 0.45;
-      // distance the style / the spell likes
-      let pd = S.dist;
-      if (K.short) pd = Math.min(pd, 360);
-      if (K.wild) pd = Math.min(pd, 420);
-      if (K.sum) pd = Math.max(pd, 700);
-      if (K.rain) pd = 512;
-      if (K.g > 1) pd = Math.min(pd, ((K.v * K.v) / K.g) * 0.8); // a heavy ball does not fly far
-      sc -= Math.abs(Math.hypot(dx, dy * 0.6) - pd) / 380;
+      let sc =
+        -tt * 0.5 - Math.abs(Math.hypot(dx, dy * 0.6) - pd) / 360 + clamp(dy / 215, -1, 1.4) * 0.45;
       if (dx < 170 && Math.abs(dy) < 60) sc -= 0.8;
-      // height
-      sc += S.high * clamp(dy / 215, -1, 1.4) * 0.55;
-      // a summoner stays behind its army; nobody likes standing among the foe's creatures
-      if (K.sum && mine.length) {
-        let between = 0;
-        for (const mn of mine) if ((mn.x - s.x) * (foe.x - mn.x) > 0) between++;
-        sc += Math.min(3, between) * 0.15;
-      }
-      if (s.y >= G0 - 1) for (const mn of minions) if (Math.abs(mn.x - s.x) < 90) sc -= 0.35;
-      // burning / icy / poisoned ground
+      if (s.y >= G0 - 1) for (const q of theirs) if (Math.abs(q.x - s.x) < 110) sc -= 0.35;
       for (const z of G.zones)
         if (
           z.own !== w &&
           z.r &&
-          Math.abs(z.x - s.x) < z.r &&
-          Math.abs(z.y - s.y) < 120 &&
           z.t !== 'seek' &&
-          z.t !== 'pfx'
+          z.t !== 'pfx' &&
+          z.t !== 'dks' &&
+          Math.abs(z.x - s.x) < z.r + 20 &&
+          Math.abs(z.y - s.y) < 130
         )
-          sc -= 0.5;
-      // the healing potion (hurt wizards run for it)
+          sc -= z.t === 'bomb' ? 1.5 : 0.7;
       const P = PVP.pot;
-      if (P && P.f === s.f && Math.abs(P.x - s.x) < 40) sc += 1.2 + 2.6 * (1 - hp);
-      // keep the current plan (no dithering: no going up and down the same ladder), plus a little surprise
-      if (A.goal && A.goal.f === s.f && Math.abs(A.goal.x - s.x) < 30)
-        sc += push && !A.goalHit ? -0.5 : 0.3;
-      if (s.f !== e.pv.f.i && !push) sc -= G.time - A.floorT < 4 ? 0.6 : 0.15;
-      sc += rnd(-S.noise, S.noise);
-      cand.push([sc, s]);
+      if (P && P.f === s.f && Math.abs(P.x - s.x) < 40) {
+        // the potion: a race it only runs if it can win it (or if the other one needs it)
+        const mine = tt < Math.hypot(foe.x - P.x, (foe.y - P.y) * 1.6) / WALK + 0.4;
+        if (mine) sc += 0.4 + 3.2 * (1 - hp) + (foe.hp < foe.max * 0.6 ? 0.8 : 0);
+      }
+      if (A.goal && A.goal.f === s.f && Math.abs(A.goal.x - s.x) < 30) sc += 0.35; // (keeps its plan)
+      if (s.f !== e.pv.f.i) sc -= G.time - A.floorT < 3 ? 1 : 0.15;
+      cand.push([sc + rnd(-0.2, 0.2), s, tt]);
     }
     // 2) for the best ones: can I hit from there? can I be hit there?
     cand.sort((a, b) => b[0] - a[0]);
-    const wantAtk = !hurt && (!reload || S.k === 'rush');
-    let bestHit = false;
-    for (let i = 0; i < Math.min(push ? 80 : 30, cand.length); i++) {
-      let [sc, s] = cand[i];
-      const canHit = clearShot(w, K, s.x, s.y, foe) != null,
-        seen = clearShot(WZ[1 - w.i], FK, foe.x, foe.y, e, s.x, s.y) != null;
-      sc += (canHit ? 1 : 0) * S.atk * (wantAtk ? 1.1 : 0.45) + (canHit ? push * 1.5 : 0);
-      sc += (seen ? 0 : 1) * S.cover * ((hurt ? 1.5 : reload ? 0.9 : 0.4) / (1 + push));
-      if (S.flank && canHit && s.f !== foe.pv.f.i) sc += 0.3;
+    let best = null,
+      bs = -1e9;
+    for (let i = 0; i < Math.min(34, cand.length); i++) {
+      let [sc, s, tt] = cand[i];
+      const hit = clearShot(w, K, s.x, s.y, foe) != null,
+        seen = clearShot(fw, FK, foe.x, foe.y, e, s.x, s.y) != null;
+      if (hit)
+        sc += hide
+          ? 0.5
+          : (reload && tt < 0.4 ? 1 : 1.5) + 0.5 * Math.max(0, edge) + (free ? 0.8 : 0);
+      if (!seen) sc += hide ? 1.7 : free ? 0 : 0.55 - 0.35 * edge;
       if (sc > bs) {
         bs = sc;
-        best = s;
-        bestHit = canHit;
+        best = { s, hit, tt };
       }
     }
-    if (best) {
-      const was = A.goal;
-      A.goal = { f: best.f, x: best.x + (push ? 0 : rnd(-12, 12)) };
-      A.goalHit = bestHit;
-      A.goalWhy = hurt ? 'hide' : 'fight';
-      if (
-        hurt &&
-        (!was || was.f !== best.f || Math.abs(was.x - best.x) > 80) &&
-        !(A.coverTxtT > G.time)
-      ) {
-        A.coverTxtT = G.time + 7;
-        A.sayCover = true;
+    if (!best) return;
+    A.goal = { f: best.s.f, x: best.s.x };
+    A.goalHit = best.hit;
+    A.eta = best.tt;
+    if (hide && !A.hid) say(w, e, 'h', 'À couvert !', '#bfe9ff');
+    A.hid = hide;
+  }
+  // once at its place it never stands still: small steps, out to shoot and back behind something while its wand reloads
+  function step2(w, e, f, foe) {
+    const A = w.ai,
+      K = A.K,
+      fw = WZ[1 - w.i],
+      ready = w.cd < 0.35;
+    if (A.jukeT > G.time && A.jukeR === ready && A.juke != null) return A.juke;
+    let best = e.x,
+      bs = -1e9;
+    for (const o of [0, -55, 55, -110, 110, -160, 160]) {
+      const x = A.goal.x + o;
+      if (x < f.x1 + 14 || x > f.x2 - 14 || x < 40 || x > W - 40) continue;
+      let s = rnd(0, 0.7) - Math.abs(x - e.x) / 400 - (Math.abs(x - e.x) < 20 ? 0.35 : 0);
+      if (ready && clearShot(w, K, x, e.y, foe) != null) s += 1.4;
+      if (clearShot(fw, fw.ai.K, foe.x, foe.y, e, x, e.y) == null) s += ready ? 0.3 : 0.9;
+      for (const z of G.zones)
+        if (
+          z.own !== w &&
+          z.r &&
+          z.t !== 'seek' &&
+          z.t !== 'dks' &&
+          Math.abs(z.x - x) < z.r + 20 &&
+          Math.abs(z.y - e.y) < 130
+        )
+          s -= 1.2;
+      if (s > bs) {
+        bs = s;
+        best = x;
       }
     }
+    A.jukeT = G.time + rnd(0.3, 0.65);
+    A.jukeR = ready;
+    return (A.juke = best);
   }
   // ----- one wizard's AI step -----
   function stepAI(w, e, dt) {
     const m = PVP.cur(),
       A = w.ai,
-      S = A.st,
-      fw = WZ[1 - w.i],
-      foe = fw.ent,
+      foe = WZ[1 - w.i].ent,
       b = PVP.body(e);
     if (b.f !== A.lastF) {
       A.lastF = b.f;
       A.floorT = G.time;
+      A.juke = null;
     }
     // face the other wizard
     if (Math.abs(foe.x - e.x) > 30) w.side = foe.x > e.x ? 1 : -1;
     e.dir = w.side;
+    const L = threats(w, e),
+      slow = clamp((e.slow == null ? 1 : e.slow) * 1.6, 0.15, 1);
     let vx = 0;
-    const slow = clamp((e.slow == null ? 1 : e.slow) * 1.6, 0.15, 1);
     if (b.st === 'floor') {
       const f = b.f;
-      // dodge what comes (each ball is seen or not, once: the AI is not perfect)
-      if (!A.dodgeT) {
-        let th = null,
-          tmin = 1e9;
-        for (const p of G.projs) {
-          if (p.dead || p.owner === w) continue;
-          p.seen = p.seen || [0, 0];
-          if (!p.seen[w.i]) p.seen[w.i] = Math.random() < A.see ? 1 : 2;
-          if (p.seen[w.i] !== 1) continue;
-          const dx = e.x - p.x;
-          if (Math.abs(p.vx) < 40 || Math.sign(dx) !== Math.sign(p.vx)) continue;
-          const tt = Math.abs(dx) / Math.abs(p.vx);
-          if (tt > 0.7) continue;
-          const py = p.y + p.vy * tt + 0.5 * (p.g || 0) * tt * tt;
-          if (Math.abs(py - (e.y - 85)) < 100 && tt < tmin) {
-            tmin = tt;
-            th = { p, py, tt };
-          }
+      // where it wants to go
+      A.thinkT -= dt;
+      const rt = route(m, e, A.bad);
+      if (A.thinkT <= 0 || !A.goal || rt.dist[A.goal.f] >= 1e9) {
+        A.thinkT = rnd(0.35, 0.6);
+        think(w, e, foe, m, rt);
+      }
+      let g = A.goal,
+        link = null;
+      if (g && g.f === f.i) {
+        A.link = null;
+        A.eta = Math.abs(g.x - e.x) / WALK;
+        const d = (Math.abs(g.x - e.x) > 170 ? g.x : step2(w, e, f, foe)) - e.x;
+        if (Math.abs(d) > 6) vx = Math.sign(d) * WALK;
+      } else if (g) {
+        const l = rt.first[g.f];
+        A.eta = rt.dist[g.f];
+        if (!l) A.goal = null;
+        else {
+          const d = l.x - e.x;
+          if (Math.abs(d) > 5 && !(l.t === 'drop' && l.edge && Math.abs(d) < 40))
+            vx = Math.sign(d) * WALK;
+          else link = l;
         }
-        if (th) {
-          const r = Math.random();
-          const a = Math.atan2(th.p.y - (e.y - 72), th.p.x - (e.x + 12 * w.side));
-          if (w.cd < 0.4 && r < 0.25 && pathFree(w, A.K, e.x, e.y, a, th.p.x)) {
-            // shoot it down
-            w.aim = a;
-            fire(w, a);
-            w.cd = rnd(1, 1.4);
-          } else if (th.py > e.y - 110 && (th.p.g || 0) < 300 && r < 0.7) {
-            PVP.jump(e, w.side * -60, -820);
-          } else if (f.y < G0 - 1 && r < 0.85 && !(m.lava && PVP.inLava(e.x))) {
-            PVP.drop(e);
-          } else {
-            A.dodgeT = 0.4;
-            A.dodgeDir = e.x - f.x1 < 70 ? 1 : f.x2 - e.x < 70 ? -1 : Math.random() < 0.5 ? -1 : 1;
-          }
+      }
+      // what comes: tried in its head before each step
+      if (L.length && !(A.actT > G.time)) {
+        const D = dodge(w, e, b, L, vx * slow);
+        A.stuck = !!D && D.c > 8;
+        A.act = D && D.k !== 'none' ? D : null;
+        A.actT = A.act ? G.time + 0.12 : 0;
+        if (A.act && A.act.k === 'jump') PVP.jump(e, A.act.v * slow, -820);
+        else if (A.act && A.act.k === 'drop') PVP.drop(e);
+      } else if (!L.length) A.stuck = false;
+      if (A.actT > G.time && A.act) {
+        if (A.act.k === 'run') {
+          vx = A.act.v;
+          link = null;
+        }
+      }
+      if (b.st === 'floor' && link) {
+        // at the link: take it
+        const l = link;
+        A.link = l;
+        A.linkF = f;
+        A.linkT = G.time;
+        if (l.t === 'lad') {
+          e.x = l.x;
+          PVP.climb(e, l.ld, l.ld.top === l.b ? -1 : 1);
+        } else if (l.t === 'drop') {
+          if (l.edge) vx = Math.sign(l.lx - e.x) * WALK;
+          else PVP.drop(e);
+        } else {
+          const dy = f.y - m.F[l.b].y,
+            h = Math.max(dy + 75, l.leap ? 105 : 90),
+            vy = -Math.sqrt(2 * PVP.GRAV * h),
+            t = -vy / PVP.GRAV + Math.sqrt((2 * (h - dy)) / PVP.GRAV);
+          PVP.jump(e, (l.lx - e.x) / t, vy);
         }
       }
       if (b.st === 'floor') {
-        if (A.dodgeT > 0) {
-          A.dodgeT = Math.max(0, A.dodgeT - dt);
-          vx = A.dodgeDir * 250;
-        } else {
-          A.thinkT -= dt;
-          const bad = A.bad;
-          const rt = route(m, e, bad);
-          if (A.thinkT <= 0 || !A.goal || rt.dist[A.goal.f] >= 1e9) {
-            A.thinkT = S.think * rnd(0.8, 1.3);
-            think(w, e, foe, m, rt);
-          }
-          const g = A.goal;
-          if (g && g.f === f.i) {
-            const d = g.x - e.x;
-            if (Math.abs(d) > 6) vx = Math.sign(d) * WALK * S.spd;
-            A.link = null;
-          } else if (g) {
-            const l = rt.first[g.f];
-            if (l) {
-              const d = l.x - e.x;
-              if (Math.abs(d) > 5 && !(l.t === 'drop' && l.edge && Math.abs(d) < 40))
-                vx = Math.sign(d) * WALK * S.spd;
-              else {
-                // at the link: take it
-                A.link = l;
-                A.linkF = f;
-                A.linkT = G.time;
-                if (l.t === 'lad') {
-                  const up = l.ld.top === l.b;
-                  e.x = l.x;
-                  PVP.climb(e, l.ld, up ? -1 : 1);
-                } else if (l.t === 'drop') {
-                  if (l.edge) vx = Math.sign(l.lx - e.x) * WALK * S.spd;
-                  else PVP.drop(e);
-                } else {
-                  const tf = m.F[l.b],
-                    dy = f.y - tf.y,
-                    h = Math.max(dy + 75, l.leap ? 105 : 90),
-                    vy = -Math.sqrt(2 * PVP.GRAV * h),
-                    t = -vy / PVP.GRAV + Math.sqrt((2 * (h - dy)) / PVP.GRAV);
-                  PVP.jump(e, (l.lx - e.x) / t, vy);
-                }
-              }
-            } else A.goal = null;
-          }
-        }
-        vx *= slow;
-        if (A.goalWhy === 'hide') vx *= 1.2;
+        vx *= slow * (A.hid ? 1.15 : 1);
         const nx = e.x + vx * dt,
-          l = A.link && A.link.t === 'drop' && A.link.edge && A.linkF === b.f;
+          off = link && link.t === 'drop' && link.edge;
         // stay on the floor (except to walk off its end on purpose)
-        e.x = l
+        e.x = off
           ? clamp(nx, 30, W - 30)
           : clamp(nx, Math.max(30, b.f.x1 + 6), Math.min(W - 30, b.f.x2 - 6));
       }
-    }
-    // a link that did not work (still on the same floor 1.5 s later): avoided for a while
-    if (A.link && b.st === 'floor') {
-      if (b.f !== A.linkF) A.link = null;
-      else if (G.time - A.linkT > 1.5) {
-        A.bad.set(A.link, G.time + 6);
-        A.link = null;
+      // a link that did not work (still on the same floor 1.5 s later): avoided for a while
+      if (A.link && b.st === 'floor') {
+        if (b.f !== A.linkF) A.link = null;
+        else if (G.time - A.linkT > 1.5) {
+          A.bad.set(A.link, G.time + 6);
+          A.link = null;
+        }
       }
     }
     w.vx = vx;
     if (!Number.isFinite(e.x)) e.x = A.sx; // (never lost off the arena)
     e.x = clamp(e.x, 30, W - 30);
     w.x = e.x;
-    // stuck? (wants to go somewhere and has not moved for a while)
-    const moved = Math.hypot(e.x - A.sx, e.y - A.sy);
-    const atGoal =
-      A.goal && b.st === 'floor' && A.goal.f === b.f.i && Math.abs(A.goal.x - e.x) < 12;
-    if (moved > 12 || atGoal || A.dodgeT > 0) {
+    // stuck? (has not moved for a while)
+    if (Math.hypot(e.x - A.sx, e.y - A.sy) > 12) {
       A.sx = e.x;
       A.sy = e.y;
       A.still = 0;
-    } else {
-      A.still += dt;
-      if (A.still > 2.5) {
-        // unstick: forget the plan, hop
-        A.goal = null;
-        A.thinkT = 0;
-        A.bad.clear();
-        if (b.st === 'floor') PVP.jump(e, rnd(-200, 200), -700);
-        A.still = 0;
-      }
+    } else if ((A.still += dt) > 2) {
+      // unstick: forget the plan, hop
+      A.goal = A.juke = null;
+      A.thinkT = 0;
+      A.bad.clear();
+      if (b.st === 'floor') PVP.jump(e, rnd(-200, 200), -700);
+      A.still = 0;
     }
-    if (A.sayCover) {
-      A.sayCover = false;
-      txt(e.x, e.y - 215, 'À couvert !', '#bfe9ff', 24);
-    }
-    // ----- shooting -----
-    let rate = w.haste > 0 ? 2 : 1;
-    rate *= clamp((e.slow == null ? 1 : e.slow) * 1.6, 0.15, 1);
-    w.cd -= dt * rate;
-    if (w.cd <= 0 && b.st !== 'climb') {
-      const K = A.K;
-      // aim a bit ahead of a moving target (where it will be when the ball arrives)
-      const fb = foe.pv || {},
-        fvx = fb.st === 'air' ? fb.vx : fw.vx || 0,
-        tt = Math.min(1.2, Math.abs(foe.x - e.x) / K.v),
-        px = clamp(foe.x + fvx * tt * 0.7, 30, W - 30);
-      let onPurpose = false,
-        a = clearShot(w, K, e.x, e.y, foe, px, foe.y);
-      if (a == null && px !== foe.x) a = clearShot(w, K, e.x, e.y, foe);
-      if (a == null) {
-        // nothing clear: never a ball into the cover by chance. It only shoots into a breakable prop on purpose, when the
-        // other wizard hides right behind it (to break its shelter), or when it has found no clear shot for 3.5 s (to open the
-        // way); otherwise it moves to peek out.
-        const bk = clearShot.blk;
-        A.hold += dt;
-        if (A.hold > 0.25 && A.thinkT > 0.25 && !(A.goalHit && A.hold > 0.6)) A.thinkT = 0.25;
-        if (bk && breakable(bk.q) && A.hold > (shelters(bk.q, e, foe) ? A.holdMax : 3.5)) {
-          a = bk.a;
-          onPurpose = true;
-          if (!(A.brkTxtT > G.time)) {
-            A.brkTxtT = G.time + 8;
-            txt(e.x, e.y - 215, 'Je casse ta cachette !', '#ffd27a', 20);
-          }
-        }
-      }
-      if (a != null) {
-        // never aims perfectly, but a trembling hand does not send the ball into an obstacle it had seen
-        const a1 = a + rnd(-0.05, 0.05) * (K.spec.n.zigzag ? 2 : 1) * A.aimErr;
-        if (onPurpose || pathFree(w, K, e.x, e.y, a1, px)) a = a1;
-        w.aim = a;
-        fire(w, a);
-        w.cd = rnd(1, 1.5);
-        A.hold = 0;
-        A.holdMax = rnd(0.35, 0.9);
-      }
-    }
+    shooting(w, e, dt, L);
   }
   // a prop worth breaking: not a floor, not too tough
   const breakable = q => q.kind !== 'ledge' && !q.dead && q.max < 1e6 && q.hp < 240;
@@ -2684,20 +2863,26 @@ const PVP = {
       Math.abs(cx - e.x) < Math.abs(foe.x - e.x) + 10
     );
   }
-  function newAI(w, st) {
+  function newAI(w) {
     w.ai = {
-      st,
       K: kindOf(w),
       goal: null,
+      goalHit: false,
+      eta: 9,
       thinkT: 0,
       link: null,
       bad: new Map(),
-      dodgeT: 0,
-      dodgeDir: 1,
+      act: null,
+      actT: 0,
+      stuck: false,
+      juke: null,
+      jukeT: 0,
       hold: 0,
-      holdMax: 1,
-      see: rnd(0.55, 0.68),
-      aimErr: 1.7,
+      lookT: 0,
+      lead: 1,
+      react: rnd(0.18, 0.26), // s to see a ball: a quick player, not a machine
+      say: G.time + 4,
+      hid: false,
       sx: w.x,
       sy: 0,
       still: 0,
@@ -2706,10 +2891,21 @@ const PVP = {
     };
   }
   // ----- the duel's setup and step (setupDuel / upDuel, duel.js) -----
+  // the wizards' health: the more magic the duel allows, the more they have (6: 300, 10: 500, 15: 750, 20: 1100), the same for
+  // both: a strong spell no longer ends a duel in a few seconds. With free magic, the dearer of the two circles decides (a Codex has no cost: it counts as 15).
+  PVP.hp = () => {
+    const b = G.budget || clamp(Math.max(...WZ.map(w => (cxOn(w) ? 15 : circCost(w)))), 10, 30);
+    return Math.round((100 + 25 * b + 1.25 * b * b) / 50) * 50;
+  };
+  // (another budget chosen before the fight: the bars follow)
+  PVP.fitHp = () => {
+    if (G.mode !== 'duel' || ['count', 'fight', 'end'].includes(G.duel.state)) return;
+    for (const w of WZ) if (w.ent) w.ent.hp = w.ent.max = PVP.hp();
+  };
   PVP.setup = function () {
     const m = PVP.cur();
     G.enemies = [];
-    const sts = STYLES.slice().sort(() => Math.random() - 0.5);
+    const first = rnd(0.12, 0.25); // (both wands are ready at the same moment: nobody gets a free first shot)
     for (const w of WZ) {
       const [sx, sy] = m.spawn[w.i];
       w.x = sx;
@@ -2720,6 +2916,7 @@ const PVP = {
       w.shieldCd = 0;
       w.side = w.i ? -1 : 1;
       const e = mkMage(w);
+      e.hp = e.max = PVP.hp();
       e.jy = 0;
       e.jvy = 0;
       e.y = sy;
@@ -2727,11 +2924,13 @@ const PVP = {
       PVP.body(e);
       G.enemies.push(e);
       w.ent = e;
-      w.cd = rnd(0.3, 0.8);
+      w.cd = first;
+      w.heat = 0;
+      w.broke = 0;
       w.haste = 0;
       w.hurt = 0;
       w.aim = w.side > 0 ? -0.2 : Math.PI + 0.2;
-      newAI(w, sts[w.i]);
+      newAI(w);
     }
     PVP.camReset();
     PVP.pot = null;
@@ -2780,7 +2979,7 @@ const PVP = {
         banner('Mort subite !', 'Les deux sorciers faiblissent…');
         sfx('horn');
       }
-      const sd = (2 + (D.ft - 75) * 0.3) * dt;
+      const sd = (2 + (D.ft - 75) * 0.3) * dt * (PVP.hp() / 400);
       for (const w of WZ) if (w.ent && !w.ent.ko) dmgEnemy(w.ent, sd, null, true);
     }
     for (const w of WZ) {
@@ -2804,10 +3003,10 @@ const PVP = {
           !(e.freeze > 0 || e.stun > 0 || e.bubble > 0 || e.loveT > 0) &&
           w.ai
         )
-          airShot(w, e, dt);
+          shooting(w, e, dt, threats(w, e));
         continue;
       }
-      if (!w.ai) newAI(w, STYLES[w.i]);
+      if (!w.ai) newAI(w);
       stepAI(w, e, dt);
     }
     potStep(dt);
@@ -2877,7 +3076,7 @@ const PVP = {
     for (const w of WZ) {
       const e = w.ent;
       if (!e || e.ko || Math.abs(e.x - P.x) > 42 || Math.abs(e.y - P.y) > 40) continue;
-      const h = Math.min(e.max - e.hp, 60);
+      const h = Math.min(e.max - e.hp, e.max * 0.15);
       e.hp += h;
       txt(e.x, e.y - 210, '+' + Math.round(h) + ' ♥', '#9dff9d', 30);
       burst(P.x, P.y - 30, '#9dff9d', 24, 300);
@@ -2912,16 +3111,6 @@ const PVP = {
     if (Math.random() < 0.15)
       part('spark', P.x + rnd(-14, 14), y + rnd(-14, 10), 0, -40, 0.6, 3, '#ffd0e0');
   };
-  function airShot(w, e, dt) {
-    let rate = w.haste > 0 ? 2 : 1;
-    w.cd -= dt * rate * clamp((e.slow == null ? 1 : e.slow) * 1.6, 0.15, 1);
-    if (w.cd > 0) return;
-    const a = clearShot(w, w.ai.K, e.x, e.y, WZ[1 - w.i].ent);
-    if (a == null) return;
-    w.aim = a;
-    fire(w, a);
-    w.cd = rnd(1, 1.5);
-  }
   // ----- the final blow: slow motion, the camera on the loser -----
   PVP.koShot = loser => {
     G.slowmo = Math.max(G.slowmo || 0, 1.4);
@@ -2938,27 +3127,18 @@ const PVP = {
       sfx('roar');
     }
   };
-  // ----- the HUD: each wizard's style, the height bonus -----
+  // ----- the HUD: the height bonus -----
   PVP.drawHud = () => {
     if (G.duel.state === 'idle') return;
     WZ.forEach((w, i) => {
       if (!w.ai || !w.ent) return;
       const L = i === 0,
         x = L ? 150 : W - 150;
-      outlined(
-        'Style : ' + w.ai.st.n,
-        x,
-        116,
-        '#e8dcff',
-        '800 21px Nunito, sans-serif',
-        L ? 'left' : 'right',
-        4
-      );
       if (PVP.high(w) && G.duel.state === 'fight')
         outlined(
           '▲ En hauteur +15 %',
           x,
-          141,
+          116,
           '#ffe27a',
           '800 19px Nunito, sans-serif',
           L ? 'left' : 'right',

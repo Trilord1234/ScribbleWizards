@@ -2583,6 +2583,7 @@ document.querySelectorAll('#budget .segb').forEach(b =>
   b.addEventListener('click', () => {
     G.budget = +b.dataset.b;
     store.set('sw_budget', G.budget);
+    PVP.fitHp();
     sfx('click');
     updUI();
     renderMana();
