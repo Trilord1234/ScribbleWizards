@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [5.2.2]
+
+### Changed
+
+- **The wizards of the duels have a new brain, the same for both.** It replaces the four fighting styles, and plays like a person:
+  - **It shoots from the first second**, while it moves and in the air, ahead of a moving target. With no clear shot it does not wait: it breaks the cover, or bursts its ball next to the other wizard.
+  - **It knows its spell**: speed, fall, size and strength of the ball, what goes through the cover, what bursts or homes in. It keeps the distance that suits its spell and not the other one's, and comes forward when its spell is the stronger.
+  - **It watches the shots**: it sees where each ball goes, then runs, stops, jumps, drops to the floor below or shoots down a weaker ball. Not every time: it needs a moment to react and misses some.
+  - **It uses the arena**: high floors, cover while its wand reloads, the potion, burning ground, enemy creatures. It hides when it is losing.
+- **Both wands are ready at the same moment** at the start of a duel.
+- **Duel balance**: the balls of Petits ronds, Dents de scie and Aimant hit harder between wizards.
+
 ## [5.2.1]
 
 ### Changed
