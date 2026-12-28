@@ -155,6 +155,7 @@
           equip: () => clickGame(`#robes .robe:not(.skin)[data-c="${c}"]`),
         });
       for (const k in DSKINS) {
+        if (DSKINS[k].egg) continue; // (secret: never in the list)
         const S = DSKINS[k],
           B = S.of && BONUS.find(x => x.skin === S.of);
         out.push({
@@ -544,7 +545,7 @@
   function capCurrent() {
     const w = CW(),
       eg = eggSkin(w);
-    if (eg) return setCap(w.name + ' · ' + SKINS[eg].n, 'Un costume secret, rien que pour toi !');
+    if (eg) return setCap(w.name + ' · ' + eggInfo(w).n, 'Un costume secret, rien que pour toi !');
     setCap(wName(w), lookName(w) + (w.dark ? ' · mage noir' : ''));
   }
   const cardOf = id => grid.querySelector(`.wr-card[data-id="${CSS.escape(id)}"]`);
@@ -606,10 +607,12 @@
     ee.hidden = !(eg && WR.cat === 'robes');
     if (eg)
       ee.textContent =
-        SKINS[eg].ic +
+        eggInfo(w).ic +
         ' Tant que ton magicien s’appelle ' +
         w.name +
-        ', il porte son pyjama secret par-dessus sa robe !';
+        ', il porte son ' +
+        (w.dark ? 'costume' : 'pyjama') +
+        ' secret par-dessus sa robe !';
     showWorn();
     newPops();
   }
@@ -1130,7 +1133,7 @@
       flourish(old, false);
       S_equip();
       if (eg)
-        setCap(SKINS[eg].ic + ' ' + SKINS[eg].n + ' !', 'Un costume secret, rien que pour toi.');
+        setCap(eggInfo(w).ic + ' ' + eggInfo(w).n + ' !', 'Un costume secret, rien que pour toi.');
       else capCurrent();
       buildGrid();
     }

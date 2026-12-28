@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [5.2.1]
+
+### Changed
+
+- **The secret costumes of the cousins, for the Mage noir**: a wizard called Robin is the skeleton king in his monster fur, one called Amélia the little unicorn vampire: a dark unicorn hood with a rainbow mane and a golden horn, two baby fangs, pink bat wings, a rainbow tail, a big bow with her letter and a baby bat that flies with her. They no longer come with his power.
+
 ## [5.2.0]
 
 ### Added

@@ -2,30 +2,32 @@
    5.1.2: the costumes of the Mage noir (list, who owns them, drawing). */
 /* ---------- dark robes ---------- */
 // The costumes of the Mage noir (5.1.2): his own, never worn by the white mage (whose robes are SKINS, adventure.js).
-// Two come with his power; each bonus robe won also gives its dark version (of: the robe). Saved as w.dskin.
+// Each bonus robe won also gives its dark version (of: the robe), saved as w.dskin; two are secret (egg: the cousins' names).
 // Drawn by drawWizard0 (render.js) in the wizard's frame: the hem at y = 0, the shoulders at -74, the head at -92, facing +x:
 //   back   behind the cape and the body            decor   on the robe (clipped to it)
 //   head   instead of the horned hood              staff   the top of his staff, at (60, 0) along the arm
 //   aura   around him
 const DSKINS = {
+  // the cousins' secret costumes: like their pyjamas (SKINS.monstre, SKINS.licorne), only the wizard's name gives them
   os: {
-    n: 'Costume de squelette',
+    n: 'Roi squelette de Robin',
     ic: '💀',
     c: '#17131f',
-    cape: '#0d0a14',
+    cape: '#1f4a80',
     trim: '#f2ead6',
-    cuff: '#f2ead6',
+    cuff: '#4a90dc',
     hand: '#f2ead6',
-    ink: '#f2ead6',
+    egg: 'monstre',
   },
   vampire: {
-    n: 'Comte Vampire',
+    n: 'Vampire licorne d’Amélia',
     ic: '🦇',
-    c: '#241226',
-    cape: '#8a1030',
-    trim: '#d8324e',
-    cuff: '#ffffff',
-    hand: '#e6def0',
+    c: '#5a2a8c',
+    cape: '#b8327e',
+    trim: '#ff8fc8',
+    cuff: '#ff9ed4',
+    hand: '#ffe6dc',
+    egg: 'licorne',
   },
   ronces: {
     n: 'Épouvantail citrouille',
@@ -89,9 +91,16 @@ const DSKINS = {
   },
 };
 const dskOwned = k =>
-  !!DSKINS[k] && darkUnlocked() && (!DSKINS[k].of || !!(ADV.robes || {})[DSKINS[k].of]);
+  !!DSKINS[k] && !DSKINS[k].egg && darkUnlocked() && !!(ADV.robes || {})[DSKINS[k].of];
+// the secret costume that the wizard's name gives him: its key here (the Mage noir) or in SKINS (the white mage), and its texts
+const dEgg = w => {
+  const e = eggSkin(w);
+  return (e && Object.keys(DSKINS).find(k => DSKINS[k].egg === e)) || null;
+};
+const eggInfo = w => (w.dark ? DSKINS[dEgg(w)] : SKINS[eggSkin(w)]);
 // the costume a dark wizard wears, or null (the plain hooded robe, trimmed with his colour)
-const dSkin = w => (w && w.dark && w.dskin && dskOwned(w.dskin) ? w.dskin : null);
+const dSkin = w =>
+  w && w.dark ? dEgg(w) || (w.dskin && dskOwned(w.dskin) ? w.dskin : null) : null;
 const DKROBE = (function () {
   const OL = '#140a1e';
   let c = null;
@@ -169,13 +178,64 @@ const DKROBE = (function () {
     el(4, -92, 15, 18);
     fi(ins, 1.5);
   };
+  const letter = (s, x, y, px, col) => {
+    c.fillStyle = col;
+    c.font = `900 ${px}px Georgia, serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(s, x, y);
+  };
   const R = {};
-  /* ----- the skeleton ----- */
+  /* ----- Robin: the skeleton king in his monster fur ----- */
   R.os = {
+    back(t) {
+      // the monster's spiky tail
+      const q = Math.sin(t * 2.4) * 4,
+        p = () => {
+          c.beginPath();
+          c.moveTo(-20, -12);
+          c.bezierCurveTo(-46, 4, -62, -8, -64, -30 + q);
+        };
+      p();
+      st(OL, 16);
+      p();
+      st('#4a90dc', 11);
+      for (const [x, y, a] of [
+        [-40, -8, -0.5],
+        [-53, -14, -0.9],
+        [-61, -24 + q * 0.6, -1.3],
+      ]) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(a);
+        po(-4.5, 0, 0, -12, 4.5, 0);
+        fi('#8a5ae0', 1.8);
+        c.restore();
+      }
+    },
     decor(t) {
+      // blue fur at the hem, with the big paws of his pyjamas
+      hem((x, i) => {
+        c.beginPath();
+        c.moveTo(x - 5, 2);
+        c.lineTo(x - 5, -7);
+        c.lineTo(x - 1, -12 - (i % 2) * 3);
+        c.lineTo(x + 3, -7);
+        c.lineTo(x + 5, 2);
+        c.closePath();
+        fi('#4a90dc', 0);
+      }, 9);
+      for (const s of [-1, 1]) {
+        el(s * 17, 0, 12, 7);
+        fi('#5aa6ef', 1.6);
+        for (const k of [-5, 0, 5]) {
+          po(s * 17 + k - 2, 1, s * 17 + k, -5, s * 17 + k + 2, 1);
+          fi('#fff', 0.8);
+        }
+      }
       c.beginPath();
       c.moveTo(0, -70);
-      c.lineTo(0, -28);
+      c.lineTo(0, -30);
       st('#f2ead6', 4.5);
       for (let i = 0; i < 4; i++) {
         const y = -64 + i * 9,
@@ -188,74 +248,118 @@ const DKROBE = (function () {
         }
       }
       c.beginPath();
-      c.moveTo(-11, -28);
-      c.quadraticCurveTo(-9, -19, 0, -21);
-      c.quadraticCurveTo(9, -19, 11, -28);
-      c.quadraticCurveTo(0, -31, -11, -28);
+      c.moveTo(-11, -30);
+      c.quadraticCurveTo(-9, -21, 0, -23);
+      c.quadraticCurveTo(9, -21, 11, -30);
+      c.quadraticCurveTo(0, -33, -11, -30);
       c.closePath();
       fi('#f2ead6', 0);
-      el(-5, -25, 2.2);
-      fi('#17131f', 0);
-      el(5, -25, 2.2);
-      fi('#17131f', 0);
-      for (const s of [-1, 1]) {
-        li(s * 8, -17, s * 13, -3);
-        st('#f2ead6', 4.5);
-        el(s * 7.6, -17, 3.2);
-        fi('#f2ead6', 0);
-        el(s * 13.4, -3, 3.4);
-        fi('#f2ead6', 0);
-      }
+      el(0, -26, 7.5);
+      fi('#ffd35a', 1.8);
+      letter('R', 0, -25.6, 11, '#1f4f96');
     },
     head(t, eye) {
-      hood('#231d30', '#0a0710');
-      el(4, -95, 14.5, 14);
+      // the horns of the monster, then its furry hood
+      for (const s of [-1, 1]) {
+        const x = s < 0 ? -17 : 22;
+        c.beginPath();
+        c.moveTo(x + s * 1, -88);
+        c.quadraticCurveTo(x + s * 17, -94, x + s * 14, -116);
+        c.quadraticCurveTo(x + s * 5, -104, x - s * 5, -102);
+        c.closePath();
+        fi('#fff2cf', 2);
+      }
+      for (let i = 0; i < 4; i++) {
+        const y = -74 - i * 11,
+          x = -23 - (i === 0 ? 0 : 1) + (i === 3 ? 5 : 0);
+        po(x + 3, y + 5, x - 10, y - 3, x + 3, y - 5);
+        fi('#8a5ae0', 1.8);
+      }
+      hood('#4a90dc', '#0a0f1e');
+      for (const [x, y] of [
+        [-17, -80],
+        [-19, -92],
+        [-14, -107],
+        [20, -82],
+      ]) {
+        li(x - 2, y, x, y - 3.4, x + 2, y);
+        st('#2f6cb8', 1.6);
+      }
+      el(4, -93, 14, 14);
       fi('#f6efdc', 2.2);
       c.beginPath();
-      c.moveTo(-4, -84);
-      c.lineTo(-3, -75);
-      c.quadraticCurveTo(5, -72, 12, -75);
-      c.lineTo(13, -84);
+      c.moveTo(-4, -83);
+      c.lineTo(-3, -74);
+      c.quadraticCurveTo(5, -71, 12, -74);
+      c.lineTo(13, -83);
       c.closePath();
       fi('#f6efdc', 2);
-      el(-1, -95, 4.6, 5.2);
+      el(-1, -93, 4.6, 5.2);
       fi('#160c22', 0);
-      el(10.5, -95, 4.2, 4.9);
+      el(10.5, -93, 4.2, 4.9);
       fi('#160c22', 0);
-      po(5, -89, 3, -85, 7, -85);
+      po(5, -87, 3, -83, 7, -83);
       fi('#160c22', 0);
-      lit(-0.6, -95, [1.9, 1.9], eye);
-      lit(10.8, -95, [1.8, 1.8], eye);
+      lit(-0.6, -93, [2, 2], '#6fd0ff');
+      lit(10.8, -93, [1.9, 1.9], '#6fd0ff');
+      li(-3, -79.5, 12, -79.5);
+      st('#160c22', 1.3);
       for (const x of [0, 4, 8]) {
-        li(x, -81, x, -75.5);
+        li(x, -79.5, x, -74.5);
         st('#160c22', 1.3);
       }
-      li(-3, -81, 12, -81);
-      st('#160c22', 1.3);
-      // a crown of bones
+      // the hood's own teeth hang over the skull
       for (let i = 0; i < 5; i++) {
+        const x = -7 + i * 5.6,
+          y = -107 + Math.abs(i - 2) * 1.8;
+        po(x - 2.6, y, x + 2.6, y, x, y + 6.5);
+        fi('#fff', 1.1);
+      }
+      // the crown of bones, and the monster's single eye in the middle
+      for (let i = 0; i < 5; i++) {
+        if (i === 2) continue;
         const x = -13 + i * 8.5,
-          y = -112 - (i === 2 ? 5 : 0),
-          h = i === 2 ? 20 : 14;
-        li(x, y, x + (i - 2) * 1.8, y - h);
+          y = -114,
+          h = 15;
+        li(x, y, x + (i - 2) * 2, y - h);
         st(OL, 7);
-        li(x, y, x + (i - 2) * 1.8, y - h);
+        li(x, y, x + (i - 2) * 2, y - h);
         st('#f2ead6', 4);
         for (const d of [-2, 2]) {
-          el(x + (i - 2) * 1.8 + d, y - h - 1, 2.8);
+          el(x + (i - 2) * 2 + d, y - h - 1, 2.8);
           fi('#f2ead6', 1.2);
         }
       }
       c.beginPath();
-      c.moveTo(-18, -110);
-      c.quadraticCurveTo(4, -120, 25, -110);
+      c.moveTo(-18, -112);
+      c.quadraticCurveTo(4, -122, 25, -112);
       st(OL, 9);
       c.beginPath();
-      c.moveTo(-18, -110);
-      c.quadraticCurveTo(4, -120, 25, -110);
-      st('#d9cfae', 5.5);
+      c.moveTo(-18, -112);
+      c.quadraticCurveTo(4, -122, 25, -112);
+      st('#e0d6b6', 5.5);
+      const bl = t % 3.7 < 0.13 ? 0.12 : 1,
+        lx = Math.sin(t * 1.1) * 2.4;
+      el(4, -125, 10.5, 10.5 * bl);
+      fi('#fff', 2.2);
+      if (bl === 1) {
+        el(5 + lx, -125, 5.6);
+        fi('#3f9be8', 1.2);
+        el(5 + lx, -125, 2.7);
+        fi('#0f1a30', 0);
+        el(3.4 + lx, -127, 1.5);
+        fi('#fff', 0);
+      }
     },
     staff(col) {
+      for (const s of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(58, s * 6);
+        c.quadraticCurveTo(58, s * 14, 65, s * 15);
+        c.quadraticCurveTo(62, s * 10, 64, s * 6);
+        c.closePath();
+        fi('#fff2cf', 1.5);
+      }
       el(60, 0, 9, 8);
       fi('#f6efdc', 2);
       po(54, 6, 66, 6, 64, 11, 56, 11);
@@ -263,117 +367,308 @@ const DKROBE = (function () {
       lit(57, -1, [2.2, 2.4], col, 14);
       lit(63.4, -1, [2.2, 2.4], col, 14);
     },
-  };
-  /* ----- the vampire ----- */
-  R.vampire = {
-    decor(t) {
-      po(-9, -74, 9, -74, 6, -30, 0, -24, -6, -30);
-      fi('#f8f4ff', 1.2);
-      po(-13, -74, -6, -74, -2, -34, -12, -44);
-      fi('#8a1030', 1.2);
-      po(13, -74, 6, -74, 2, -34, 12, -44);
-      fi('#8a1030', 1.2);
-      for (const y of [-52, -43]) {
-        el(0, y, 1.5);
-        fi('#d9b04a', 0.8);
-      }
-      c.fillStyle = '#d8324e';
-      c.fillRect(-26, -26, 52, 4.5);
-      hem((x, i) => {
+    aura(t) {
+      for (let i = 0; i < 5; i++) {
+        const k = (t * 0.28 + i / 5) % 1;
         c.beginPath();
-        c.moveTo(x - 6, 1);
-        c.quadraticCurveTo(x, -9, x + 6, 1);
+        c.arc(Math.sin(i * 2.6 + t * 0.7) * 48, -6 - k * 116, 2.4 + (i % 2) * 1.4, 0, TAU);
+        st(`rgba(150,215,255,${0.85 * Math.sin(k * Math.PI)})`, 1.5);
+      }
+    },
+  };
+  /* ----- Amélia: the little unicorn vampire ----- */
+  const RB = ['#ff8fc0', '#ffc46b', '#fff07a', '#8fe8b0', '#86c8ff', '#c9a0ff'];
+  // a heart (its middle at x, y, s: half its width), and a baby bat (f: the beat of its wings)
+  const heart = (x, y, s) => {
+    c.beginPath();
+    c.moveTo(x, y + s);
+    c.bezierCurveTo(x - s * 1.7, y - s * 0.3, x - s * 0.8, y - s * 1.4, x, y - s * 0.45);
+    c.bezierCurveTo(x + s * 0.8, y - s * 1.4, x + s * 1.7, y - s * 0.3, x, y + s);
+    c.closePath();
+  };
+  const bat = (x, y, f, col) => {
+    c.save();
+    c.translate(x, y);
+    for (const s of [-1, 1]) {
+      c.save();
+      c.scale(s, 1);
+      c.rotate(-f);
+      c.beginPath();
+      c.moveTo(3, -3);
+      c.quadraticCurveTo(10, -11, 19, -6);
+      c.quadraticCurveTo(16, -2, 15.5, 3);
+      c.quadraticCurveTo(12, 0, 9.5, 4);
+      c.quadraticCurveTo(7, 1, 3, 3);
+      c.closePath();
+      fi(col, 1.5);
+      c.restore();
+      po(s * 1.2, -5, s * 4.6, -11, s * 5.8, -3);
+      fi(col, 1.4);
+    }
+    el(0, 0, 6.6, 6.2);
+    fi(col, 1.5);
+    for (const s of [-1, 1]) {
+      el(s * 2.5, -0.8, 1.7, 2);
+      fi('#fff', 0);
+      el(s * 2.3, -0.5, 1, 1.3);
+      fi('#2a1038', 0);
+    }
+    po(-1.6, 2.6, 0.2, 2.6, -0.7, 4.8);
+    fi('#fff', 0);
+    c.restore();
+  };
+  R.vampire = {
+    back(t) {
+      // the rainbow tail: one thick ribbon that curls up at its end
+      const q = Math.sin(t * 2) * 4,
+        tail = i => {
+          c.beginPath();
+          c.moveTo(-16, -24 + i * 3);
+          c.bezierCurveTo(-46, -30 + i * 3.4, -52 + i, 2 - i, -70 + i * 2.6, -8 - i * 1.5 + q);
+          c.quadraticCurveTo(-80 + i * 3.4, -16 + q, -74 + i * 3, -27 + i * 1.6 + q);
+        };
+      RB.forEach((col, i) => {
+        tail(i);
+        st(OL, 8.5);
+      });
+      RB.forEach((col, i) => {
+        tail(i);
+        st(col, 4.8);
+      });
+      // two small bat wings
+      for (const s of [-1, 1]) {
+        c.save();
+        c.translate(s * 12, -64);
+        c.scale(s, 1);
+        c.rotate(-0.12 + Math.sin(t * 3) * 0.1);
+        c.beginPath();
+        c.moveTo(0, -4);
+        c.quadraticCurveTo(12, -27, 36, -30);
+        c.quadraticCurveTo(43, -18, 41, -3);
+        c.quadraticCurveTo(34, -10, 28, 2);
+        c.quadraticCurveTo(21, -6, 15, 7);
+        c.quadraticCurveTo(8, 1, 0, 8);
         c.closePath();
-        fi('#d8324e', 0);
-      }, 6);
+        fi('#ff8fc8', 2.4);
+        for (const [x, y] of [
+          [40, -5],
+          [28, 0],
+          [15, 5],
+        ]) {
+          c.beginPath();
+          c.moveTo(2, -4);
+          c.quadraticCurveTo(x * 0.75, -20, x, y);
+          st('#7a3aa8', 1.9);
+        }
+        c.beginPath();
+        c.moveTo(0, -4);
+        c.quadraticCurveTo(12, -27, 36, -30);
+        st('#7a3aa8', 4);
+        c.restore();
+      }
     },
-    head(t, eye) {
-      // the great collar, open behind the head
-      c.beginPath();
-      c.moveTo(-15, -70);
-      c.quadraticCurveTo(-30, -92, -31, -118);
-      c.quadraticCurveTo(-16, -108, -6, -84);
-      c.lineTo(12, -80);
-      c.quadraticCurveTo(22, -96, 33, -104);
-      c.quadraticCurveTo(32, -84, 17, -70);
-      c.closePath();
-      fi('#1a0c1c', 2.4);
-      c.beginPath();
-      c.moveTo(-13, -74);
-      c.quadraticCurveTo(-24, -92, -27, -110);
-      c.quadraticCurveTo(-14, -98, -6, -80);
-      c.closePath();
-      fi('#c4203e', 0);
-      c.beginPath();
-      c.moveTo(14, -74);
-      c.quadraticCurveTo(22, -90, 29, -98);
-      c.quadraticCurveTo(28, -84, 16, -73);
-      c.closePath();
-      fi('#c4203e', 0);
-      po(-11, -94, -20, -102, -10, -84);
-      fi('#e6def0', 1.8);
-      el(3, -92, 14.5, 15.5);
-      fi('#eee8f6', 2.2);
-      // slick hair and its point on the forehead
-      c.beginPath();
-      c.moveTo(-12, -90);
-      c.quadraticCurveTo(-17, -112, 2, -112);
-      c.quadraticCurveTo(19, -112, 17.5, -95);
-      c.quadraticCurveTo(13, -103, 9, -99);
-      c.lineTo(6.5, -94);
-      c.lineTo(3, -101);
-      c.quadraticCurveTo(-7, -103, -8, -88);
-      c.closePath();
-      fi('#1d1430', 2);
-      c.beginPath();
-      c.moveTo(-6, -107);
-      c.quadraticCurveTo(2, -111, 10, -107);
-      st('#5a4a86', 1.8);
-      lit(3, -91, [2.6, 3], '#ff3050', 8);
-      lit(12, -91, [2.3, 2.8], '#ff3050', 8);
-      li(-1, -96, 6, -94);
-      st(OL, 1.8);
-      li(9, -94, 15.5, -96);
-      st(OL, 1.8);
-      c.beginPath();
-      c.moveTo(1, -83);
-      c.quadraticCurveTo(8, -79, 14, -84);
-      st(OL, 1.6);
-      po(3.4, -82, 6.4, -81.2, 4.8, -76.6);
-      fi('#fff', 0.9);
-      po(10, -81.4, 13, -82.6, 12, -77.6);
-      fi('#fff', 0.9);
-      el(0, -69, 5.5);
-      fi('#d9b04a', 1.6);
-      el(0, -69, 3);
-      fi('#ff3050', 0.8);
+    decor(t) {
+      // a petticoat under the dress: pink waves, white lace
+      for (let i = 0; i < 6; i++) {
+        el(-32 + i * 12.8, -1, 8.4, 12);
+        fi('#ff8fc8', 1.6);
+      }
+      for (let i = 0; i < 6; i++) {
+        el(-32 + i * 12.8, 1, 6.4, 7);
+        fi('#fff3fb', 0);
+      }
+      for (const [x, y, s] of [
+        [-15, -28, 4],
+        [16, -25, 4.6],
+        [2, -21, 3],
+        [11, -42, 2.8],
+        [-11, -44, 2.6],
+      ]) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(Math.sin(t * 1.5 + x) * 0.25);
+        starPath(c, s, s * 0.48, 5);
+        fi('#ffe28a', 0);
+        c.restore();
+      }
     },
-    staff(col) {
-      lit(60, 0, [6, 6], col, 14);
+    head(t) {
+      const sw = Math.sin(t * 2) * 1.6;
+      c.save();
+      c.translate(0, -5); // (the head sits above the arm)
+      // the mane: big round locks down the back of the hood, one per colour
+      RB.forEach((col, i) => {
+        const k = i / 5;
+        el(-13 - Math.sin(k * 2.4 + 0.5) * 13 + sw * k, -119 + i * 11.4, 9.5, 8.2, -0.7 + k * 0.5);
+        fi(col, 2);
+      });
+      // the ears, then the hood
+      for (const [x, a] of [
+        [-10, -0.5],
+        [18, 0.45],
+      ]) {
+        c.save();
+        c.translate(x, -115);
+        c.rotate(a + Math.sin(t * 1.3 + x) * 0.05);
+        c.beginPath();
+        c.moveTo(-7, 5);
+        c.quadraticCurveTo(-8, -10, 0, -19);
+        c.quadraticCurveTo(8, -10, 7, 5);
+        c.closePath();
+        fi('#7a45b8', 2.3);
+        c.beginPath();
+        c.moveTo(-3, 3);
+        c.quadraticCurveTo(-4, -7, 0, -12);
+        c.quadraticCurveTo(4, -7, 3, 3);
+        c.closePath();
+        fi('#ff9ecb', 0);
+        c.restore();
+      }
+      c.beginPath();
+      c.moveTo(-19, -68);
+      c.bezierCurveTo(-31, -92, -23, -125, 4, -125);
+      c.bezierCurveTo(31, -125, 36, -92, 25, -68);
+      c.quadraticCurveTo(3, -60, -19, -68);
+      c.closePath();
+      fi('#7a45b8', 2.6);
+      c.beginPath();
+      c.moveTo(-17, -103);
+      c.quadraticCurveTo(-12, -118, 1, -120.5);
+      st('rgba(255,255,255,.35)', 3);
+      // her face, wide and round
+      el(6, -90, 19, 18.5);
+      fi('#ffe6dc', 2.2);
+      // brown fringe under the hood
+      c.beginPath();
+      c.moveTo(-12.8, -90);
+      c.bezierCurveTo(-13, -114, 25, -114, 24.8, -90);
+      c.quadraticCurveTo(21, -100, 15.5, -101);
+      c.quadraticCurveTo(14, -97.5, 11, -96.5);
+      c.quadraticCurveTo(10, -100, 7.5, -101.5);
+      c.quadraticCurveTo(3, -97, -4, -96.5);
+      c.quadraticCurveTo(-10, -95, -12.8, -90);
+      c.closePath();
+      fi('#6b3d2a', 1.8);
+      // two big shining eyes (they blink)
+      const bl = t % 3.9 < 0.13;
+      for (const x of [-1, 14]) {
+        if (bl) {
+          li(x - 4, -88, x, -86.6, x + 4, -88);
+          st(OL, 2);
+          continue;
+        }
+        el(x, -88, 4.5, 6);
+        fi('#2a1038', 0);
+        el(x, -86.4, 3.3, 3.8);
+        fi('#d83a94', 0);
+        el(x + 1.4, -90.6, 1.8, 2.1);
+        fi('#fff', 0);
+        el(x - 1.5, -85.4, 0.9);
+        fi('#fff', 0);
+        const s = x < 6 ? -1 : 1;
+        c.beginPath();
+        c.moveTo(x + s * 3.4, -92);
+        c.lineTo(x + s * 6.8, -94);
+        c.moveTo(x + s * 4.4, -89.6);
+        c.lineTo(x + s * 7.4, -90.4);
+        st(OL, 1.5);
+      }
+      for (const x of [-6, 19]) {
+        el(x, -80.8, 3.4, 2.1);
+        fi('rgba(255,110,160,.5)', 0);
+      }
+      // a smile, two baby fangs
+      c.beginPath();
+      c.moveTo(1.4, -81.4);
+      c.quadraticCurveTo(6.8, -72.6, 12.2, -81.4);
+      c.closePath();
+      fi('#b52a5c', 1.5);
+      for (const x of [3.6, 10]) {
+        po(x - 1.7, -81.2, x + 1.7, -81.2, x, -77.4);
+        fi('#fff', 0.7);
+      }
+      // the golden horn
+      c.save();
+      c.translate(7, -121);
+      c.rotate(0.16);
+      c.beginPath();
+      c.moveTo(-6.5, 2);
+      c.lineTo(0, -31);
+      c.lineTo(6.5, 2);
+      c.quadraticCurveTo(0, 5, -6.5, 2);
+      c.closePath();
+      fi('#ffd35a', 2.3);
+      for (let i = 0; i < 3; i++) {
+        const y = -3 - i * 8,
+          w = 5.3 - i * 1.55;
+        li(-w, y + 1.5, w, y - 2.4);
+        st('#c98a22', 1.9);
+      }
+      c.restore();
+      const tw = 0.5 + 0.5 * Math.sin(t * 4);
+      c.save();
+      c.translate(12.5, -153);
+      starPath(c, 3.5 + 3.5 * tw, 1.2, 4);
+      fi('#fffbe0', 0);
+      c.restore();
+      c.restore();
+      // the vampire's collar, and a bow with her letter
       for (const s of [-1, 1]) {
         c.beginPath();
-        c.moveTo(56, s * 3);
-        c.quadraticCurveTo(58, s * 13, 68, s * 17);
-        c.quadraticCurveTo(66, s * 11, 70, s * 9);
-        c.quadraticCurveTo(65, s * 8, 65, s * 3);
+        c.moveTo(3, -64);
+        c.quadraticCurveTo(3 + s * 13, -66, 3 + s * 26, -82);
+        c.quadraticCurveTo(3 + s * 27, -66, 3 + s * 15, -55);
         c.closePath();
-        fi('#2a1330', 1.8);
+        fi('#e0408c', 2.1);
+        c.beginPath();
+        c.moveTo(3, -60);
+        c.quadraticCurveTo(3 + s * 9, -71, 3 + s * 17, -65);
+        c.quadraticCurveTo(3 + s * 19, -57, 3 + s * 15, -49);
+        c.quadraticCurveTo(3 + s * 8, -49, 3, -56);
+        c.closePath();
+        fi('#ff9ed4', 1.9);
       }
+      heart(3, -57, 8);
+      fi('#e0408c', 1.9);
+      letter('A', 3, -57.4, 9.5, '#fff');
+    },
+    staff(col) {
+      // a heart with bat wings
+      for (const s of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(58, s * 6);
+        c.quadraticCurveTo(58, s * 17, 71, s * 20);
+        c.quadraticCurveTo(69, s * 15, 72, s * 12);
+        c.quadraticCurveTo(67, s * 11, 67, s * 5);
+        c.closePath();
+        fi('#7a45b8', 1.8);
+      }
+      c.save();
+      c.translate(62, 0);
+      c.rotate(Math.PI / 2);
+      heart(0, 0, 9);
+      fi('#ff6fb4', 2);
+      c.restore();
+      lit(63, 0, [3, 3], col, 14);
     },
     aura(t) {
-      for (let i = 0; i < 2; i++) {
-        const a = t * 0.9 + i * 3.1,
-          x = Math.cos(a) * 46,
-          y = -104 + Math.sin(a * 1.7) * 20,
-          w = Math.sin(t * 13 + i) * 4;
-        c.beginPath();
-        c.moveTo(x, y + 3);
-        c.quadraticCurveTo(x - 5, y - 4 - w, x - 12, y - 2 - w);
-        c.quadraticCurveTo(x - 8, y + 1, x, y + 3);
-        c.quadraticCurveTo(x + 8, y + 1, x + 12, y - 2 - w);
-        c.quadraticCurveTo(x + 5, y - 4 - w, x, y + 3);
-        c.closePath();
-        fi('#3a1a40', 1);
+      // her baby bat, and a few hearts and stars
+      const a = t * 0.8;
+      bat(-46 + Math.sin(a) * 7, -122 + Math.sin(a * 2.3) * 8, Math.sin(t * 11) * 0.45, '#a86ae0');
+      for (let i = 0; i < 4; i++) {
+        const k = (t * 0.26 + i / 4) % 1,
+          x = Math.sin(i * 2.3 + t * 0.5) * 52,
+          y = -8 - k * 112;
+        c.save();
+        c.globalAlpha *= Math.sin(k * Math.PI);
+        if (i % 2) heart(x, y, 3.6);
+        else {
+          c.translate(x, y);
+          c.rotate(t + i);
+          starPath(c, 4, 1.5, 4);
+        }
+        fi(RB[(i * 2) % 6], 0);
+        c.restore();
       }
     },
   };

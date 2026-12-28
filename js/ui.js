@@ -2085,7 +2085,7 @@ wn.addEventListener('input', () => {
   const eg = eggSkin(CW());
   if (eg && eg !== wn.egg) {
     $('#hint').textContent =
-      SKINS[eg].ic + ' ' + SKINS[eg].n + ' ! Un costume secret, rien que pour toi.';
+      eggInfo(CW()).ic + ' ' + eggInfo(CW()).n + ' ! Un costume secret, rien que pour toi.';
     sfx('shield');
   }
   wn.egg = eg;
